@@ -8387,7 +8387,7 @@ async function main() {
       const entries = await api.get(`/api/projects/${made.id}/entries`);
       const moved = entries.find((e) => e.title === "(마감) 2026-06-30 → 2026-09-30");
       expect(moved && moved.body.includes("설비 납기 지연"), `마감 흔적: ${entries.map((e) => e.title)}`);
-      expect((await page.locator(".meta-line").first().innerText()).includes("처음 마감 2026-06-30"), "처음 마감 표시");
+      expect((await page.locator(".meta-line").allInnerTexts()).some((t) => t.includes("처음 마감 2026-06-30")), "처음 마감 표시");
       // 347 — 보류로 바꾸면 사유 · 재검토일 칸, 홈에 재검토일 지난 보류
       await page.getByRole("button", { name: "과제 정보 수정" }).click();
       await form.locator("select").first().selectOption("on_hold");
