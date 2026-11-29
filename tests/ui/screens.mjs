@@ -8349,6 +8349,16 @@ async function main() {
     const limit = page.locator("[data-testid=attach-limit-card] input");
     await limit.waitFor({ timeout: 8000 });
     equal(await limit.inputValue(), "2048", "첨부 최대 크기 기본 2GB");
+    // 344 — 999 를 넘는 값도 저장된다(예전: 공통 상한 999 에 막힘)
+    const card = page.locator("[data-testid=attach-limit-card]");
+    await limit.fill("3000");
+    await card.getByRole("button", { name: "저장" }).click();
+    await card.locator(".notice").waitFor({ timeout: 8000 });
+    equal((await api.get("/api/settings")).attach_max_mb, 3000, "3000MB 저장");
+    await limit.fill("2048");
+    await card.getByRole("button", { name: "저장" }).click();
+    await card.locator(".notice").waitFor({ timeout: 8000 });
+    equal((await api.get("/api/settings")).attach_max_mb, 2048, "2048 로 되돌림");
     await go("#/settings?tab=class");
     const labels = page.locator("[data-testid=label-values]");
     await labels.waitFor({ timeout: 8000 });

@@ -842,13 +842,18 @@ def _zero_or_more(key: str, value: object) -> int:
     return number
 
 
+# 344 — 칸마다 다른 상한. 첨부 최대 크기는 MB 라 999 로는 기본값(2048)도 저장하지 못했다 — 100GB 까지
+KEY_LIMITS: dict[str, int] = {"attach_max_mb": 102400}
+
+
 def _positive_int(key: str, value: object) -> int:
     number = _whole_number(key, value)
+    limit = KEY_LIMITS.get(key, NUMBER_LIMIT)
     if number < 1:
         # 0 은 "끔" 이 아니다 — 비우거나 0 으로 두면 이 문구 (TODO 214 F12)
         raise ValueError(f"{josa_of(_label(key), '은는')} 1 이상이어야 합니다.")
-    if number > NUMBER_LIMIT:
-        raise ValueError(f"{josa_of(_label(key), '은는')} {NUMBER_LIMIT} 이하로 적어 주세요.")
+    if number > limit:
+        raise ValueError(f"{josa_of(_label(key), '은는')} {limit} 이하로 적어 주세요.")
     return number
 
 

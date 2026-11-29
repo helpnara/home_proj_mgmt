@@ -32,3 +32,14 @@ def test_limit_is_also_enforced_while_streaming(client, monkeypatch):
     # 머리 몫(1MB)보다 작아 앞에서는 통과하지만, 받는 동안 넘는 순간 멈춘다
     refused = client.post(f"/api/projects/{project['id']}/attachments", files={"file": ("mid.bin", b"y" * 4096, "application/octet-stream")})
     assert refused.status_code == 413
+
+
+def test_limit_accepts_values_over_999(client):
+    """344 — 첨부 최대 크기는 999 가 아니라 MB 단위 상한(100GB)까지 저장된다."""
+    for value in (2048, 5000, 102400):
+        response = client.put("/api/settings", json={"attach_max_mb": value})
+        assert response.status_code == 200, response.text
+        assert client.get("/api/settings").json()["attach_max_mb"] == value
+    assert client.put("/api/settings", json={"attach_max_mb": 102401}).status_code == 400
+    # 다른 칸의 상한(999)은 그대로
+    assert client.put("/api/settings", json={"backup_keep": 1000}).status_code == 400
