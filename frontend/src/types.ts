@@ -716,6 +716,8 @@ export interface BackupStatus {
 
 /** 홈(첫 화면) 집계 (TODO 56). 연도 기준이 둘이라는 점은 home.py 주석 참고. */
 export interface HomeTeam {
+  /** 346 — 기한 준수율: 그 해에 끝낸 과제 중 마감이 있던 것 · 처음 마감일까지 끝낸 것 · 마감을 미룬 것 */
+  on_time?: { done_with_due: number; on_time: number; moved: number };
   total: number;
   done: number;
   in_progress: number;
@@ -806,6 +808,10 @@ export interface Home {
     owner_gaps_total: number;
     /** 334 — 답하지 않은 지시사항(오래된 것 먼저, 앞 몇 건) */
     feedback_open?: OpenFeedback;
+    /** 345 — 일지 속 남은 할 일(끝나지 않은 과제) */
+    open_tasks?: { total: number; projects: number; items: OpenTask[] };
+    /** 347 — 재검토일이 지난 보류 과제 */
+    hold_review?: { total: number; items: { id: string; title: string; review_on: string; hold_reason: string }[] };
     /** 앞으로 days 일 안의 팀원 역량 예정 · 그 뒤 건수 (TODO 221) */
     team_upcoming?: { days: number; items: ActivityBrief[]; later: number };
     /** 예정으로 적었는데 날짜가 지나고 손대지 않은 것 — 2주 동안 (TODO 221) */
@@ -1997,4 +2003,32 @@ export interface Contribution {
 export interface OpenFeedback {
   total: number;
   items: { id: number; project_id: string; project_title: string; report_date: string; audience: string; feedback: string }[];
+}
+
+// ── TODO 345 ~ 348 ───────────────────────────────────────────────────────────
+export interface Project {
+  /** 346 — 처음 마감일(마감을 미뤘을 때만) */
+  due_date_original?: string | null;
+  /** 347 — 보류 · 중단 사유, 보류의 재검토일 */
+  hold_reason?: string | null;
+  review_on?: string | null;
+}
+/** 345 — 일지 속 남은 할 일 한 줄 */
+export interface OpenTask {
+  project_id?: string;
+  project_title?: string;
+  source?: "overview" | "entry";
+  entry_id: number | null;
+  entry_title?: string;
+  date: string | null;
+  line: number;
+  text: string;
+}
+export interface MyWorkProject {
+  /** 345 — 이 과제의 남은 할 일 수 */
+  open_tasks?: number;
+}
+export interface SuccessionPlan {
+  /** 348 — 연 때의 지문 */
+  rev?: string;
 }

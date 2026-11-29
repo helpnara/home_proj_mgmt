@@ -159,7 +159,8 @@ export default function ActivityForm({
     } as unknown as Partial<Activity>;
     try {
       if (activity) {
-        const result = await api.updateActivity(activity.id, payload);
+        // 348 — 연 때의 수정 시각(다른 창에서 먼저 고쳤으면 409)
+        const result = await api.updateActivity(activity.id, { ...payload, base_updated_at: (activity as { updated_at?: string | null }).updated_at ?? null });
         onSaved(["기록을 고쳤습니다.", ...warningList(result)].join(" "));
       } else {
         const result = await api.createActivity(payload);

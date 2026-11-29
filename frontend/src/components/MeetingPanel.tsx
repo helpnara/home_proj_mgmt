@@ -81,7 +81,8 @@ export default function MeetingPanel({ meta, person, people, onChanged, onPickPe
     const followups = meeting.followups.map((item, i) =>
       i === index ? { ...item, done: item.done ? null : today() } : item,
     );
-    if (await attempt(() => api.updateMeeting(meeting.id, { followups }))) changed();
+    // 348 — 연 때의 수정 시각(다른 창에서 먼저 고쳤으면 409)
+    if (await attempt(() => api.updateMeeting(meeting.id, { followups, base_updated_at: stamp(meeting) }))) changed();
   };
 
   const remove = async (meeting: Meeting) => {
@@ -329,7 +330,7 @@ function MeetingForm({
     try {
       // 명부에 없는 이름은 묻는다 — 예전에는 오타가 명부에 조용히 들어갔다 (TODO 214 D6). 고칠 때 사람이 그대로면 묻지 않는다
       if (personChanged && !(await confirmPeople([person], await freshRoster(meta), api.addPerson, "면담 상대"))) return;
-      const result = initial.id ? await api.updateMeeting(initial.id, payload) : await api.createMeeting(payload);
+      const result = initial.id ? await api.updateMeeting(initial.id, { ...payload, base_updated_at: stamp(initial) }) : await api.createMeeting(payload);
       onSaved(warningList(result));
     } catch (err) {
       setError((err as Error).message);
@@ -466,4 +467,9 @@ function MeetingForm({
       </div>
     </form>
   );
+}
+
+/** 348 — 면담 기록의 수정 시각(연 때의 것을 저장에 실어 보낸다) */
+function stamp(meeting: unknown): string | null {
+  return (meeting as { updated_at?: string | null } | null)?.updated_at ?? null;
 }

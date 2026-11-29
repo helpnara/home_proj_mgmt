@@ -9,7 +9,7 @@ import { canEditEntry, canEditProject, isMember } from "../me";
 import { discardQuestion, dropDraft, hasDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { EditingNow, PencilBadge, useEditGate, usePresenceList } from "../presence";
 import MdToolbar from "./MdToolbar";
-import type { DemotePlan, EditDiff, Entry, Meta, Project, Report, YearFix } from "../types";
+import type { DemotePlan, EditDiff, Entry, Meta, OpenTask, Project, Report, YearFix } from "../types";
 import type { Attachment } from "../upload";
 import { formatBytes, uploadAttachment } from "../upload";
 import PasteOfferBar from "./PasteOffer";
@@ -224,6 +224,9 @@ export default function ProjectDetail({
   // 기록이 쌓이면 전부 펼쳐져 스크롤이 길어진다. 최근 것만 펼쳐 둔다.
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [expandAll, setExpandAll] = useState(false);
+  // 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐). 일지 · 개요가 바뀌면 다시 센다
+  const [openTasks, setOpenTasks] = useState<OpenTask[]>([]);
+  const [showTasks, setShowTasks] = useState(false);
   const [entryFind, setEntryFind] = useState("");
   // 요약 바의 [미보고 N건] 을 누르면 미보고 기록만 남는다 (TODO 106-D).
   const [onlyUnreported, setOnlyUnreported] = useState(false);
@@ -375,6 +378,12 @@ export default function ProjectDetail({
     const clear = window.setTimeout(() => el.classList.remove("edit-flash"), 2300);
     return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
   }, [change, changed, project, entries.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 345 — 남은 할 일: 일지 · 개요가 바뀔 때마다 다시 센다(체크하면 줄어든다)
+  useEffect(() => {
+    if (!project) return;
+    api.projectTasks(project.id).then((data) => setOpenTasks(data.items)).catch(() => setOpenTasks([]));
+  }, [project?.id, project?.body, entries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 검색 결과에서 넘어왔다면 그 기록을 펼치고 화면에 보이게 한다.
   useEffect(() => {
@@ -588,8 +597,19 @@ export default function ProjectDetail({
             </div>
             <div className="meta-line muted">
               <span>{periodText(project.start_date, project.due_date)}</span>
+              {/* 346 — 마감을 미뤘으면 처음 마감일을 곁에 */}
+              {project.due_date_original && project.due_date_original !== project.due_date && (
+                <span title="처음 정한 마감일 — 마감을 바꾼 흔적은 진행일지에 남습니다">처음 마감 {project.due_date_original}</span>
+              )}
               {project.completed_at && <span>완료 {project.completed_at}</span>}
               {due && <span className={`due due-${due.tone}`}>{due.text}</span>}
+              {/* 347 — 보류 · 중단 사유와 재검토일 */}
+              {(project.status === "on_hold" || project.status === "dropped") && project.hold_reason && (
+                <span data-testid="hold-reason">{project.status === "on_hold" ? "보류" : "중단"} 사유: {project.hold_reason}</span>
+              )}
+              {project.status === "on_hold" && project.review_on && (
+                <span className={project.review_on <= todayIso() ? "due due-warn" : undefined}>재검토 {project.review_on}</span>
+              )}
               {project.owners.length > 0 && (
                 <span>
                   담당{" "}
@@ -947,6 +967,18 @@ export default function ProjectDetail({
         )}
 
         <dl className="summary-bar">
+          {/* 345 — 일지 · 개요 속 남은 할 일. 누르면 줄마다 어디 있는지 펼친다 */}
+          {openTasks.length > 0 && (
+            <div>
+              <dt>남은 할 일</dt>
+              <dd>
+                <button type="button" className={`linkish${showTasks ? " on" : ""}`} onClick={() => setShowTasks((v) => !v)}
+                  aria-expanded={showTasks} data-testid="open-tasks-toggle">
+                  {openTasks.length}건
+                </button>
+              </dd>
+            </div>
+          )}
           <div>
             <dt>진행일지</dt>
             <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-entries")} title="진행일지로 내려가기">{project.entry_count}건</button></dd>
@@ -1027,6 +1059,20 @@ export default function ProjectDetail({
             </dd>
           </div>
         </dl>
+        {showTasks && openTasks.length > 0 && (
+          <ul className="open-task-list" data-testid="open-task-list">
+            {openTasks.map((task) => (
+              <li key={`${task.entry_id ?? "o"}-${task.line}`}>
+                <span className="muted">{task.date ?? "개요"}</span>{" "}
+                {task.entry_id ? (
+                  <a href={projectLink(project.id, { entry: String(task.entry_id) })} title={`${task.entry_title} — 그 일지로`}>☐ {task.text}</a>
+                ) : (
+                  <button type="button" className="linkish" onClick={() => overviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>☐ {task.text}</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {editingProject && (
           <ProjectForm

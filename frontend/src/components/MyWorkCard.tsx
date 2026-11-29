@@ -72,6 +72,11 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
                 {item.last_entry ? `마지막 일지 ${item.days_since_entry === 0 ? "오늘" : `${item.days_since_entry}일 전`}` : "일지 없음"}
               </span>
               <span className="muted my-report-state" data-testid="my-report-state">{reportStateText(item.report)}</span>
+              {(item.open_tasks ?? 0) > 0 && (
+                <a className="muted my-open-tasks" href={projectLink(item.id)} title="일지 · 개요에 체크하지 않은 할 일 — 과제 머리의 [남은 할 일]에서 봅니다">
+                  남은 할 일 {item.open_tasks}
+                </a>
+              )}
               {dueText(item.days_left) && (
                 <span className={item.days_left !== null && item.days_left < 0 ? "due due-danger" : item.days_left !== null && item.days_left <= 7 ? "due due-warn" : "due"}>
                   {dueText(item.days_left)}

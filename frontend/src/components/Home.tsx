@@ -513,7 +513,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
   const scheduleSide = (week.team_upcoming?.items.length ?? 0) > 0 || (week.team_missed?.length ?? 0) > 0 || teamEdits.length > 0
     || Boolean(teamReminders && (teamReminders.snapshot_due || teamReminders.overdue.length > 0));
-  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0;
+  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0;
   const todo = (
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
@@ -834,6 +834,39 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           )}
         </>
       )}
+      {/* 345 — 일지 속 남은 할 일(끝나지 않은 과제) — 오래 남은 것 먼저 */}
+      {(week.open_tasks?.total ?? 0) > 0 && (
+        <>
+          <p className="hint">
+            <b>일지 속 남은 할 일 {week.open_tasks!.total}건</b> — 과제 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
+          </p>
+          <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
+            {lines("tasks", week.open_tasks!.items).map((item) => (
+              <li key={`${item.project_id}-${item.entry_id ?? "o"}-${item.line}`}>
+                <span className="due">{item.date ?? "개요"}</span>
+                <a href={projectLink(item.project_id!, item.entry_id ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
+                <span className="muted">☐ {item.text}</span>
+              </li>
+            ))}
+          </ul>
+          {more("tasks", week.open_tasks!.items.length)}
+        </>
+      )}
+      {/* 347 — 재검토일이 지난 보류 과제 */}
+      {(week.hold_review?.total ?? 0) > 0 && (
+        <>
+          <p className="hint"><b>재검토일 지난 보류 {week.hold_review!.total}건</b> — 다시 시작할지 · 중단할지 정할 때입니다.</p>
+          <ul className="home-stale home-hold-review" data-testid="home-hold-review">
+            {week.hold_review!.items.map((item) => (
+              <li key={item.id}>
+                <span className="due due-warn">{item.review_on}</span>
+                <a href={projectLink(item.id)}>{item.title}</a>
+                {item.hold_reason && <span className="muted">사유: {item.hold_reason}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {/* 334 — 답하지 않은 지시사항. 예전에는 보고이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
       {(week.feedback_open?.total ?? 0) > 0 && (
         <>
@@ -1026,6 +1059,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 >
                   완료했는데 실증효과 미입력 {team.done_unverified}건 →
                 </a>
+              )}
+              {/* 346 — 기한 준수율: 처음 마감일까지 끝낸 비율(마감을 미뤘어도 처음 마감으로 센다) */}
+              {(team.on_time?.done_with_due ?? 0) > 0 && (
+                <span className="home-stat-note" data-testid="home-on-time"
+                  title="그 해에 끝낸 과제 중 마감일이 있던 것 가운데, 처음 정한 마감일까지 끝낸 비율입니다. 마감을 미룬 과제는 처음 마감일로 셉니다.">
+                  기한 준수율 <b>{Math.round((team.on_time!.on_time / team.on_time!.done_with_due) * 100)}%</b>
+                  {" "}({team.on_time!.on_time}/{team.on_time!.done_with_due}건
+                  {team.on_time!.moved > 0 ? ` · 마감을 미룬 과제 ${team.on_time!.moved}건` : ""})
+                </span>
               )}
             </div>
           </div>

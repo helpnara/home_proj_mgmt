@@ -101,6 +101,8 @@ def update_plan(request: Request, plan_id: str, plan: dict = Body(...)):
     _manager(request)
     try:
         return team_plans.update_plan(plan_id, plan)
+    except team_plans.PlanConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
     except team_plans.PlanError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
     except KeyError:

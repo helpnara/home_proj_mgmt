@@ -87,6 +87,11 @@ class ProjectUpdate(BaseModel):
     # 325 — 개요를 연 때의 **본문** 지문(`body_rev`). 보내면 시각 대신 이것으로 본다 — 같은 창에서 일지를 쓰거나
     # 담당과 역할을 저장해도(과제의 수정 시각이 바뀐다) 개요 글 자체가 그대로면 부딪힌 것이 아니다
     base_body_rev: str | None = None
+    # 346 — 마감일 · 기대효과를 바꾼 까닭(선택). 파일에 남기지 않고 진행일지 한 줄에만
+    change_reason: str | None = None
+    # 347 — 보류 · 중단 사유(선택) · 보류의 재검토일(선택)
+    hold_reason: str | None = None
+    review_on: str | None = None
 
     def changes(self) -> dict[str, Any]:
         # 보내지 않은 항목만 건너뛴다. 보낸 값이 null 이면 그 항목을 비우겠다는 뜻이다
@@ -133,6 +138,7 @@ FIELD_LABELS: dict[str, str] = {
     "team": "팀",
     "start_date": "시작일",
     "due_date": "마감일",
+    "review_on": "재검토일",
     "completed_at": "완료일",
     "effect_expected": "기대효과",
     "effect_verified": "실증효과",

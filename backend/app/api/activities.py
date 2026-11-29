@@ -36,8 +36,11 @@ class ActivityIn(BaseModel):
     tools: list[str] | str | None = None
     body: str | None = None
 
+    # 348 — 연 때의 수정 시각. 그 뒤 먼저 고친 곳이 있으면 409
+    base_updated_at: str | None = None
+
     def changes(self) -> dict:
-        return self.model_dump(exclude_unset=True)
+        return self.model_dump(exclude_unset=True, exclude={"base_updated_at"})
 
 
 @router.get("")
@@ -103,6 +106,10 @@ def update_activity(
     activity_id: RowId, payload: ActivityIn, conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
     changes = payload.changes()
+    if payload.base_updated_at:
+        current = conn.execute("SELECT updated_at FROM activity WHERE id = ?", (activity_id,)).fetchone()
+        if current is not None and current["updated_at"] and current["updated_at"] != payload.base_updated_at:
+            raise HTTPException(status_code=409, detail="이 기록을 연 뒤 다른 곳에서 먼저 고쳤습니다. 쓴 내용을 복사해 두고 다시 연 뒤 합쳐 주세요.")
     try:
         svc.update(conn, activity_id, changes)
     except KeyError as exc:

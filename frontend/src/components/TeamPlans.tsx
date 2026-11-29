@@ -141,7 +141,8 @@ export function SuccessionCard({ data, people, leader, show, seed, onSeedUsed, o
     if (made) { setForm(null); onChanged(); }
   }
   async function change(plan: SuccessionPlan, patch: Partial<SuccessionPlan>) {
-    if (await attempt(() => api.updatePlan(plan.id, patch))) onChanged();
+    // 348 — 연 때의 지문(다른 창에서 먼저 고쳤으면 409)
+    if (await attempt(() => api.updatePlan(plan.id, { ...patch, ...(plan.rev ? { base_rev: plan.rev } : {}) }))) onChanged();
   }
   async function remove(plan: SuccessionPlan) {
     if (!window.confirm(`${plan.name} → ${plan.learner} 계획을 지울까요? (이전 버전에는 남습니다)`)) return;

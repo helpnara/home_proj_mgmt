@@ -96,7 +96,17 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         f" FROM {source}",
         params,
     ).fetchone()
+    # 346 — 기한 준수율: 그 해에 끝낸 과제 중 마감이 있던 것, 그중 **처음 마감일**까지 끝낸 것(마감을 미뤘어도 처음 것으로)
+    year_clause = " AND SUBSTR(completed_at, 1, 4) = ?" if year else ""
+    due_row = conn.execute(
+        "SELECT COUNT(*) AS n, SUM(CASE WHEN completed_at <= COALESCE(due_date_original, due_date) THEN 1 ELSE 0 END) AS ok,"
+        "       SUM(CASE WHEN due_date_original IS NOT NULL THEN 1 ELSE 0 END) AS moved"
+        f" FROM project WHERE status = '{_DONE}' AND completed_at IS NOT NULL"
+        f"   AND COALESCE(due_date_original, due_date) IS NOT NULL{year_clause}",
+        (year,) if year else (),
+    ).fetchone()
     return {
+        "on_time": {"done_with_due": due_row["n"] or 0, "on_time": due_row["ok"] or 0, "moved": due_row["moved"] or 0},
         "total": row["total"] or 0,
         "done": row["done"] or 0,
         "in_progress": row["in_progress"] or 0,
@@ -465,6 +475,24 @@ PLAN_LIMIT = 6
 OWNER_GAP_LIMIT = 6
 
 
+def _open_tasks(conn: sqlite3.Connection) -> dict[str, Any]:
+    from . import open_tasks
+
+    data = open_tasks.summary(conn)
+    return {"total": data["total"], "projects": len(data["by_project"]), "items": data["items"]}
+
+
+def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
+    """347 — 보류 중이고 재검토일이 오늘이거나 지난 과제. 오래 지난 것 먼저."""
+    rows = conn.execute(
+        "SELECT id, title, review_on, hold_reason FROM project"
+        " WHERE status = 'on_hold' AND review_on IS NOT NULL AND review_on <= app_today()"
+        " ORDER BY review_on, id").fetchall()
+    return {"total": len(rows), "items": [
+        {"id": row["id"], "title": row["title"], "review_on": row["review_on"], "hold_reason": row["hold_reason"] or ""}
+        for row in rows[:limit]]}
+
+
 def _owner_gaps(conn: sqlite3.Connection) -> tuple[list[dict], int]:
     """떠난 담당자가 그대로 남아 있는 **끝나지 않은** 과제 (TODO 122).
 
@@ -586,6 +614,10 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "owner_gaps_total": owner_gaps_total,
             # 334 — 답하지 않은 지시사항(보고이력에서 거르기를 켜야만 보이던 것)
             "feedback_open": reports_service.open_feedback_list(conn),
+            # 345 — 일지 속 남은 할 일(끝나지 않은 과제)
+            "open_tasks": _open_tasks(conn),
+            # 347 — 재검토일이 지난 보류 과제
+            "hold_review": _hold_review(conn),
             # 다가오는 팀원 일정 · 지난 예정 확인 (TODO 221) — 역량 기록의 예정
             "team_upcoming": activities_service.upcoming(conn),
             "team_missed": activities_service.missed_plans(conn),

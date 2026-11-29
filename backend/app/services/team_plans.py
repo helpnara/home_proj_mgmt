@@ -41,6 +41,10 @@ class PlanError(ValueError):
     pass
 
 
+class PlanConflict(Exception):
+    """348 — 연 뒤 먼저 고친 곳이 있다(409)."""
+
+
 def _text(value: Any, limit: int = TEXT_MAX) -> str:
     return " ".join(str(value or "").split())[:limit]
 
@@ -292,6 +296,7 @@ def plans(conn: sqlite3.Connection | None = None) -> dict[str, Any]:
 
     gone = {person["name"]: person.get("left_reason") or "떠남" for person in settings_service.left_people()}
     for plan in items:
+        plan["rev"] = plan_rev(plan)   # 348 — [고치기]가 연 때의 지문
         plan["overdue"] = plan.get("state") == "진행" and str(plan.get("due") or "") < today
         # 323 — 배울 사람이 떠났으면 띠지(전배 · 퇴사)를 싣고, 기한 지남 알림에서는 뺀다
         plan["learner_left"] = gone.get(str(plan.get("learner") or ""), "")
@@ -318,10 +323,23 @@ def add_plan(data: dict[str, Any], by: str = "") -> dict[str, Any]:
     return plan
 
 
+PLAN_STALE = "이 계획을 연 뒤 다른 곳에서 먼저 고쳤습니다 — 다시 연 뒤 고쳐 주세요."
+
+
+def plan_rev(plan: dict[str, Any]) -> str:
+    """348 — 계획 한 줄의 지문(저장하는 칸만 — 화면용으로 덧붙인 overdue 등은 빼고)."""
+    from . import conflicts
+
+    return conflicts.rev({k: v for k, v in plan.items() if k not in ("overdue", "learner_left", "rev")})
+
+
 def update_plan(plan_id: str, data: dict[str, Any]) -> dict[str, Any]:
     items = _read_plans()
+    base_rev = data.pop("base_rev", None)
     for i, plan in enumerate(items):
         if plan["id"] == plan_id:
+            if base_rev and base_rev != plan_rev(plan):
+                raise PlanConflict(PLAN_STALE)
             items[i] = _check_plan(data, plan)
             _write_plans(items)
             return items[i]

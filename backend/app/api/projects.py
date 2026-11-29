@@ -201,6 +201,10 @@ def _serialize(
         "partners": list(batch.partners.get(pid, {}).values()) if batch else _partners(conn, pid),
         "start_date": row["start_date"],
         "due_date": row["due_date"],
+        # 346 · 347 — 처음 마감일 · 보류 사유 · 재검토일
+        "due_date_original": row["due_date_original"],
+        "hold_reason": row["hold_reason"],
+        "review_on": row["review_on"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "last_reported_at": row["last_reported_at"],
@@ -537,6 +541,16 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     # 팀 안에서 쓴 기술 · 도구 — 양식의 골라 넣기 (TODO 239)
     data["known_skills"] = svc.known_skills(conn)
     return data
+
+
+@router.get("/{project_id}/tasks")
+def project_open_tasks(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """345 — 이 과제의 남은 할 일(개요 · 진행일지의 빈 체크박스 줄)."""
+    from ..services import open_tasks
+
+    if conn.execute("SELECT 1 FROM project WHERE id = ?", (project_id,)).fetchone() is None:
+        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+    return {"items": open_tasks.project_tasks(conn, project_id)}
 
 
 @router.put("/{project_id}/contributions/{name}")

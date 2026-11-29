@@ -93,7 +93,9 @@ META_ORDER = [
     # 과제 분류 넷 (TODO 136) — 속성 바로 뒤. 파일을 열었을 때 한 덩이로 읽힌다.
     "nature", "category", "delivery", "cost_kind",
     "group", "tags", "owners",
-    "start_date", "due_date", "completed_at", "effect_expected", "effect_verified",
+    "start_date", "due_date", "due_date_original", "completed_at", "effect_expected", "effect_verified",
+    # 347 — 보류 · 중단 사유, 보류의 재검토일
+    "hold_reason", "review_on",
     # 금액 아닌 성과 한 줄 (TODO 237 A4)
     "outcome",
     # 필요 역량 (TODO 292 D) — 과제 편성 도우미
@@ -495,7 +497,16 @@ NOT_SYSTEM_ENTRY = ("NOT EXISTS (SELECT 1 FROM entry_tag et JOIN tag t ON t.id =
                     f" WHERE et.entry_id = e.id AND t.name = '{STATUS_CHANGE_TAG}')")
 
 
-def _log_status_change(directory: Path, old: str, new: str) -> None:
+def _log_field_change(directory: Path, label: str, old: str, new: str, reason: str = "") -> None:
+    """346 — 마감일 · 기대효과를 바꿀 때 진행일지에 한 줄(상태 변경과 같은 자리 · 모양). "몇 번 미뤘나" 에 답한다."""
+    log_system_line(
+        directory,
+        f"({label}) {old} → {new}",
+        f"{label}을(를) **{old}** 에서 **{new}** 로 바꿨다." + (f"\n\n까닭: {reason}" if reason else "") + "\n",
+    )
+
+
+def _log_status_change(directory: Path, old: str, new: str, reason: str = "", review_on: str = "") -> None:
     """상태가 바뀔 때 진행일지에 한 줄 (TODO 105).
 
     "이 과제 언제 보류됐지?" 에 답할 자리가 없었다. 기록은 사람이 쓴 진행일지와 같은
@@ -508,7 +519,8 @@ def _log_status_change(directory: Path, old: str, new: str) -> None:
     log_system_line(
         directory,
         f"(상태) {STATUS_LABELS.get(old, old)} → {STATUS_LABELS.get(new, new)}",
-        f"상태를 **{STATUS_LABELS.get(old, old)}** 에서 **{STATUS_LABELS.get(new, new)}** 로 바꿨다.\n",
+        f"상태를 **{STATUS_LABELS.get(old, old)}** 에서 **{STATUS_LABELS.get(new, new)}** 로 바꿨다.\n"
+        + (f"\n사유: {reason}\n" if reason else "") + (f"\n재검토일: {review_on}\n" if review_on else ""),
     )
 
 
@@ -828,7 +840,14 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         updates["outcome"] = contrib.clean_outcome(updates["outcome"])
     if "need_skills" in updates:
         updates["need_skills"] = clean_need_skills(updates["need_skills"])
+    # 346 · 347 — 바꾼 까닭(파일에 남기지 않고 일지 한 줄에만) · 보류 사유 · 재검토일
+    change_reason = rules.clean_text(updates.pop("change_reason", None) or "")[:200]
+    if "hold_reason" in updates:
+        updates["hold_reason"] = rules.clean_text(updates["hold_reason"] or "")[:200] or None
+    if "review_on" in updates:
+        updates["review_on"] = rules.strict_day(updates["review_on"], "review_on")
     changes = {k: v for k, v in updates.items() if k in META_ORDER or k == "group"}
+    changes.pop("due_date_original", None)   # 처음 마감일은 도구가 남긴다 — 화면이 보낸 값은 받지 않는다
     # 담당 기간 (TODO 237 A2) — 담당자가 바뀌면 든 사람은 오늘부터, 빠진 사람은 오늘까지
     if "owners" in changes:
         followed = contrib.follow_owners(doc.meta, changes["owners"], date_today())
@@ -883,6 +902,17 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
             _truthy(now("no_effect")),
         ))
 
+    # ── 346 — 마감일 · 기대효과를 바꾼 흔적 ── 처음 마감일은 한 번만 남는다(미뤄도 기한 준수율은 처음 마감으로)
+    old_due = _day_or_none(doc.meta.get("due_date"))
+    due_moved = "due_date" in changes and changes["due_date"] != old_due and old_due is not None
+    if due_moved and not doc.meta.get("due_date_original"):
+        changes["due_date_original"] = old_due
+    old_expected = _number_or_none(doc.meta.get("effect_expected"))
+    expected_moved = "effect_expected" in changes and _number_or_none(changes["effect_expected"]) != old_expected
+    # ── 347 — 보류 · 중단 사유와 재검토일. 보류를 벗어나면 재검토일은 지운다(사유는 지난 사실로 남긴다)
+    if new_status != "on_hold" and (doc.meta.get("review_on") or changes.get("review_on")) and "status" in changes:
+        changes["review_on"] = None
+
     meta = md.merge_meta(doc.meta, changes)
     meta["updated_at"] = now_iso()
     md.save(index_md, md.MarkdownDoc(meta, body if body is not None else doc.body))
@@ -890,7 +920,16 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     # ── 상태 변경 이력 (TODO 105) ── 진행일지에 한 줄 남긴다. 파일이 원본이라는 원칙에
     # 맞고, 타임라인에 그대로 보이며, 다음 보고 초안에 "이 기간에 보류됐음" 이 저절로 든다.
     if new_status != old_status and old_status:
-        _log_status_change(directory, old_status, new_status)
+        _log_status_change(directory, old_status, new_status,
+                           reason=str(changes.get("hold_reason") or "") if new_status in ("on_hold", "dropped") else "",
+                           review_on=str(changes.get("review_on") or "") if new_status == "on_hold" else "")
+    if due_moved:
+        _log_field_change(directory, "마감", old_due or "없음", str(changes["due_date"] or "없음"), change_reason)
+    if expected_moved:
+        def money(value: Any) -> str:
+            number = _number_or_none(value)
+            return "없음" if number is None else f"{number:g} 억원/년"
+        _log_field_change(directory, "기대효과", money(old_expected), money(changes["effect_expected"]), change_reason)
 
     new_title = meta.get("title")
     if new_title:

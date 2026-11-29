@@ -162,6 +162,21 @@ def _day_or_mtime(
     return fallback
 
 
+def _day_or_none_meta(value: Any) -> str | None:
+    """346 · 347 — 날짜 칸(YYYY-MM-DD). 모양이 다르면 비운다(그 값만, 과제는 그대로)."""
+    text = _as_str(value)
+    if not text:
+        return None
+    text = text[:10]
+    try:
+        from datetime import date as _d
+
+        _d.fromisoformat(text)
+    except ValueError:
+        return None
+    return text
+
+
 def _sync_tags(conn: sqlite3.Connection, table: str, column: str, owner_id: Any, tags: list[str]) -> None:
     """태그를 잇는다. 대소문자 · 띄어쓰기 · 앞의 `#` 만 다른 태그는 **같은 태그**로 — 먼저 있던 표기로 보인다
     (TODO 214 D12). 파일은 고치지 않는다(다음 저장 때 맞춰진다)."""
@@ -460,8 +475,9 @@ def index_project(
         INSERT INTO project(id, dir_name, title, status, type, grp, owner, start_date, due_date,
                             effect_expected, effect_verified, outcome, no_report, no_effect, created_by,
                             completed_at, nature, category, delivery, cost_kind, intake_id,
-                            created_at, updated_at, body, file_mtime, need_skills)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            created_at, updated_at, body, file_mtime, need_skills,
+                            due_date_original, hold_reason, review_on)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           dir_name=excluded.dir_name, title=excluded.title, status=excluded.status,
           type=excluded.type, grp=excluded.grp, owner=excluded.owner, start_date=excluded.start_date,
@@ -474,7 +490,9 @@ def index_project(
           cost_kind=excluded.cost_kind, intake_id=excluded.intake_id,
           created_at=excluded.created_at,
           updated_at=excluded.updated_at, body=excluded.body, file_mtime=excluded.file_mtime,
-          need_skills=excluded.need_skills
+          need_skills=excluded.need_skills,
+          due_date_original=excluded.due_date_original, hold_reason=excluded.hold_reason,
+          review_on=excluded.review_on
         """,
         (
             project_id,
@@ -503,6 +521,9 @@ def index_project(
             doc.body,
             index_md.stat().st_mtime,
             ", ".join(rules.split_list(doc.meta.get("need_skills"))) or None,  # 필요 역량 (TODO 292 D)
+            _day_or_none_meta(doc.meta.get("due_date_original")),   # 346
+            _as_str(doc.meta.get("hold_reason")),                   # 347
+            _day_or_none_meta(doc.meta.get("review_on")),           # 347
         ),
     )
     _sync_tags(conn, "project_tag", "project_id", project_id, _as_list(doc.meta.get("tags")))

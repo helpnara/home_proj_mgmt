@@ -8365,6 +8365,47 @@ async function main() {
     expect((await labels.innerText()).includes("그룹") && (await labels.innerText()).includes("과제 태그"), "그룹 · 태그 정리 카드");
   });
 
+  await check("345 · 346 · 347 — 남은 할 일 · 마감 바꾼 흔적과 까닭 · 보류 사유와 재검토일", async () => {
+    const made = await api.post("/api/projects", { title: "흔적 시험 과제", status: "in_progress", start_date: "2026-01-05", due_date: "2026-06-30", body: "- [ ] 개요 할 일" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-02", title: "할 일 일지", body: "- [ ] 측정 다시\n- [x] 끝낸 것" });
+    try {
+      // 345 — 과제 머리 [남은 할 일 2건] → 펼치면 두 줄
+      await go(`#/projects/${made.id}`);
+      const toggle = page.locator("[data-testid=open-tasks-toggle]");
+      await toggle.waitFor({ timeout: 8000 });
+      equal((await toggle.innerText()).trim(), "2건", "남은 할 일 수");
+      await toggle.click();
+      const list = page.locator("[data-testid=open-task-list]");
+      expect((await list.innerText()).includes("측정 다시") && (await list.innerText()).includes("개요 할 일"), `남은 할 일 목록: ${await list.innerText()}`);
+      // 346 — [과제 정보 수정]에서 마감을 바꾸면 까닭 칸이 서고, 진행일지에 한 줄
+      await page.getByRole("button", { name: "과제 정보 수정" }).click();
+      const form = page.locator(".project-form");
+      await form.locator('input[type=date]').nth(1).fill("2026-09-30");
+      await form.getByLabel("바꾼 까닭").fill("설비 납기 지연");
+      await form.locator("button[type=submit]").click();
+      await page.waitForTimeout(1200);
+      const entries = await api.get(`/api/projects/${made.id}/entries`);
+      const moved = entries.find((e) => e.title === "(마감) 2026-06-30 → 2026-09-30");
+      expect(moved && moved.body.includes("설비 납기 지연"), `마감 흔적: ${entries.map((e) => e.title)}`);
+      expect((await page.locator(".meta-line").first().innerText()).includes("처음 마감 2026-06-30"), "처음 마감 표시");
+      // 347 — 보류로 바꾸면 사유 · 재검토일 칸, 홈에 재검토일 지난 보류
+      await page.getByRole("button", { name: "과제 정보 수정" }).click();
+      await form.locator("select").first().selectOption("on_hold");
+      await form.getByLabel("보류 사유").fill("예산 재편성 대기");
+      await form.getByLabel("재검토일").fill("2026-01-10");
+      await form.locator("button[type=submit]").click();
+      await page.waitForTimeout(1200);
+      expect((await page.locator("[data-testid=hold-reason]").innerText()).includes("예산 재편성 대기"), "보류 사유 표시");
+      await go("#/");
+      const review = page.locator("[data-testid=home-hold-review]");
+      await review.waitFor({ timeout: 8000 });
+      expect((await review.innerText()).includes("흔적 시험 과제"), `재검토일 지난 보류: ${await review.innerText()}`);
+      expect((await page.locator("[data-testid=home-open-tasks]").innerText()).length > 0, "홈 남은 할 일");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

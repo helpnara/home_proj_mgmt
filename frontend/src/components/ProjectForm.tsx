@@ -108,6 +108,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     outcome: initial?.outcome ?? "",
     tags: (initial?.tags ?? []).join(", "),
     need_skills: (initial?.need_skills ?? []).join(", "),
+    // 347 — 보류 · 중단 사유, 보류의 재검토일 · 346 — 마감 · 기대효과를 바꾼 까닭(진행일지 한 줄에만)
+    hold_reason: initial?.hold_reason ?? "",
+    review_on: initial?.review_on ?? "",
+    change_reason: "",
   });
   /**
    * 유관부서 (TODO 92). 한 줄이 팀 하나이고, 담당자는 그 줄 안에서 쉼표로 적는다.
@@ -221,6 +225,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   // 효과 (TODO 214 D2 · D3) — 비대상이면 칸을 잠근다(값은 남는다). 실증만 있거나 완료 전 실증은 알린다
   const verifiedFilled = form.effect_verified.trim() !== "";
   const expectedFilled = form.effect_expected.trim() !== "";
+  // 346 — 이미 있던 마감 · 기대효과를 바꾸는 중인가(그때만 까닭 칸을 세운다)
+  const trailChanged = Boolean(initial) && (
+    (Boolean(initial?.due_date) && (form.due_date || "") !== (initial?.due_date ?? "")) ||
+    (initial?.effect_expected != null && form.effect_expected.trim() !== String(initial.effect_expected)));
   // 저장을 막는 까닭 — 단추 바로 위에 첫째 것을 (TODO 214 U2 · U5)
   const blockers = [
     titleError,
@@ -275,6 +283,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         owners,
         start_date: form.start_date || null,
         due_date: form.due_date || null,
+        // 347 — 보류 · 중단일 때만 사유, 보류일 때만 재검토일
+        ...(form.status === "on_hold" || form.status === "dropped" ? { hold_reason: form.hold_reason.trim() || null } : {}),
+        ...(form.status === "on_hold" ? { review_on: form.review_on || null } : {}),
+        ...(trailChanged && form.change_reason.trim() ? { change_reason: form.change_reason.trim() } : {}),
         // 완료 상태가 아니면 완료일을 보내지 않는다 — 서버가 비운다 (TODO 104).
         ...(form.status === "done" ? { completed_at: form.completed_at || null } : {}),
         effect_expected: effect(form.effect_expected),
@@ -598,6 +610,22 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             )}
           </label>
         )}
+        {/* 347 — 보류 · 중단의 사유(선택), 보류의 재검토일(선택) — 진행일지의 상태 줄에 함께 남고, 재검토일이 지나면 홈에 뜬다 */}
+        {(form.status === "on_hold" || form.status === "dropped") && (
+          <label className="grow">
+            {form.status === "on_hold" ? "보류 사유" : "중단 사유"} <span className="muted">(선택)</span>
+            <input value={form.hold_reason} maxLength={200} onChange={(event) => update("hold_reason", event.target.value)}
+              placeholder="예: 예산 재편성 대기" aria-label={form.status === "on_hold" ? "보류 사유" : "중단 사유"} />
+          </label>
+        )}
+        {form.status === "on_hold" && (
+          <label>
+            재검토일 <span className="muted">(선택)</span>
+            <input type="date" value={form.review_on} min={DATE_MIN} max={DATE_MAX} aria-label="재검토일"
+              onChange={(event) => update("review_on", event.target.value)} />
+            <span className="hint">이 날이 지나면 홈에 알립니다</span>
+          </label>
+        )}
 
         <label>
           태그(예 : 공정, 쉼표 구분)
@@ -637,6 +665,16 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         </p>
       )}
       {/* 효과 비대상이면 금액 칸을 잠그고 흐린다 — 적어 둔 값은 지우지 않는다 (TODO 214 D2) */}
+      {/* 346 — 마감 · 기대효과를 바꾸면 진행일지에 "(마감) A → B" 한 줄이 남는다. 까닭은 선택 */}
+      {trailChanged && (
+        <div className="form-row">
+          <label className="grow">
+            마감 · 기대효과를 바꾼 까닭 <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
+            <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
+              placeholder="예: 설비 납기 지연" aria-label="바꾼 까닭" />
+          </label>
+        </div>
+      )}
       <div className={noEffect ? "form-row effect-row effect-locked" : "form-row effect-row"}>
         <label>
           기대효과 (억원/년)

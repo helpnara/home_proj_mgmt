@@ -1,4 +1,4 @@
-import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate } from "./types";
+import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask } from "./types";
 import type { Attachment } from "./upload";
 import type { Contribution, EditItem, Health, Me, MyWork, PersonHistory, RestoreResult, RetroDue, Visitor, YearReview } from "./types";
 import { notifyError } from "./notify";
@@ -171,7 +171,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateActivity: (id: number, payload: Partial<Activity>) =>
+  updateActivity: (id: number, payload: Partial<Activity> & { base_updated_at?: string | null }) =>
     request<{ ok: boolean }>(`/api/activities/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteActivity: (id: number) => request<void>(`/api/activities/${id}`, { method: "DELETE" }),
   /** 지난 예정을 [다녀옴] 으로 확인 (TODO 231) — 확인한 날만 적는다 */
@@ -181,7 +181,7 @@ export const api = {
     request<MeetingListing>(`/api/meetings${person ? `?person=${encodeURIComponent(person)}` : ""}`),
   createMeeting: (payload: Partial<Meeting>) =>
     request<{ id: number }>("/api/meetings", { method: "POST", body: JSON.stringify(payload) }),
-  updateMeeting: (id: number, payload: Partial<Meeting>) =>
+  updateMeeting: (id: number, payload: Partial<Meeting> & { base_updated_at?: string | null }) =>
     request<{ ok: boolean }>(`/api/meetings/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteMeeting: (id: number) => request<void>(`/api/meetings/${id}`, { method: "DELETE" }),
   listProjects: (params: Record<string, string>) => {
@@ -218,6 +218,8 @@ export const api = {
     return projectOptionsCache;
   },
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),
+  /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
+  projectTasks: (id: string) => request<{ items: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
   updateProject: (id: string, payload: Partial<Project> & { base_updated_at?: string; base_body_rev?: string }) =>
     invalidating(request<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(payload) })),
   /** 담당과 역할 한 사람 줄 (TODO 237) — 보낸 칸만 바뀐다. 팀원은 자기 줄만, 기간은 팀장만 */
@@ -285,7 +287,7 @@ export const api = {
   snapshot: (year: string) => request<Snapshot>(`/api/team-skills/snapshots/${year}`),
   succession: () => request<Succession>("/api/team-skills/succession"),
   addPlan: (plan: Partial<SuccessionPlan>) => request<SuccessionPlan>("/api/team-skills/succession", { method: "POST", body: JSON.stringify(plan) }),
-  updatePlan: (id: string, plan: Partial<SuccessionPlan>) => request<SuccessionPlan>(`/api/team-skills/succession/${id}`, { method: "PATCH", body: JSON.stringify(plan) }),
+  updatePlan: (id: string, plan: Partial<SuccessionPlan> & { base_rev?: string }) => request<SuccessionPlan>(`/api/team-skills/succession/${id}`, { method: "PATCH", body: JSON.stringify(plan) }),
   deletePlan: (id: string) => request<void>(`/api/team-skills/succession/${id}`, { method: "DELETE" }),
   teamReminders: () => request<TeamReminders>("/api/team-skills/reminders"),
   needSuggest: (q: { title?: string; tags?: string; project?: string; intake?: string }) =>

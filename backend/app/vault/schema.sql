@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS project (
   cost_kind        TEXT,
   -- 이 과제가 승격된 접수 번호 (TODO 136). 직접 만든 과제는 NULL.
   intake_id        TEXT,
+  -- 346 — 처음 정한 마감일(마감을 미뤄도 남는다). 기한 준수율은 이것으로 센다
+  due_date_original TEXT,
+  -- 347 — 보류 · 중단 사유와 보류의 재검토일. 홈 "재검토일 지난 보류"
+  hold_reason      TEXT,
+  review_on        TEXT,
   body             TEXT,
   file_mtime       REAL
 );

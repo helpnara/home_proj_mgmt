@@ -81,6 +81,12 @@ def my_work(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
     from . import reports as reports_service
 
     feedback = reports_service.open_feedback_list(conn, [item["id"] for item in projects], limit=10)
+    # 345 — 내 과제마다 남은 할 일 수
+    from . import open_tasks
+
+    task_counts = open_tasks.summary(conn, [item["id"] for item in projects], limit=0)["by_project"]
+    for item in projects:
+        item["open_tasks"] = task_counts.get(item["id"], 0)
     # 337 — 다음 보고일 · 과제마다 마지막 보고 뒤 며칠 · 보고 뒤 쓴 일지 수. 팀장이 초안을 쓰기 전에 일지를 채우게
     report_info = {row["id"]: row for row in reports_service.candidates(conn, include_inactive=True)}
     for item in projects:

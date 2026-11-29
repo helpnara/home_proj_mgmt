@@ -25,8 +25,11 @@ class MeetingIn(BaseModel):
     next_date: str | None = None
     body: str | None = None
 
+    # 348 — 연 때의 수정 시각. 그 뒤 다른 창 · 사람이 먼저 고쳤으면 409(말없이 덮지 않게)
+    base_updated_at: str | None = None
+
     def changes(self) -> dict:
-        return self.model_dump(exclude_unset=True)
+        return self.model_dump(exclude_unset=True, exclude={"base_updated_at"})
 
 
 @router.get("")
@@ -63,6 +66,10 @@ def create_meeting(payload: MeetingIn, conn: sqlite3.Connection = Depends(get_db
 @router.patch("/{meeting_id}")
 def update_meeting(meeting_id: RowId, payload: MeetingIn, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     notes: list[str] = []
+    if payload.base_updated_at:
+        current = conn.execute("SELECT updated_at FROM meeting WHERE id = ?", (meeting_id,)).fetchone()
+        if current is not None and current["updated_at"] and current["updated_at"] != payload.base_updated_at:
+            raise HTTPException(status_code=409, detail="이 기록을 연 뒤 다른 곳에서 먼저 고쳤습니다. 쓴 내용을 복사해 두고 다시 연 뒤 합쳐 주세요.")
     try:
         svc.update(conn, meeting_id, payload.changes(), notes)
     except KeyError as exc:
