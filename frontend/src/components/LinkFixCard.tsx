@@ -6,6 +6,7 @@ import CardIntro from "./CardIntro";
 import { Link2 } from "lucide-react";
 import RunningLine from "./RunningLine";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 const KIND_LABEL = { overview: "개요", entry: "진행일지", report: "보고" } as const;
 
@@ -21,7 +22,7 @@ export default function LinkFixCard() {
   const [report, setReport] = useState<LinkFixReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   async function scan(withFrozen = includeFrozen) {
     setBusy(true);
@@ -93,7 +94,6 @@ export default function LinkFixCard() {
 
       {/* 과제가 많으면 오래 — 과제 n / N (TODO 268) */}
       <RunningLine active={busy} runKey="link-fix" label={applying ? "첨부 링크 고치기" : "첨부 링크 세기"} />
-      {error && <p className="form-error">{error}</p>}
 
       {report && (
         <div className="link-fix-result">

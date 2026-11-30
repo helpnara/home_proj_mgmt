@@ -10,6 +10,7 @@ import { isAdmin } from "../me";
 import CardIntro from "./CardIntro";
 import { Users } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** IP 칸의 글 → 주소 목록 (TODO 233). 쉼표 · 띄어쓰기로 여럿 */
 function parseIps(text: string): string[] {
@@ -77,7 +78,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
   // 스무 명이 넘으면 스크롤보다 이름 한 글자가 빠르다 (TODO 121)
   const [find, setFind] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [asking, setAsking] = useState<Asking | null>(null);
   // 오늘 바깥에서 접속한 주소 (TODO 233) — 등록 안 된 주소를 골라 사람에게 붙인다
   const [visitors, setVisitors] = useState<Visitor[]>([]);
@@ -577,7 +578,6 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         <p className="field-error people-dup-ids">같은 사번이 둘 이상입니다: {dupIds.join(", ")} — 사람마다 다른 사번이어야 저장됩니다.</p>
       )}
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       {asking && (
         <NameDialog
           title={asking.kind === "handover" ? `"${asking.from}" 의 일을 누구에게 넘길까요?` : `"${asking.from}" 을(를) 어떤 이름으로 통일할까요?`}

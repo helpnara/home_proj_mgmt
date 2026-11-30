@@ -25,6 +25,7 @@ import {
   titleProblem,
   today,
 } from "../inputRules";
+import { useNotifyError } from "../notify";
 
 /**
  * 같은 이름 과제를 저장 **전에** 묻는다 (TODO 214 D11) — 새 과제 · 제목 수정 · 승격 · [이 과제로 새 과제].
@@ -139,7 +140,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   }));
 
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   /**
    * 저장하면 붙을 과제 번호 (TODO 95).
@@ -226,9 +227,17 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const verifiedFilled = form.effect_verified.trim() !== "";
   const expectedFilled = form.effect_expected.trim() !== "";
   // 346 — 이미 있던 마감 · 기대효과를 바꾸는 중인가(그때만 까닭 칸을 세운다)
-  const trailChanged = Boolean(initial) && (
-    (Boolean(initial?.due_date) && (form.due_date || "") !== (initial?.due_date ?? "")) ||
-    (initial?.effect_expected != null && form.effect_expected.trim() !== String(initial.effect_expected)));
+  const dueChanged = Boolean(initial?.due_date) && (form.due_date || "") !== (initial?.due_date ?? "");
+  const effectChanged = initial?.effect_expected != null && form.effect_expected.trim() !== String(initial.effect_expected);
+  const trailChanged = Boolean(initial) && (dueChanged || effectChanged);
+  const reasonField = (
+    <label className="grow reason-appear">
+      {dueChanged && effectChanged ? "마감 · 기대효과를 바꾼 까닭" : dueChanged ? "마감을 바꾼 까닭" : "기대효과를 바꾼 까닭"}{" "}
+      <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
+      <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
+        placeholder="예: 설비 납기 지연" aria-label="바꾼 까닭" />
+    </label>
+  );
   // 저장을 막는 까닭 — 단추 바로 위에 첫째 것을 (TODO 214 U2 · U5)
   const blockers = [
     titleError,
@@ -357,6 +366,22 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             ))}
           </select>
         </label>
+        {/* 349 — 상태 칸 바로 옆에(바꾼 그 자리에서 보이게, 나타날 때 잠깐 노랗게). 347 — 보류 · 중단의 사유(선택), 보류의 재검토일(선택) — 진행일지의 상태 줄에 함께 남고, 재검토일이 지나면 홈에 뜬다 */}
+        {(form.status === "on_hold" || form.status === "dropped") && (
+          <label className="grow reason-appear">
+            {form.status === "on_hold" ? "보류 사유" : "중단 사유"} <span className="muted">(선택)</span>
+            <input value={form.hold_reason} maxLength={200} onChange={(event) => update("hold_reason", event.target.value)}
+              placeholder="예: 예산 재편성 대기" aria-label={form.status === "on_hold" ? "보류 사유" : "중단 사유"} />
+          </label>
+        )}
+        {form.status === "on_hold" && (
+          <label className="reason-appear">
+            재검토일 <span className="muted">(선택)</span>
+            <input type="date" value={form.review_on} min={DATE_MIN} max={DATE_MAX} aria-label="재검토일"
+              onChange={(event) => update("review_on", event.target.value)} />
+            <span className="hint">이 날이 지나면 홈에 알립니다</span>
+          </label>
+        )}
         <label>
           속성
           <select value={form.type ?? ""} onChange={(event) => update("type", event.target.value)}>
@@ -590,6 +615,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           />
           {dateProblem && <span className="form-warn date-warn">{dateProblem}</span>}
         </label>
+        {/* 349 — 바꾼 까닭은 바꾼 칸 바로 옆에(마감을 바꿨으면 여기, 기대효과만 바꿨으면 기대효과 옆) */}
+        {dueChanged && reasonField}
         {/* 완료일 (TODO 104 · 214 D1) — 상태가 완료일 때만 선다. 비워 두면 오늘로 남는다.
             지난 과제를 뒤늦게 넣을 때는 여기서 실제 끝난 날을 적는다. 미래 · 시작일보다 앞은 막는다. */}
         {form.status === "done" && (
@@ -610,22 +637,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             )}
           </label>
         )}
-        {/* 347 — 보류 · 중단의 사유(선택), 보류의 재검토일(선택) — 진행일지의 상태 줄에 함께 남고, 재검토일이 지나면 홈에 뜬다 */}
-        {(form.status === "on_hold" || form.status === "dropped") && (
-          <label className="grow">
-            {form.status === "on_hold" ? "보류 사유" : "중단 사유"} <span className="muted">(선택)</span>
-            <input value={form.hold_reason} maxLength={200} onChange={(event) => update("hold_reason", event.target.value)}
-              placeholder="예: 예산 재편성 대기" aria-label={form.status === "on_hold" ? "보류 사유" : "중단 사유"} />
-          </label>
-        )}
-        {form.status === "on_hold" && (
-          <label>
-            재검토일 <span className="muted">(선택)</span>
-            <input type="date" value={form.review_on} min={DATE_MIN} max={DATE_MAX} aria-label="재검토일"
-              onChange={(event) => update("review_on", event.target.value)} />
-            <span className="hint">이 날이 지나면 홈에 알립니다</span>
-          </label>
-        )}
+
 
         <label>
           태그(예 : 공정, 쉼표 구분)
@@ -665,16 +677,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         </p>
       )}
       {/* 효과 비대상이면 금액 칸을 잠그고 흐린다 — 적어 둔 값은 지우지 않는다 (TODO 214 D2) */}
-      {/* 346 — 마감 · 기대효과를 바꾸면 진행일지에 "(마감) A → B" 한 줄이 남는다. 까닭은 선택 */}
-      {trailChanged && (
-        <div className="form-row">
-          <label className="grow">
-            마감 · 기대효과를 바꾼 까닭 <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
-            <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
-              placeholder="예: 설비 납기 지연" aria-label="바꾼 까닭" />
-          </label>
-        </div>
-      )}
       <div className={noEffect ? "form-row effect-row effect-locked" : "form-row effect-row"}>
         <label>
           기대효과 (억원/년)
@@ -689,6 +691,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             aria-label="기대효과 (억원/년)"
           />
         </label>
+        {!dueChanged && effectChanged && reasonField}
         <label>
           실증효과 (억원/년)
           <input
@@ -778,7 +781,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         </label>
       </div>
       {/* 서버가 거절한 사유(항목 이름이 든 한국어)는 단추 바로 위에 — 아래 알림만으로는 어느 칸인지 놓친다 (TODO 205) */}
-      {error && <p className="form-error" role="alert">{error}</p>}
       {blockers.length > 0 && (
         <p className="hint warn-text form-blocker">
           {startProblem || dateProblem || completedProblem

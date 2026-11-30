@@ -252,6 +252,10 @@ def update(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) 
             target = paths.unique_path(directory, target.stem, ".md")
         paths.move(path, target)
         versions.follow(path, target)  # 이전 버전도 따라온다 (TODO 142)
+        # 350 — 색인의 번호를 새 자리로 옮겨 둔다(번호가 그대로). 전에는 이름이 바뀌면 새 번호가 붙어,
+        # 같은 기록을 열어 둔 다른 창의 저장이 "기록을 찾을 수 없습니다" 가 됐다
+        conn.execute("UPDATE activity SET rel_path = ? WHERE id = ?",
+                     (target.relative_to(get_settings().vault_dir).as_posix(), activity_id))
 
     index_activities(conn)
     conn.commit()

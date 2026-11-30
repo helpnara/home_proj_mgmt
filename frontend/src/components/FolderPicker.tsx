@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { FolderListing } from "../types";
+import { useNotifyError } from "../notify";
 
 /**
  * 폴더 고르기 (TODO 97).
@@ -30,7 +31,7 @@ export default function FolderPicker({
 }) {
   const [at, setAt] = useState(value.trim());
   const [data, setData] = useState<FolderListing | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [find, setFind] = useState("");
   const [newName, setNewName] = useState("");
   const [making, setMaking] = useState(false);
@@ -106,7 +107,6 @@ export default function FolderPicker({
         />
       </div>
 
-      {error && <p className="form-error">{error}</p>}
 
       <ul className="folder-list">
         {folders.map((item) => (

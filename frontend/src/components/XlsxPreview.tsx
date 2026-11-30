@@ -13,7 +13,7 @@ export default function XlsxPreview({
   onClose: () => void;
 }) {
   const [preview, setPreview] = useState<SpreadsheetPreview | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // 불러오기 실패는 그 자리에(351 — 실행 오류가 아니다)
   useEscape(onClose);
 
   useEffect(() => {
@@ -38,8 +38,8 @@ export default function XlsxPreview({
           </div>
         </div>
 
-        {error && <p className="form-error">{error}</p>}
         {!preview && !error && <p className="app-loading">불러오는 중…</p>}
+        {error && <p className="form-error">{error}</p>}
 
         {preview?.sheets.map((sheet) => (
           <section key={sheet.name} className="sheet">

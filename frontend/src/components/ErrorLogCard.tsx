@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import { attempt } from "../notify";
+import { attempt, useNotifyError } from "../notify";
 import { copyAsPlainText } from "../plaintext";
 import { COPY_FAILED } from "../clipboard";
 import type { ErrorEntry, ErrorListing, InputRejection } from "../types";
@@ -22,7 +22,7 @@ export default function ErrorLogCard() {
   const [items, setItems] = useState<ErrorEntry[]>([]);
   const [keepMonths, setKeepMonths] = useState(3);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [open, setOpen] = useState(false);
   // 입력 확인으로 돌려보낸 것 (TODO 216) — 고장이 아니라 따로 센다. 자주 나면 화면이 미리 막지 못한 자리다
   const [inputs, setInputs] = useState<InputRejection[]>([]);
@@ -101,7 +101,6 @@ export default function ErrorLogCard() {
         지난 기록은 자동으로 지워집니다.
       </CardIntro>
 
-      {error && <p className="form-error">{error}</p>}
       {notice && <p className="hint notice">{notice}</p>}
 
       {items.length === 0 ? (

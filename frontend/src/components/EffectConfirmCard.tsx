@@ -7,6 +7,7 @@ import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
 import { Calculator } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 서버가 받는 상한 — 효과 금액 상한(100만 억원/년)과 같다 */
 const LIMIT_MAX = 1_000_000;
@@ -23,7 +24,7 @@ export default function EffectConfirmCard({ meta, onSaved }: { meta: Meta; onSav
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   useEffect(() => {
     api
@@ -92,7 +93,6 @@ export default function EffectConfirmCard({ meta, onSaved }: { meta: Meta; onSav
         </label>
       </div>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button disabled={!canSave} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}

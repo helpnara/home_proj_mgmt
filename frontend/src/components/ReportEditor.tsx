@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { attempt } from "../notify";
+import { attempt, useNotifyError } from "../notify";
 import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { EditingNow } from "../presence";
 import MdToolbar from "./MdToolbar";
@@ -76,7 +76,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const rootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [pasteOffer, setPasteOffer] = useState<PasteOffer | null>(null);
@@ -796,7 +796,6 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         </p>
       )}
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
 
       {/* 읽기 전용 공유에는 저장 · 확정 · 확정 해제가 없다 — 눌러 봐야 403 이다 (TODO 208) */}
       {!readonly && (

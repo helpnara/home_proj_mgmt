@@ -7,6 +7,7 @@ import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
 import { Tags } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /**
  * 과제 속성 더하고 빼고 고치기 (TODO 100).
@@ -26,7 +27,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
   const [saved, setSaved] = useState<ProjectTypeRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   const load = useCallback(() => {
     api
@@ -155,7 +156,6 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
       </div>
 
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
 
       <div className="form-actions">
         {changed && (

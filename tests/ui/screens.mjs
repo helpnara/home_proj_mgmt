@@ -8381,6 +8381,13 @@ async function main() {
       await page.getByRole("button", { name: "과제 정보 수정" }).click();
       const form = page.locator(".project-form");
       await form.locator('input[type=date]').nth(1).fill("2026-09-30");
+      // 349 — 까닭 칸은 마감일과 같은 줄에(바로 옆), 나타날 때 표시
+      const sameRow = await form.getByLabel("바꾼 까닭").evaluate((el) => {
+        const row = el.closest(".form-row");
+        return Boolean(row && [...row.querySelectorAll('input[type=date]')].some((d) => d.value === "2026-09-30"));
+      });
+      expect(sameRow, "까닭 칸이 마감일 옆에");
+      equal(await form.locator(".reason-appear").count(), 1, "나타난 칸 표시");
       await form.getByLabel("바꾼 까닭").fill("설비 납기 지연");
       await form.locator("button[type=submit]").click();
       await page.waitForTimeout(1200);
@@ -8391,6 +8398,9 @@ async function main() {
       // 347 — 보류로 바꾸면 사유 · 재검토일 칸, 홈에 재검토일 지난 보류
       await page.getByRole("button", { name: "과제 정보 수정" }).click();
       await form.locator("select").first().selectOption("on_hold");
+      // 349 — 보류 사유 · 재검토일은 상태 칸과 같은 줄에
+      const nearStatus = await form.getByLabel("보류 사유").evaluate((el) => Boolean(el.closest(".form-row")?.querySelector("select option[value=on_hold]")));
+      expect(nearStatus, "보류 사유가 상태 칸 옆에");
       await form.getByLabel("보류 사유").fill("예산 재편성 대기");
       await form.getByLabel("재검토일").fill("2026-01-10");
       await form.locator("button[type=submit]").click();
@@ -8404,6 +8414,25 @@ async function main() {
     } finally {
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
+  });
+
+  await check("351 — 저장이 실패하면 오류는 화면 아래 알림 한 곳에(단추 옆 빨간 줄이 아니라)", async () => {
+    await go("#/settings?tab=backup");
+    const card = page.locator("[data-testid=attach-limit-card]");
+    await card.locator("input").waitFor({ timeout: 8000 });
+    await expectingFailures(["/api/settings"], async () => {
+      await page.route("**/api/settings", (route) => route.request().method() === "PUT"
+        ? route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ detail: "시험용 저장 실패(351)" }) })
+        : route.continue());
+      await card.locator("input").fill("1500");
+      await card.getByRole("button", { name: "저장" }).click();
+      const toast = page.locator(".toast", { hasText: "시험용 저장 실패(351)" });
+      await toast.waitFor({ timeout: 8000 });
+      equal(await card.locator(".form-error").count(), 0, "카드 안에는 빨간 줄이 없다");
+      await page.unroute("**/api/settings");
+      await toast.getByRole("button", { name: "알림 닫기" }).click();
+    });
+    await card.locator("input").fill("2048");
   });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");

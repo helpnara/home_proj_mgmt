@@ -38,6 +38,7 @@ import { UpdateCard } from "./Update";
 import { isGone } from "../people";
 import AttachLimitCard from "./AttachLimitCard";
 import LabelValuesCard from "./LabelValuesCard";
+import { useNotifyError } from "../notify";
 
 /** 설정 묶음 (TODO 249 ⑤) — "" = 기본. title 은 탭 아래 한 줄 설명이기도 하다 */
 type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
@@ -71,7 +72,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
   const [savedAuthor, setSavedAuthor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 설정 파일에서 읽지 못해 기본값을 쓰는 값 (TODO 163)
   const [unreadable, setUnreadable] = useState<string[]>([]);
   // 명부의 팀장 (TODO 235) — 있으면 작성자는 이 이름을 따라간다
@@ -217,7 +218,6 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               </p>
             )}
             {notice && <p className="hint notice">{notice}</p>}
-            {error && <p className="form-error">{error}</p>}
             <div className="form-actions">
               <button disabled={!canSaveAuthor} onClick={() => void save()}>
                 {busy ? "저장 중…" : "저장"}

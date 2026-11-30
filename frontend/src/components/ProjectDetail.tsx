@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api, errorText, OFFLINE_MESSAGE } from "../api";
 import { filesBase, renderMarkdown } from "../markdown";
 import { BACK_PARAM, backTarget, currentLocation, intakeBackLink, listLink, projectLink, queryOf, screenLink, setPageTitle } from "../nav";
-import { attempt, notifyError } from "../notify";
+import { attempt, notifyError, useNotifyError } from "../notify";
 import { isReadonly } from "../readonly";
 import { toggleTask } from "../mdEdit";
 import { canEditEntry, canEditProject, isMember } from "../me";
@@ -168,7 +168,7 @@ export default function ProjectDetail({
   const overviewFileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const overviewMeter = useUploadMeter();
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const setUploadError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [overviewDraft, setOverviewDraft] = useState("");
   // 개요 저장 중 — 두 번 누르면 두 번 저장되던 것을 막는다 (TODO 161)
   const [savingOverview, setSavingOverview] = useState(false);
@@ -208,7 +208,7 @@ export default function ProjectDetail({
   // 보고 초안을 만들 때 쓸 날짜. 기본값은 다음 보고 예정일(주간 기준 화요일)이고
   // 그대로 두면 지금까지와 같지만, 여기서 바꿔 만들 수 있다.
   const [draftDate, setDraftDate] = useState("");
-  const [reportError, setReportError] = useState<string | null>(null);
+  const setReportError = useNotifyError(); // 351
   // [보고 초안 만들기] 요청 중 — 두 번 누르면 초안이 둘 생겼다 (TODO 209 ④)
   const [creatingDraft, setCreatingDraft] = useState(false);
   // 열린 보고 편집기에 "닫아도 되나" 를 묻는 길 — 다른 보고를 누르거나 새 초안을 만들 때 (TODO 211 ④ · 213 ⑥)
@@ -1211,7 +1211,6 @@ export default function ProjectDetail({
         </div>
         {editGate.noticeFor(overviewKey)}
         <UploadMeter meter={overviewMeter.meter} />
-        {uploadError && <p className="form-error">{uploadError}</p>}
         {showOverviewVersions && (
           <VersionPanel
             path={`projects/${project.dir_name}/index.md`}
@@ -1372,7 +1371,6 @@ export default function ProjectDetail({
             </button>
           </div>
         </div>
-        {reportError && <p className="form-error">{reportError}</p>}
         {reports.length === 0 ? (
           <p className="hint">아직 보고 이력이 없습니다. 마지막 보고 이후의 진행일지로 초안을 만들 수 있습니다.</p>
         ) : (

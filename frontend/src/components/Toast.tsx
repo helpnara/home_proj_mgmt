@@ -12,7 +12,7 @@ export default function Toast() {
       onNotify((message) => {
         const id = Date.now() + Math.random();
         setItems((prev) => (prev.some((item) => item.message === message) ? prev : [...prev, { id, message }].slice(-3)));
-        window.setTimeout(() => setItems((prev) => prev.filter((item) => item.id !== id)), 10000);
+        window.setTimeout(() => setItems((prev) => prev.filter((item) => item.id !== id)), 15000);   // 351 — 실행 오류가 모두 여기로 와 긴 글도 읽게
       }),
     [],
   );

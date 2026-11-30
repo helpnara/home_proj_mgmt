@@ -3,6 +3,7 @@ import { api } from "../api";
 import CardIntro from "./CardIntro";
 import { CalendarDays } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 0=월 … 6=일. 파이썬 `date.weekday()` 와 같은 순서로 맞춘다. */
 const DAYS = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
@@ -21,7 +22,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
   const [saved, setSaved] = useState(1);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   useEffect(() => {
     api
@@ -87,7 +88,6 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
         </p>
       </div>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <p className="hint">
         <b>이미 만든 보고의 날짜는 바뀌지 않습니다</b> — 그 날짜는 &ldquo;언제 보고했는가&rdquo;라는
         사실이기 때문입니다.

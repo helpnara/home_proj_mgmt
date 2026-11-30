@@ -7,6 +7,7 @@ import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
 import { MessagesSquare } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 팀원 면담의 구분 목록 · 면담 주기 (TODO 182). 목록은 한 줄에 하나, 비우면 기본 목록. */
 export default function MeetingSettingsCard({ meta, onSaved }: { meta: Meta; onSaved: () => void }) {
@@ -14,7 +15,7 @@ export default function MeetingSettingsCard({ meta, onSaved }: { meta: Meta; onS
   const [cycle, setCycle] = useState(String(meta.meeting_cycle_days));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 값 — 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
   const [saved, setSaved] = useState(() => ({ kinds: meta.meeting_kinds.join("\n"), cycle: String(meta.meeting_cycle_days) }));
   useEditedUnsaved("settings:meeting", { kinds, cycle }, saved, busy);
@@ -82,7 +83,6 @@ export default function MeetingSettingsCard({ meta, onSaved }: { meta: Meta; onS
         </label>
       </div>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button disabled={!canSave} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}

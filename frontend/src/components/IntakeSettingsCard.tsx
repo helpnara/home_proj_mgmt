@@ -8,6 +8,7 @@ import CardIntro from "./CardIntro";
 import { Inbox } from "lucide-react";
 import ClassValuesPanel from "./ClassValuesPanel";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 서버와 같은 상한 (TODO 214 U6) — 분류 30자 20개 · 사전점검 80자 30개 */
 const CLASS_MAX_ITEMS = 20;
@@ -59,7 +60,7 @@ export default function IntakeSettingsCard({ meta, onSaved }: { meta: Meta; onSa
   const [low, setLow] = useState(String(meta.precheck.thresholds[1]));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 값 — 이것과 다르면 "저장 안 함" (TODO 211 ②). 목록(meta)과 서식(settings)이 따로 온다
   const [savedMeta, setSavedMeta] = useState<Record<string, unknown> | null>(null);
   const [savedTemplate, setSavedTemplate] = useState<string | null>(null);
@@ -276,7 +277,6 @@ export default function IntakeSettingsCard({ meta, onSaved }: { meta: Meta; onSa
       </div>
       </div>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button className="ghost" onClick={() => setTemplate("")}>
           기본 서식으로

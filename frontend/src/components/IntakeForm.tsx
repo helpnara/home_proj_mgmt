@@ -19,6 +19,7 @@ import {
 } from "../inputRules";
 import TagSuggestions from "./TagSuggestions";
 import NeedSkillPicker from "./NeedSkillPicker";
+import { useNotifyError } from "../notify";
 
 /**
  * 접수의 칸 (TODO 136) — 등록할 때와 고칠 때 같은 폼이다.
@@ -67,7 +68,7 @@ export default function IntakeForm({ meta, initial, submitLabel, onSubmit, onCan
     cost_kind: initial?.cost_kind ?? "",
   }));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 받은 과제정의서·부연 설명을 들고 **한 번에** 등록한다. 예전에는 등록한 뒤 상세에 다시 들어가야 했다.
   const [files, setFiles] = useState<File[]>([]);
   // 쓰다가 떠나면 묻는다 (TODO 162). 분류 넷까지 (TODO 211 ①)
@@ -402,7 +403,6 @@ export default function IntakeForm({ meta, initial, submitLabel, onSubmit, onCan
         </p>
       )}
       {/* 서버가 거절한 사유는 단추 바로 위에 (TODO 205) */}
-      {error && <p className="form-error" role="alert">{error}</p>}
       {(dateBlocked || blockers.length > 0) && (
         <p className="hint warn-text form-blocker">
           {dateBlocked ? "날짜를 고쳐야 저장할 수 있습니다." : `저장하려면 — ${blockers[0]}`}

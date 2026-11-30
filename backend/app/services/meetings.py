@@ -183,6 +183,9 @@ def update(conn: sqlite3.Connection, meeting_id: int, updates: dict[str, Any], n
             target = paths.unique_path(directory, target.stem, ".md")
         paths.move(path, target)
         versions.follow(path, target)
+        # 350 — 색인 번호를 새 자리로(다른 창이 같은 번호로 저장해도 "먼저 고쳤습니다" 로 이어진다)
+        conn.execute("UPDATE meeting SET rel_path = ? WHERE id = ?",
+                     (target.relative_to(get_settings().vault_dir).as_posix(), meeting_id))
     index_meetings(conn)
     conn.commit()
 

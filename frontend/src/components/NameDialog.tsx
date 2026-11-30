@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { LIMITS, lengthState, personNameProblem } from "../inputRules";
 import { useEscape } from "../util";
+import { useNotifyError } from "../notify";
 
 /**
  * 이름 하나를 받는 작은 창 (TODO 214 D9 · F6) — [넘기기] · [다른 이름으로 통일] 이 쓰던 브라우저 `prompt()` 대신.
@@ -45,7 +46,7 @@ export default function NameDialog({
 }: NameDialogProps) {
   const [name, setName] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [done, setDone] = useState<string[] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -129,7 +130,6 @@ export default function NameDialog({
             )}
           </label>
         )}
-        {error && <p className="form-error">{error}</p>}
         <div className="form-actions">
           {done ? (
             <button onClick={onClose}>닫기</button>

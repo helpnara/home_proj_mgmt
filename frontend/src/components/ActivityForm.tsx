@@ -9,6 +9,7 @@ import { confirmDiscard, dateOrderProblem, isPlainEnter, todayIso } from "../uti
 import { DATE_MAX, DATE_MIN, confirmPeople, dateProblem as dayProblem, daySpan, numberProblem, personNameProblem, warningList } from "../inputRules";
 import { departedNames, freshRoster } from "./roster";
 import { leftOf } from "../people";
+import { useNotifyError } from "../notify";
 
 /** 비용 상한 (TODO 214 F14) — 서버와 같은 1조 원 */
 const COST_MAX = 1e12;
@@ -62,7 +63,7 @@ export default function ActivityForm({
     api.experienceTools().then((d) => setToolNames(d.dictionary.map((e) => e.name))).catch(() => setToolNames([]));
   }, []);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 쓰다가 떠나면 묻는다 (TODO 162)
   const snapshot = { person, date, endDate, kind, title, host, place, hours, cost, takeaway, link, skills, tools };
   useFormUnsaved(`activity-form:${activity?.id ?? "new"}`, snapshot, busy);
@@ -382,7 +383,6 @@ export default function ActivityForm({
       </p>
 
       {/* 서버가 거절한 사유는 단추 바로 위에 (TODO 205) */}
-      {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
         {/* 목록 줄마다 서 있던 빨간 [삭제]를 고치는 자리로 옮겼다 (TODO 232 ⑤) — 지우기는 고치는 일의 하나다 */}
         {editing && onDeleted && (

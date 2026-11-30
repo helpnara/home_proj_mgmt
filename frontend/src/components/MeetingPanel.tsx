@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Meeting, MeetingFollowup, MeetingListing, Meta } from "../types";
-import { attempt, notifyError } from "../notify";
+import { attempt, notifyError, useNotifyError } from "../notify";
 import { useFormUnsaved } from "../unsaved";
 import { confirmDiscard, todayIso } from "../util";
 import {
@@ -267,7 +267,7 @@ function MeetingForm({
     initial.followups?.length ? initial.followups : [{ text: "", done: null }],
   );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   useFormUnsaved(`meeting-form:${initial.id ?? "new"}`, { form, followups }, busy);
   // [취소] · Esc — 고친 것이 있으면 버릴지 묻는다 (TODO 211 ①)
   const [initialSnapshot] = useState(() => JSON.stringify({ form, followups }));
@@ -456,7 +456,6 @@ function MeetingForm({
         <textarea value={form.body} onChange={(e) => set("body", e.target.value)} rows={5} />
       </label>
       {followupIssue && <p className="field-error">{followupIssue}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="submit" disabled={!canSave}>
           {busy ? "저장 중…" : "저장"}

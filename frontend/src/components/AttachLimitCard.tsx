@@ -3,6 +3,7 @@ import { Paperclip } from "lucide-react";
 import { api } from "../api";
 import CardIntro from "./CardIntro";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /**
  * 첨부 최대 크기 (TODO 335). 넘는 파일은 올리기 전에 거절한다 — 수 GB 파일 하나로 서버 PC 의 저장 공간이
@@ -13,7 +14,7 @@ export default function AttachLimitCard() {
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   useEffect(() => {
     api.settings().then((settings) => {
@@ -58,7 +59,6 @@ export default function AttachLimitCard() {
       </div>
       {problem && <p className="field-error">{problem}</p>}
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button disabled={busy || !value || Boolean(problem) || value === saved} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}

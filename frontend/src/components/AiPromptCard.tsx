@@ -4,6 +4,7 @@ import { useEditedUnsaved } from "../util";
 import CardIntro from "./CardIntro";
 import { Sparkles } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /**
  * AI 요약 프롬프트의 앞뒤에 붙일 글 (TODO 71).
@@ -18,7 +19,7 @@ export default function AiPromptCard() {
   const [fallback, setFallback] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 글 — 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
   const [saved, setSaved] = useState<{ prefix: string; suffix: string } | null>(null);
   useEditedUnsaved("settings:ai-prompt", { prefix, suffix }, saved, busy);
@@ -89,7 +90,6 @@ export default function AiPromptCard() {
         두 글 사이에는 <b>과제명·과제번호·보고일·포함 기간·피보고자</b>와 진행 내용이 자동으로 들어갑니다.
       </p>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button className="ghost" onClick={() => setPrefix("")}>
           기본 지시문으로

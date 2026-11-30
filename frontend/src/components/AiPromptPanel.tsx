@@ -12,7 +12,7 @@ import { isReadonly } from "../readonly";
  */
 export default function AiPromptPanel({ reportId }: { reportId: number }) {
   const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // 불러오기 실패는 그 자리에(351 — 실행 오류가 아니다)
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -47,12 +47,12 @@ export default function AiPromptPanel({ reportId }: { reportId: number }) {
           {copied ? "복사했습니다" : "복사"}
         </button>
       </div>
-      {error && <p className="form-error">{error}</p>}
       {text === null && !error ? (
         <p className="hint">만드는 중…</p>
       ) : (
         <textarea className="ai-prompt-box" value={text ?? ""} readOnly spellCheck={false} />
       )}
+      {error && <p className="form-error">{error}</p>}
       <p className="hint">
         {/* 읽기 전용 공유에서 설정 주소는 막다른 안내 페이지다 — 글자로만 (TODO 208) */}
         앞뒤에 붙는 글은 {isReadonly() ? <b>설정 → 서식 → AI 요약 프롬프트</b> : <a href="#/settings?tab=forms">설정 → 서식 → AI 요약 프롬프트</a>}에서

@@ -4,6 +4,7 @@ import { useEditedUnsaved } from "../util";
 import CardIntro from "./CardIntro";
 import { FileText } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /**
  * 보고 초안 서식.
@@ -16,7 +17,7 @@ export default function ReportTemplateCard() {
   const [fallback, setFallback] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 서식 — 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
   const [saved, setSaved] = useState<string | null>(null);
   useEditedUnsaved("settings:report-template", template, saved, busy);
@@ -72,7 +73,6 @@ export default function ReportTemplateCard() {
         </p>
       )}
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button className="ghost" onClick={() => setTemplate("")}>
           기본 서식으로

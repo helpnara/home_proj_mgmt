@@ -6,6 +6,7 @@ import CardIntro from "./CardIntro";
 import { Trash2 } from "lucide-react";
 import RunningLine from "./RunningLine";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /**
  * 삭제 보관함.
@@ -18,7 +19,7 @@ export default function TrashCard() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   const load = useCallback(() => {
     api.trash().then(setItems).catch((err: Error) => setError(err.message));
@@ -62,7 +63,6 @@ export default function TrashCard() {
         지운 과제·진행일지·보고·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
       </CardIntro>
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       {items.length === 0 && <p className="hint">보관함이 비어 있습니다.</p>}
 
       {open && items.length > 0 && (

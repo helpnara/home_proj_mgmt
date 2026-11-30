@@ -5,6 +5,7 @@ import { useEditedUnsaved } from "../util";
 import CardIntro from "./CardIntro";
 import { NotebookPen } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 빈 서식은 "정한 적 없음" 과 같다 — [이 서식 비우기] 만으로 고친 것이 되지 않게 */
 function filled(templates: Record<string, string>): Record<string, string> {
@@ -24,7 +25,7 @@ export default function EntryTemplateCard({ meta }: { meta: Meta }) {
   const [fallback, setFallback] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 서식 (TODO 211 ②)
   const [saved, setSaved] = useState<Record<string, string> | null>(null);
   useEditedUnsaved("settings:entry-template", filled(templates), saved ? filled(saved) : null, busy);
@@ -91,7 +92,6 @@ export default function EntryTemplateCard({ meta }: { meta: Meta }) {
         spellCheck={false}
       />
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button className="ghost" onClick={() => setTemplates((prev) => ({ ...prev, [target]: "" }))}>
           이 서식 비우기

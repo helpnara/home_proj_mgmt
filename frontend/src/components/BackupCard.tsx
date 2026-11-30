@@ -10,6 +10,7 @@ import CardIntro from "./CardIntro";
 import { CalendarClock } from "lucide-react";
 import RunningLine from "./RunningLine";
 import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
 
 /** 서버와 같은 범위 (TODO 214 F12 · F14) — 일 · 주기는 1~999, 주 · 월은 0~999(0 = 그 층은 안 씀) */
 const RANGES = {
@@ -46,7 +47,7 @@ export default function BackupCard() {
   /** 폴더 고르기를 펼쳤나 (TODO 97). 경로를 손으로 치지 않아도 되게 한다. */
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   const load = useCallback(() => {
     Promise.all([api.backupStatus(), api.settings().catch(() => null)])
@@ -209,7 +210,6 @@ export default function BackupCard() {
       )}
 
       {notice && <p className="hint notice">{notice}</p>}
-      {error && <p className="form-error">{error}</p>}
 
       {status && status.enabled && !status.reachable && (
         <p className="form-error">
