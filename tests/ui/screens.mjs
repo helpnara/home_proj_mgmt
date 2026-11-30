@@ -8531,7 +8531,7 @@ async function main() {
     await page.evaluate(() => localStorage.removeItem("sort:home-members"));
     // 358 — 검색 미리보기 ↑↓ · Enter
     await go("#/projects");
-    const search = page.getByLabel("검색");
+    const search = page.locator(".search-box input");
     await search.fill("공정");
     await page.locator("[data-testid=search-preview] .search-preview-item").first().waitFor({ timeout: 8000 });
     await search.press("ArrowDown");
