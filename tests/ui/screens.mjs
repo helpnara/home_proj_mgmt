@@ -1564,7 +1564,7 @@ async function main() {
 
   await check("팀원별 표에 역량 이력 열이 있다", async () => {
     await go("#/?tab=status");
-    const heads = await page.locator(".home-members thead th").allInnerTexts();
+    const heads = await page.locator(".home-members thead th").allInnerTexts().then((all) => all.map((h) => h.replace(/[⇅▲▼]/g, "").trim()));
     expect(heads.includes("역량 강화 활동"), `열이 없다: ${heads.join("|")}`);
   });
 
