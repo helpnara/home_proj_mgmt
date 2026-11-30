@@ -8477,7 +8477,6 @@ async function main() {
     await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-02", title: "되돌릴 일지", body: "내용" });
     try {
       await go(`#/projects/${made.id}`);
-      page.once("dialog", (dialog) => dialog.accept());
       await page.locator("li.entry", { hasText: "되돌릴 일지" }).getByRole("button", { name: "삭제", exact: true }).click();
       const toast = page.locator("[data-testid=toast-info]", { hasText: "삭제 보관함으로 옮겼습니다" });
       await toast.waitFor({ timeout: 8000 });
