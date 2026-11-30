@@ -2655,7 +2655,7 @@ async function main() {
     const before = await api.get("/api/people");
     try {
       await api.put("/api/people", {
-        people: [...before.people, { name: "홍길동", left_on: "2026-09-30", left_reason: "퇴사" }],
+        people: [...before.people.filter((p) => p.name !== "김현우"), { name: "김현우" }, { name: "홍길동", left_on: "2026-09-30", left_reason: "퇴사" }],
       });
       await page.reload({ waitUntil: "networkidle" });
       await go("#/settings");
@@ -2665,10 +2665,10 @@ async function main() {
       expect((await row.innerText()).includes("남은 1건"), `남은 건수: ${await row.innerText()}`);
       // 넘기기는 이름 창(받을 사람)에서 — 브라우저 prompt() 는 쓰지 않는다 (TODO 214 F6)
       await row.getByRole("button", { name: "넘기기" }).click();
-      const nameDialog = page.locator(".name-dialog");
-      await nameDialog.waitFor({ timeout: 3000 });
-      await nameDialog.locator("input").first().fill("김현우");
-      await nameDialog.getByRole("button", { name: "넘기기" }).click();
+      const nameDialog = page.locator("[data-testid=handover-dialog]");
+      await nameDialog.locator("[data-testid=handover-all]").waitFor({ timeout: 5000 });
+      await nameDialog.locator("[data-testid=handover-all]").selectOption("김현우");
+      await nameDialog.getByRole("button", { name: /^넘기기/ }).click();
       await page.waitForTimeout(1500);
       await nameDialog.getByRole("button", { name: "닫기" }).click();
       equal((await api.get(`/api/projects/${live.id}`)).owners.join(), "김현우", "넘어간 과제");
@@ -5199,13 +5199,16 @@ async function main() {
     equal(await page.locator(".activity-form").count(), 0, "닫혔다");
   });
 
-  await check("명부의 [넘기기] 는 이름 창을 열고(브라우저 prompt 아님), 쉼표 든 이름은 막는다 (214 D9 · F6)", async () => {
+  await check("352 — 명부의 [넘기기] 는 과제마다 받을 사람을 고르고, 메모는 진행일지에 남는다 (214 F6 · 352)", async () => {
     const before = await api.get("/api/people");
-    const live = await api.post("/api/projects", { title: "넘기기 창 시험", status: "in_progress", owners: ["떠난시험인"] });
+    const one = await api.post("/api/projects", { title: "넘기기 창 시험 가", status: "in_progress", owners: ["떠난시험인"] });
+    const two = await api.post("/api/projects", { title: "넘기기 창 시험 나", status: "in_progress", owners: ["떠난시험인"] });
+    const keep = await api.post("/api/projects", { title: "넘기기 창 시험 남김", status: "in_progress", owners: ["떠난시험인"] });
     let prompted = false;
     try {
       await api.put("/api/people", {
-        people: [...before.people, { name: "떠난시험인", left_on: "2026-09-30", left_reason: "전배" }],
+        people: [...before.people.filter((p) => !["김현우", "이수민"].includes(p.name)), { name: "김현우" }, { name: "이수민" },
+          { name: "떠난시험인", left_on: "2026-09-30", left_reason: "전배" }],
       });
       await go("#/settings");
       const card = page.locator(".card", { hasText: "담당자 명부" }).first();
@@ -5216,30 +5219,32 @@ async function main() {
         dialog.accept();
       });
       await row.getByRole("button", { name: "넘기기" }).click();
-      const dialog = page.locator(".name-dialog");
-      await dialog.waitFor({ timeout: 3000 });
+      const dialog = page.locator("[data-testid=handover-dialog]");
+      await dialog.locator("[data-testid=handover-all]").waitFor({ timeout: 5000 });
       expect(!prompted, "브라우저 prompt() 가 떴다");
-      const input = dialog.locator("input").first();
-      const go_ = dialog.getByRole("button", { name: "넘기기" });
-      await input.fill("가, 나");
-      expect((await dialog.innerText()).includes("쉼표"), `쉼표 안내: ${await dialog.innerText()}`);
-      expect(await go_.isDisabled(), "쉼표 든 이름이면 꺼진다");
-      await input.fill("../x");
-      expect(await go_.isDisabled(), "경로 기호면 꺼진다");
-      await input.fill("김현우");
-      expect(!(await go_.isDisabled()), "고치면 켜진다");
+      const go_ = dialog.getByRole("button", { name: /^넘기기/ });
+      expect(await go_.isDisabled(), "아무도 안 골랐으면 꺼진다");
+      const people = ["이수민"];
+      await dialog.locator("[data-testid=handover-all]").selectOption("김현우");
+      await dialog.getByLabel(`${two.id} 받을 사람`).selectOption(people[0]);
+      await dialog.getByLabel(`${keep.id} 받을 사람`).selectOption("");
+      expect((await go_.innerText()).includes("2건"), `단추의 건수: ${await go_.innerText()}`);
+      await dialog.locator("textarea").fill("거래처 연락처는 공유 폴더에");
       await go_.click();
-      await page.waitForTimeout(1200);
-      const done = await dialog.innerText();
-      expect(done.includes("과제 담당 1건"), `종류별로 바꾼 수: ${done}`);
+      await dialog.locator(".name-dialog-done").waitFor({ timeout: 8000 });
+      expect((await dialog.innerText()).includes("과제 담당 2건"), `종류별로 바꾼 수: ${await dialog.innerText()}`);
       await dialog.getByRole("button", { name: "닫기" }).click();
-      equal(await page.locator(".name-dialog").count(), 0, "창이 닫힌다");
-      equal((await api.get(`/api/projects/${live.id}`)).owners.join(), "김현우", "넘어간 과제");
+      equal(await page.locator("[data-testid=handover-dialog]").count(), 0, "창이 닫힌다");
+      equal((await api.get(`/api/projects/${one.id}`)).owners.join(), "김현우", "모두 같은 사람에게");
+      equal((await api.get(`/api/projects/${two.id}`)).owners.join(), people[0], "과제마다 따로");
+      equal((await api.get(`/api/projects/${keep.id}`)).owners.join(), "떠난시험인", "비운 칸은 넘기지 않음");
+      const line = (await api.get(`/api/projects/${one.id}/entries`)).find((e) => e.title === "(담당) 떠난시험인 → 김현우");
+      expect(line && line.body.includes("거래처 연락처"), "진행일지에 넘긴 줄과 메모");
     } finally {
       page.removeAllListeners("dialog");
       page.on("dialog", (dialog) => dialog.accept());
       await api.put("/api/people", { people: before.people });
-      await fetch(`${BASE}/api/projects/${live.id}/archive`, { method: "POST" });
+      for (const item of [one, two, keep]) await fetch(`${BASE}/api/projects/${item.id}/archive`, { method: "POST" });
     }
   });
 
@@ -8434,6 +8439,56 @@ async function main() {
       await toast.getByRole("button", { name: "알림 닫기" }).click();
     });
     await card.locator("input").fill("2048");
+  });
+
+  await check("353 — 과제 목록에서 여러 개를 골라 상태 · 태그를 한꺼번에 바꾼다", async () => {
+    const a = await api.post("/api/projects", { title: "한꺼번에 시험 가", status: "in_progress", tags: ["옛태그"] });
+    const b = await api.post("/api/projects", { title: "한꺼번에 시험 나", status: "in_progress", tags: ["옛태그"] });
+    try {
+      await go("#/projects?find=" + encodeURIComponent("한꺼번에 시험"));
+      const table = page.locator(".project-table");
+      await table.getByLabel(`${a.id} 고르기`).waitFor({ timeout: 8000 });
+      equal(await page.locator("[data-testid=bulk-bar]").count(), 0, "고르기 전에는 띠가 없다");
+      await page.locator("[data-testid=pick-all]").check();
+      const bar = page.locator("[data-testid=bulk-bar]");
+      await bar.waitFor({ timeout: 3000 });
+      expect((await bar.innerText()).includes("2개 고름"), `고른 수: ${await bar.innerText()}`);
+      await bar.getByLabel("바꿀 상태").selectOption("on_hold");
+      await bar.getByRole("button", { name: "적용" }).click();
+      await page.locator("[data-testid=toast-info]", { hasText: "2개를 바꿨습니다" }).waitFor({ timeout: 8000 });
+      equal((await api.get(`/api/projects/${a.id}`)).status, "on_hold", "가 상태");
+      equal((await api.get(`/api/projects/${b.id}`)).status, "on_hold", "나 상태");
+      const entries = await api.get(`/api/projects/${a.id}/entries`);
+      expect(entries.some((e) => e.title.startsWith("(상태)")), `상태 흔적: ${entries.map((e) => e.title)}`);
+      // 태그 빼기 · 더하기
+      await page.locator("[data-testid=pick-all]").check();
+      await bar.getByLabel("한꺼번에 할 일").selectOption("remove_tags");
+      await bar.getByLabel("값").fill("옛태그");
+      await bar.getByRole("button", { name: "적용" }).click();
+      await page.waitForTimeout(1200);
+      equal((await api.get(`/api/projects/${b.id}`)).tags.join(), "", "태그 빠짐");
+    } finally {
+      for (const item of [a, b]) await api.patch(`/api/projects/${item.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("354 — 지우면 아래 알림에 [되돌리기], 누르면 돌아온다", async () => {
+    const made = await api.post("/api/projects", { title: "되돌리기 시험 과제", status: "in_progress" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-02", title: "되돌릴 일지", body: "내용" });
+    try {
+      await go(`#/projects/${made.id}`);
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.locator("li.entry", { hasText: "되돌릴 일지" }).getByRole("button", { name: "삭제", exact: true }).click();
+      const toast = page.locator("[data-testid=toast-info]", { hasText: "삭제 보관함으로 옮겼습니다" });
+      await toast.waitFor({ timeout: 8000 });
+      expect(!(await api.get(`/api/projects/${made.id}/entries`)).some((e) => e.title === "되돌릴 일지"), "지워졌다");
+      await toast.getByRole("button", { name: "되돌리기" }).click();
+      await page.waitForTimeout(2500);
+      expect((await api.get(`/api/projects/${made.id}/entries`)).some((e) => e.title === "되돌릴 일지"), "되돌아왔다");
+      await page.locator("li.entry", { hasText: "되돌릴 일지" }).waitFor({ timeout: 8000 });
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
   });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");

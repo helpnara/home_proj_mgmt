@@ -153,6 +153,26 @@ _inflight: dict[tuple, asyncio.Event] = {}
 
 
 @app.middleware("http")
+async def trash_undo_header(request: Request, call_next):
+    """354 — 지우기가 보관함으로 옮겼으면 그 이름을 응답 머리에(화면이 [되돌리기] 를 띄운다). 하나일 때만."""
+    if request.method in share.SAFE_METHODS:
+        return await call_next(request)
+    from .services import trash as trash_service
+
+    bucket: list[str] = []
+    token = trash_service.RECORDED.set(bucket)
+    try:
+        response = await call_next(request)
+    finally:
+        trash_service.RECORDED.reset(token)
+    if response.status_code < 300 and len(bucket) == 1:
+        from urllib.parse import quote
+
+        response.headers["X-Trash-Name"] = quote(bucket[0])   # 한글 이름 — 머리에는 %인코딩으로
+    return response
+
+
+@app.middleware("http")
 async def shared_reads(request: Request, call_next):
     """무거운 읽기의 답을 잠깐 나눠 쓴다 (TODO 190, `readcache.py`). 쓰기가 끝나면 판을 올려 전부 버린다."""
     path = request.url.path

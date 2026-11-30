@@ -1,7 +1,8 @@
 import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask } from "./types";
 import type { Attachment } from "./upload";
 import type { Contribution, EditItem, Health, Me, MyWork, PersonHistory, RestoreResult, RetroDue, Visitor, YearReview } from "./types";
-import { notifyError } from "./notify";
+import { notifyError, notifyInfo } from "./notify";
+import { isManager } from "./me";
 
 /**
  * 선행 과제 고르기용 가벼운 목록 (TODO 212) — 과제 폼이 열릴 때마다 전체 과제(200+ 줄, 모든 칸)를 받던 것을
@@ -81,7 +82,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     error.status = response.status;   // 333 — 권한(403)으로 숨기는 카드와 못 불러온 카드를 가린다
     throw error;
   }
+  // 354 — 지우기가 삭제 보관함으로 옮겼으면 [되돌리기] 알림(보관함을 다룰 수 있는 팀장 · 관리자만)
+  const trashed = response.headers.get("x-trash-name");
+  if (trashed && isManager()) offerUndo(decodeURIComponent(trashed));
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+function offerUndo(name: string): void {
+  notifyInfo("삭제 보관함으로 옮겼습니다.", {
+    label: "되돌리기",
+    run: async () => {
+      try {
+        await request(`/api/trash/${encodeURIComponent(name)}/restore`, { method: "POST" });
+        notifyInfo("되돌렸습니다 — 화면을 새로 고칩니다.");
+        window.setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        notifyError((err as Error).message);
+      }
+    },
+  });
 }
 
 export const api = {
@@ -218,6 +237,9 @@ export const api = {
     return projectOptionsCache;
   },
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),
+  /** 353 — 여러 과제 한꺼번에(상태 · 그룹 · 태그 · 보고 불필요 · 보관) */
+  bulkProjects: (payload: Record<string, unknown>) =>
+    invalidating(request<{ done: string[]; failed: { id: string; error: string }[] }>("/api/projects/bulk", { method: "POST", body: JSON.stringify(payload) })),
   /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
   projectTasks: (id: string) => request<{ items: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
   updateProject: (id: string, payload: Partial<Project> & { base_updated_at?: string; base_body_rev?: string }) =>
@@ -439,11 +461,16 @@ export const api = {
   addPerson: (name: string) =>
     request<{ people: Person[] }>("/api/people", { method: "POST", body: JSON.stringify({ name }) }),
   /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **명부는 그대로** 두고, 끝난 과제는 뺀다. */
-  handover: (old: string, next: string, includeFinished = false) =>
+  handover: (old: string, next: string, includeFinished = false, more?: { assignments?: Record<string, string>; memo?: string }) =>
     request<{ count: number; changed: string[] }>("/api/people/handover", {
       method: "POST",
-      body: JSON.stringify({ old, new: next, include_finished: includeFinished }),
+      body: JSON.stringify({ old, new: next, include_finished: includeFinished, ...(more ?? {}) }),
     }),
+  /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 유관부서 담당) */
+  handoverTargets: (old: string) =>
+    request<{ projects: { id: string; title: string; status: string; role: string }[] }>(
+      `/api/people/handover?old=${encodeURIComponent(old)}`,
+    ),
   renameOwner: (old: string, next: string) =>
     request<{ count: number; changed: string[] }>("/api/people/rename", {
       method: "POST",

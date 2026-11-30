@@ -5,6 +5,7 @@ import { splitPeople } from "../people";
 import { useEditedUnsaved, fitWidth } from "../util";
 import { DATE_MAX, DATE_MIN, LEFT_REASONS, dateProblem, isDeparted, isFuture, personNameProblem } from "../inputRules";
 import NameDialog, { changeCounts } from "./NameDialog";
+import HandoverDialog from "./HandoverDialog";
 import { enterToSave } from "./enterSave";
 import { isAdmin } from "../me";
 import CardIntro from "./CardIntro";
@@ -578,34 +579,33 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         <p className="field-error people-dup-ids">같은 사번이 둘 이상입니다: {dupIds.join(", ")} — 사람마다 다른 사번이어야 저장됩니다.</p>
       )}
       {notice && <p className="hint notice">{notice}</p>}
-      {asking && (
-        <NameDialog
-          title={asking.kind === "handover" ? `"${asking.from}" 의 일을 누구에게 넘길까요?` : `"${asking.from}" 을(를) 어떤 이름으로 통일할까요?`}
+      {asking?.kind === "handover" && (
+        <HandoverDialog
           from={asking.from}
-          initial={asking.kind === "rename" ? asking.from : ""}
-          label={asking.kind === "handover" ? "받을 사람" : "새 이름"}
-          confirmLabel={asking.kind === "handover" ? "넘기기" : "통일하기"}
+          roster={activeNames}
+          onDone={() => {
+            load();
+            onChanged();
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking?.kind === "rename" && (
+        <NameDialog
+          title={`"${asking.from}" 을(를) 어떤 이름으로 통일할까요?`}
+          from={asking.from}
+          initial={asking.from}
+          label="새 이름"
+          confirmLabel="통일하기"
           roster={activeNames}
           departed={departedSet}
-          warnUnknown={asking.kind === "handover"}
           message={
-            asking.kind === "handover" ? (
-              <>
-                <b>끝나지 않은 과제 {asking.unfinished}건</b>의 담당을 넘깁니다. 함께 바뀐 기록(유관부서 담당 · 접수 과제리더 등)은
-                넘긴 뒤 종류별로 보입니다. 끝난 과제는 그대로 둡니다 — 그때 그 사람이 한 것은 사실이기 때문입니다. 명부에서 이름이 사라지지는 않습니다.
-              </>
-            ) : (
-              <>
-                과제 담당 · 유관부서 담당 · 역량 기록 · 면담 기록 · 접수 과제리더의 표기를 함께 바꾸고, 명부의 이름도 바꿉니다.
-                작성자는 그때의 사실이라 그대로 둡니다.
-              </>
-            )
+            <>
+              과제 담당 · 유관부서 담당 · 역량 기록 · 면담 기록 · 접수 과제리더의 표기를 함께 바꾸고, 명부의 이름도 바꿉니다.
+              작성자는 그때의 사실이라 그대로 둡니다.
+            </>
           }
-          onSubmit={(to) =>
-            asking.kind === "handover"
-              ? changeName(() => api.handover(asking.from, to), `"${asking.from}" 의 일을 "${to}" 에게 넘겼습니다.`)
-              : changeName(() => api.renameOwner(asking.from, to), `"${asking.from}" 을(를) "${to}" 으로 바꿨습니다.`)
-          }
+          onSubmit={(to) => changeName(() => api.renameOwner(asking.from, to), `"${asking.from}" 을(를) "${to}" 으로 바꿨습니다.`)}
           onClose={() => setAsking(null)}
         />
       )}

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ..config import CLASSIFICATION_KEYS, FINISHED_STATUSES, STATUS_KEYS, get_settings
@@ -441,6 +443,65 @@ def _me(request: Request) -> str:
     if user.role == who.VIEWER:
         return ""
     return settings_service.current_author("")
+
+
+class BulkChange(BaseModel):
+    """353 — 과제목록에서 여러 개를 골라 한꺼번에. 보낸 칸만 바꾼다."""
+    ids: list[str]
+    status: str | None = None
+    group: str | None = None          # "" 이면 비운다
+    add_tags: list[str] | None = None
+    remove_tags: list[str] | None = None
+    no_report: bool | None = None
+    archive: bool = False             # 삭제 보관함으로(다른 칸과 함께 보내지 않는다)
+
+
+@router.post("/bulk")
+def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """353 — 과제마다 보통의 저장 길로 하나씩(상태를 바꾸면 과제마다 진행일지 줄이 남는다). 실패한 과제는 이유와 함께 돌려준다."""
+    ids = list(dict.fromkeys(i for i in payload.ids if i))
+    if not ids:
+        raise HTTPException(status_code=400, detail="과제를 하나 이상 고르세요.")
+    if len(ids) > 500:
+        raise HTTPException(status_code=400, detail="한 번에 500개까지 바꿀 수 있습니다.")
+    done: list[str] = []
+    failed: list[dict[str, str]] = []
+    for project_id in ids:
+        try:
+            if payload.archive:
+                svc.archive_project(conn, project_id)
+            else:
+                changes: dict[str, Any] = {}
+                if payload.status is not None:
+                    changes["status"] = payload.status
+                if payload.group is not None:
+                    changes["group"] = payload.group
+                if payload.no_report is not None:
+                    changes["no_report"] = payload.no_report
+                if payload.add_tags or payload.remove_tags:
+                    row = conn.execute("SELECT 1 FROM project WHERE id = ?", (project_id,)).fetchone()
+                    if row is None:
+                        raise KeyError(project_id)
+                    current = [r["name"] for r in conn.execute(
+                        "SELECT t.name FROM project_tag pt JOIN tag t ON t.id = pt.tag_id WHERE pt.project_id = ? ORDER BY t.name",
+                        (project_id,))]
+                    drop = {rules.tag_key(t) for t in (payload.remove_tags or [])}
+                    tags = [t for t in current if rules.tag_key(t) not in drop]
+                    for tag in payload.add_tags or []:
+                        if tag.strip() and rules.tag_key(tag) not in {rules.tag_key(t) for t in tags}:
+                            tags.append(tag.strip())
+                    changes["tags"] = tags
+                if not changes:
+                    raise HTTPException(status_code=400, detail="바꿀 것을 고르세요.")
+                svc.update_project(conn, project_id, changes)
+            done.append(project_id)
+        except HTTPException:
+            raise
+        except KeyError:
+            failed.append({"id": project_id, "error": "과제를 찾을 수 없습니다."})
+        except (ValueError, ExternalChangeError, FileInUseError) as exc:
+            failed.append({"id": project_id, "error": str(exc)})
+    return {"done": done, "failed": failed}
 
 
 @router.get("/my-work")

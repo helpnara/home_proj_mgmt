@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { notifyError } from "../notify";
+import { notifyError, notifyInfo } from "../notify";
+import { isManager } from "../me";
+import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
 import { cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, sinceText, sumBy, useLatest } from "../util";
 import { storageGet, storageSet, useScrollMemory } from "../storage";
@@ -186,6 +188,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findText]);
+  // 353 — 여러 개 골라 한꺼번에(팀장 · 관리자만 — 팀원 · 읽기는 줄 앞 칸이 없다). 거르기를 바꾸면 고른 것을 푼다
+  const canBulk = isManager() && !isReadonly();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  useEffect(() => setPicked(new Set()), [filters]);
   // 338 — 보고 경과일순일 때 "마지막 보고" 칸
   const reportedSort = filters.sort === "reported";
   const setFilter = (key: string, value: string) =>
@@ -210,6 +216,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
   // 합계 줄이 더하는 효과 — 연도를 골랐으면 **그 해에 세는 것만**(끝나는 해가 그 해). 홈의 금액과 같다 (TODO 181)
   const rows = projects ?? [];
+  const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
     filters.year === ALL_YEARS ? rows : rows.filter((p) => !p.effect_year || p.effect_year === filters.year);
 
@@ -492,12 +499,28 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       {projects !== null && view === "board" && <ProjectBoard meta={meta} projects={rows} year={filters.year === ALL_YEARS ? undefined : filters.year} />}
 
+      {/* 353 — 여러 개 골라 한꺼번에(팀장 · 관리자). 고른 것이 있을 때만 선다 */}
+      {canBulk && picked.size > 0 && view === "table" && (
+        <BulkBar meta={meta} ids={[...picked]} onDone={() => { setPicked(new Set()); load(); onMetaChange(); }} onClear={() => setPicked(new Set())} />
+      )}
+
       {projects !== null && view === "table" && (
       /* 좁은 화면에서는 표만 가로로 민다 — 한 줄 칸을 다시 꺾지 않는다 (TODO 160) */
       <div className="table-scroll">
       <table className="grid project-table fit-cols">
         <thead>
           <tr>
+            {canBulk && (
+              <th className="col-pick">
+                <input type="checkbox" aria-label="보이는 과제 모두 고르기" data-testid="pick-all"
+                  checked={visibleIds.length > 0 && visibleIds.every((id) => picked.has(id))}
+                  onChange={(event) => setPicked((prev) => {
+                    const next = new Set(prev);
+                    visibleIds.forEach((id) => (event.target.checked ? next.add(id) : next.delete(id)));
+                    return next;
+                  })} />
+              </th>
+            )}
             <SortHeader {...header("과제", "col-title fill-col")}>과제</SortHeader>
             <SortHeader {...header("상태", "one-line")}>상태</SortHeader>
             <SortHeader {...header("속성", "one-line")}>속성</SortHeader>
@@ -524,7 +547,17 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             const href = projectLink(project.id);
             return (
               // 줄 아무 데나 눌러도 열리지만, **제목은 진짜 링크**다 — 가운데 클릭 · Ctrl+클릭으로 새 탭, Tab 으로 닿는다 (TODO 210 ⑤)
-              <tr key={project.id} onClick={(event) => openRowClick(event, href)}>
+              <tr key={project.id} onClick={(event) => openRowClick(event, href)} className={picked.has(project.id) ? "picked" : undefined}>
+                {canBulk && (
+                  <td className="col-pick">
+                    <input type="checkbox" aria-label={`${project.id} 고르기`} checked={picked.has(project.id)}
+                      onChange={(event) => setPicked((prev) => {
+                        const next = new Set(prev);
+                        if (event.target.checked) next.add(project.id); else next.delete(project.id);
+                        return next;
+                      })} />
+                  </td>
+                )}
                 <td className="col-title">
                   <span className="project-id">{project.id}</span>
                   <a className="project-title row-link" href={href}>
@@ -619,7 +652,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           })}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={reportedSort ? 12 : 11} className="empty">
+              <td colSpan={(reportedSort ? 12 : 11) + (canBulk ? 1 : 0)} className="empty">
                 {/* 331 — 거른 탓이면 그렇다고 말하고 그 자리에서 풀게 한다(예전: "과제가 없습니다"로 과제가 없는 줄 알았다) */}
                 {narrowed ? (
                   <>
@@ -635,7 +668,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           {/* 316 — 남은 줄 */}
           {rows.length > shown && (
             <tr className="more-rows" data-testid="list-more">
-              <td colSpan={reportedSort ? 12 : 11}>
+              <td colSpan={(reportedSort ? 12 : 11) + (canBulk ? 1 : 0)}>
                 <span className="muted">{shown}줄 보는 중 · 전체 {rows.length}건</span>
                 <button type="button" className="ghost small" onClick={() => showMore(shown + PAGE_ROWS)}>
                   {Math.min(PAGE_ROWS, rows.length - shown)}줄 더 보기
@@ -687,4 +720,81 @@ function lastReportCell(project: Project) {
     return <span title={`D+${days}`}>{project.last_reported_at.slice(0, 10)} · {sinceText(days)}</span>;
   }
   return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>미보고{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
+}
+
+/**
+ * 353 — 고른 과제를 한꺼번에: 상태 · 그룹 · 태그 더하기/빼기 · 보고 불필요 · 삭제 보관함. 과제마다 보통의 저장 길로
+ * (상태를 바꾸면 과제마다 진행일지에 줄이 남는다). 실패한 과제는 이유와 함께 알림에.
+ */
+function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; onDone: () => void; onClear: () => void }) {
+  const [action, setAction] = useState<"status" | "group" | "add_tags" | "remove_tags" | "no_report" | "archive">("status");
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const needsText = action === "group" || action === "add_tags" || action === "remove_tags";
+  const ready = action === "archive" || action === "no_report" || (action === "status" ? Boolean(value) : needsText && (action === "group" || value.trim()));
+
+  async function apply() {
+    const tags = value.split(",").map((tag) => tag.trim()).filter(Boolean);
+    const payload: Record<string, unknown> = { ids };
+    if (action === "status") payload.status = value;
+    if (action === "group") payload.group = value.trim();
+    if (action === "add_tags") payload.add_tags = tags;
+    if (action === "remove_tags") payload.remove_tags = tags;
+    if (action === "no_report") payload.no_report = value !== "off";
+    if (action === "archive") {
+      if (!window.confirm(`고른 과제 ${ids.length}개를 삭제 보관함으로 옮길까요? 보관함에서 하나씩 되돌릴 수 있습니다.`)) return;
+      payload.archive = true;
+    }
+    setBusy(true);
+    try {
+      const result = await api.bulkProjects(payload);
+      if (result.failed.length) {
+        notifyError(`${result.done.length}개는 바꿨고 ${result.failed.length}개는 못 바꿨습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
+      } else {
+        notifyInfo(action === "archive" ? `${result.done.length}개를 삭제 보관함으로 옮겼습니다 — 설정 › 삭제 보관함에서 되돌립니다.` : `${result.done.length}개를 바꿨습니다.`);
+      }
+      onDone();
+    } catch (err) {
+      notifyError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="bulk-bar" data-testid="bulk-bar" role="group" aria-label="고른 과제 한꺼번에">
+      <b>{ids.length}개 고름</b>
+      <select value={action} aria-label="한꺼번에 할 일" onChange={(event) => { setAction(event.target.value as typeof action); setValue(""); }}>
+        <option value="status">상태 바꾸기</option>
+        <option value="group">그룹 정하기</option>
+        <option value="add_tags">태그 더하기</option>
+        <option value="remove_tags">태그 빼기</option>
+        <option value="no_report">보고 불필요</option>
+        <option value="archive">삭제 보관함으로</option>
+      </select>
+      {action === "status" && (
+        <select value={value} aria-label="바꿀 상태" onChange={(event) => setValue(event.target.value)}>
+          <option value="">상태 고르기</option>
+          {meta.statuses.map((status) => <option key={status.key} value={status.key}>{status.label}</option>)}
+        </select>
+      )}
+      {needsText && (
+        <input value={value} aria-label="값" onChange={(event) => setValue(event.target.value)}
+          placeholder={action === "group" ? "그룹 이름(비우면 그룹을 뺌)" : "태그(쉼표로 여럿)"} list={action === "group" ? "bulk-groups" : "bulk-tags"} />
+      )}
+      {action === "no_report" && (
+        <select value={value || "on"} aria-label="보고 불필요" onChange={(event) => setValue(event.target.value)}>
+          <option value="on">켜기(보고 대상에서 뺌)</option>
+          <option value="off">끄기</option>
+        </select>
+      )}
+      <datalist id="bulk-groups">{meta.groups.map((g) => <option key={g} value={g} />)}</datalist>
+      <datalist id="bulk-tags">{meta.tags.map((t) => <option key={t} value={t} />)}</datalist>
+      <button disabled={busy || !ready} onClick={() => void apply()} className={action === "archive" ? "danger" : undefined}>
+        {busy ? "바꾸는 중…" : "적용"}
+      </button>
+      <button className="ghost small" onClick={onClear}>고름 풀기</button>
+      {action === "status" && <span className="hint">상태를 바꾸면 과제마다 진행일지에 한 줄이 남습니다</span>}
+    </div>
+  );
 }

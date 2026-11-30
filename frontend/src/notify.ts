@@ -6,11 +6,22 @@ import { useCallback } from "react";
  * (서버가 "파일이 다른 프로그램에서 열려 있습니다" 를 돌려줘도 콘솔에만 남았다). 자리마다 오류 칸을
  * 새로 만들지 않고, 화면 아래 **알림 한 곳**(Toast)으로 모은다. 처리하지 않은 실패도 여기로 온다(main.tsx).
  */
-type Listener = (message: string) => void;
+/** 354 — 알림 한 줄. 오류(빨강)와 알림(회색 · 단추 하나, 예: [되돌리기]) 두 가지 */
+export interface Notice {
+  message: string;
+  kind?: "error" | "info";
+  action?: { label: string; run: () => Promise<unknown> | void };
+}
+type Listener = (notice: Notice) => void;
 const listeners = new Set<Listener>();
 
 export function notifyError(message: string): void {
-  for (const listener of listeners) listener(message);
+  for (const listener of listeners) listener({ message, kind: "error" });
+}
+
+/** 354 — 알림 한 곳에 오류가 아닌 알림(단추 하나를 함께) */
+export function notifyInfo(message: string, action?: Notice["action"]): void {
+  for (const listener of listeners) listener({ message, kind: "info", action });
 }
 
 export function onNotify(listener: Listener): () => void {

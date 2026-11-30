@@ -161,6 +161,19 @@ def _projects_naming(conn: sqlite3.Connection, name: str, include_finished: bool
     return [row["id"] for row in conn.execute(sql + " ORDER BY p.id", params)]
 
 
+def handover_targets(conn: sqlite3.Connection, old: str) -> list[dict[str, Any]]:
+    """352 — 넘기기 창이 보일 과제: 그 사람이 담당 · 유관부서 담당인 **끝나지 않은** 과제."""
+    old = " ".join((old or "").split())
+    ids = _projects_naming(conn, old, include_finished=False)
+    rows = []
+    for project_id in ids:
+        row = conn.execute("SELECT id, title, status FROM project WHERE id = ?", (project_id,)).fetchone()
+        owner = conn.execute("SELECT 1 FROM project_owner WHERE project_id = ? AND name = ?", (project_id, old)).fetchone()
+        rows.append({"id": row["id"], "title": row["title"], "status": row["status"],
+                     "role": "담당" if owner else "유관부서 담당"})
+    return rows
+
+
 def _rename_person_records(conn: sqlite3.Connection, table: str, old: str, new: str) -> int:
     """역량 · 면담 기록의 `person` 을 바꾸고 파일을 새 이름의 폴더로 옮긴다 (TODO 214 D9). 옮길 자리에 같은 이름이 있으면 옆에.
 
@@ -237,7 +250,8 @@ def _names(old: str, new: str, empty_message: str) -> tuple[str, str]:
 
 
 def handover(
-    conn: sqlite3.Connection, old: str, new: str, *, include_finished: bool = False
+    conn: sqlite3.Connection, old: str, new: str, *, include_finished: bool = False,
+    assignments: dict[str, str] | None = None, memo: str = "",
 ) -> dict[str, Any]:
     """담당자를 넘긴다 — 전배·퇴사로 빠진 사람의 과제를 다른 사람에게 (TODO 122).
 
@@ -250,10 +264,40 @@ def handover(
     * TODO 214 D9 — 담당뿐 아니라 **유관부서 담당 · 풀에 있는 접수의 과제리더**도 넘긴다(남은 일).
       역량 · 면담 기록은 넘기지 않는다 — 그 사람의 지난 이력이지 일감이 아니다.
     """
-    old, new = _names(old, new, "넘길 사람과 받을 사람을 모두 고르세요.")
-    targets = _projects_naming(conn, old, include_finished)
-    changes = _rename_in_projects(conn, targets, old, new, handover=True)
-    intakes = _rename_intake_leaders(conn, old, new, pool_only=True)
+    from .projects import log_system_line
+
+    memo = " ".join((memo or "").split())[:500]
+    if assignments is not None:
+        # 352 — 과제마다 받을 사람(빈 값은 넘기지 않음). 받을 사람이 없는 과제만 남으면 400
+        old = " ".join((old or "").split())
+        picked = {pid: " ".join((name or "").split()) for pid, name in assignments.items() if (name or "").strip()}
+        if not old or not picked:
+            raise ValueError("넘길 과제마다 받을 사람을 한 명 이상 고르세요.")
+        if any(name == old for name in picked.values()):
+            raise ValueError("떠나는 사람에게 다시 넘길 수는 없습니다.")
+        allowed = set(_projects_naming(conn, old, include_finished))
+        changes = []
+        for project_id, name in picked.items():
+            if project_id in allowed:
+                changes += _rename_in_projects(conn, [project_id], old, name, handover=True)
+        new = " ".join((new or "").split())
+        intakes = _rename_intake_leaders(conn, old, new, pool_only=True) if new and new != old else 0
+    else:
+        old, new = _names(old, new, "넘길 사람과 받을 사람을 모두 고르세요.")
+        picked = None
+        targets = _projects_naming(conn, old, include_finished)
+        changes = _rename_in_projects(conn, targets, old, new, handover=True)
+        intakes = _rename_intake_leaders(conn, old, new, pool_only=True)
+    # 352 — 넘긴 과제마다 진행일지에 한 줄 "(담당) A → B" (+ 인수인계 메모). 실패해도 넘기기는 그대로
+    for project_id, owners_changed, _ in changes:
+        if not owners_changed:
+            continue
+        to = picked[project_id] if picked is not None else new
+        log_system_line(project_dir(conn, project_id), f"(담당) {old} → {to}",
+                        f"담당을 **{old}** 에서 **{to}** 에게 넘겼다.\n" + (f"\n인수인계 메모: {memo}\n" if memo else ""))
+    reindex = {project_id for project_id, owners_changed, _ in changes if owners_changed}
+    for project_id in reindex:
+        index_project(conn, project_dir(conn, project_id))
     conn.commit()
     changed = [project_id for project_id, _, _ in changes]
     return {"changed": changed, "count": len(changed), "old": old, "new": new,

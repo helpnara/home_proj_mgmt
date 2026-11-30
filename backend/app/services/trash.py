@@ -100,6 +100,13 @@ def used_origins() -> list[dict[str, str]]:
     return ledger + unique
 
 
+# 354 — 이번 요청에서 보관함으로 옮긴 것(주인 줄만). 미들웨어가 응답 머리 `X-Trash-Name` 으로 화면에 알려
+# "삭제 보관함으로 옮겼습니다 [되돌리기]" 를 띄운다. 요청마다 새 목록을 넣는다(스레드로 넘어가도 같은 목록을 본다)
+import contextvars
+
+RECORDED: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar("trash_recorded", default=None)
+
+
 def record(
     kind: str,
     *,
@@ -131,6 +138,9 @@ def record(
         with _lock:
             with _manifest_path().open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        bucket = RECORDED.get()
+        if bucket is not None and not parent:
+            bucket.append(moved_to.name)
             # 번호 장부에도(TODO 264) — 백업에서 되살리거나 `.trash` 를 손으로 지워도 지운 번호가 남게
             _ledger_add([{"at": entry["at"], "kind": kind, "origin": entry["origin"]}])
     except (OSError, ValueError):

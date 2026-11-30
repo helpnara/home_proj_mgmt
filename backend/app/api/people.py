@@ -53,9 +53,14 @@ class Rename(BaseModel):
 
 class Handover(BaseModel):
     old: str
-    new: str
+    # 받을 사람 — 352: 과제마다 다르게 주면(`assignments`) 그쪽이 먼저, 여기는 접수 과제리더 · 나머지의 기본
+    new: str = ""
     # 끝난 과제까지 바꿀지. 기본은 **바꾸지 않는다** — 지난 성과는 사실이다.
     include_finished: bool = False
+    # 352 — 과제 번호 → 받을 사람. 빈 값이면 그 과제는 넘기지 않는다
+    assignments: dict[str, str] | None = None
+    # 352 — 인수인계 메모(선택). 넘긴 과제마다 진행일지 "(담당) A → B" 줄에 함께 남는다
+    memo: str | None = None
 
 
 @router.get("")
@@ -122,12 +127,19 @@ def add_person(payload: AddPerson, conn: sqlite3.Connection = Depends(get_db)) -
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.get("/handover")
+def handover_targets(old: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """352 — 넘기기 창에 보일 끝나지 않은 과제."""
+    return {"projects": svc.handover_targets(conn, old)}
+
+
 @router.post("/handover")
 def handover(payload: Handover, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """담당자를 넘긴다 (TODO 122). 표기 통일(`/rename`)과 뜻이 다르다."""
     try:
         return svc.handover(
-            conn, payload.old, payload.new, include_finished=payload.include_finished
+            conn, payload.old, payload.new, include_finished=payload.include_finished,
+            assignments=payload.assignments, memo=payload.memo or "",
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

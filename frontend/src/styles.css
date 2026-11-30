@@ -3623,3 +3623,20 @@ input.task-box:disabled { cursor: default; }
 .reason-appear { align-self: flex-start; border-left: 3px solid var(--accent); padding-left: 8px; animation: reason-flash 1.6s ease-out 1; }
 @keyframes reason-flash { 0% { background: var(--warning-100); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .reason-appear { animation: none; } }
+
+/* 354 — 알림(오류가 아닌 것) — 회색 · 단추 하나 */
+.toast.info { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.toast.info .toast-mark { background: var(--muted-strong); }
+/* 353 — 과제목록 여러 개 고르기 */
+.project-table th.col-pick, .project-table td.col-pick { width: 32px; text-align: center; padding-left: 6px; padding-right: 2px; }
+.project-table tr.picked td { background: var(--primary-50); }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--primary-50); position: sticky; top: var(--header-h, 0px); z-index: 5; }
+.bulk-bar select, .bulk-bar input { width: auto; min-width: 140px; }
+
+/* 352 — 넘기기 창: 과제마다 받을 사람 */
+.handover-dialog { max-width: 640px; width: min(640px, calc(100vw - 32px)); }
+.handover-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.handover-list li { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.handover-project { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.handover-list select { flex: 0 0 auto; max-width: 45%; }
+.handover-dialog textarea { width: 100%; }
