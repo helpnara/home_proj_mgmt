@@ -80,7 +80,7 @@ def is_local_host(host: str | None) -> bool:
 
 # 읽기(GET)여도 바깥에는 열지 않는 끝점 — 앞부분이 맞으면 막는다
 BLOCKED_PREFIXES = (
-    "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash",
+    "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash", "/api/access-stats",
     "/api/versions", "/api/drafts", "/api/maintenance", "/api/health", "/api/people",  # maintenance = 링크 점검 (TODO 220)
     "/api/edits",  # 누가 무엇을 고쳤나 — 팀장의 홈 (TODO 233)
     "/api/experiences",  # 팀원별 경험 (TODO 257) — 면담과 같은 결. 팀원 PC 는 자기 것만(MEMBER_OPEN_PREFIXES)
@@ -186,11 +186,20 @@ _today: dict[str, Any] = {"date": None, "ips": set(), "requests": 0}
 _seen: dict[str, dict[str, Any]] = {}
 
 
-def record_access(ip: str, method: str, path: str, status: int, name: str = "") -> None:
+def record_access(ip: str, method: str, path: str, status: int, name: str = "", *,
+                  ms: int | None = None, role: str = "", blocked: str = "") -> None:
     today = date.today().isoformat()
     # 팀원(등록한 IP)이면 누구인지도 (TODO 233) — 내용은 여전히 적지 않는다
+    # 375 — 걸린 시간(ms) · 역할(leader · member · viewer) · 막힌 까닭(host · origin · admin · permission · readonly)
+    extra: dict[str, Any] = {}
+    if ms is not None:
+        extra["ms"] = int(ms)
+    if role:
+        extra["role"] = role
+    if blocked:
+        extra["blocked"] = blocked
     line = json.dumps({"at": datetime.now().isoformat(timespec="seconds"), "ip": ip, **({"name": name} if name else {}),
-                       "method": method, "path": path.split("?")[0], "status": status}, ensure_ascii=False)
+                       "method": method, "path": path.split("?")[0], "status": status, **extra}, ensure_ascii=False)
     with _lock:
         if _today["date"] != today:
             _today.update({"date": today, "ips": set(), "requests": 0})

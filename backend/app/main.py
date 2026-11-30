@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import anyio
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import deps
-from .api import (presence, growth, mode, team_skills, update, yearcards, activities, attachments, dashboard, drafts, edits, entries, errors, experiences, export, folders, home, intakes,
+from .api import (access, presence, growth, mode, team_skills, update, yearcards, activities, attachments, dashboard, drafts, edits, entries, errors, experiences, export, folders, home, intakes,
                   linkfix, meetings, meta, people, person_history, projects, reports, restore, roadmap, search,
                   settings, trash, versions)
 from . import mimefix, permissions, readcache, share, who
@@ -233,8 +234,17 @@ async def readonly_share(request: Request, call_next):
     request.state.readonly = not user.manages
     path = request.url.path
     writing = request.method not in share.SAFE_METHODS
+    started = time.perf_counter()
+    client_ip = request.client.host if request.client else "?"
+
+    def access(status: int, blocked: str = "") -> None:
+        # 375 — 접속 기록 한 줄: 걸린 시간 · 역할 · 막힌 까닭과 함께(내용은 여전히 안 적는다)
+        share.record_access(client_ip, request.method, path, status, user.name,
+                            ms=round((time.perf_counter() - started) * 1000), role=user.role, blocked=blocked)
+
     # 328 — 주소창의 이름이 이 서버가 아니면 읽기도 받지 않는다(DNS 리바인딩)
     if not share.host_ok(request.headers.get("host")):
+        access(403, "host")   # 375 — 막힌 것도 기록(예전에는 막기만 했다)
         return JSONResponse({"detail": share.FOREIGN_HOST}, status_code=403)
     # 335 — 첨부 올리기: 최대 크기를 넘으면 받기 전에 거절하고, 받는 동안의 임시 파일은 데이터 폴더 드라이브에
     # (예전: 웹 틀이 시스템 임시 폴더 C: 에 먼저 써서, 큰 파일 하나로 서버 PC 의 C: 가 찼다)
@@ -257,6 +267,7 @@ async def readonly_share(request: Request, call_next):
         except OSError:
             pass
     if writing and not share.origin_ok(request.headers.get("origin")):
+        access(403, "origin")   # 375 — 다른 사이트에서 온 쓰기 — 서버 PC 여도 기록
         return JSONResponse({"detail": share.FOREIGN_ORIGIN}, status_code=403)
     # 297 — 체험 · 내 자료로 바꾸는 동안에는 자료를 읽거나 쓰지 않는다(폴더 · 색인이 바뀌는 중) — 오류 대신 "바꾸는 중"
     if (path.startswith("/api/") and path not in SWITCH_OPEN_PATHS and mode_service.switching()
@@ -272,16 +283,19 @@ async def readonly_share(request: Request, call_next):
         return response
     if user.role == who.LEADER:
         # 팀장 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
+        blocked = ""
         if permissions.admin_only(path):
             response = JSONResponse({"detail": permissions.ADMIN_ONLY_DETAIL}, status_code=403)
+            blocked = "admin"
         else:
             response = await call_next(request)
             if writing and response.status_code < 400:
                 _record_edit(user, request.method, path)
-        share.record_access(request.client.host if request.client else "?", request.method, path, response.status_code, user.name)
+        access(response.status_code, blocked)
         return response
     member = user.role == who.MEMBER
     decision = None
+    blocked = ""
     if writing and member:
         conn = connect()
         try:
@@ -289,15 +303,18 @@ async def readonly_share(request: Request, call_next):
         finally:
             conn.close()
         response = await call_next(request) if decision.allowed else JSONResponse({"detail": decision.reason}, status_code=403)
+        if not decision.allowed:
+            blocked = "permission"
     elif writing or share.blocked_path(path, member=member):
         response = JSONResponse({"detail": share.READONLY_DETAIL}, status_code=403)
+        blocked = "readonly"
     elif path in share.EMPTY_RESPONSES and not member:
         response = JSONResponse(share.EMPTY_RESPONSES[path])
     else:
         response = await call_next(request)
     if decision is not None and decision.allowed and decision.record and response.status_code < 400:
         edits_service.record(user.name, user.role, decision.action, decision.project_id, decision.entry_id)
-    share.record_access(request.client.host if request.client else "?", request.method, path, response.status_code, user.name)
+    access(response.status_code, blocked)
     return response
 
 
@@ -496,6 +513,7 @@ def validation_message(error: dict) -> str:
 
 app.include_router(meta.router)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
+app.include_router(access.router)     # 접속 현황 (TODO 375) — 관리자만
 app.include_router(dashboard.router)
 app.include_router(home.router)
 app.include_router(activities.router)

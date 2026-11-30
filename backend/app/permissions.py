@@ -162,7 +162,7 @@ def member_fields_ok(changes: dict) -> bool:
 # 서버 폴더 훑기 · 자동 백업 폴더, 그리고 **팀장 지정 · 팀장 PC 주소**(팀장 PC 에서 바꾸면 스스로 잠기거나 다른 PC 를 팀장으로 만든다).
 ADMIN_ONLY_DETAIL = ("서버 PC(관리자)에서만 할 수 있습니다 — 데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · "
                      "팀장 지정과 팀장 PC 주소는 서버를 맡은 쪽의 일입니다.")
-ADMIN_ONLY_PREFIXES = ("/api/backup/restore", "/api/folders")
+ADMIN_ONLY_PREFIXES = ("/api/backup/restore", "/api/folders", "/api/access-stats")  # 375 — 접속 현황
 ADMIN_SETTINGS_KEYS = frozenset({"backup_dir", "backup_keep", "backup_keep_weekly", "backup_keep_monthly",
                                  "backup_every_hours", "backup_skip_assets", "update_dir"})
 
