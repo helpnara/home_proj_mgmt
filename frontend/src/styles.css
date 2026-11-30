@@ -3685,3 +3685,25 @@ input.task-box:disabled { cursor: default; }
 .team-summary-row label { flex: 0 0 auto; }
 .team-summary-preview { margin-top: 10px; max-height: 480px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; }
 .team-summary-preview table { font-size: var(--fs-sm); }
+
+/* 371 — 과제 하나만 되살리기 */
+.restore-project-list { list-style: none; margin: 8px 0; padding: 0; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.restore-project-list label { flex-direction: row; align-items: center; gap: 6px; font-size: var(--fs-sm); color: inherit; }
+.restore-project-mode { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
+.restore-project-mode label { flex-direction: row; align-items: center; gap: 6px; font-size: var(--fs-sm); color: inherit; }
+
+/* 372 — 설정 찾기 */
+.settings-find { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; flex-wrap: wrap; }
+.settings-find input { max-width: 360px; flex: 1 1 240px; }
+.settings-grid[hidden], .settings-grid > .card[hidden] { display: none !important; }
+.settings-searching .settings-grid[data-group-label] { margin-bottom: 18px; }
+.settings-searching .settings-grid[data-group-label]::before { content: attr(data-group-label); grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-sm); color: var(--neutral-700); }
+
+/* 373 (C15) — 좁은 창(1100px 아래): 메뉴를 [메뉴 ▾] 하나로 접고, 머리 고정을 푼다(머리가 화면의 1/4 을 가리던 것) */
+.nav-toggle { display: none; }
+@media (max-width: 1099px) {
+  .app-header { position: static; flex-wrap: wrap; row-gap: 10px; }
+  .nav-toggle { display: inline-flex; align-items: center; gap: 4px; order: 1; }
+  .nav { display: none; order: 4; flex: 1 1 100%; flex-wrap: wrap; }
+  .nav.open { display: flex; }
+}

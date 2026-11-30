@@ -1507,6 +1507,31 @@ export interface MyWork {
   recent_done?: { id: string; title: string; completed_at: string }[];
   /** 334 — 내 과제에 받은 지시 중 아직 답하지 않은 것 */
   feedback_open?: OpenFeedback;
+  /** 370 — 내 과제 일지에 팀장이 남긴, 아직 답하지 않은 메모 */
+  memos_open?: EntryMemoItem[];
+}
+
+/** 370 — 답을 기다리는 팀장 메모 */
+export interface EntryMemoItem {
+  entry_id: number;
+  project_id: string;
+  project_title: string;
+  entry_title: string;
+  entry_date: string;
+  memo: string;
+  memo_date: string;
+  memo_by: string;
+}
+
+/** 371 — 과제 하나 되살리기: ZIP 안의 과제 */
+export interface RestoreProjectItem {
+  key: string;
+  id: string;
+  title: string;
+  status: string;
+  files: number;
+  exists: boolean;
+  current_title: string | null;
 }
 
 /** 전체 백업 ZIP 살펴보기 (TODO 246) */

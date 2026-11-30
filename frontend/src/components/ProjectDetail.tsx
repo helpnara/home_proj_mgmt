@@ -6,7 +6,7 @@ import { BACK_PARAM, backTarget, currentLocation, intakeBackLink, listLink, proj
 import { attempt, notifyError, notifyInfo, useNotifyError } from "../notify";
 import { isReadonly } from "../readonly";
 import { toggleTask } from "../mdEdit";
-import { canEditEntry, canEditProject, isMember } from "../me";
+import { canEditEntry, canEditProject, isManager, isMember } from "../me";
 import { discardQuestion, dropDraft, hasDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { EditingNow, PencilBadge, useEditGate, usePresenceList } from "../presence";
 import MdToolbar from "./MdToolbar";
@@ -1750,6 +1750,27 @@ export default function ProjectDetail({
                     </span>
                   )}
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
+                  {/* 370 (D8) — 팀장 메모(질문)는 본문 끝 인용 줄. 담당자는 답할 메모가 있으면 [답하기] */}
+                  {isManager() && !isReadonly() && (
+                    <button className="ghost" data-testid="entry-memo" title="이 일지에 질문 메모를 남깁니다 — 담당자의 '내 할 일' 에 답할 메모로 뜹니다"
+                      onClick={async () => {
+                        const text = window.prompt("팀장 메모 — 담당자에게 물을 것을 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
+                        if (!text) return;
+                        if (await attempt(() => api.addEntryMemo(entry.id, text))) load();
+                      }}>
+                      메모
+                    </button>
+                  )}
+                  {hasWaitingMemo(entry.body) && canEditProject(projectId) && !isReadonly() && (
+                    <button className="ghost" data-testid="entry-memo-answer"
+                      onClick={async () => {
+                        const text = window.prompt("메모에 답하기 — 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
+                        if (!text) return;
+                        if (await attempt(() => api.answerEntryMemo(entry.id, text))) load();
+                      }}>
+                      답하기
+                    </button>
+                  )}
                   {/* 팀원은 본인이 쓴 기록만 고치고 지운다 (TODO 233 ③) */}
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
@@ -1919,4 +1940,11 @@ function jumpTo(id: string) {
   const header = document.querySelector(".app-header") as HTMLElement | null;
   const top = target.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12;
   window.scrollTo({ top, behavior: "smooth" });
+}
+
+/** 370 — 일지 본문의 메모 · 답 줄 중 마지막이 메모면 답할 것이 남았다(서버 entry_memos.waiting 과 같은 규칙) */
+export function hasWaitingMemo(body: string | null | undefined): boolean {
+  const marks = (body ?? "").split("\n").map((line) => line.trim())
+    .filter((line) => line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));
+  return marks.length > 0 && marks[marks.length - 1].startsWith("> 💬");
 }

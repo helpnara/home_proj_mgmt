@@ -148,6 +148,12 @@ def apply(conn: sqlite3.Connection, token: str, key: str, mode: str = "new") -> 
         elif exists:
             projects_service.archive_project(conn, old_id)   # 지금 것은 보관함으로(되돌릴 수 있다)
             replaced = old_id
+            # 354 의 [되돌리기] 알림은 띄우지 않는다 — 같은 번호가 곧 다시 차서, 되돌리면 번호가 겹친다(보관함에서 따로)
+            from . import trash as trash_service
+
+            bucket = trash_service.RECORDED.get()
+            if bucket is not None:
+                bucket.clear()
         final = paths.unique_path(settings.projects_dir, paths.project_dir_name(new_id, title), "")
         paths.move(work, final)
         index_project(conn, final)

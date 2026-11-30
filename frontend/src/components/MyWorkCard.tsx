@@ -96,6 +96,23 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </ul>
       )}
 
+      {/* 370 — 내 과제 일지에 팀장이 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
+      {(work.memos_open?.length ?? 0) > 0 && (
+        <>
+          <p className="hint">
+            <b>답할 메모 {work.memos_open!.length}건</b> — 팀장이 일지에 남긴 질문입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
+          </p>
+          <ul className="home-stale my-memos" data-testid="my-memos">
+            {work.memos_open!.map((item) => (
+              <li key={item.entry_id}>
+                <span className="due">{item.memo_date}</span>
+                <a href={projectLink(item.project_id, { entry: item.entry_id })}>{item.project_title} · {item.entry_title}</a>
+                <span className="muted feedback-text">“{item.memo}”</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {/* 334 — 내 과제에 받은 지시 중 아직 답하지 않은 것 */}
       {(work.feedback_open?.total ?? 0) > 0 && (
         <>

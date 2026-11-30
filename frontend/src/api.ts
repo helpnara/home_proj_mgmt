@@ -1,4 +1,4 @@
-import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask, IntakeStats, MemberRequestItem } from "./types";
+import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask, IntakeStats, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
 import type { Contribution, EditItem, Health, Me, MyWork, PersonHistory, RestoreResult, RetroDue, Visitor, YearReview } from "./types";
 import { notifyError, notifyInfo } from "./notify";
@@ -466,6 +466,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ old, new: next, include_finished: includeFinished, ...(more ?? {}) }),
     }),
+  /** 370 — 일지에 팀장 메모 · 담당자의 답 */
+  addEntryMemo: (entryId: number, text: string) =>
+    request<Entry>(`/api/entries/${entryId}/memo`, { method: "POST", body: JSON.stringify({ text }) }),
+  answerEntryMemo: (entryId: number, text: string) =>
+    request<Entry>(`/api/entries/${entryId}/memo/answer`, { method: "POST", body: JSON.stringify({ text }) }),
+  /** 371 — 과제 하나 되살리기: ZIP 을 올려 살펴보고, 고른 과제를 넣는다 */
+  inspectProjectRestore: (file: File) =>
+    request<{ items: RestoreProjectItem[]; token: string }>("/api/backup/restore/project/inspect", {
+      method: "POST", body: file, headers: { "Content-Type": "application/zip" },
+    }),
+  applyProjectRestore: (token: string, key: string, mode: "new" | "overwrite") =>
+    request<{ id: string; title: string; from_id: string; renumbered: boolean; replaced: string | null }>(
+      "/api/backup/restore/project", { method: "POST", body: JSON.stringify({ token, key, mode }) }),
   /** 361 — 접수 통계 */
   intakeStats: () => request<IntakeStats>("/api/intakes/stats"),
   /** 365 — 팀원의 완료 · 보류 요청 */

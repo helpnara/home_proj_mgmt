@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import RestoreProjectCard from "./RestoreProjectCard";
 import ReportCycleCard from "./ReportCycleCard";
 import TeamSummaryCard from "./TeamSummaryCard";
 import { api } from "../api";
@@ -64,6 +65,37 @@ function tabFrom(params: URLSearchParams): SettingsTab {
  */
 export default function Settings({ meta, onSaved, back, query = "" }: { meta: Meta; onSaved: () => void; back?: string | null; query?: string }) {
   const [tab, setTab] = useState<SettingsTab>(() => tabFrom(new URLSearchParams(query)));
+  // 372 (C16) — 설정 찾기: 적으면 모든 묶음의 카드를 펼쳐 놓고 제목 · 설명 · 칸 이름에 그 말이 든 카드만 남긴다
+  const [find, setFind] = useState("");
+  const [found, setFound] = useState(0);
+  const searching = find.trim() !== "";
+  const groupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = groupRef.current;
+    if (!root) return;
+    const norm = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+    const words = find.trim().split(/\s+/).filter(Boolean).map(norm);
+    const apply = () => {
+      let total = 0;
+      root.querySelectorAll<HTMLElement>(".settings-grid").forEach((grid) => {
+        let shown = 0;
+        grid.querySelectorAll<HTMLElement>(":scope > .card").forEach((card) => {
+          const hit = words.length === 0 || words.every((word) => norm(card.textContent ?? "").includes(word));
+          if (card.hidden === hit) card.hidden = !hit;
+          if (hit) shown += 1;
+        });
+        const hide = words.length > 0 && shown === 0;
+        if (grid.hidden !== hide) grid.hidden = hide;
+        total += shown;
+      });
+      setFound(total);
+    };
+    apply();
+    // 카드는 저마다 늦게 불러와 글이 늘어난다 — 늘어날 때마다 다시 거른다
+    const watch = new MutationObserver(apply);
+    watch.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [find, tab]);
   useAddressBar(
     "settings",
     Object.fromEntries(Object.entries({ tab, back: back ?? "" }).filter(([, value]) => value)) as Record<string, string>,
@@ -167,12 +199,17 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         묶음 안에서는 **두 크기** — 짧은 카드는 두 칸 격자에 짝지어 높이를 맞추고, 넓은 카드(명부 · 분류·접수 · 프롬프트 ·
         붙여넣기 점검)는 가로 전체 (styles.css .settings-grid · .settings-wide).
       */}
-      <ViewTabs label="설정 묶음" className="settings-tabs" value={tab} onChange={(key) => setTab(key as SettingsTab)} tabs={SETTINGS_TABS} />
-      <div className="settings-group" role="tabpanel">
-        <p className="hint settings-group-desc">{SETTINGS_TABS.find((item) => item.key === tab)?.title}</p>
+      <div className="settings-find" data-testid="settings-find">
+        <input type="search" value={find} onChange={(event) => setFind(event.target.value)}
+          placeholder="설정 찾기 — 예: 백업, 면담 주기, 프롬프트" aria-label="설정 찾기" />
+        {searching && <span className="hint">모든 묶음에서 {found}개 카드 {found === 0 && "— 다른 말로 찾아 보세요"}</span>}
+      </div>
+      <ViewTabs label="설정 묶음" className="settings-tabs" value={tab} onChange={(key) => { setFind(""); setTab(key as SettingsTab); }} tabs={SETTINGS_TABS} />
+      <div className={`settings-group${searching ? " settings-searching" : ""}`} role="tabpanel" ref={groupRef}>
+        <p className="hint settings-group-desc">{searching ? `"${find.trim()}" 이(가) 든 카드 — 묶음을 누르면 찾기를 지웁니다` : SETTINGS_TABS.find((item) => item.key === tab)?.title}</p>
 
-      {tab === "" && (
-        <div className="settings-grid">
+      {(tab === "" || searching) && (
+        <div className="settings-grid" data-group-label="기본">
           <div className="card author-card settings-wide" onKeyDown={enterToSave(() => void save(), canSaveAuthor)}>
             <IconTitle icon={UserPen}>작성자</IconTitle>
             <CardIntro id="author">
@@ -240,8 +277,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
 
       {/* 과제 분류 넷 · 접수 (TODO 136) — 카드 하나, 안에서 두 단 */}
-      {tab === "class" && (
-        <div className="settings-grid">
+      {(tab === "class" || searching) && (
+        <div className="settings-grid" data-group-label="분류 · 접수">
           <IntakeSettingsCard meta={meta} onSaved={onSaved} />
           {/* 341 — 그룹 · 과제 태그 이름 바꾸기 · 합치기 */}
           <LabelValuesCard onChanged={onSaved} />
@@ -254,8 +291,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         </div>
       )}
 
-      {tab === "report" && (
-        <div className="settings-grid">
+      {(tab === "report" || searching) && (
+        <div className="settings-grid" data-group-label="보고">
           {/* 368 — 첫 줄 두 칸: 보고 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 팀 성과 정리 */}
           <ReportDayCard onSaved={onSaved} />
           <ReportCycleCard current={meta.report_cycle_days} onSaved={onSaved} />
@@ -264,16 +301,16 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         </div>
       )}
 
-      {tab === "forms" && (
-        <div className="settings-grid">
+      {(tab === "forms" || searching) && (
+        <div className="settings-grid" data-group-label="서식">
           <EntryTemplateCard meta={meta} />
           <ReportTemplateCard />
           <AiPromptCard />
         </div>
       )}
 
-      {tab === "backup" && (
-        <div className="settings-grid">
+      {(tab === "backup" || searching) && (
+        <div className="settings-grid" data-group-label="보관과 백업">
           {/* 체험 자료 · 내 자료 (TODO 295) — 서버 PC 만 바꾼다 */}
           {isAdmin() && <ModeCard />}
           {/* 업데이트 (TODO 298) */}
@@ -307,11 +344,13 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {isAdmin() && <BackupCard />}
           <VersionsCard />
           {isAdmin() && <RestoreCard />}
+          {/* 371 — 과제 하나만 되살리기 */}
+          {isAdmin() && <RestoreProjectCard />}
           <TrashCard />
         </div>
       )}
 
-      {tab === "check" && (
+      {(tab === "check" || searching) && (
         <>
         {/* 지금 무엇이 돌고 있는가 (TODO 117). "덮어썼는데 새 기능이 없다" 를 여기서 가른다. */}
         <p className="hint build-line" data-testid="build-line">
