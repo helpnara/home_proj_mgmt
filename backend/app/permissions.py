@@ -40,6 +40,8 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments$"), "첨부 추가"),
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), "첨부 삭제"),
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
+    # 365 — 담당 과제의 완료 · 보류 요청(진행일지 한 줄로 남는다)
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/request$"), "완료 · 보류 요청"),
     # 담당과 역할 · 회고 (TODO 237) — 자기 줄만(`person` 이 자기 이름)
     ("PUT", re.compile(r"^/api/projects/(?P<project>[^/]+)/contributions/(?P<person>[^/]+)$"), "역할 · 회고 수정"),
     # 팀원 보완 (TODO 262 · 5단계.md ⑦) — 자기 경험, 초안 · 구조화만. 업무 이력 파일 내보내기 기록(자기 것은 끝점이 본다)

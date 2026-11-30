@@ -11,6 +11,8 @@ export interface TypeInfo {
 }
 
 export interface Meta {
+  /** 364 — 서버가 정한 입력 한도 */
+  limits?: { title: number; name: number; group: number; effect_max: number; year_min: number; year_max: number };
   statuses: StatusInfo[];
   types: TypeInfo[];
   /** 역량 이력의 구분 (교육·세미나·박람회·학회·자격). 과제의 속성과 다른 축이다. */

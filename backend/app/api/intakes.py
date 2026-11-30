@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from .attachments import file_response
 from pydantic import BaseModel, Field
 
-from ..config import CLASSIFICATION_KEYS, INTAKE_POOL_STATUSES, INTAKE_STATUS_KEYS
+from ..config import CLASSIFICATION_KEYS, INTAKE_POOL_STATUSES, INTAKE_STATUS_KEYS, INTAKE_STATUS_LABELS
 from ..deps import get_db
 from ..services import intakes as svc
 from ..services import settings as settings_service
@@ -279,6 +279,59 @@ def list_intakes(
         f"SELECT DISTINCT TRIM({key}) AS v FROM intake WHERE {key} IS NOT NULL AND TRIM({key}) <> '' ORDER BY v")
         if row["v"] not in lists[key]] for key in ("nature", "category")}
     return {"items": items, "summary": svc.summary(conn), "teams": teams, "years": years, "unlisted": unlisted}
+
+
+@router.get("/api/intakes/stats")
+def intake_stats(conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """361 (D5) — 접수 통계: 해마다 접수 · 판정 · 평균 검토 기간, 요청 팀별 건수, 반려 · 이관 · 보류 사유."""
+    from datetime import date as _date
+
+    rows = conn.execute(
+        "SELECT status, leader_team, received_on, decided_on, decision_note, created_at FROM intake"
+    ).fetchall()
+    years: dict[str, dict[str, Any]] = {}
+    teams: dict[str, dict[str, int]] = {}
+    reasons: list[dict[str, str]] = []
+
+    def day(value: Any) -> _date | None:
+        try:
+            return _date.fromisoformat(str(value)[:10])
+        except (TypeError, ValueError):
+            return None
+
+    for row in rows:
+        received = day(row["received_on"]) or day(row["created_at"])
+        year = str(received.year) if received else "날짜 없음"
+        bucket = years.setdefault(year, {"year": year, "received": 0, "decided": 0, "days": [], "by_status": {}})
+        bucket["received"] += 1
+        bucket["by_status"][row["status"]] = bucket["by_status"].get(row["status"], 0) + 1
+        decided = day(row["decided_on"])
+        if row["status"] not in INTAKE_POOL_STATUSES and decided and received and decided >= received:
+            bucket["decided"] += 1
+            bucket["days"].append((decided - received).days)
+        team = (row["leader_team"] or "").strip() or "(팀 없음)"
+        tally = teams.setdefault(team, {"total": 0, "started": 0, "rejected": 0, "pool": 0})
+        tally["total"] += 1
+        if row["status"] == "started":
+            tally["started"] += 1
+        elif row["status"] == "rejected":
+            tally["rejected"] += 1
+        elif row["status"] in INTAKE_POOL_STATUSES:
+            tally["pool"] += 1
+        note = " ".join((row["decision_note"] or "").split())
+        if note and row["status"] in ("rejected", "transferred", "on_hold"):
+            reasons.append({"status": row["status"], "label": INTAKE_STATUS_LABELS[row["status"]], "note": note[:200],
+                            "decided_on": str(row["decided_on"] or "")[:10]})
+    out_years = []
+    for bucket in sorted(years.values(), key=lambda b: b["year"], reverse=True):
+        days = bucket.pop("days")
+        bucket["avg_days"] = round(sum(days) / len(days), 1) if days else None
+        bucket["max_days"] = max(days) if days else None
+        out_years.append(bucket)
+    out_teams = sorted(({"team": k, **v} for k, v in teams.items()), key=lambda t: (-t["total"], t["team"]))
+    reasons.sort(key=lambda r: r["decided_on"], reverse=True)
+    return {"years": out_years, "teams": out_teams, "reasons": reasons[:50],
+            "labels": dict(INTAKE_STATUS_LABELS)}
 
 
 @router.get("/api/intakes/next-id")

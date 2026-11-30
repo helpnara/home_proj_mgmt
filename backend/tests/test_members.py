@@ -360,3 +360,25 @@ def test_leader_sees_changed_retro_lines(team):
     # 첫 수정 전에는 그 사람 줄이 비어 있었다 → 두 번 고친 결과가 모두 "더한 줄"
     assert ("add", "내가 한 일: 현장 데이터 수집 · 정제") in texts and ("add", "결과: 불량 12% 감소") in texts
     assert not any(op in ("del", "old") for op, _ in texts)
+
+
+def test_member_requests_done_and_leader_answers(team):
+    """365 (D7) — 팀원은 담당 과제에만 완료 · 보류 요청. 팀장 홈 목록에 서고, 상태를 바꾸거나 [그대로 두기]로 내려간다."""
+    owner, member = team["owner"], team["member"]
+    assert member.post(f"/api/projects/{team['theirs']}/request", json={"kind": "done", "note": "끝"}).status_code == 403
+    assert member.post(f"/api/projects/{team['mine']}/request", json={"kind": "done", "note": ""}).status_code == 400
+    made = member.post(f"/api/projects/{team['mine']}/request", json={"kind": "done", "note": "검증 끝, 보고서 올림"})
+    assert made.status_code == 201
+    items = owner.get("/api/projects/requests/pending").json()["items"]
+    assert [(i["project_id"], i["kind"], i["author"]) for i in items] == [(team["mine"], "done", "가팀원")]
+    entry = owner.get(f"/api/entries/{made.json()['entry_id']}").json()
+    assert entry["title"] == "(요청) 완료 요청" and entry["author"] == "가팀원"
+    # 팀원은 답하지 못한다
+    assert member.post(f"/api/projects/{team['mine']}/request/close", json={}).status_code == 403
+    # [그대로 두기] → 내려감, 다시 요청하면 다시 선다, 상태를 바꾸면 내려감
+    assert owner.post(f"/api/projects/{team['mine']}/request/close", json={"note": "효과 확인 뒤"}).status_code == 200
+    assert owner.get("/api/projects/requests/pending").json()["items"] == []
+    member.post(f"/api/projects/{team['mine']}/request", json={"kind": "on_hold", "note": "설비 대기"})
+    assert len(owner.get("/api/projects/requests/pending").json()["items"]) == 1
+    assert owner.patch(f"/api/projects/{team['mine']}", json={"status": "on_hold", "hold_reason": "설비 대기"}).status_code == 200
+    assert owner.get("/api/projects/requests/pending").json()["items"] == []

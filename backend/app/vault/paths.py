@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 import unicodedata
@@ -163,3 +164,21 @@ def next_sequence_prefix(directory: Path) -> str:
             if head.isdigit():
                 used = max(used, int(head))
     return f"{used + 1:03d}"
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """356 (A7) — 임시 파일에 다 쓴 뒤 `os.replace` 로 바꿔 끼운다. 정전 · 강제 종료에도 옛 파일이든 새 파일이든 온전한 것만 남는다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with open(temp, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        retry_os(os.replace, temp, path)
+    except BaseException:
+        try:
+            temp.unlink()
+        except OSError:
+            pass
+        raise

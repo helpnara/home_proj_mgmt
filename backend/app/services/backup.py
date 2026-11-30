@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from ..config import get_settings
+from ..vault.paths import write_text_atomic
 
 PREFIX = "과제이력-백업-"
 STAMP = "%Y%m%d-%H%M"
@@ -121,7 +122,7 @@ def write_state_text(text: str | None) -> None:
         return
     try:
         get_settings().logs_dir.mkdir(parents=True, exist_ok=True)
-        _state_path().write_text(text, encoding="utf-8")
+        write_text_atomic(_state_path(), text)  # 356
     except OSError:
         pass
 

@@ -166,10 +166,21 @@ def read_state(root: Path) -> dict[str, Any]:
         return {}
 
 
+def _write_json(path: Path, data: Any) -> None:
+    """356 (A7) — 상태 · 예약 파일은 임시 파일에 다 쓴 뒤 바꿔 끼운다(반쯤 쓴 JSON 이 남지 않게)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with open(temp, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(data, ensure_ascii=False, indent=2))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temp, path)
+
+
 def _write_state(root: Path, data: dict[str, Any]) -> None:
     path = _state_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_json(path, data)
 
 
 def request(root: Path, zip_path: Path, by: str = "", data_backup: str = "") -> dict[str, Any]:
@@ -181,7 +192,7 @@ def request(root: Path, zip_path: Path, by: str = "", data_backup: str = "") -> 
                "by": by, "data_backup": data_backup, "action": "apply"}
     path = root / "updates" / PENDING
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(pending, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_json(path, pending)
     return pending
 
 
@@ -192,7 +203,7 @@ def request_rollback(root: Path, by: str = "") -> dict[str, Any]:
     pending = {"action": "rollback", "name": backup.name, "at": datetime.now().isoformat(timespec="seconds"), "by": by}
     path = root / "updates" / PENDING
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(pending, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_json(path, pending)
     return pending
 
 

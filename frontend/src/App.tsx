@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { applyServerLimits } from "./inputRules";
 import { api } from "./api";
 import Home from "./components/Home";
 import ProjectDetail from "./components/ProjectDetail";
@@ -260,6 +261,7 @@ export default function App() {
         // 읽기 전용 공유 (191) — 화면이 서기 **전에** body 에 건다. 자식 화면의 effect 가 부모보다 먼저 돌기 때문이다.
         // 팀원이 담당 과제를 고치는 중이면(ProjectDetail 이 readonly 를 뗐다, TODO 233) 다시 걸지 않는다 — 저장 뒤 meta 를 다시 읽어도 단추가 사라지지 않게
         document.body.classList.toggle("readonly", Boolean(loaded.readonly) && !document.body.classList.contains("member-editing"));
+        applyServerLimits(loaded.limits); // 364 — 입력 한도는 서버의 것
         setMeta(loaded);
         // 작성자를 정하지 않으면 기록에 작성자가 비어 쌓인다. 한 번 알려 준다. 바깥(읽기 전용)에는 설정이 닫혀 있으니 묻지 않는다.
         if (loaded.readonly) setAuthor(null);

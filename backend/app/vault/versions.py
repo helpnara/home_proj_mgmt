@@ -22,6 +22,7 @@ from typing import Any
 
 from .. import clock
 from ..config import get_settings
+from .paths import write_text_atomic
 
 # 파일 이름에 쓸 시각. 윈도우가 콜론을 못 쓰므로 `_` 와 숫자만 쓴다.
 STAMP_FORMAT = "%Y-%m-%d_%H%M%S"
@@ -91,7 +92,7 @@ def keep(path: Path, new_text: str | None = None) -> None:
                 return
 
         target = _free_name(bucket)
-        target.write_text(current, encoding="utf-8")
+        write_text_atomic(target, current)  # 356 — 이전 버전도 한 번에
         _prune(bucket)
     except (OSError, ValueError) as exc:
         _note_failure(path, exc)

@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_settings
+from ..vault.paths import write_text_atomic
 
 # 오류 한 건에 함께 남기는 직전 동작 수.
 TRAIL = 3
@@ -131,7 +132,7 @@ def _trim(path: Path) -> None:
         "detail": f"기록이 {MAX_LINES}줄을 넘어 앞부분 {len(lines) - MAX_LINES}줄을 버렸습니다.",
         "trail": [],
     }
-    path.write_text(json.dumps(note, ensure_ascii=False) + "\n" + "".join(kept), encoding="utf-8")
+    write_text_atomic(path, json.dumps(note, ensure_ascii=False) + "\n" + "".join(kept))  # 356
 
 
 def _prune() -> None:
@@ -201,7 +202,7 @@ def record_input(*, action: str, status: int | None, detail: str | None = None) 
                 lines = []
             lines = [line for line in lines if line.strip()][-(INPUT_KEEP - 1):]
             lines.append(json.dumps(entry, ensure_ascii=False))
-            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            write_text_atomic(path, "\n".join(lines) + "\n")  # 356
     except (OSError, ValueError, TypeError):
         pass
 

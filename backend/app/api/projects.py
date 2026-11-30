@@ -504,6 +504,52 @@ def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db))
     return {"done": done, "failed": failed}
 
 
+class MemberRequest(BaseModel):
+    kind: str
+    note: str = ""
+
+
+class RequestClose(BaseModel):
+    note: str = ""
+
+
+@router.get("/requests/pending")
+def pending_requests(conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """365 (D7) — 답하지 않은 팀원의 완료 · 보류 요청. 팀장 홈이 쓴다."""
+    from ..services import member_requests
+
+    return {"items": member_requests.pending(conn)}
+
+
+@router.post("/{project_id}/request", status_code=201)
+def make_request(project_id: str, payload: MemberRequest, request: Request,
+                 conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """365 (D7) — 팀원이 [완료 요청] · [보류 요청]. 결재가 아니라 진행일지 한 줄 + 팀장 홈 표시."""
+    from ..services import member_requests
+
+    user = who.of(request)
+    author = user.name if user.role == who.MEMBER else None
+    try:
+        entry_id = member_requests.create(conn, project_id, payload.kind, payload.note, author)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"entry_id": entry_id}
+
+
+@router.post("/{project_id}/request/close")
+def close_request(project_id: str, payload: RequestClose, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """365 — 팀장이 [그대로 두기]. 상태를 바꾸면 이것 없이도 저절로 내려간다."""
+    from ..services import member_requests
+
+    try:
+        member_requests.close(conn, project_id, payload.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True}
+
+
 @router.get("/my-work")
 def my_work(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """내 할 일 (TODO 242 C1 · C3) — 내 진행 과제(마지막 일지 · 마감) · 회고를 적을 과제 · 팀장의 인정 한 줄. 팀원 PC 의 홈 [할 일] 이 그린다."""

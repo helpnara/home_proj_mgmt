@@ -127,7 +127,12 @@ def _meta(conn: sqlite3.Connection) -> dict:
             " ORDER BY audience"
         )
     ]
+    from .. import schemas as _rules
+
     return {
+        # 364 (E4) — 입력 한도는 서버가 정한다. 화면은 이것을 받아 쓰고, 두 곳이 어긋나면 시험(test_limits_match)이 잡는다
+        "limits": {"title": _rules.TITLE_MAX, "name": settings_service.PERSON_NAME_MAX, "group": _rules.GROUP_MAX,
+                   "effect_max": _rules.NUMBER_MAX, "year_min": _rules.DAY_MIN_YEAR, "year_max": _rules.DAY_MAX_YEAR},
         "statuses": [
             {"key": key, "label": label, "candidate": candidate, "collapsed": key in COLLAPSED_STATUSES}
             for key, label, candidate in STATUSES

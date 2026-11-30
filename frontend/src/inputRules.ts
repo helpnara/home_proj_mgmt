@@ -11,7 +11,16 @@ export const YEAR_MIN = 2000;
 export const YEAR_MAX = 2100;
 
 /** 글 길이 상한 (D14) — 서버와 같은 수 */
-export const LIMITS = { title: 100, name: 40, group: 40 } as const;
+export const LIMITS: { title: number; name: number; group: number } = { title: 100, name: 40, group: 40 };
+
+/** 364 (E4) — 서버가 알려 준 한도로 바꾼다(`/api/meta` 의 `limits`). 기본값은 서버와 같아야 한다 — 어긋나면 백엔드 시험이 잡는다 */
+export function applyServerLimits(limits: { title?: number; name?: number; group?: number } | undefined): void {
+  if (!limits) return;
+  for (const key of ["title", "name", "group"] as const) {
+    const value = limits[key];
+    if (typeof value === "number" && value > 0) LIMITS[key] = value;
+  }
+}
 
 /** 효과 금액 확인 기준선의 기본값 (D4, 억원/년). 설정 `effect_confirm_over` 가 있으면 그것을 쓴다. 0 이면 묻지 않는다 */
 export const EFFECT_CONFIRM_DEFAULT = 100;

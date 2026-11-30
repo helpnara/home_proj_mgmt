@@ -560,6 +560,12 @@ def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
     return found[:PLAN_LIMIT], len(found)
 
 
+def _member_requests(conn: sqlite3.Connection) -> list[dict]:
+    from . import member_requests
+
+    return member_requests.pending(conn)
+
+
 def summary(conn: sqlite3.Connection, year: str | None = None, period: str | None = None) -> dict:
     available = years(conn)
     if period not in PERIODS:
@@ -618,6 +624,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "open_tasks": _open_tasks(conn),
             # 347 — 재검토일이 지난 보류 과제
             "hold_review": _hold_review(conn),
+            # 365 — 답하지 않은 팀원의 완료 · 보류 요청
+            "member_requests": _member_requests(conn),
             # 다가오는 팀원 일정 · 지난 예정 확인 (TODO 221) — 역량 기록의 예정
             "team_upcoming": activities_service.upcoming(conn),
             "team_missed": activities_service.missed_plans(conn),
