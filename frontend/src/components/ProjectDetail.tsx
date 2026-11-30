@@ -1,16 +1,15 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { api, errorText, OFFLINE_MESSAGE } from "../api";
+import { api } from "../api";
 import { filesBase, renderMarkdown } from "../markdown";
 import { BACK_PARAM, backTarget, currentLocation, intakeBackLink, listLink, projectLink, queryOf, screenLink, setPageTitle } from "../nav";
 import { attempt, notifyError, notifyInfo, useNotifyError } from "../notify";
 import { isReadonly } from "../readonly";
-import { toggleTask } from "../mdEdit";
 import { canEditEntry, canEditProject, isManager, isMember } from "../me";
 import { discardQuestion, dropDraft, hasDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { EditingNow, PencilBadge, useEditGate, usePresenceList } from "../presence";
 import MdToolbar from "./MdToolbar";
-import type { DemotePlan, EditDiff, Entry, Meta, OpenTask, Project, Report, YearFix } from "../types";
+import type { DemotePlan, EditDiff, Entry, Meta, OpenTask, Project, Report } from "../types";
 import type { Attachment } from "../upload";
 import { formatBytes, uploadAttachment } from "../upload";
 import PasteOfferBar from "./PasteOffer";
@@ -25,8 +24,6 @@ import ContributionsCard, { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts, diffQuery } from "./EditChanges";
 import { NeedSkillsLine } from "./TeamPlans";
 import type { ChangeMark } from "./EditChanges";
-import LoadError from "./LoadError";
-import ReportEditor from "./ReportEditor";
 import PreviewToggle, { usePreview } from "./PreviewToggle";
 import ProjectForm from "./ProjectForm";
 import StatusBadge, { TypeBadge } from "./StatusBadge";
@@ -34,6 +31,9 @@ import { isLeader, leftLabel } from "../people";
 import StageBand from "./StageBand";
 import { UploadMeter, useUploadMeter } from "./RunningLine";
 import { FORM_SHOWN_WARNING, REPORT_DRAFT_DAYS, addDays, reportDateProblem, warningList } from "../inputRules";
+import { YearFixNote } from "./ProjectYearFixNote";
+import { MarkdownBody, ReportEditorLoader, hasWaitingMemo, jumpTo, stageYears } from "./ProjectDetailParts";
+import { cleanupOrphans } from "./ProjectDetailParts";
 
 interface Props {
   projectId: string;
@@ -54,72 +54,6 @@ interface Props {
 }
 
 /** 그 조건으로 걸러진 과제 목록. 홈의 것과 같은 규칙이다. */
-/**
- * 번호의 연도가 시작일과 어긋났다는 알림 (TODO 95).
- *
- * 지난해 과제를 올해 뒤늦게 등록하면 그때까지는 `2026-…` 이 붙었다. 연도를 가르는 기준이
- * **번호 앞 네 자리**라, 그 과제는 홈·대시보드·목록에서 전부 올해 것으로 세인다.
- * 만들 때는 이제 시작일을 보지만, **시작일을 나중에 채우거나 고치는 일**이 남는다.
- *
- * 그때 번호를 소리 없이 따라 움직이게 하지 않는다 — 번호는 이미 보고 자리에서 불린
- * 이름이다. 어긋났다는 사실만 알리고, 옮기는 것은 사용자가 누를 때만 한다.
- */
-function YearFixNote({ project, onMoved }: { project: Project; onMoved: (newId: string) => void }) {
-  const [plan, setPlan] = useState<YearFix | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .yearFixPlan(project.id)
-      // 옮길 것이 없으면 (이미 맞거나 시작일이 비었으면) 아무것도 띄우지 않는다.
-      .then((row) => alive && setPlan(row.new_id ? row : null))
-      .catch(() => alive && setPlan(null));
-    return () => {
-      alive = false;
-    };
-  }, [project.id, project.start_date]);
-
-  if (!plan?.new_id) return null;
-
-  return (
-    <div className="year-fix">
-      <span className="year-fix-text">
-        과제 번호는 <b>{plan.from_year}년</b>인데 시작일은 <b>{plan.to_year}년</b>입니다.
-        번호의 연도는 <b>착수년도</b>라, 이대로 두면 이 과제가 {plan.from_year}년 것으로 세입니다.
-        {plan.renumbered && (
-          <> 옮기면 일련번호도 {plan.to_year}년의 다음 번호로 다시 붙습니다.</>
-        )}
-      </span>
-      <button
-        className="ghost small"
-        disabled={busy}
-        onClick={async () => {
-          const ok = window.confirm(
-            `과제 번호를 ${plan.id} → ${plan.new_id} 로 옮깁니다.\n\n` +
-              "과제 폴더 이름도 함께 바뀝니다. 진행일지·보고·첨부는 폴더째 따라옵니다.\n" +
-              "다만 이미 보고 문서에 적어 둔 옛 번호는 그대로 남습니다.\n\n계속할까요?",
-          );
-          if (!ok) return;
-          setBusy(true);
-          setError(null);
-          try {
-            const done = await api.yearFixApply(project.id);
-            if (done.new_id) onMoved(done.new_id);
-          } catch (err) {
-            setError((err as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? "옮기는 중…" : `${plan.new_id} 로 옮기기`}
-      </button>
-      {error && <span className="year-fix-error">{error}</span>}
-    </div>
-  );
-}
 
 export default function ProjectDetail({
   projectId,
@@ -1816,135 +1750,4 @@ export default function ProjectDetail({
           )
     );
   }
-}
-
-
-function ReportEditorLoader({
-  reportId,
-  dirName,
-  audiences,
-  onChanged,
-  onClose,
-  onDeleted,
-  docPath,
-  registerCloseGuard,
-}: {
-  reportId: number;
-  dirName?: string;
-  audiences: string[];
-  onChanged: () => void;
-  onClose: () => void;
-  onDeleted: () => void;
-  docPath?: string;
-  registerCloseGuard?: (guard: (() => Promise<boolean>) | null) => void;
-}) {
-  const [report, setReport] = useState<Report | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const shown = useRef(false);
-
-  // 못 읽으면 말한다 (TODO 209 ②) — 전에는 삼켜서 보고를 눌러도 아무 일도 안 일어났다.
-  // 처음 열 때는 그 자리에 사유와 [다시 시도], 열린 뒤 다시 읽다 실패하면 알림만(편집 중인 글은 그대로).
-  const reload = useCallback(() => {
-    setError(null);
-    api
-      .getReport(reportId)
-      .then((row) => {
-        shown.current = true;
-        setReport(row);
-      })
-      .catch((err: Error) => {
-        if (shown.current) notifyError(err.message);
-        else setError(err.message);
-      });
-  }, [reportId]);
-
-  useEffect(reload, [reload]);
-
-  if (!report) return error ? <LoadError message={`보고를 열지 못했습니다 — ${error}`} onRetry={reload} /> : null;
-  return (
-    <ReportEditor
-      // 보고마다 새로 세운다 — 앞 보고의 장부 · 저장 표시가 다음 보고로 새지 않게 (TODO 213)
-      key={report.id}
-      registerCloseGuard={registerCloseGuard}
-      report={report}
-      dirName={dirName}
-      audiences={audiences}
-      onChanged={() => {
-        reload();
-        onChanged();
-      }}
-      onClose={onClose}
-      onDeleted={onDeleted}
-      docPath={docPath}
-    />
-  );
-}
-
-/**
- * 본문에서 쓰지 않는 첨부를 보관함으로 (TODO 204 · 197). api.ts 에 아직 없어 같은 규칙(오류 문구 · 연결 실패)으로 여기서 부른다.
- * 404 — 없는 과제, 423 — 다른 프로그램이 파일을 쓰는 중. 보고 자료는 서버가 옮기지 않는다.
- */
-async function cleanupOrphans(projectId: string): Promise<{ moved: number; names: string[] }> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/attachments/cleanup`, { method: "POST" });
-  } catch {
-    throw new Error(OFFLINE_MESSAGE);
-  }
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(errorText(response.status, body));
-  }
-  return (await response.json()) as { moved: number; names: string[] };
-}
-
-/** 마크다운 본문 — 변환은 글이 바뀔 때만 (TODO 212). 개요를 치거나 이 과제에서 찾을 때 기록 100건을 매번 다시 바꾸지 않게. */
-const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTask }: { text: string; base?: string; onToggleTask?: (next: string) => Promise<unknown> }) {
-  const tasks = Boolean(onToggleTask);
-  // 325 — 저장하고 다시 읽는 동안은 다른 체크박스를 받지 않는다. 받으면 아직 옛 글로 계산해 앞의 체크를 되돌리거나
-  // 옛 수정 시각을 보내 내 저장에 내가 걸렸다(빠르게 두 번 누를 때)
-  const busy = useRef(false);
-  const html = useMemo(() => renderMarkdown(text, base, { tasks }), [text, base, tasks]);
-  // 321 2단계 — 읽기 화면에서 할 일 체크박스를 누르면 그 줄의 [ ] ↔ [x] 한 글자만 바꿔 저장(부르는 쪽이)
-  return (
-    <div className="markdown" dangerouslySetInnerHTML={{ __html: html }}
-      onClick={onToggleTask ? (event) => {
-        const box = (event.target as HTMLElement).closest("input.task-box") as HTMLInputElement | null;
-        if (!box) return;
-        if (busy.current) { event.preventDefault(); return; }
-        const next = toggleTask(text, Number(box.dataset.taskLine));
-        if (next === null) { event.preventDefault(); return; }
-        busy.current = true;
-        void onToggleTask(next).finally(() => { busy.current = false; });
-      } : undefined} />
-  );
-});
-
-/** 단계 칸 머리의 연도 — 그 단계 과제들의 시작 ~ 끝 연도 (TODO 176) */
-function stageYears(items: { start_date?: string | null; end_date?: string | null; missing?: boolean }[]): string {
-  const years = items
-    .filter((item) => !item.missing)
-    .flatMap((item) => [item.start_date, item.end_date])
-    .filter((text): text is string => Boolean(text && /^\d{4}/.test(text)))
-    .map((text) => Number(text.slice(0, 4)));
-  if (years.length === 0) return "";
-  const first = Math.min(...years);
-  const last = Math.max(...years);
-  return first === last ? String(first) : `${first}~${String(last).slice(2)}`;
-}
-
-/** 340 — 머리 숫자를 누르면 그 부분으로(주소는 #/… 라 링크 대신 굴린다). 머리가 고정이라 그만큼 띄운다 */
-function jumpTo(id: string) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  const header = document.querySelector(".app-header") as HTMLElement | null;
-  const top = target.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12;
-  window.scrollTo({ top, behavior: "smooth" });
-}
-
-/** 370 — 일지 본문의 메모 · 답 줄 중 마지막이 메모면 답할 것이 남았다(서버 entry_memos.waiting 과 같은 규칙) */
-export function hasWaitingMemo(body: string | null | undefined): boolean {
-  const marks = (body ?? "").split("\n").map((line) => line.trim())
-    .filter((line) => line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));
-  return marks.length > 0 && marks[marks.length - 1].startsWith("> 💬");
 }

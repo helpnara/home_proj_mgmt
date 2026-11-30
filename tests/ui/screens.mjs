@@ -8618,6 +8618,70 @@ async function main() {
     expect((await preview.innerText()).includes("2026년 팀 성과 정리") && (await preview.innerText()).includes("담당자별"), "팀 성과 정리 미리보기");
   });
 
+  await check("370 ~ 373 — 팀장 메모와 답 · 과제 하나 되살리기 · 설정 찾기 · 좁은 창 메뉴", async () => {
+    const made = await api.post("/api/projects", { title: "메모 시험 과제", status: "in_progress" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "메모 받을 일지", body: "측정함" });
+    try {
+      // 370 — [메모] → 본문 끝 인용 줄, [답하기] → 답 줄
+      await go(`#/projects/${made.id}`);
+      const entry = page.locator("li.entry", { hasText: "메모 받을 일지" });
+      await entry.waitFor({ timeout: 8000 });
+      page.removeAllListeners("dialog");
+      page.once("dialog", (dialog) => dialog.accept("측정 온도는?"));
+      await entry.locator("[data-testid=entry-memo]").click();
+      await entry.getByText("측정 온도는?").waitFor({ timeout: 8000 });
+      page.once("dialog", (dialog) => dialog.accept("25도입니다"));
+      await entry.locator("[data-testid=entry-memo-answer]").click();
+      await entry.getByText("25도입니다").waitFor({ timeout: 8000 });
+      equal(await entry.locator("[data-testid=entry-memo-answer]").count(), 0, "답한 뒤 [답하기] 가 사라진다");
+      page.on("dialog", (dialog) => dialog.accept());
+      // 371 — 과제 백업 ZIP 을 올려 새 번호로 되살린다
+      const zip = Buffer.from(await (await fetch(`${BASE}/api/projects/${made.id}/export?format=backup`)).arrayBuffer());
+      await go("#/settings?tab=backup");
+      const card = page.locator("[data-testid=restore-project-card]");
+      await card.locator("[data-testid=restore-project-file]").setInputFiles({ name: "과제-백업.zip", mimeType: "application/zip", buffer: zip });
+      await card.getByText("같은 번호 있음").waitFor({ timeout: 8000 });
+      await card.locator("[data-testid=restore-project-apply]").click();
+      await card.locator(".notice").waitFor({ timeout: 8000 });
+      expect((await card.locator(".notice").innerText()).includes("새 번호"), `되살린 결과: ${await card.locator(".notice").innerText()}`);
+      const copies = (await api.get("/api/projects")).filter((p) => p.title === "메모 시험 과제");
+      equal(copies.length, 2, "원래 것과 되살린 것");
+      for (const copy of copies) if (copy.id !== made.id) await api.patch(`/api/projects/${copy.id}`, { status: "dropped" });
+    } finally {
+      page.removeAllListeners("dialog");
+      page.on("dialog", (dialog) => dialog.accept());
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+    // 372 — 설정 찾기: 모든 묶음에서 그 말이 든 카드만
+    await go("#/settings");
+    const find = page.locator("[data-testid=settings-find] input");
+    await find.fill("면담 주기");
+    await page.waitForTimeout(600);
+    const shown = await page.locator(".settings-grid > .card:visible").count();
+    expect(shown >= 1, `찾은 카드 수: ${shown}`);
+    expect((await page.locator(".settings-grid > .card:visible").first().innerText()).includes("면담"), "면담 카드가 보인다");
+    await find.fill("백업 폴더");
+    await page.waitForTimeout(600);
+    expect(await page.locator(".settings-grid[data-group-label='보관과 백업']:visible").count() === 1, "다른 묶음(보관과 백업)의 카드도 찾는다");
+    await find.fill("");
+    // 373 — 좁은 창: 메뉴가 [메뉴 ▾] 하나로 접히고 머리 고정이 풀린다
+    await page.setViewportSize({ width: 900, height: 900 });
+    try {
+      await go("#/projects");
+      const toggle = page.locator("[data-testid=nav-toggle]");
+      expect(await toggle.isVisible(), "메뉴 단추");
+      expect(!(await page.locator("#main-nav").isVisible()), "접힌 메뉴");
+      equal(await page.locator(".app-header").evaluate((el) => getComputedStyle(el).position), "static", "머리 고정 풂");
+      await toggle.click();
+      await page.locator("#main-nav").getByRole("link", { name: "과제접수" }).click();
+      await page.waitForTimeout(500);
+      expect(page.url().includes("#/intakes"), "펼친 메뉴로 이동");
+      expect(!(await page.locator("#main-nav").isVisible()), "고르면 다시 접힌다");
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

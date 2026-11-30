@@ -1,0 +1,140 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, errorText, OFFLINE_MESSAGE } from "../api";
+import { renderMarkdown } from "../markdown";
+import { notifyError } from "../notify";
+import { toggleTask } from "../mdEdit";
+import type { Report } from "../types";
+import LoadError from "./LoadError";
+import ReportEditor from "./ReportEditor";
+
+
+
+export function ReportEditorLoader({
+  reportId,
+  dirName,
+  audiences,
+  onChanged,
+  onClose,
+  onDeleted,
+  docPath,
+  registerCloseGuard,
+}: {
+  reportId: number;
+  dirName?: string;
+  audiences: string[];
+  onChanged: () => void;
+  onClose: () => void;
+  onDeleted: () => void;
+  docPath?: string;
+  registerCloseGuard?: (guard: (() => Promise<boolean>) | null) => void;
+}) {
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const shown = useRef(false);
+
+  // 못 읽으면 말한다 (TODO 209 ②) — 전에는 삼켜서 보고를 눌러도 아무 일도 안 일어났다.
+  // 처음 열 때는 그 자리에 사유와 [다시 시도], 열린 뒤 다시 읽다 실패하면 알림만(편집 중인 글은 그대로).
+  const reload = useCallback(() => {
+    setError(null);
+    api
+      .getReport(reportId)
+      .then((row) => {
+        shown.current = true;
+        setReport(row);
+      })
+      .catch((err: Error) => {
+        if (shown.current) notifyError(err.message);
+        else setError(err.message);
+      });
+  }, [reportId]);
+
+  useEffect(reload, [reload]);
+
+  if (!report) return error ? <LoadError message={`보고를 열지 못했습니다 — ${error}`} onRetry={reload} /> : null;
+  return (
+    <ReportEditor
+      // 보고마다 새로 세운다 — 앞 보고의 장부 · 저장 표시가 다음 보고로 새지 않게 (TODO 213)
+      key={report.id}
+      registerCloseGuard={registerCloseGuard}
+      report={report}
+      dirName={dirName}
+      audiences={audiences}
+      onChanged={() => {
+        reload();
+        onChanged();
+      }}
+      onClose={onClose}
+      onDeleted={onDeleted}
+      docPath={docPath}
+    />
+  );
+}
+
+/**
+ * 본문에서 쓰지 않는 첨부를 보관함으로 (TODO 204 · 197). api.ts 에 아직 없어 같은 규칙(오류 문구 · 연결 실패)으로 여기서 부른다.
+ * 404 — 없는 과제, 423 — 다른 프로그램이 파일을 쓰는 중. 보고 자료는 서버가 옮기지 않는다.
+ */
+export async function cleanupOrphans(projectId: string): Promise<{ moved: number; names: string[] }> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/attachments/cleanup`, { method: "POST" });
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(errorText(response.status, body));
+  }
+  return (await response.json()) as { moved: number; names: string[] };
+}
+
+/** 마크다운 본문 — 변환은 글이 바뀔 때만 (TODO 212). 개요를 치거나 이 과제에서 찾을 때 기록 100건을 매번 다시 바꾸지 않게. */
+export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTask }: { text: string; base?: string; onToggleTask?: (next: string) => Promise<unknown> }) {
+  const tasks = Boolean(onToggleTask);
+  // 325 — 저장하고 다시 읽는 동안은 다른 체크박스를 받지 않는다. 받으면 아직 옛 글로 계산해 앞의 체크를 되돌리거나
+  // 옛 수정 시각을 보내 내 저장에 내가 걸렸다(빠르게 두 번 누를 때)
+  const busy = useRef(false);
+  const html = useMemo(() => renderMarkdown(text, base, { tasks }), [text, base, tasks]);
+  // 321 2단계 — 읽기 화면에서 할 일 체크박스를 누르면 그 줄의 [ ] ↔ [x] 한 글자만 바꿔 저장(부르는 쪽이)
+  return (
+    <div className="markdown" dangerouslySetInnerHTML={{ __html: html }}
+      onClick={onToggleTask ? (event) => {
+        const box = (event.target as HTMLElement).closest("input.task-box") as HTMLInputElement | null;
+        if (!box) return;
+        if (busy.current) { event.preventDefault(); return; }
+        const next = toggleTask(text, Number(box.dataset.taskLine));
+        if (next === null) { event.preventDefault(); return; }
+        busy.current = true;
+        void onToggleTask(next).finally(() => { busy.current = false; });
+      } : undefined} />
+  );
+});
+
+/** 단계 칸 머리의 연도 — 그 단계 과제들의 시작 ~ 끝 연도 (TODO 176) */
+export function stageYears(items: { start_date?: string | null; end_date?: string | null; missing?: boolean }[]): string {
+  const years = items
+    .filter((item) => !item.missing)
+    .flatMap((item) => [item.start_date, item.end_date])
+    .filter((text): text is string => Boolean(text && /^\d{4}/.test(text)))
+    .map((text) => Number(text.slice(0, 4)));
+  if (years.length === 0) return "";
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return first === last ? String(first) : `${first}~${String(last).slice(2)}`;
+}
+
+/** 340 — 머리 숫자를 누르면 그 부분으로(주소는 #/… 라 링크 대신 굴린다). 머리가 고정이라 그만큼 띄운다 */
+export function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const header = document.querySelector(".app-header") as HTMLElement | null;
+  const top = target.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12;
+  window.scrollTo({ top, behavior: "smooth" });
+}
+
+/** 370 — 일지 본문의 메모 · 답 줄 중 마지막이 메모면 답할 것이 남았다(서버 entry_memos.waiting 과 같은 규칙) */
+export function hasWaitingMemo(body: string | null | undefined): boolean {
+  const marks = (body ?? "").split("\n").map((line) => line.trim())
+    .filter((line) => line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));
+  return marks.length > 0 && marks[marks.length - 1].startsWith("> 💬");
+}
