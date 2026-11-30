@@ -3958,7 +3958,8 @@ async function main() {
     await page.locator(".card", { hasText: "새 과제" }).getByRole("button", { name: "만들기" }).click();
     await page.waitForTimeout(600);
     await page.unroute("**/api/projects");
-    const shown = await page.locator(".card", { hasText: "새 과제" }).innerText();
+    // 351 — 실행 오류는 화면 아래 알림 한 곳에
+    const shown = (await page.locator(".toast").allInnerTexts()).join(" ");
     expect(shown.includes("입력값을 서버가 받지 못했습니다") && shown.includes("title") && !shown.includes("[object Object]"), shown.slice(0, 200));
     nextDialog((d) => d.accept());
     await page.locator(".card", { hasText: "새 과제" }).getByRole("button", { name: "취소" }).click();
