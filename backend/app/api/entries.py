@@ -37,7 +37,9 @@ def _reported_on(conn: sqlite3.Connection, entry_id: int) -> str | None:
     return row["report_date"] if row else None
 
 
-def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = True) -> dict:
+def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = True,
+               batch: tuple[dict[int, list[str]], dict[int, str]] | None = None) -> dict:
+    tags_of, reported_of = batch if batch is not None else (None, None)
     data = {
         "id": row["id"],
         "project_id": row["project_id"],
@@ -47,10 +49,10 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
         "author": row["author"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
-        "tags": _tags(conn, row["id"]),
+        "tags": tags_of.get(row["id"], []) if tags_of is not None else _tags(conn, row["id"]),
         # 이 기록이 어느 보고에 담겼는지. 타임라인에 "여기까지 보고함" 선을 긋는 데 쓴다.
         # 확정된 보고만 센다 — 작성 중인 초안은 아직 보고한 것이 아니다.
-        "reported_on": _reported_on(conn, row["id"]),
+        "reported_on": reported_of.get(row["id"]) if reported_of is not None else _reported_on(conn, row["id"]),
     }
     if with_body:
         data["body"] = row["body"]
@@ -62,7 +64,19 @@ def list_entries(project_id: str, conn: sqlite3.Connection = Depends(get_db)) ->
     rows = conn.execute(
         "SELECT * FROM entry WHERE project_id = ? ORDER BY date DESC, id DESC", (project_id,)
     ).fetchall()
-    return [_serialize(conn, row) for row in rows]
+    # 376 (E1) — 태그 · 보고된 날을 일지마다 따로 묻지 않고 과제 하나에 두 번으로(일지 200건이면 400 → 2)
+    tags_of: dict[int, list[str]] = {}
+    for tag in conn.execute(
+        "SELECT et.entry_id, t.name FROM tag t JOIN entry_tag et ON et.tag_id = t.id JOIN entry e ON e.id = et.entry_id"
+        " WHERE e.project_id = ? ORDER BY t.name", (project_id,)):
+        tags_of.setdefault(tag["entry_id"], []).append(tag["name"])
+    reported_of = {
+        r["entry_id"]: r["report_date"] for r in conn.execute(
+            "SELECT re.entry_id, MIN(r.report_date) AS report_date FROM report_entry re JOIN report r ON r.id = re.report_id"
+            " JOIN entry e ON e.id = re.entry_id WHERE e.project_id = ? AND r.frozen_at IS NOT NULL GROUP BY re.entry_id",
+            (project_id,))
+    }
+    return [_serialize(conn, row, batch=(tags_of, reported_of)) for row in rows]
 
 
 @router.post("/api/projects/{project_id}/entries", status_code=201)

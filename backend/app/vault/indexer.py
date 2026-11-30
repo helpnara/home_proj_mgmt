@@ -773,66 +773,11 @@ def index_activities(
     **사람은 폴더명이 아니라 front matter 의 `person` 으로 정한다.** 폴더명은 읽기 좋으라고
     붙인 것이지 식별자가 아니다 — 이름을 바꿔 폴더를 못 옮겨도 기록이 미아가 되지 않는다.
     """
-    from ..config import ACTIVITY_KIND_KEYS, DEFAULT_ACTIVITY_KIND
-
     settings = get_settings()
     root = settings.vault_dir
     seen: list[str] = []
     for path in sorted(settings.people_dir.glob("*/activities/*.md")):
-        doc = _load_doc(path, root, problems)
-        rel_path = path.relative_to(root).as_posix()
-        if doc is None:
-            seen.append(rel_path)  # 깨진 파일은 건너뛰되 색인에서 지우지는 않는다
-            continue
-        person = _as_str(doc.meta.get("person")) or path.parent.parent.name
-        kind = _as_str(doc.meta.get("kind")) or DEFAULT_ACTIVITY_KIND
-        if kind not in ACTIVITY_KIND_KEYS:
-            # 모르는 구분은 기본 구분으로 보이되 알린다 (TODO 214 D18)
-            if problems is not None:
-                problems.append(IndexProblem(
-                    rel_path, f"구분(kind) 값({kind})을 알 수 없어 '{DEFAULT_ACTIVITY_KIND}' 로 보입니다 — 파일을 고친 뒤 [다시 읽기]"))
-            kind = DEFAULT_ACTIVITY_KIND
-        # 날짜가 아닌 값은 이름의 날짜 → 파일 수정일로 보이고 알린다 (TODO 214 D18)
-        activity_date = _day_or_mtime(doc.meta, "date", path, path.name, rel_path, problems)
-        conn.execute(
-            """
-            INSERT INTO activity(person, rel_path, date, end_date, kind, title, host, place,
-                                 hours, cost, takeaway, link, body, author,
-                                 created_at, updated_at, plan_checked, skills, tools, file_mtime)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(rel_path) DO UPDATE SET
-              person=excluded.person, date=excluded.date, end_date=excluded.end_date,
-              kind=excluded.kind,
-              title=excluded.title, host=excluded.host, place=excluded.place,
-              hours=excluded.hours, cost=excluded.cost, takeaway=excluded.takeaway,
-              link=excluded.link, body=excluded.body, author=excluded.author,
-              created_at=excluded.created_at, updated_at=excluded.updated_at,
-              plan_checked=excluded.plan_checked, skills=excluded.skills, tools=excluded.tools, file_mtime=excluded.file_mtime
-            """,
-            (
-                person,
-                rel_path,
-                activity_date,
-                _as_date(doc.meta, "end_date", rel_path, problems),
-                kind,
-                _as_str(doc.meta.get("title")) or path.stem,
-                _as_str(doc.meta.get("host")),
-                _as_str(doc.meta.get("place")),
-                _as_number(doc.meta.get("hours")),
-                _as_number(doc.meta.get("cost")),
-                _as_str(doc.meta.get("takeaway")),
-                _as_str(doc.meta.get("link")),
-                doc.body,
-                _as_str(doc.meta.get("author")),
-                _as_str(doc.meta.get("created_at")),
-                _as_str(doc.meta.get("updated_at")),
-                _as_str(doc.meta.get("plan_checked")),  # 지난 예정 확인 (TODO 231)
-                ", ".join(rules.split_list(doc.meta.get("skills"))) or None,  # 관련 역량 (TODO 292 E)
-                ", ".join(rules.split_list(doc.meta.get("tools"))) or None,   # 배운 보유 기술 (TODO 310 D)
-                path.stat().st_mtime,
-            ),
-        )
-        seen.append(rel_path)
+        seen.append(_upsert_activity(conn, path, root, problems))
 
     if seen:
         placeholders = ",".join("?" * len(seen))
@@ -852,52 +797,132 @@ def index_meetings(
     root = settings.vault_dir
     seen: list[str] = []
     for path in sorted(settings.people_dir.glob("*/meetings/*.md")):
-        doc = _load_doc(path, root, problems)
-        rel_path = path.relative_to(root).as_posix()
-        if doc is None:
-            seen.append(rel_path)
-            continue
-        raw = doc.meta.get("followups")
-        followups = []
-        for item in raw if isinstance(raw, list) else []:
-            if isinstance(item, dict) and _as_str(item.get("text")):
-                followups.append({"text": _as_str(item.get("text")), "done": _as_str(item.get("done"))})
-            elif isinstance(item, str) and item.strip():
-                followups.append({"text": item.strip(), "done": None})
-        conn.execute(
-            """
-            INSERT INTO meeting(person, rel_path, date, kind, summary, followups, open_followups,
-                                next_date, body, author, created_at, updated_at, file_mtime)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(rel_path) DO UPDATE SET
-              person=excluded.person, date=excluded.date, kind=excluded.kind, summary=excluded.summary,
-              followups=excluded.followups, open_followups=excluded.open_followups,
-              next_date=excluded.next_date, body=excluded.body, author=excluded.author,
-              created_at=excluded.created_at, updated_at=excluded.updated_at, file_mtime=excluded.file_mtime
-            """,
-            (
-                _as_str(doc.meta.get("person")) or path.parent.parent.name,
-                rel_path,
-                _day_or_mtime(doc.meta, "date", path, path.name, rel_path, problems),  # TODO 214 D18
-                _as_str(doc.meta.get("kind")),
-                _as_str(doc.meta.get("summary")),
-                json.dumps(followups, ensure_ascii=False),
-                sum(1 for item in followups if not item["done"]),
-                _as_date(doc.meta, "next_date", rel_path, problems),
-                doc.body,
-                _as_str(doc.meta.get("author")),
-                _as_str(doc.meta.get("created_at")),
-                _as_str(doc.meta.get("updated_at")),
-                path.stat().st_mtime,
-            ),
-        )
-        seen.append(rel_path)
+        seen.append(_upsert_meeting(conn, path, root, problems))
     if seen:
         placeholders = ",".join("?" * len(seen))
         conn.execute(f"DELETE FROM meeting WHERE rel_path NOT IN ({placeholders})", tuple(seen))
     else:
         conn.execute("DELETE FROM meeting")
     return len(seen)
+
+
+def _upsert_activity(conn: sqlite3.Connection, path: Path, root: Path, problems: list[IndexProblem] | None) -> str:
+    """역량 기록 파일 하나를 색인에 넣는다(377 — 저장할 때 폴더 전체 대신 이 파일만)."""
+    from ..config import ACTIVITY_KIND_KEYS, DEFAULT_ACTIVITY_KIND
+
+    doc = _load_doc(path, root, problems)
+    rel_path = path.relative_to(root).as_posix()
+    if doc is None:
+        return rel_path  # 깨진 파일은 건너뛰되 색인에서 지우지는 않는다
+    person = _as_str(doc.meta.get("person")) or path.parent.parent.name
+    kind = _as_str(doc.meta.get("kind")) or DEFAULT_ACTIVITY_KIND
+    if kind not in ACTIVITY_KIND_KEYS:
+        # 모르는 구분은 기본 구분으로 보이되 알린다 (TODO 214 D18)
+        if problems is not None:
+            problems.append(IndexProblem(
+                rel_path, f"구분(kind) 값({kind})을 알 수 없어 '{DEFAULT_ACTIVITY_KIND}' 로 보입니다 — 파일을 고친 뒤 [다시 읽기]"))
+        kind = DEFAULT_ACTIVITY_KIND
+    # 날짜가 아닌 값은 이름의 날짜 → 파일 수정일로 보이고 알린다 (TODO 214 D18)
+    activity_date = _day_or_mtime(doc.meta, "date", path, path.name, rel_path, problems)
+    conn.execute(
+        """
+        INSERT INTO activity(person, rel_path, date, end_date, kind, title, host, place,
+                             hours, cost, takeaway, link, body, author,
+                             created_at, updated_at, plan_checked, skills, tools, file_mtime)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(rel_path) DO UPDATE SET
+          person=excluded.person, date=excluded.date, end_date=excluded.end_date,
+          kind=excluded.kind,
+          title=excluded.title, host=excluded.host, place=excluded.place,
+          hours=excluded.hours, cost=excluded.cost, takeaway=excluded.takeaway,
+          link=excluded.link, body=excluded.body, author=excluded.author,
+          created_at=excluded.created_at, updated_at=excluded.updated_at,
+          plan_checked=excluded.plan_checked, skills=excluded.skills, tools=excluded.tools, file_mtime=excluded.file_mtime
+        """,
+        (
+            person,
+            rel_path,
+            activity_date,
+            _as_date(doc.meta, "end_date", rel_path, problems),
+            kind,
+            _as_str(doc.meta.get("title")) or path.stem,
+            _as_str(doc.meta.get("host")),
+            _as_str(doc.meta.get("place")),
+            _as_number(doc.meta.get("hours")),
+            _as_number(doc.meta.get("cost")),
+            _as_str(doc.meta.get("takeaway")),
+            _as_str(doc.meta.get("link")),
+            doc.body,
+            _as_str(doc.meta.get("author")),
+            _as_str(doc.meta.get("created_at")),
+            _as_str(doc.meta.get("updated_at")),
+            _as_str(doc.meta.get("plan_checked")),  # 지난 예정 확인 (TODO 231)
+            ", ".join(rules.split_list(doc.meta.get("skills"))) or None,  # 관련 역량 (TODO 292 E)
+            ", ".join(rules.split_list(doc.meta.get("tools"))) or None,   # 배운 보유 기술 (TODO 310 D)
+            path.stat().st_mtime,
+        ),
+    )
+    return rel_path
+
+
+def _upsert_meeting(conn: sqlite3.Connection, path: Path, root: Path, problems: list[IndexProblem] | None) -> str:
+    """면담 파일 하나를 색인에 넣는다(377)."""
+    import json
+
+    doc = _load_doc(path, root, problems)
+    rel_path = path.relative_to(root).as_posix()
+    if doc is None:
+        return rel_path
+    raw = doc.meta.get("followups")
+    followups = []
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, dict) and _as_str(item.get("text")):
+            followups.append({"text": _as_str(item.get("text")), "done": _as_str(item.get("done"))})
+        elif isinstance(item, str) and item.strip():
+            followups.append({"text": item.strip(), "done": None})
+    conn.execute(
+        """
+        INSERT INTO meeting(person, rel_path, date, kind, summary, followups, open_followups,
+                            next_date, body, author, created_at, updated_at, file_mtime)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(rel_path) DO UPDATE SET
+          person=excluded.person, date=excluded.date, kind=excluded.kind, summary=excluded.summary,
+          followups=excluded.followups, open_followups=excluded.open_followups,
+          next_date=excluded.next_date, body=excluded.body, author=excluded.author,
+          created_at=excluded.created_at, updated_at=excluded.updated_at, file_mtime=excluded.file_mtime
+        """,
+        (
+            _as_str(doc.meta.get("person")) or path.parent.parent.name,
+            rel_path,
+            _day_or_mtime(doc.meta, "date", path, path.name, rel_path, problems),  # TODO 214 D18
+            _as_str(doc.meta.get("kind")),
+            _as_str(doc.meta.get("summary")),
+            json.dumps(followups, ensure_ascii=False),
+            sum(1 for item in followups if not item["done"]),
+            _as_date(doc.meta, "next_date", rel_path, problems),
+            doc.body,
+            _as_str(doc.meta.get("author")),
+            _as_str(doc.meta.get("created_at")),
+            _as_str(doc.meta.get("updated_at")),
+            path.stat().st_mtime,
+        ),
+    )
+    return rel_path
+
+
+def index_person_file(conn: sqlite3.Connection, table: str, path: Path | None = None, removed: str | None = None) -> None:
+    """377 (E2) — 면담 · 역량 기록 하나만 색인에 맞춘다. 저장마다 `people/*/…` 폴더 전체를 다시 읽던 것을 줄인다.
+
+    `path` 가 있으면 그 파일을 넣거나 고치고, `removed`(데이터 폴더 기준 경로)는 색인에서 뺀다.
+    [다시 읽기]는 여전히 전체(`index_activities` · `index_meetings`)를 쓴다 — 바깥에서 바뀐 파일까지 맞추는 길.
+    """
+    root = get_settings().vault_dir
+    if table not in ("activity", "meeting"):
+        raise ValueError(table)
+    if removed:
+        conn.execute(f"DELETE FROM {table} WHERE rel_path = ?", (removed,))
+    if path is not None and path.is_file():
+        (_upsert_activity if table == "activity" else _upsert_meeting)(conn, path, root, None)
 
 
 def predecessor_problems(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> list[IndexProblem]:

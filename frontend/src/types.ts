@@ -2085,3 +2085,24 @@ export interface MemberRequestItem {
   status: string;
   status_label: string;
 }
+
+/** 375 — 접속 현황 */
+export interface AccessStats {
+  from: string; to: string; days: number;
+  kpi: { visitors: number; requests: number; writes: number; errors: number; p95: number | null };
+  before: { visitors: number; requests: number; writes: number; errors: number; p95: number | null };
+  daily: { date: string; leader: number; member: number; viewer: number; visitors: number; p50: number | null; p95: number | null }[];
+  heat: number[][];
+  peak: { weekday: number; hour: number; count: number } | null;
+  screens: { screen: string; count: number }[];
+  people: { key: string; name: string; ip: string; role: string; role_label: string; days: number; requests: number; writes: number;
+    first_at: string; last_at: string; top_screen: string; registered: boolean }[];
+  slow: { screen: string; p95: number | null; p50: number | null; count: number }[];
+  security: { key: string; level: "critical" | "warning" | "ok"; count: number; title: string; detail: string; samples: string[] }[];
+  live: { count: number; minutes: number; who: string[] };
+  storage: { days: number; bytes: number; first: string | null };
+}
+export interface AccessLogRow {
+  at: string; who: string; name: string; ip: string; role: string; method: string; path: string; screen: string;
+  status: number; blocked: string; blocked_label: string; ms: number | null;
+}

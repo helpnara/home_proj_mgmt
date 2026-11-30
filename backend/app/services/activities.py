@@ -199,7 +199,7 @@ def create(conn: sqlite3.Connection, data: dict[str, Any]) -> list[int]:
 
 
 def _create_one(conn: sqlite3.Connection, data: dict[str, Any]) -> int:
-    from ..vault.indexer import index_activities
+    from ..vault.indexer import index_person_file
 
     fields = _validate(data)
     directory = person_dir(fields["person"])
@@ -217,7 +217,7 @@ def _create_one(conn: sqlite3.Connection, data: dict[str, Any]) -> int:
     )
     md.save(target, md.MarkdownDoc(meta, data.get("body") or BODY_TEMPLATE))
     # 명부에 자동으로 넣지 않는다 (TODO 214 D6) — 오타가 명부에 굳었다. 화면이 "명부에 없는 이름 — 추가할까요?" 를 묻는다.
-    index_activities(conn)
+    index_person_file(conn, "activity", target)  # 377 — 이 파일만
     conn.commit()
     rel = target.relative_to(get_settings().vault_dir).as_posix()
     row = conn.execute("SELECT id FROM activity WHERE rel_path = ?", (rel,)).fetchone()
@@ -225,7 +225,7 @@ def _create_one(conn: sqlite3.Connection, data: dict[str, Any]) -> int:
 
 
 def update(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) -> None:
-    from ..vault.indexer import index_activities
+    from ..vault.indexer import index_person_file
 
     # 고칠 때는 한 명만 받는다. 여기서 나눠 새 기록을 만들어 주면 "고쳤는데 늘어났다"가 된다.
     if "person" in updates and len(split_people(updates["person"])) > 1:
@@ -256,14 +256,14 @@ def update(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) 
         # 같은 기록을 열어 둔 다른 창의 저장이 "기록을 찾을 수 없습니다" 가 됐다
         conn.execute("UPDATE activity SET rel_path = ? WHERE id = ?",
                      (target.relative_to(get_settings().vault_dir).as_posix(), activity_id))
+        path = target
 
-    index_activities(conn)
+    index_person_file(conn, "activity", path)  # 377 — 이 파일만
     conn.commit()
 
 
 def delete(conn: sqlite3.Connection, activity_id: int) -> None:
     """지우지 않고 .trash/ 로 옮긴다 (과제·진행일지와 같은 방식)."""
-    from ..vault.indexer import index_activities
     from . import trash as trash_service
 
     settings = get_settings()
@@ -283,7 +283,7 @@ def delete(conn: sqlite3.Connection, activity_id: int) -> None:
         origin=path,
         project_id=None,
     )
-    index_activities(conn)
+    conn.execute("DELETE FROM activity WHERE id = ?", (activity_id,))  # 377 — 폴더 전체를 다시 읽지 않는다
     conn.commit()
 
 
@@ -589,14 +589,14 @@ def check_plan(conn: sqlite3.Connection, activity_id: int) -> str:
     확인 한 번에 예전 기록의 다른 값이 거절되면 안 된다. 홈의 "지난 예정 확인" 에서 곧바로 내려가고, 기록은 이력으로 남는다.
     안 간 것은 [안 감 — 지우기] 가 지금의 삭제(`delete`)로 보관함에 보낸다. 확인한 날을 돌려준다.
     """
-    from ..vault.indexer import index_activities
+    from ..vault.indexer import index_person_file
 
     path = file_path(conn, activity_id)
     doc = md.load(path)
     day = clock.today().isoformat()
     doc.meta = md.merge_meta(doc.meta, {"plan_checked": day})
     md.save(path, doc)
-    index_activities(conn)
+    index_person_file(conn, "activity", path)  # 377
     conn.commit()
     return day
 

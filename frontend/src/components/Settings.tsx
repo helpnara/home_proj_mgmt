@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import AccessDashboard from "./AccessDashboard";
 import RestoreProjectCard from "./RestoreProjectCard";
 import ReportCycleCard from "./ReportCycleCard";
 import TeamSummaryCard from "./TeamSummaryCard";
@@ -44,7 +45,7 @@ import LabelValuesCard from "./LabelValuesCard";
 import { useNotifyError } from "../notify";
 
 /** 설정 묶음 (TODO 249 ⑤) — "" = 기본. title 은 탭 아래 한 줄 설명이기도 하다 */
-type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
+type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check" | "access";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
   { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 담당자 명부 · 면담 · 과제 속성 · 번호 체계 · 효과 금액" },
   { key: "class", label: "분류 · 접수", title: "스마트과제의 성격 · 분류 · 수행 방식 · 비용구분 목록 · 접수 서식 · 묵힘 기준 · 사전점검 · 역량 사전" },
@@ -52,10 +53,14 @@ const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
   { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 보고 초안 · AI 프롬프트" },
   { key: "backup", label: "보관과 백업", title: "어디에 쌓이는가 · 잘못됐을 때 어디서 되찾는가" },
   { key: "check", label: "점검", title: "뭔가 안 됐을 때 볼 자리 — 실행 중인 배포본 · 최근 오류 · 첨부 링크 · 붙여넣기" },
+  // 375 — 서버 PC(관리자)만 보이는 탭
+  { key: "access", label: "접속 현황", title: "누가 · 언제 · 어디서 들어와 무엇을 했나 — 다른 PC 의 접속 · 보안 · 응답 속도 (서버 PC 에서만)" },
 ];
+/** 375 — 접속 현황 탭은 관리자(서버 PC)에게만 */
+const visibleTabs = () => SETTINGS_TABS.filter((item) => item.key !== "access" || isAdmin());
 function tabFrom(params: URLSearchParams): SettingsTab {
   const value = params.get("tab") ?? "";
-  return SETTINGS_TABS.some((item) => item.key === value) ? (value as SettingsTab) : "";
+  return visibleTabs().some((item) => item.key === value) ? (value as SettingsTab) : "";
 }
 
 /**
@@ -204,7 +209,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           placeholder="설정 찾기 — 예: 백업, 면담 주기, 프롬프트" aria-label="설정 찾기" />
         {searching && <span className="hint">모든 묶음에서 {found}개 카드 {found === 0 && "— 다른 말로 찾아 보세요"}</span>}
       </div>
-      <ViewTabs label="설정 묶음" className="settings-tabs" value={tab} onChange={(key) => { setFind(""); setTab(key as SettingsTab); }} tabs={SETTINGS_TABS} />
+      <ViewTabs label="설정 묶음" className="settings-tabs" value={tab} onChange={(key) => { setFind(""); setTab(key as SettingsTab); }} tabs={visibleTabs()} />
       <div className={`settings-group${searching ? " settings-searching" : ""}`} role="tabpanel" ref={groupRef}>
         <p className="hint settings-group-desc">{searching ? `"${find.trim()}" 이(가) 든 카드 — 묶음을 누르면 찾기를 지웁니다` : SETTINGS_TABS.find((item) => item.key === tab)?.title}</p>
 
@@ -349,6 +354,9 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           <TrashCard />
         </div>
       )}
+
+      {/* 375 — 접속 현황(관리자만). 찾기에는 섞지 않는다(카드가 아니라 현황판) */}
+      {tab === "access" && isAdmin() && !searching && <AccessDashboard />}
 
       {(tab === "check" || searching) && (
         <>

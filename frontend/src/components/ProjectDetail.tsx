@@ -35,6 +35,9 @@ import { YearFixNote } from "./ProjectYearFixNote";
 import { MarkdownBody, ReportEditorLoader, hasWaitingMemo, jumpTo, stageYears } from "./ProjectDetailParts";
 import { cleanupOrphans } from "./ProjectDetailParts";
 
+/** 376 — 다시 읽을 몫. 과제 머리는 늘 함께 읽는다 */
+type LoadPart = "project" | "entries" | "files" | "reports";
+
 interface Props {
   projectId: string;
   meta: Meta;
@@ -182,19 +185,21 @@ export default function ProjectDetail({
   const [onlyUnreported, setOnlyUnreported] = useState(false);
   const [highlightEntryId, setHighlightEntryId] = useState<number | null>(null);
 
-  const load = useCallback(() =>
+  // 376 (E1) — 무엇이 바뀌었는지 알면 그것만 다시 읽는다. 예전에는 일지 하나를 고쳐도 과제 · 일지 전부(본문 포함) · 첨부 · 보고
+  // 넷을 통째로 다시 받았다. 과제 머리(건수 · 날짜)는 늘 함께 — 가볍고, 다른 셋의 결과가 거기 모인다. 모르면 넷 다.
+  const load = useCallback((parts: LoadPart[] = ["project", "entries", "files", "reports"]) =>
     Promise.all([
       api.getProject(projectId),
-      api.listEntries(projectId),
-      api.projectAttachments(projectId),
-      api.listReports(projectId),
+      parts.includes("entries") ? api.listEntries(projectId) : Promise.resolve(null),
+      parts.includes("files") ? api.projectAttachments(projectId) : Promise.resolve(null),
+      parts.includes("reports") ? api.listReports(projectId) : Promise.resolve(null),
     ])
       .then(([loadedProject, loadedEntries, loadedFiles, loadedReports]) => {
         setError(null);
         setProject(loadedProject);
-        setEntries(loadedEntries);
-        setFiles(loadedFiles);
-        setReports(loadedReports);
+        if (loadedEntries) setEntries(loadedEntries);
+        if (loadedFiles) setFiles(loadedFiles);
+        if (loadedReports) setReports(loadedReports);
       })
       .catch((err: Error) => setError(err.message)),
   [projectId]);
@@ -437,7 +442,7 @@ export default function ProjectDetail({
           </p>
           <div className="form-actions">
             {!missing && (
-              <button className="ghost" onClick={load}>
+              <button className="ghost" onClick={() => void load()}>
                 다시 시도
               </button>
             )}
@@ -1172,7 +1177,7 @@ export default function ProjectDetail({
                     !window.confirm(discardQuestion({ what: "개요를", uploaded }))
                   )
                     return;
-                  if (uploaded > 0) void overviewLedger.rollback((id) => api.deleteAttachment(id)).then(load);
+                  if (uploaded > 0) void overviewLedger.rollback((id) => api.deleteAttachment(id)).then(() => load());
                   dropDraft(overviewKey);
                   setOverviewRestored(false);
                   setEditingOverview(false);
@@ -1285,7 +1290,7 @@ export default function ProjectDetail({
                   body: next,
                   ...(project.updated_at ? { base_updated_at: project.updated_at } : {}),
                   ...(project.body_rev ? { base_body_rev: project.body_rev } : {}),
-                }).then(() => load()).catch((err: Error) => { notifyError(err.message); return load(); })
+                }).then(() => load([])).catch((err: Error) => { notifyError(err.message); return load([]); })
               : undefined} />
           </>
         )}
@@ -1393,7 +1398,7 @@ export default function ProjectDetail({
                     try {
                       await api.deleteReport(report.id);
                       setOpenReport(null);
-                      load();
+                      load(["reports", "entries"]);
                     } catch (err) {
                       setReportError((err as Error).message);
                     }
@@ -1417,7 +1422,7 @@ export default function ProjectDetail({
           docPath={`projects/${project.dir_name}/${
             reports.find((item) => item.id === openReport)?.rel_path ?? ""
           }`}
-          onChanged={load}
+          onChanged={() => void load(["reports"])}
           onClose={() => setOpenReport(null)}
           registerCloseGuard={registerReportGuard}
           onDeleted={() => {
@@ -1538,7 +1543,7 @@ export default function ProjectDetail({
             setCreatingEntry(false);
             setEntrySeed(null);
             setDraftEntryId(null);
-            load();
+            load(["entries", "files"]);
             onMetaChange();
           }}
           onSaved={(entry, options) => {
@@ -1690,7 +1695,7 @@ export default function ProjectDetail({
                       onClick={async () => {
                         const text = window.prompt("팀장 메모 — 담당자에게 물을 것을 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
                         if (!text) return;
-                        if (await attempt(() => api.addEntryMemo(entry.id, text))) load();
+                        if (await attempt(() => api.addEntryMemo(entry.id, text))) load(["entries"]);
                       }}>
                       메모
                     </button>
@@ -1700,7 +1705,7 @@ export default function ProjectDetail({
                       onClick={async () => {
                         const text = window.prompt("메모에 답하기 — 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
                         if (!text) return;
-                        if (await attempt(() => api.answerEntryMemo(entry.id, text))) load();
+                        if (await attempt(() => api.answerEntryMemo(entry.id, text))) load(["entries"]);
                       }}>
                       답하기
                     </button>
@@ -1715,7 +1720,7 @@ export default function ProjectDetail({
                     onClick={async () => {
                       if (!window.confirm("이 기록을 삭제 보관함으로 옮길까요?\n이 기록에만 쓰인 첨부도 함께 옮기고, 되돌리면 함께 돌아옵니다.")) return;
                       if (!(await attempt(() => api.deleteEntry(entry.id)))) return;
-                      load();
+                      load(["entries", "files"]);
                     }}
                   >
                     삭제
@@ -1731,7 +1736,7 @@ export default function ProjectDetail({
                   <MarkdownBody text={entry.body ?? ""} base={entryBase}
                     onToggleTask={canEditEntry(projectId, entry.author) && !isReadonly() ? (next) =>
                       api.updateEntry(entry.id, { body: next, ...(entry.updated_at ? { base_updated_at: entry.updated_at } : {}) })
-                        .then(() => load()).catch((err: Error) => { notifyError(err.message); return load(); })
+                        .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })
                     : undefined} />
                 </div>
               )}

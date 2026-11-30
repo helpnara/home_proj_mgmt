@@ -8664,6 +8664,8 @@ async function main() {
     await page.waitForTimeout(600);
     expect(await page.locator(".settings-grid[data-group-label='보관과 백업']:visible").count() === 1, "다른 묶음(보관과 백업)의 카드도 찾는다");
     await find.fill("");
+    // 373 — 넓은 창에는 [메뉴 ▾] 가 없다(375 때 고침 — 넓은 창에도 보였다)
+    expect(!(await page.locator("[data-testid=nav-toggle]").isVisible()), "넓은 창의 메뉴 단추");
     // 373 — 좁은 창: 메뉴가 [메뉴 ▾] 하나로 접히고 머리 고정이 풀린다
     await page.setViewportSize({ width: 900, height: 900 });
     try {
@@ -8679,6 +8681,42 @@ async function main() {
       expect(!(await page.locator("#main-nav").isVisible()), "고르면 다시 접힌다");
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
+  await check("375 ~ 377 — 접속 현황(관리자 탭) · 과제 상세 일지만 다시 읽기", async () => {
+    // 375 — 서버 PC 의 설정에 [접속 현황] 탭, 숫자 칸 · 차트 · 보안 · 사람 · 원본
+    await go("#/settings?tab=access");
+    const board = page.locator("[data-testid=access-dashboard]");
+    await board.locator("[data-testid=ax-kpis]").waitFor({ timeout: 15000 });
+    equal(await board.locator(".ax-kpi").count(), 6, "숫자 칸 여섯");
+    equal(await board.locator("[data-testid=ax-security] li").count(), 5, "보안 규칙 다섯");
+    expect(await board.locator("[data-testid=ax-log]").isVisible(), "접속 기록 표");
+    expect((await board.locator("[data-testid=ax-csv]").getAttribute("href")).startsWith("/api/access-stats/log.csv"), "CSV 링크");
+    await board.getByRole("button", { name: "30일" }).click();
+    await page.waitForTimeout(600);
+    expect((await board.innerText()).includes("날마다 요청"), "기간을 바꿔도 그려진다");
+    // 376 — 일지에 메모를 달면 일지만 다시 읽는다(보고 · 첨부 목록은 다시 받지 않는다)
+    const made = await api.post("/api/projects", { title: "다시 읽기 시험", status: "in_progress" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "읽기 일지", body: "본문" });
+    try {
+      await go(`#/projects/${made.id}`);
+      const entry = page.locator("li.entry", { hasText: "읽기 일지" });
+      await entry.waitFor({ timeout: 8000 });
+      const asked = [];
+      const watch = (req) => { const u = new URL(req.url()); if (u.pathname.startsWith(`/api/projects/${made.id}`)) asked.push(u.pathname); };
+      page.on("request", watch);
+      page.removeAllListeners("dialog");
+      page.once("dialog", (dialog) => dialog.accept("다시 읽기?"));
+      await entry.locator("[data-testid=entry-memo]").click();
+      await entry.getByText("다시 읽기?").waitFor({ timeout: 8000 });
+      page.off("request", watch);
+      expect(asked.some((p) => p.endsWith("/entries")), `일지는 다시 읽는다: ${asked}`);
+      expect(!asked.some((p) => p.endsWith("/reports") || p.endsWith("/attachments")), `보고 · 첨부는 다시 받지 않는다: ${asked}`);
+    } finally {
+      page.removeAllListeners("dialog");
+      page.on("dialog", (dialog) => dialog.accept());
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
   });
 

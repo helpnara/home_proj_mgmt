@@ -138,7 +138,7 @@ def create(conn: sqlite3.Connection, data: dict[str, Any], notes: list[str] | No
     **명부에 자동으로 넣지 않는다** (TODO 214 D6) — 오타가 명부에 굳었다. 화면이 "명부에 없는 이름 — 추가할까요?" 를
     묻고 [POST /api/people] 로 넣는다.
     """
-    from ..vault.indexer import index_meetings
+    from ..vault.indexer import index_person_file
 
     fields = _validate(data)
     if notes is not None:
@@ -154,14 +154,14 @@ def create(conn: sqlite3.Connection, data: dict[str, Any], notes: list[str] | No
     })
     target = paths.unique_path(directory, _wanted_name(fields), ".md")
     md.save(target, md.MarkdownDoc(meta, str(data.get("body") or "")))
-    index_meetings(conn)
+    index_person_file(conn, "meeting", target)  # 377 — 이 파일만
     conn.commit()
     rel = target.relative_to(get_settings().vault_dir).as_posix()
     return conn.execute("SELECT id FROM meeting WHERE rel_path = ?", (rel,)).fetchone()["id"]
 
 
 def update(conn: sqlite3.Connection, meeting_id: int, updates: dict[str, Any], notes: list[str] | None = None) -> None:
-    from ..vault.indexer import index_meetings
+    from ..vault.indexer import index_person_file
 
     path = file_path(conn, meeting_id)
     doc = md.load(path)
@@ -186,13 +186,14 @@ def update(conn: sqlite3.Connection, meeting_id: int, updates: dict[str, Any], n
         # 350 — 색인 번호를 새 자리로(다른 창이 같은 번호로 저장해도 "먼저 고쳤습니다" 로 이어진다)
         conn.execute("UPDATE meeting SET rel_path = ? WHERE id = ?",
                      (target.relative_to(get_settings().vault_dir).as_posix(), meeting_id))
-    index_meetings(conn)
+        path = target
+    index_person_file(conn, "meeting", path)  # 377 — 이 파일만
     conn.commit()
 
 
 def delete(conn: sqlite3.Connection, meeting_id: int) -> None:
     """지우지 않고 .trash/ 로 옮긴다 — 역량 이력과 같다. 화면이 "보관함 · 이전 버전에 남는다" 를 알린다."""
-    from ..vault.indexer import index_meetings
+    from ..vault.indexer import index_person_file
     from . import trash as trash_service
 
     settings = get_settings()
@@ -208,7 +209,7 @@ def delete(conn: sqlite3.Connection, meeting_id: int) -> None:
         origin=path,
         project_id=None,
     )
-    index_meetings(conn)
+    conn.execute("DELETE FROM meeting WHERE id = ?", (meeting_id,))  # 377
     conn.commit()
 
 
