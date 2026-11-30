@@ -294,7 +294,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       {people.length > 0 && !leaderRow && (
         <p className="hint warn-text leader-missing">아직 팀장을 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자 · 면담 대상이 따라갑니다.</p>
       )}
-      {/* 278 — 두 단: 왼쪽 명부(칸 폭이 글자에 맞아 좁아졌다 — 277), 오른쪽에 오늘 접속한 주소 · 명부에 없는 이름. 좁은 화면은 위아래 */}
+      {/* 278 · 355 — 첫 줄 두 단: 왼쪽 명부(칸 폭이 글자에 맞음 — 277), 오른쪽 명부에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
       <div className="people-split">
       <div className="people-main people-panel">
         <div className="people-panel-head">
@@ -496,9 +496,34 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           </ul>
         )}
       </div>
-      {/* 오늘 접속한 주소 (TODO 233) — IP 를 묻고 받아 적지 않아도 되게. 팀원이 공유 주소로 한 번 들어오면 여기 선다 */}
+      {glued.length > 0 && (
+        <div className="unregistered">
+          <p className="hint warn-text">
+            <b>한 칸에 여러 이름이 들어간 줄 {glued.length}건</b> — 쉼표로 여러 명을 적었을 때
+            생깁니다. 이대로 두면 사람별 집계에 <b>없는 사람</b>으로 남습니다.
+          </p>
+          <ul className="trash-list">
+            {glued.map((person) => (
+              <li key={person.name}>
+                <span className="trash-label">{person.name}</span>
+                <span className="muted trash-when">→ {splitPeople(person.name).join(" · ")}</span>
+                <button data-write
+                  className="ghost small"
+                  onClick={() => splitRow(people.indexOf(person))}
+                >
+                  사람별로 나누기
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">나눈 뒤 아래 <b>[명부 저장]</b> 을 눌러야 반영됩니다.</p>
+        </div>
+      )}
+
+      </aside>
+      {/* 355 — 명부 · 명부에 없는 이름 아래 한 줄을 가로 전체로. 오늘 접속한 주소 (TODO 233) — IP 를 묻고 받아 적지 않아도 되게. 팀원이 공유 주소로 한 번 들어오면 여기 선다 */}
       {visitors.length > 0 && (
-        <div className="people-visitors people-panel">
+        <div className="people-visitors people-panel people-wide">
           <p className="hint">
             <b>오늘 접속한 주소</b> — 다른 PC 에서 공유 주소로 들어온 기록입니다. 등록 안 된 주소는 사람을 골라 <b>[붙이기]</b> 한 뒤{" "}
             <b>[명부 저장]</b> 하면, 그 PC 에서 연 화면이 그 사람의 담당 과제를 고칠 수 있게 됩니다.
@@ -547,32 +572,6 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           </ul>
         </div>
       )}
-
-      {glued.length > 0 && (
-        <div className="unregistered">
-          <p className="hint warn-text">
-            <b>한 칸에 여러 이름이 들어간 줄 {glued.length}건</b> — 쉼표로 여러 명을 적었을 때
-            생깁니다. 이대로 두면 사람별 집계에 <b>없는 사람</b>으로 남습니다.
-          </p>
-          <ul className="trash-list">
-            {glued.map((person) => (
-              <li key={person.name}>
-                <span className="trash-label">{person.name}</span>
-                <span className="muted trash-when">→ {splitPeople(person.name).join(" · ")}</span>
-                <button data-write
-                  className="ghost small"
-                  onClick={() => splitRow(people.indexOf(person))}
-                >
-                  사람별로 나누기
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">나눈 뒤 아래 <b>[명부 저장]</b> 을 눌러야 반영됩니다.</p>
-        </div>
-      )}
-
-      </aside>
       </div>
 
       {dupIds.length > 0 && (

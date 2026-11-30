@@ -1632,7 +1632,8 @@ p.feedback-text.snapshot-text { min-height: 0; margin: 0; white-space: pre-wrap;
 .people-scroll { max-height: 320px; overflow-y: auto; overflow-x: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); }
 .people-scroll .people-table { margin: 0; }
 .people-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 1px 0 var(--border); }
-.people-find { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; }
+.people-find { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; white-space: nowrap; }  /* 355 — "찾기" 가 두 줄로 꺾이지 않게 */
+.people-find input { min-width: 120px; }
 .people-find input { max-width: 200px; }
 .people-find .muted { font-size: var(--fs-xs); }
 .person-left td { color: var(--muted-strong); }
@@ -2389,7 +2390,7 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
 .visitor-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); }
 .visitor-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--neutral-0); }
 .visitor-list code { font-size: var(--fs-xs); }
-.visitor-list select { font-size: var(--fs-xs); padding: 4px 6px; }
+.visitor-list select { font-size: var(--fs-xs); padding: 4px 6px; width: auto; flex: 0 0 auto; min-width: 140px; max-width: 220px; }
 
 /* 홈 — 팀원이 고친 것 (233 ⑥) */
 .home-edits li .edit-action { color: var(--muted-strong); font-size: var(--fs-xs); }
@@ -2983,9 +2984,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .people-main .people-scroll .people-table { width: auto; }
 .people-side .unregistered, .people-side .people-visitors { margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .people-side .people-panel { flex: 1 1 auto; }
-.people-side .people-visitors { flex: 0 0 auto; }
-.people-side .people-visitors > .hint { padding: 8px 12px 0; margin: 0; }
-.people-side .people-visitors .visitor-list { padding: 8px 12px 10px; }
+/* 355 — 오늘 접속한 주소는 두 단 아래 가로 전체 */
+.people-split > .people-wide { grid-column: 1 / -1; }
+.people-visitors > .hint { padding: 8px 12px 0; margin: 0; }
+.people-visitors .visitor-list { padding: 8px 12px 10px; }
 .unregistered-list { list-style: none; margin: 0; padding: 10px 12px; max-height: 340px; overflow-y: auto;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-content: start; }
 .unregistered-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; flex-wrap: wrap;

@@ -8490,6 +8490,33 @@ async function main() {
     }
   });
 
+  await check("355 — 명부 카드: [찾기] 한 줄 · 첫 줄 명부 | 명부에 없는 이름, 둘째 줄 가로 전체 오늘 접속한 주소", async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ name: `배치시험${i + 1}` }));
+    const before = await api.get("/api/people");
+    await api.put("/api/people", { people: [...before.people, ...many] });
+    await page.route("**/api/people/visitors", (route) => route.fulfill({ contentType: "application/json",
+      body: JSON.stringify({ items: [{ ip: "10.0.0.37", last_at: "2026-11-30T11:40:00", requests: 3, name: "" }] }) }));
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await go("#/settings");
+      const card = page.locator(".card", { hasText: "담당자 명부" }).first();
+      const visitors = card.locator(".people-visitors");
+      await visitors.waitFor({ timeout: 8000 });
+      const box = async (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; });
+      const find = await box(card.locator(".people-find"));
+      expect(find.height < 44, `찾기가 두 줄: ${find.height}px`);
+      const main = await box(card.locator(".people-main"));
+      const unreg = await box(card.locator("[data-testid=unregistered]"));
+      const wide = await box(visitors);
+      expect(Math.abs(main.top - unreg.top) < 2, "명부와 명부에 없는 이름이 같은 줄");
+      expect(wide.top >= Math.max(main.bottom, unreg.bottom) - 1, "오늘 접속한 주소는 그 아래 줄");
+      expect(Math.abs(wide.left - main.left) < 2 && Math.abs(wide.right - unreg.right) < 2, "오늘 접속한 주소는 두 단을 합친 폭");
+    } finally {
+      await page.unroute("**/api/people/visitors");
+      await api.put("/api/people", { people: before.people });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);
