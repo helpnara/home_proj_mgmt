@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import Modal from "./Modal";
 import { api } from "../api";
-import { useEscape } from "../util";
 import { useNotifyError } from "../notify";
 import InlineRetry from "./InlineRetry";
 import { changeCounts } from "./NameDialog";
@@ -46,10 +46,6 @@ export default function HandoverDialog({
   }, [from]);
   useEffect(load, [load]);
 
-  const close = useCallback(() => {
-    if (!busy) onClose();
-  }, [busy, onClose]);
-  useEscape(close);
 
   const chooseAll = (name: string) => {
     setAll(name);
@@ -75,8 +71,7 @@ export default function HandoverDialog({
 
   const title = `"${from}" 의 일을 누구에게 넘길까요?`;
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={close}>
-      <div className="modal name-dialog handover-dialog" data-testid="handover-dialog" onClick={(event) => event.stopPropagation()}>
+    <Modal label={title} onClose={onClose} busy={busy} className="name-dialog handover-dialog" testId="handover-dialog">
         <h2>{title}</h2>
         <div className="hint name-dialog-message">
           과제마다 받을 사람을 고를 수 있습니다. 칸을 비워 두면 그 과제는 넘기지 않습니다. 끝난 과제는 그대로 둡니다 — 그때 그 사람이 한
@@ -139,7 +134,7 @@ export default function HandoverDialog({
             <button onClick={onClose}>닫기</button>
           ) : (
             <>
-              <button className="ghost" disabled={busy} onClick={close}>
+              <button className="ghost" disabled={busy} onClick={onClose}>
                 취소
               </button>
               <button disabled={busy || count === 0} onClick={() => void submit()}>
@@ -148,7 +143,6 @@ export default function HandoverDialog({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

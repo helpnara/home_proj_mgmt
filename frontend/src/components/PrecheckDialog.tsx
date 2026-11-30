@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import Modal from "./Modal";
 import { api } from "../api";
 import { isReadonly } from "../readonly";
 import type { IntakeDetail, Meta, PrecheckBand } from "../types";
@@ -92,11 +93,7 @@ export default function PrecheckDialog({
     onClose();
   }
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  // Esc 는 공통 창(360)이 close 로 보낸다
 
   function pick(itemKey: string, label: string) {
     if (readOnly) return;
@@ -124,8 +121,7 @@ export default function PrecheckDialog({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="사전점검 체크리스트" onClick={close}>
-      <div className="modal precheck-dialog" onClick={(event) => event.stopPropagation()}>
+    <Modal label="사전점검 체크리스트" onClose={close} className="precheck-dialog">
         <div className="card-head">
           <div>
             <h2>사전점검 체크리스트</h2>
@@ -244,7 +240,6 @@ export default function PrecheckDialog({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

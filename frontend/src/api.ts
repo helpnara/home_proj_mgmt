@@ -1,4 +1,4 @@
-import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask } from "./types";
+import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask, IntakeStats, MemberRequestItem } from "./types";
 import type { Attachment } from "./upload";
 import type { Contribution, EditItem, Health, Me, MyWork, PersonHistory, RestoreResult, RetroDue, Visitor, YearReview } from "./types";
 import { notifyError, notifyInfo } from "./notify";
@@ -466,6 +466,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ old, new: next, include_finished: includeFinished, ...(more ?? {}) }),
     }),
+  /** 361 — 접수 통계 */
+  intakeStats: () => request<IntakeStats>("/api/intakes/stats"),
+  /** 365 — 팀원의 완료 · 보류 요청 */
+  memberRequest: (projectId: string, kind: "done" | "on_hold", note: string) =>
+    request<{ entry_id: number }>(`/api/projects/${encodeURIComponent(projectId)}/request`, {
+      method: "POST", body: JSON.stringify({ kind, note }),
+    }),
+  pendingRequests: () => request<{ items: MemberRequestItem[] }>("/api/projects/requests/pending"),
+  closeRequest: (projectId: string, note: string) =>
+    request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(projectId)}/request/close`, {
+      method: "POST", body: JSON.stringify({ note }),
+    }),
+  /** 366 — 연말 팀 성과 정리(한 장 md) */
+  teamSummary: (year: string) => request<{ year: string; markdown: string; done: number }>(`/api/team-summary?year=${year}`),
   /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 유관부서 담당) */
   handoverTargets: (old: string) =>
     request<{ projects: { id: string; title: string; status: string; role: string }[] }>(

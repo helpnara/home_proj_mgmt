@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import TeamSummaryCard from "./TeamSummaryCard";
 import { api } from "../api";
 import { backTarget, useAddressBar } from "../nav";
 import type { Health, Meta } from "../types";
@@ -255,6 +256,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       {tab === "report" && (
         <div className="settings-grid">
           <ReportDayCard onSaved={onSaved} />
+          {/* 366 — 연말 팀 성과 정리 */}
+          <TeamSummaryCard />
           <div className="card">
             <IconTitle icon={Gauge}>보고 기준</IconTitle>
             <p className="hint">

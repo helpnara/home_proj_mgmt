@@ -8517,6 +8517,91 @@ async function main() {
     }
   });
 
+  await check("356 ~ 366 — 4번 묶음: 정렬 · 검색 ↑↓ · 창 Esc · 인쇄 · 접수 통계 · 회신 문구 · 팀원 요청 · 팀 성과 정리 · 한도", async () => {
+    // 364 — 서버가 입력 한도를 알려 준다
+    const meta = await api.get("/api/meta");
+    equal(meta.limits.title, 100, "제목 한도");
+    // 357 — 홈 팀원별 표: [담당 과제] 머리를 누르면 많은 사람부터
+    await go("#/?tab=status");
+    const memberTable = page.locator(".home-member-table").filter({ has: page.getByRole("button", { name: /담당 과제/ }) }).first();
+    await memberTable.waitFor({ timeout: 8000 });
+    await memberTable.getByRole("button", { name: /담당 과제/ }).click();
+    const totals = (await memberTable.locator("tbody tr td:nth-child(2)").allInnerTexts()).map((t) => Number(t.trim()) || 0);
+    expect(totals.every((n, i) => i === 0 || totals[i - 1] >= n), `담당 과제 많은 순: ${totals}`);
+    await page.evaluate(() => localStorage.removeItem("sort:home-members"));
+    // 358 — 검색 미리보기 ↑↓ · Enter
+    await go("#/projects");
+    const search = page.getByLabel("검색");
+    await search.fill("공정");
+    await page.locator("[data-testid=search-preview] .search-preview-item").first().waitFor({ timeout: 8000 });
+    await search.press("ArrowDown");
+    equal(await page.locator(".search-preview-item.picked").count(), 1, "↓ 로 첫 줄 고름");
+    const href = await page.locator(".search-preview-item.picked").getAttribute("href");
+    await search.press("Enter");
+    await page.waitForTimeout(600);
+    expect(page.url().endsWith(href), `고른 줄로 감: ${page.url()} / ${href}`);
+    // 359 — 인쇄 모양: 머리 · 단추를 숨긴다 · 보고 편집기에 [이 보고 인쇄]
+    await page.emulateMedia({ media: "print" });
+    expect(!(await page.locator(".app-header").isVisible()), "인쇄 때 머리 숨김");
+    await page.emulateMedia({ media: "screen" });
+    const report = (await api.get("/api/reports?state=frozen"))[0];
+    await go(`#/projects/${report.project_id}?report=${report.id}`);
+    await page.locator("[data-testid=report-print]").waitFor({ timeout: 8000 });
+    // 361 — 접수 통계
+    await go("#/intakes");
+    await page.locator("[data-testid=intake-stats-toggle]").click();
+    const stats = page.locator("[data-testid=intake-stats]");
+    await stats.getByText("해마다").waitFor({ timeout: 8000 });
+    expect((await stats.innerText()).includes("요청 팀별"), "팀별 표");
+    // 362 — 회신 문구 복사
+    const rejected = await api.post("/api/intakes", { title: "회신 시험 접수", leader: "현업이", received_on: "2026-10-01" });
+    await api.post(`/api/intakes/${rejected.id}/status`, { status: "rejected", note: "효과가 작아 이번에는 보류" });
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+    await go(`#/intakes/${rejected.id}`);
+    await page.locator("[data-testid=reply-copy]").click();
+    await page.locator("[data-testid=toast-info]", { hasText: "회신 문구를 복사했습니다" }).waitFor({ timeout: 8000 });
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied.includes("현업이님") && copied.includes("사유: 효과가 작아"), `회신 문구: ${copied}`);
+    // 360 — 공통 창: Esc 로 닫히고 연 단추로 포커스가 돌아간다
+    const before = await api.get("/api/people");
+    const gone = await api.post("/api/projects", { title: "창 시험 과제", status: "in_progress", owners: ["창시험인"] });
+    await api.put("/api/people", { people: [...before.people, { name: "창시험인", left_on: "2026-09-30", left_reason: "전배" }] });
+    try {
+      await go("#/settings");
+      const opener = page.locator('tr[data-name="창시험인"]').getByRole("button", { name: "넘기기" });
+      await opener.click();
+      await page.locator("[data-testid=handover-dialog]").waitFor({ timeout: 5000 });
+      await page.keyboard.press("Escape");
+      equal(await page.locator("[data-testid=handover-dialog]").count(), 0, "Esc 로 닫힘");
+      expect(await opener.evaluate((el) => el === document.activeElement), "연 단추로 포커스");
+    } finally {
+      await api.put("/api/people", { people: before.people });
+      await api.patch(`/api/projects/${gone.id}`, { status: "dropped" });
+    }
+    // 365 — 요청이 팀장 홈에 서고 [그대로 두기]로 내려간다
+    const asked = await api.post("/api/projects", { title: "요청 시험 과제", status: "in_progress" });
+    await api.post(`/api/projects/${asked.id}/request`, { kind: "done", note: "검증 끝" });
+    try {
+      await go("#/");
+      const requests = page.locator("[data-testid=home-member-requests]");
+      await requests.waitFor({ timeout: 8000 });
+      expect((await requests.innerText()).includes("요청 시험 과제"), "홈 팀원 요청");
+      await requests.locator("li", { hasText: "요청 시험 과제" }).getByRole("button", { name: "그대로 두기" }).click();
+      await page.locator("[data-testid=toast-info]", { hasText: "요청을 내렸습니다" }).waitFor({ timeout: 8000 });
+      equal((await api.get("/api/projects/requests/pending")).items.length, 0, "요청이 내려감");
+    } finally {
+      await api.patch(`/api/projects/${asked.id}`, { status: "dropped" });
+    }
+    // 366 — 팀 성과 정리
+    await go("#/settings?tab=report");
+    const card = page.locator("[data-testid=team-summary-card]");
+    await card.locator("select").selectOption("2026");
+    await card.getByRole("button", { name: "만들기" }).click();
+    const preview = page.locator("[data-testid=team-summary-preview]");
+    await preview.waitFor({ timeout: 8000 });
+    expect((await preview.innerText()).includes("2026년 팀 성과 정리") && (await preview.innerText()).includes("담당자별"), "팀 성과 정리 미리보기");
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

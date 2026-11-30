@@ -26,6 +26,7 @@ import ExperienceDetail from "./components/ExperienceDetail";
 import ExperienceImport from "./components/ExperienceImport";
 import ExperienceExport from "./components/ExperienceExport";
 import SearchPreview from "./components/SearchPreview";
+import type { PreviewKeys } from "./components/SearchPreview";
 import { confirmLeave, hasUnsaved, LEAVE_MESSAGE, migrateBrowserDrafts } from "./unsaved";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Toast from "./components/Toast";
@@ -133,6 +134,7 @@ export default function App() {
   const headerRef = useRef<HTMLElement>(null);
   // 검색 단축키 `/` (TODO 254 D) — 글 칸에서 친 / 는 그대로 둔다
   const searchRef = useRef<HTMLInputElement>(null);
+  const previewKeys: PreviewKeys = useRef(null); // 358 — 미리보기가 ↑↓ · Enter 를 받는 자리
   // 입력 중 미리보기 (254 2차) — 칸에 있을 때만 펼친다
   const [previewOpen, setPreviewOpen] = useState(false);
   useEffect(() => {
@@ -377,14 +379,17 @@ export default function App() {
             onChange={(event) => { setTerm(event.target.value); setPreviewOpen(true); }}
             onFocus={() => setPreviewOpen(true)}
             onBlur={() => setPreviewOpen(false)}
-            onKeyDown={(event) => { if (event.key === "Escape") setPreviewOpen(false); }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setPreviewOpen(false);
+              else if (previewKeys.current?.(event)) event.stopPropagation(); // 358 — ↑↓ · 고른 줄의 Enter
+            }}
             placeholder="검색 ( / ) — 낱말 여럿 · 담당:이름 · 태그: · 상태: · 연도:"
             aria-label="검색"
             ref={searchRef}
           />
           {/* 검색 결과 화면에서도 — 지금 결과와 다른 말을 칠 때(v56 확인: 결과 화면에서 새로 치면 안 떴다) */}
           <SearchPreview term={term} active={previewOpen && (route.name !== "search" || term.trim() !== route.query.trim())}
-            onClose={() => setPreviewOpen(false)} />
+            onClose={() => setPreviewOpen(false)} keys={previewKeys} />
           <button type="submit" className="ghost">
             검색
           </button>

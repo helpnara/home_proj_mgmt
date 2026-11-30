@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MutableRefObject } from "react";
 import { api } from "../api";
 import { projectLink, screenLink } from "../nav";
 import type { SearchResults } from "../types";
@@ -20,11 +21,41 @@ function itemsOf(results: SearchResults): Item[] {
 
 /**
  * 머리줄 검색 칸의 입력 중 미리보기 (TODO 254 2차 D) — 두 글자부터 0.25초 쉬면 위 몇 건을 펼친다.
- * 누르면 바로 그곳으로, [엔터]는 지금처럼 전체 결과. Esc · 칸 밖을 누르면 접는다. 검색 결과 화면에서는 지금 결과와 다른 말일 때만.
+ * 누르면 바로 그곳으로, [엔터]는 지금처럼 전체 결과. 358 — ↑↓ 로 줄을 고르고 Enter 로 연다. Esc · 칸 밖을 누르면 접는다. 검색 결과 화면에서는 지금 결과와 다른 말일 때만.
  */
-export default function SearchPreview({ term, active, onClose }: { term: string; active: boolean; onClose: () => void }) {
+export type PreviewKeys = MutableRefObject<((event: { key: string; preventDefault: () => void }) => boolean) | null>;
+
+export default function SearchPreview({ term, active, onClose, keys }: {
+  term: string; active: boolean; onClose: () => void;
+  /** 358 (C10) — 검색 칸의 ↑↓ · Enter 를 여기서 받는다. 고른 줄이 있으면 Enter 는 그곳으로, 없으면 지금처럼 전체 결과 */
+  keys?: PreviewKeys;
+}) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [pick, setPick] = useState(-1);
+  useEffect(() => setPick(-1), [items]);
+  const allHref = `#/search?q=${encodeURIComponent(term.trim())}`;
+  const shown = active && items ? items : null;
+  useEffect(() => {
+    if (!keys) return;
+    keys.current = (event) => {
+      if (!shown) return false;
+      const count = shown.length + 1; // 마지막 줄은 "전체 결과 보기"
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setPick((now) => (event.key === "ArrowDown" ? (now + 1) % count : (now <= 0 ? count - 1 : now - 1)));
+        return true;
+      }
+      if (event.key === "Enter" && pick >= 0) {
+        event.preventDefault();
+        window.location.hash = pick < shown.length ? shown[pick].href : allHref;
+        onClose();
+        return true;
+      }
+      return false;
+    };
+    return () => { keys.current = null; };
+  });
 
   useEffect(() => {
     const query = term.trim();
@@ -52,15 +83,16 @@ export default function SearchPreview({ term, active, onClose }: { term: string;
       {items.length === 0 ? (
         <p className="muted">일치하는 것이 없습니다.</p>
       ) : (
-        items.map((item) => (
-          <a key={item.key} href={item.href} className="search-preview-item" role="option" aria-selected="false" onClick={onClose}>
+        items.map((item, index) => (
+          <a key={item.key} href={item.href} className={`search-preview-item${pick === index ? " picked" : ""}`} role="option"
+            aria-selected={pick === index} onClick={onClose} onMouseEnter={() => setPick(index)}>
             <span className="search-preview-kind">{item.kind}</span>
             <span className="search-preview-title">{item.title}</span>
             <span className="muted search-preview-sub">{item.sub}</span>
           </a>
         ))
       )}
-      <a className="search-preview-all" href={`#/search?q=${encodeURIComponent(term.trim())}`} onClick={onClose}>
+      <a className={`search-preview-all${pick === items.length ? " picked" : ""}`} href={allHref} onClick={onClose}>
         전체 결과 보기{total ? ` (${total}건${total > items.length ? " 이상" : ""})` : ""} — 엔터
       </a>
     </div>

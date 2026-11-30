@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import IntakeStatsCard from "./IntakeStatsCard";
 import { api } from "../api";
 import { isReadonly } from "../readonly";
 import LoadError from "./LoadError";
@@ -59,6 +60,7 @@ export default function IntakePool({ meta, query, onMetaChange }: Props) {
   const [filters, setFilters] = useState<Filters>(() => readFilters(new URLSearchParams(query)));
   const [data, setData] = useState<IntakeListing | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showStats, setShowStats] = useState(false);
   const [creating, setCreating] = useState(() => new URLSearchParams(query).get("new") === "1");
   const [term, setTerm] = useState(filters.q);
 
@@ -130,12 +132,19 @@ export default function IntakePool({ meta, query, onMetaChange }: Props) {
             현업 요청을 받아 검토하고, 착수가 정해지면 <b>과제로 승격</b>합니다. 과제 번호는 승격할 때 붙습니다.
           </p>
         </div>
-        {!creating && (
-          <button onClick={() => setCreating(true)} className="intake-new">
-            접수 등록
+        <div className="form-actions" style={{ margin: 0 }}>
+          {/* 361 — 접수 통계 */}
+          <button className={showStats ? "ghost on" : "ghost"} data-testid="intake-stats-toggle" onClick={() => setShowStats((v) => !v)}>
+            통계
           </button>
-        )}
+          {!creating && (
+            <button onClick={() => setCreating(true)} className="intake-new">
+              접수 등록
+            </button>
+          )}
+        </div>
       </div>
+      {showStats && <IntakeStatsCard onClose={() => setShowStats(false)} />}
 
       {creating && (
         <div className="card">

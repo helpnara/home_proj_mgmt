@@ -2839,7 +2839,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .search-preview .muted { margin: 6px 8px; font-size: var(--fs-xs); }
 .search-preview-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 6px; padding: 6px 8px; border-radius: var(--radius);
   color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
-.search-preview-item:hover, .search-preview-item:focus { background: var(--accent-soft); }
+.search-preview-item:hover, .search-preview-item:focus, .search-preview-item.picked, .search-preview-all.picked { background: var(--accent-soft); }  /* 358 — ↑↓ 로 고른 줄 */
 .search-preview-kind { grid-row: span 2; align-self: center; font-size: var(--fs-xs); color: var(--accent-strong); font-weight: 600; }
 .search-preview-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-preview-sub { font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3643,3 +3643,37 @@ input.task-box:disabled { cursor: default; }
 .handover-project { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .handover-list select { flex: 0 0 auto; max-width: 45%; }
 .handover-dialog textarea { width: 100%; }
+
+/* 359 (C11) — 공통 인쇄 모양: Ctrl+P 로 과제 상세 · 보고 등을 찍을 때 머리 · 메뉴 · 단추 · 알림을 숨긴다.
+   연말 카드(yc-printing) · 팀 역량(ts-printing) 인쇄는 저마다의 모양을 그대로 쓴다. */
+@media print {
+  body:not(.yc-printing):not(.ts-printing) { background: #fff; }
+  body:not(.yc-printing):not(.ts-printing) .app-header,
+  body:not(.yc-printing):not(.ts-printing) .toast-stack,
+  body:not(.yc-printing):not(.ts-printing) .toast,
+  body:not(.yc-printing):not(.ts-printing) .bulk-bar,
+  body:not(.yc-printing):not(.ts-printing) .form-actions,
+  body:not(.yc-printing):not(.ts-printing) .md-toolbar,
+  body:not(.yc-printing):not(.ts-printing) .editing-now,
+  body:not(.yc-printing):not(.ts-printing) .filters,
+  body:not(.yc-printing):not(.ts-printing) button,
+  body:not(.yc-printing):not(.ts-printing) .no-print { display: none !important; }
+  body:not(.yc-printing):not(.ts-printing) .card { box-shadow: none; break-inside: avoid-page; }
+  body:not(.yc-printing):not(.ts-printing) .entry { break-inside: avoid; }
+  body:not(.yc-printing):not(.ts-printing) .table-scroll { overflow: visible; max-height: none; }
+  body:not(.yc-printing):not(.ts-printing) a { color: inherit; text-decoration: none; }
+  body:not(.yc-printing):not(.ts-printing) main { padding: 0; max-width: none; }
+}
+
+/* 361 — 접수 통계 */
+.intake-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.intake-stats-grid h3 { margin: 0 0 6px; font-size: var(--fs-sm); }
+.intake-stats-reasons ul { margin: 0; padding-left: 18px; max-height: 260px; overflow-y: auto; font-size: var(--fs-sm); }
+.intake-stats-reasons li { margin: 2px 0; }
+
+/* 366 — 팀 성과 정리 */
+.team-summary-card { grid-column: 1 / -1; }
+.team-summary-row { align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.team-summary-row label { flex: 0 0 auto; }
+.team-summary-preview { margin-top: 10px; max-height: 480px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; }
+.team-summary-preview table { font-size: var(--fs-sm); }

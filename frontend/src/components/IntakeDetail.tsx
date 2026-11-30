@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Modal from "./Modal";
 import { api } from "../api";
 import { EditingNow, PencilBadge, useEditGate, usePresenceList } from "../presence";
 import MdToolbar from "./MdToolbar";
 import { renderMarkdown } from "../markdown";
 import { backTarget, projectLink, setPageTitle } from "../nav";
 import LoadError from "./LoadError";
-import { notifyError } from "../notify";
+import { notifyError, notifyInfo } from "../notify";
+import { copyText } from "../clipboard";
 import {
   type EditLedger,
   discardQuestion,
@@ -23,7 +25,7 @@ import { type PasteOffer, handleEditorPaste } from "../table";
 import { placeImages } from "../pasteImages";
 import type { IntakeAttachment, IntakeDetail as Detail, IntakeLog, Meta, Project, PromotionPlan } from "../types";
 import { type Attachment, uploadAttachment } from "../upload";
-import { dateOrderProblem, effectNumber, sinceText, todayIso, useEscape } from "../util";
+import { dateOrderProblem, effectNumber, sinceText, todayIso } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -234,6 +236,21 @@ export default function IntakeDetail({ intakeId, meta, back, onMetaChange, openD
             )}
             {open && intake.status === "on_hold" && intake.decision_note && (
               <p className="decision-note">보류 조건: {intake.decision_note}</p>
+            )}
+            {/* 362 (D6) — 요청자에게 보낼 회신 문구를 만들어 복사(메일은 보내지 않는다) */}
+            {(!open || intake.status === "on_hold") && (
+              <button
+                className="ghost small reply-copy"
+                data-testid="reply-copy"
+                title="결정 · 사유 · 과제 번호로 회신 문구를 만들어 복사합니다. 메일은 직접 보냅니다."
+                onClick={async () => {
+                  const text = replyText(intake);
+                  if (await copyText(text)) notifyInfo("회신 문구를 복사했습니다 — 메일 · 메신저에 붙여 넣으세요.");
+                  else notifyError("복사하지 못했습니다 — 이 PC 의 브라우저가 복사를 막았습니다.");
+                }}
+              >
+                회신 문구 복사
+              </button>
             )}
           </div>
           <div className="detail-actions">
@@ -1471,8 +1488,7 @@ function PromoteDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showBody, setShowBody] = useState(false);
-  // Esc 로 닫는다 — 보내는 중에는 막는다 (TODO 169)
-  useEscape(onClose, !busy);
+  // Esc 로 닫는다 — 보내는 중에는 막는다 (TODO 169 · 360 공통 창)
 
   useEffect(() => {
     api
@@ -1578,8 +1594,7 @@ function PromoteDialog({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="과제로 승격">
-      <div className="modal promote-dialog">
+    <Modal label="과제로 승격" onClose={onClose} busy={busy} backdropCloses={false} className="promote-dialog">
         <div className="card-head">
           <h2>착수 · 과제로 승격</h2>
           <button className="ghost small" onClick={onClose}>
@@ -1837,7 +1852,37 @@ function PromoteDialog({
             {busy ? "승격 중…" : "승격하고 과제 열기"}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
+}
+
+/** 362 (D6) — 접수 결정을 요청자에게 알릴 문구. 결정 · 날짜 · 사유 · 과제 번호로 만든다(꾸밈 없이 고쳐 쓰기 쉽게) */
+export function replyText(intake: Detail): string {
+  const who = intake.leader ? `${intake.leader}님, ` : "";
+  const when = intake.received_on ? `${intake.received_on}에 ` : "";
+  const head = `${who}${when}요청하신 「${intake.title}」(접수 ${intake.id}) 건 회신드립니다.`;
+  const note = (intake.decision_note ?? "").trim();
+  const day = intake.decided_on ? `${intake.decided_on}에 ` : "";
+  const linked = intake.linked_project && !intake.linked_project.missing ? intake.linked_project : null;
+  let body: string;
+  switch (intake.status) {
+    case "started":
+      body = `${day}과제로 착수하기로 했습니다.${linked ? ` 과제 번호는 ${linked.id} 입니다.` : ""}${note ? `\n참고: ${note}` : ""}`;
+      break;
+    case "rejected":
+      body = `검토 결과 ${day}이번에는 진행하지 않기로 했습니다.${note ? `\n사유: ${note}` : ""}`;
+      break;
+    case "transferred":
+      body = `${day}다른 곳에서 맡도록 이관했습니다.${note ? `\n사유: ${note}` : ""}`;
+      break;
+    case "merged":
+      body = `${day}진행 중인 과제${linked ? ` ${linked.id}${linked.title ? `(${linked.title})` : ""}` : ""}에 합쳐 함께 진행하기로 했습니다.${note ? `\n참고: ${note}` : ""}`;
+      break;
+    case "on_hold":
+      body = `지금은 보류하고, 조건이 갖춰지면 다시 검토하겠습니다.${note ? `\n보류 조건: ${note}` : ""}`;
+      break;
+    default:
+      body = "지금 검토하고 있습니다. 결정되면 다시 알려 드리겠습니다.";
+  }
+  return `${head}\n\n${body}\n\n감사합니다.`;
 }

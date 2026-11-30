@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import SortHeader from "./SortHeader";
+import { useLocalSort } from "../localSort";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChartColumn, Compass, FolderTree, Layers, ListChecks, Tags, TrendingUp, Users } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { api } from "../api";
-import { attempt } from "../notify";
+import { attempt, notifyError, notifyInfo } from "../notify";
 import type { ActivityBrief, BackupStatus, EditDiff, EditItem, TeamReminders, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
 import { listLink, personLink, projectLink, screenLink, useAddressBar } from "../nav";
 import { cellEffect, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
@@ -18,7 +20,8 @@ import ViewTabs from "./ViewTabs";
 import Explain from "./Explain";
 import MyWorkCard from "./MyWorkCard";
 import { changeLinkParams, DiffLines, diffCounts, itemDiffQuery, loadSeen, saveSeen } from "./EditChanges";
-import { getMe, isMember } from "../me";
+import { getMe, isManager, isMember } from "../me";
+import { isReadonly } from "../readonly";
 import LeftTag from "./LeftTag";
 
 /** 기준 연도 옆의 기간 (TODO 110). 서버 home.py 의 PERIODS 와 같은 열쇠다. */
@@ -336,6 +339,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const [, redraw] = useState(0);
   useEffect(() => redraw((n) => n + 1), [tab]);
   const [allMembers, setAllMembers] = useState(false);
+  // 357 (C9) — 팀원별 표 정렬(화면 안에서, 브라우저에 기억)
+  const memberSort = useLocalSort<HomeData["members"][number]>("home-members", {
+    name: (m) => m.name, total: (m) => m.total, expected: (m) => m.effect_expected, verified: (m) => m.effect_verified,
+    reports: (m) => m.reports, activities: (m) => m.activities, last: (m) => m.last_reported_at,
+  });
   const [data, setData] = useState<HomeData | null>(null);
   // 연도별 추이가 넘치면 올해가 보이게 (TODO 228)
   const trendRef = useRef<HTMLDivElement | null>(null);
@@ -513,7 +521,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
   const scheduleSide = (week.team_upcoming?.items.length ?? 0) > 0 || (week.team_missed?.length ?? 0) > 0 || teamEdits.length > 0
     || Boolean(teamReminders && (teamReminders.snapshot_due || teamReminders.overdue.length > 0));
-  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0;
+  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;
   const todo = (
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
@@ -852,6 +860,40 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {more("tasks", week.open_tasks!.items.length)}
         </>
       )}
+      {/* 365 — 팀원의 완료 · 보류 요청. 상태를 바꾸면(과제에서) 또는 [그대로 두기]로 내려간다 */}
+      {(week.member_requests?.length ?? 0) > 0 && (
+        <>
+          <p className="hint"><b>팀원 요청 {week.member_requests!.length}건</b> — 완료 · 보류를 바꿔 달라는 요청입니다. 과제에서 상태를 바꾸면 내려갑니다.</p>
+          <ul className="home-stale home-member-requests" data-testid="home-member-requests">
+            {week.member_requests!.map((item) => (
+              <li key={item.entry_id}>
+                <span className={item.kind === "done" ? "tag" : "tag warn"}>{item.label}</span>
+                <a href={projectLink(item.project_id, { entry: item.entry_id })}>{item.project_title}</a>
+                <span className="muted">{item.author ?? ""} · {item.date} · 지금 {item.status_label}</span>
+                {item.note && <span className="muted request-note">“{item.note}”</span>}
+                {isManager() && !isReadonly() && (
+                  <button
+                    className="ghost small"
+                    onClick={async () => {
+                      const why = window.prompt("상태를 그대로 두는 까닭(선택 — 진행일지에 남습니다)", "");
+                      if (why === null) return;
+                      try {
+                        await api.closeRequest(item.project_id, why);
+                        notifyInfo("요청을 내렸습니다 — 진행일지에 한 줄 남겼습니다.");
+                        load();
+                      } catch (err) {
+                        notifyError((err as Error).message);
+                      }
+                    }}
+                  >
+                    그대로 두기
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {/* 347 — 재검토일이 지난 보류 과제 */}
       {(week.hold_review?.total ?? 0) > 0 && (
         <>
@@ -1171,29 +1213,30 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <table className="grid home-member-table">
                 <thead>
                   <tr>
-                    <th>담당자</th>
-                    <th>담당 과제</th>
+                    {/* 357 — 머리를 눌러 정렬(화면 안에서). 상태 칸은 그대로 */}
+                    <SortHeader {...memberSort.header("name", "asc")}>담당자</SortHeader>
+                    <SortHeader {...memberSort.header("total")}>담당 과제</SortHeader>
                     <StatusHead statuses={memberStatuses} />
                     {memberCols.expected && (
-                      <th>
+                      <SortHeader {...memberSort.header("expected")}>
                         기대효과
                         <span className="th-unit">억원/년</span>
-                      </th>
+                      </SortHeader>
                     )}
                     {memberCols.verified && (
-                      <th>
+                      <SortHeader {...memberSort.header("verified")}>
                         실증효과
                         <span className="th-unit">억원/년</span>
-                      </th>
+                      </SortHeader>
                     )}
-                    {memberCols.reports && <th>보고 횟수</th>}
+                    {memberCols.reports && <SortHeader {...memberSort.header("reports")}>보고 횟수</SortHeader>}
                     {/* 과제가 아니라 사람에게 쌓인 것. 면담 준비를 한 화면에서 끝내기 위해 여기 세운다 (TODO 89). */}
-                    {memberCols.activities && <th>역량 강화 활동</th>}
-                    {memberCols.last && <th>마지막 보고</th>}
+                    {memberCols.activities && <SortHeader {...memberSort.header("activities")}>역량 강화 활동</SortHeader>}
+                    {memberCols.last && <SortHeader {...memberSort.header("last")}>마지막 보고</SortHeader>}
                   </tr>
                 </thead>
                 <tbody>
-                  {(allMembers ? data.members : data.members.slice(0, MEMBER_LIMIT)).map((member) => (
+                  {(allMembers ? memberSort.apply(data.members) : memberSort.apply(data.members).slice(0, MEMBER_LIMIT)).map((member) => (
                     <tr key={member.name}>
                       <td>
                         <a href={listLink({ owner: member.name, year: yearParam })}>{member.name}</a>

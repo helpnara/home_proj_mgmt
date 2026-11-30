@@ -356,6 +356,10 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               진행 내용 지우기
             </button>
           )}
+          {/* 359 (C11) — 이 보고만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
+          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${report.report_date} 보고`, renderMarkdown(body, base))}>
+            이 보고 인쇄
+          </button>
           <button
             className={showDiff ? "ghost on" : "ghost"}
             onClick={() => setShowDiff((prev) => !prev)}
@@ -880,4 +884,24 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       {previewing && <XlsxPreview attachment={previewing} onClose={() => setPreviewing(null)} />}
     </div>
   );
+}
+
+/** 359 — 보고 하나만 새 창에 그려 인쇄. 머리 · 메뉴 · 단추 없이 제목과 본문만(그림 주소는 이 서버 기준) */
+export function printReport(title: string, html: string): void {
+  const win = window.open("", "_blank");
+  if (!win) {
+    window.print();
+    return;
+  }
+  const esc = (text: string) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c);
+  win.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><base href="${location.origin}/">
+<title>${esc(title)}</title><style>
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:11pt;line-height:1.6;margin:15mm;color:#111}
+h1{font-size:16pt;margin:0 0 6mm} h2{font-size:13pt;margin:6mm 0 2mm} h3{font-size:11.5pt}
+table{border-collapse:collapse;width:100%} td,th{border:1px solid #999;padding:2px 6px} img{max-width:100%}
+@page{size:A4;margin:12mm}
+</style></head><body><h1>${esc(title)}</h1>${html}</body></html>`);
+  win.document.close();
+  win.focus();
+  win.setTimeout(() => win.print(), 300);
 }

@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import SortHeader from "./SortHeader";
+import { useLocalSort } from "../localSort";
 import { api } from "../api";
 import type { Activity, ActivitySummary, Meta } from "../types";
 import { backTarget, personLink, useAddressBar } from "../nav";
@@ -107,6 +109,11 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
   const [leftOpen, setLeftOpen] = useState(false);
 
   const [summary, setSummary] = useState<ActivitySummary | null>(null);
+  // 357 (C9) — 사람별 표 정렬(화면 안에서, 브라우저에 기억)
+  const peopleSort = useLocalSort<ActivitySummary["people"][number]>("skills-people", {
+    name: (p) => p.name, count: (p) => p.count, hours: (p) => p.hours, cost: (p) => p.cost,
+    last: (p) => p.last_date, meeting: (p) => p.last_meeting, followups: (p) => p.open_followups,
+  });
   const [rows, setRows] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
   // 고칠 때는 **그 줄 아래**에 폼을 편다. 화면 맨 위에 열면 방금 누른 자리가 화면 밖으로
@@ -209,7 +216,7 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
   // 쉼표로 여러 명을 적었다가 한 덩이로 굳은 이름. 지금은 서버가 나눠 주지만,
   // 그 전에 명부로 들어간 이름은 사람별 표에 **없는 사람**으로 남는다 (TODO 74).
   const glued = summary.people.filter((item) => splitPeople(item.name).length > 1);
-  const peopleRows = [...summary.people].sort((a, b) => Number(Boolean(a.left)) - Number(Boolean(b.left)));
+  const peopleRows = [...peopleSort.apply(summary.people)].sort((a, b) => Number(Boolean(a.left)) - Number(Boolean(b.left)));
   const maxTrend = Math.max(
     1,
     ...summary.people.flatMap((item) => Object.values(item.trend)),
@@ -639,18 +646,23 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
           <table className="grid skills-table">
             <thead>
               <tr>
-                <th>이름</th>
-                <th>기록</th>
+                {/* 357 — 머리를 눌러 정렬(화면 안에서). 떠난 사람은 정렬해도 맨 아래(194) */}
+                <SortHeader {...peopleSort.header("name", "asc")}>이름</SortHeader>
+                <SortHeader {...peopleSort.header("count")}>기록</SortHeader>
                 {shownKinds.map((item) => (
                   <th key={item.key}>{item.label}</th>
                 ))}
-                {cols.hours && <th>시간</th>}
-                {cols.cost && <th>비용</th>}
+                {cols.hours && <SortHeader {...peopleSort.header("hours")}>시간</SortHeader>}
+                {cols.cost && <SortHeader {...peopleSort.header("cost")}>비용</SortHeader>}
                 <th>최근 추이</th>
-                <th>마지막 활동</th>
+                <SortHeader {...peopleSort.header("last")}>마지막 활동</SortHeader>
                 {/* 면담 (TODO 182) — 역량 이력과 따로 센다 */}
-                {cols.meeting && <th>마지막 면담</th>}
-                {cols.followups && <th title="면담에서 하기로 하고 아직 닫지 않은 것">하기로 한 것</th>}
+                {cols.meeting && <SortHeader {...peopleSort.header("meeting", "asc")}>마지막 면담</SortHeader>}
+                {cols.followups && (
+                  <SortHeader {...peopleSort.header("followups")}>
+                    <span title="면담에서 하기로 하고 아직 닫지 않은 것">하기로 한 것</span>
+                  </SortHeader>
+                )}
                 {cols.growth && <th title="올해 육성 목표 — 시작한 수 / 목표 수(면담 탭에서 적음)">육성 목표</th>}
               </tr>
             </thead>

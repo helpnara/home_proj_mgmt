@@ -810,6 +810,8 @@ export interface Home {
     owner_gaps_total: number;
     /** 334 — 답하지 않은 지시사항(오래된 것 먼저, 앞 몇 건) */
     feedback_open?: OpenFeedback;
+    /** 365 — 답하지 않은 팀원의 완료 · 보류 요청 */
+    member_requests?: MemberRequestItem[];
     /** 345 — 일지 속 남은 할 일(끝나지 않은 과제) */
     open_tasks?: { total: number; projects: number; items: OpenTask[] };
     /** 347 — 재검토일이 지난 보류 과제 */
@@ -2033,4 +2035,26 @@ export interface MyWorkProject {
 export interface SuccessionPlan {
   /** 348 — 연 때의 지문 */
   rev?: string;
+}
+
+/** 361 — 접수 통계 */
+export interface IntakeStats {
+  years: { year: string; received: number; decided: number; avg_days: number | null; max_days: number | null; by_status: Record<string, number> }[];
+  teams: { team: string; total: number; started: number; rejected: number; pool: number }[];
+  reasons: { status: string; label: string; note: string; decided_on: string }[];
+  labels: Record<string, string>;
+}
+
+/** 365 — 답하지 않은 팀원 요청 */
+export interface MemberRequestItem {
+  entry_id: number;
+  project_id: string;
+  project_title: string;
+  kind: "done" | "on_hold";
+  label: string;
+  author: string | null;
+  date: string;
+  note: string;
+  status: string;
+  status_label: string;
 }

@@ -1,8 +1,9 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { api, errorText, OFFLINE_MESSAGE } from "../api";
 import { filesBase, renderMarkdown } from "../markdown";
 import { BACK_PARAM, backTarget, currentLocation, intakeBackLink, listLink, projectLink, queryOf, screenLink, setPageTitle } from "../nav";
-import { attempt, notifyError, useNotifyError } from "../notify";
+import { attempt, notifyError, notifyInfo, useNotifyError } from "../notify";
 import { isReadonly } from "../readonly";
 import { toggleTask } from "../mdEdit";
 import { canEditEntry, canEditProject, isMember } from "../me";
@@ -224,6 +225,21 @@ export default function ProjectDetail({
   // 기록이 쌓이면 전부 펼쳐져 스크롤이 길어진다. 최근 것만 펼쳐 둔다.
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [expandAll, setExpandAll] = useState(false);
+  // 359 (C11) — 인쇄(Ctrl+P)할 때는 접힌 일지까지 모두 펼쳐 찍고, 끝나면 원래대로
+  useEffect(() => {
+    let before = false;
+    const open = () => {
+      // 인쇄 창이 그리기 전에 펼친 화면이 서야 한다 — 바로 그린다
+      flushSync(() => setExpandAll((now) => { before = now; return true; }));
+    };
+    const restore = () => setExpandAll(before);
+    window.addEventListener("beforeprint", open);
+    window.addEventListener("afterprint", restore);
+    return () => {
+      window.removeEventListener("beforeprint", open);
+      window.removeEventListener("afterprint", restore);
+    };
+  }, []);
   // 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐). 일지 · 개요가 바뀌면 다시 센다
   const [openTasks, setOpenTasks] = useState<OpenTask[]>([]);
   const [showTasks, setShowTasks] = useState(false);
@@ -669,6 +685,32 @@ export default function ProjectDetail({
           </div>
           <div className="detail-actions">
             <ExportMenu projectId={project.id} />
+            {/* 365 (D7) — 팀원은 상태를 바꾸지 못한다. 대신 팀장에게 완료 · 보류를 요청한다(진행일지 한 줄 + 팀장 홈) */}
+            {memberEdit && !["done", "dropped"].includes(project.status) && (
+              <>
+                {(["done", "on_hold"] as const).filter((kind) => kind !== project.status).map((kind) => (
+                  <button
+                    key={kind}
+                    className="ghost"
+                    data-testid={`request-${kind}`}
+                    onClick={async () => {
+                      const label = kind === "done" ? "완료" : "보류";
+                      const note = window.prompt(`팀장에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
+                      if (note === null) return;
+                      try {
+                        await api.memberRequest(project.id, kind, note);
+                        notifyInfo(`${label} 요청을 남겼습니다 — 팀장 홈에 보입니다.`);
+                        void load();
+                      } catch (err) {
+                        notifyError((err as Error).message);
+                      }
+                    }}
+                  >
+                    {kind === "done" ? "완료 요청" : "보류 요청"}
+                  </button>
+                ))}
+              </>
+            )}
             <button data-write data-owner-only className="ghost" onClick={() => setEditingProject((value) => !value)}>
               {editingProject ? "닫기" : "과제 정보 수정"}
             </button>

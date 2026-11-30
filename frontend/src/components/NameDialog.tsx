@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Modal from "./Modal";
 import type { ReactNode } from "react";
 import { LIMITS, lengthState, personNameProblem } from "../inputRules";
-import { useEscape } from "../util";
 import { useNotifyError } from "../notify";
 
 /**
@@ -53,10 +53,6 @@ export default function NameDialog({
     inputRef.current?.focus();
     inputRef.current?.select();
   }, []);
-  const close = useCallback(() => {
-    if (!busy) onClose();
-  }, [busy, onClose]);
-  useEscape(close);
 
   const text = name.trim();
   const problem = !text
@@ -84,19 +80,20 @@ export default function NameDialog({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={close}>
-      <div
-        className="modal name-dialog"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
+    <Modal
+      label={title}
+      onClose={onClose}
+      busy={busy}
+      className="name-dialog"
+      onKeyDown={(event) => {
           // 창 안의 Enter 는 창의 것이다 — 바깥 카드의 [저장](U9)으로 새지 않게 막는다
           if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
           event.preventDefault();
           event.stopPropagation();
           if (done) onClose();
           else void submit();
-        }}
-      >
+      }}
+    >
         <h2>{title}</h2>
         {message && <div className="hint name-dialog-message">{message}</div>}
         {done ? (
@@ -135,7 +132,7 @@ export default function NameDialog({
             <button onClick={onClose}>닫기</button>
           ) : (
             <>
-              <button className="ghost" disabled={busy} onClick={close}>
+              <button className="ghost" disabled={busy} onClick={onClose}>
                 취소
               </button>
               <button disabled={Boolean(problem) || busy} onClick={() => void submit()}>
@@ -144,8 +141,7 @@ export default function NameDialog({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

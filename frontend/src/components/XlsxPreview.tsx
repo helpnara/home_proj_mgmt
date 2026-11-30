@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import Modal from "./Modal";
 import { api } from "../api";
-import { useEscape } from "../util";
 import type { Attachment } from "../upload";
 import type { SpreadsheetPreview } from "../types";
 
@@ -14,7 +14,6 @@ export default function XlsxPreview({
 }) {
   const [preview, setPreview] = useState<SpreadsheetPreview | null>(null);
   const [error, setError] = useState<string | null>(null); // 불러오기 실패는 그 자리에(351 — 실행 오류가 아니다)
-  useEscape(onClose);
 
   useEffect(() => {
     const load = attachment.preview_url
@@ -24,8 +23,7 @@ export default function XlsxPreview({
   }, [attachment.id, attachment.preview_url]);
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(event) => event.stopPropagation()}>
+    <Modal label={attachment.orig_name} onClose={onClose}>
         <div className="card-head">
           <h2>{attachment.orig_name}</h2>
           <div className="form-actions" style={{ margin: 0 }}>
@@ -69,7 +67,6 @@ export default function XlsxPreview({
         {preview && preview.sheets.length === 0 && <p className="hint">표시할 내용이 없습니다.</p>}
         {preview?.truncated && <p className="hint">긴 표는 일부만 표시합니다. 전체는 원본을 열어 확인하세요.</p>}
         <p className="hint">서식·수식은 재현하지 않습니다. 값과 삽입 이미지만 보여 줍니다.</p>
-      </div>
-    </div>
+    </Modal>
   );
 }

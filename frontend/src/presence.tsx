@@ -37,6 +37,25 @@ const others = new Map<string, PresencePerson[]>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 
+/**
+ * 363 (E3) — 보이는 동안만 `ms` 마다 부른다. 탭이 숨으면 쉬고, 다시 보이면 곧바로 한 번 부른다.
+ * 남이 고치는 중인지 **묻는** 것(목록 · 잠금 확인)에만 쓴다. 내가 고치는 중이라는 **알림(beat)** 은 숨겨도 계속 보낸다 —
+ * 편집기를 열어 둔 채 다른 탭에 가 있는 동안에도 남에게 "고치는 중" 이 보여야 하기 때문이다.
+ */
+export function everyVisible(fn: () => void, ms: number): () => void {
+  const timer = window.setInterval(() => {
+    if (document.visibilityState === "visible") fn();
+  }, ms);
+  const onShow = () => {
+    if (document.visibilityState === "visible") fn();
+  };
+  document.addEventListener("visibilitychange", onShow);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onShow);
+  };
+}
+
 /** 이 대상을 고치는 중이라고 알린다(`target` 이 null 이면 아무것도 안 함). 닫히면 떠났다고 알린다. */
 export function usePresenceBeat(target: string | null): void {
   useEffect(() => {
@@ -97,8 +116,8 @@ export function usePresenceList(enabled = true): Map<string, PresencePerson[]> {
       .then((d) => { if (alive) setItems(new Map(d.items.map((i) => [i.target, i.people]))); })
       .catch(() => {});
     void load();
-    const timer = window.setInterval(load, BEAT_MS);
-    return () => { alive = false; window.clearInterval(timer); };
+    const stop = everyVisible(() => void load(), BEAT_MS);
+    return () => { alive = false; stop(); };
   }, [enabled]);
   return items;
 }
@@ -123,12 +142,11 @@ export function useEditGate() {
   const [gate, setGate] = useState<{ target: string; holder: PresenceHolder; open: () => void } | null>(null);
   useEffect(() => {
     if (!gate) return;
-    const timer = window.setInterval(() => {
+    return everyVisible(() => {
       api.presenceLock(gate.target, presenceClient)
         .then((d) => setGate((g) => (g && g.target === gate.target ? { ...g, holder: d.holder ?? { ...g.holder, minutes: -1 } } : g)))
         .catch(() => {});
     }, BEAT_MS);
-    return () => window.clearInterval(timer);
   }, [gate?.target]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tryEdit = async (target: string, open: () => void) => {

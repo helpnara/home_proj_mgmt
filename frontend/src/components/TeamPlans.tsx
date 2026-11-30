@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Modal from "./Modal";
 import { api, isForbidden } from "../api";
 import { renderMarkdown } from "../markdown";
 import { attempt, notifyError } from "../notify";
@@ -51,15 +52,13 @@ export function SnapshotBar({ items, year, onSaved }: { items: SnapshotItem[]; y
           </button>
         ))}
       {open && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`${open.year} 팀 역량 기록`} onClick={() => setOpen(null)}>
-          <div className="modal ts-snapshot-view" data-testid="ts-snapshot-view" onClick={(e) => e.stopPropagation()}>
+        <Modal label={`${open.year} 팀 역량 기록`} onClose={() => setOpen(null)} className="ts-snapshot-view" testId="ts-snapshot-view">
             <div className="card-head">
               <h3>{open.year}년 팀 역량 기록 <span className="muted">{open.saved_at.replace("T", " ").slice(0, 16)}{open.auto ? " · 저절로" : ""}</span></h3>
               <button type="button" className="ghost small" onClick={() => setOpen(null)}>닫기</button>
             </div>
             <div className="markdown-body" dangerouslySetInnerHTML={{ __html: renderMarkdown(open.body) }} />
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
