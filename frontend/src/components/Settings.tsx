@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import ReportCycleCard from "./ReportCycleCard";
 import TeamSummaryCard from "./TeamSummaryCard";
 import { api } from "../api";
 import { backTarget, useAddressBar } from "../nav";
@@ -32,7 +33,7 @@ import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
 import ViewTabs from "./ViewTabs";
 import { LIMITS, hasControlChars, lengthState } from "../inputRules";
-import { FolderOpen, Gauge, Server, UserPen } from "lucide-react";
+import { FolderOpen, Server, UserPen } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { ModeCard } from "./ModeLayer";
 import { UpdateCard } from "./Update";
@@ -255,15 +256,11 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
 
       {tab === "report" && (
         <div className="settings-grid">
+          {/* 368 — 첫 줄 두 칸: 보고 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 팀 성과 정리 */}
           <ReportDayCard onSaved={onSaved} />
+          <ReportCycleCard current={meta.report_cycle_days} onSaved={onSaved} />
           {/* 366 — 연말 팀 성과 정리 */}
           <TeamSummaryCard />
-          <div className="card">
-            <IconTitle icon={Gauge}>보고 기준</IconTitle>
-            <p className="hint">
-              보고 대상 후보의 점수를 계산할 때 쓰는 기준 주기는 <strong>{meta.report_cycle_days}일</strong>입니다.
-            </p>
-          </div>
         </div>
       )}
 

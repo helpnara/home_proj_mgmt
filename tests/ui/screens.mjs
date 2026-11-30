@@ -8547,6 +8547,11 @@ async function main() {
     const report = (await api.get("/api/reports?state=frozen"))[0];
     await go(`#/projects/${report.project_id}?report=${report.id}`);
     await page.locator("[data-testid=report-print]").waitFor({ timeout: 8000 });
+    // 367 — 인쇄 때 보고 이력 줄은 글로 남는다(예전: 단추를 모두 숨겨 빈 줄만)
+    await page.emulateMedia({ media: "print" });
+    expect(await page.locator(".report-list li .report-date").first().isVisible(), "인쇄 때 보고 이력 날짜");
+    equal(await page.locator(".report-list li button.danger:visible").count(), 0, "인쇄 때 삭제 단추는 숨김");
+    await page.emulateMedia({ media: "screen" });
     // 361 — 접수 통계
     await go("#/intakes");
     await page.locator("[data-testid=intake-stats-toggle]").click();
@@ -8592,6 +8597,16 @@ async function main() {
     } finally {
       await api.patch(`/api/projects/${asked.id}`, { status: "dropped" });
     }
+    // 368 · 369 — 보고 탭: 요일과 기준 주기가 한 줄, 기준 주기를 고치면 저장된다
+    await go("#/settings?tab=report");
+    const dayTop = await page.locator(".settings-grid > .card").first().evaluate((el) => el.getBoundingClientRect().top);
+    const cycleCard = page.locator("[data-testid=report-cycle-card]");
+    equal(Math.round(await cycleCard.evaluate((el) => el.getBoundingClientRect().top)), Math.round(dayTop), "기준 주기 카드가 요일 카드 옆");
+    await cycleCard.locator("input").fill("14");
+    await cycleCard.getByRole("button", { name: "저장" }).click();
+    await cycleCard.locator(".notice").waitFor({ timeout: 8000 });
+    equal((await api.get("/api/meta")).report_cycle_days, 14, "기준 주기 14일 저장");
+    await api.put("/api/settings", { report_cycle_days: 7 });
     // 366 — 팀 성과 정리
     await go("#/settings?tab=report");
     const card = page.locator("[data-testid=team-summary-card]");

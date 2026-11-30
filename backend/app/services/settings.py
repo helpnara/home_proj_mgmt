@@ -70,6 +70,8 @@ DEFAULTS: dict[str, Any] = {
     "meeting_kinds": None,
     # 마지막 면담에서 이 날수가 지나면 "면담에서 먼저 볼 사람" 에 세운다 (TODO 182)
     "meeting_cycle_days": 90,
+    # 369 — 보고 기준 주기(일). 마지막 보고에서 이 날수가 지나면 홈 "오래 보고되지 않은 과제" 에 서고, 보고대상의 D+ 가 노랗게(두 배면 빨갛게)
+    "report_cycle_days": 7,
     # 역량 사전 (TODO 260 · 253 의 4단계). **null 이면 기본**(설계 원본 9절의 46개) — [{"axis", "name", "aliases"}]
     "skill_dictionary": None,
     # 보유 기술 사전 (TODO 273). **null 이면 기본**(언어 · 소프트웨어 · 장비 서른 개쯤) — [{"name", "aliases"}]
@@ -100,7 +102,7 @@ def _path():
 _NULLABLE_SHAPES: dict[str, type] = {"project_types": list, "classifications": dict, "precheck_items": list,
                                       "meeting_kinds": list, "skill_dictionary": list, "tool_dictionary": list,
                                       "anonymize_rules": dict}
-_POSITIVE_KEYS = ("backup_keep", "backup_every_hours", "intake_stale_days", "meeting_cycle_days", "attach_max_mb")
+_POSITIVE_KEYS = ("backup_keep", "backup_every_hours", "intake_stale_days", "meeting_cycle_days", "attach_max_mb", "report_cycle_days")
 _ZERO_OK_KEYS = ("backup_keep_weekly", "backup_keep_monthly")
 
 # 마지막으로 읽을 때 기본값으로 바꾼 열쇠 — 설정 화면이 알린다.
@@ -209,7 +211,7 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             current[key] = validate_project_types(updates[key])
         elif key == "classifications":
             current[key] = validate_classifications(updates[key])
-        elif key in ("intake_stale_days", "meeting_cycle_days", "attach_max_mb"):
+        elif key in ("intake_stale_days", "meeting_cycle_days", "attach_max_mb", "report_cycle_days"):
             current[key] = _positive_int(key, updates[key])
         elif key == "meeting_kinds":
             current[key] = validate_meeting_kinds(updates[key])
@@ -432,6 +434,14 @@ def validate_meeting_kinds(value: Any) -> list[str] | None:
     if len(out) > CLASSIFICATION_MAX_ITEMS:
         raise ValueError(f"면담 구분은 {CLASSIFICATION_MAX_ITEMS}개까지입니다.")
     return out or None
+
+
+def report_cycle_days() -> int:
+    """369 — 보고 기준 주기(일). 설정에 없거나 이상하면 기본 7."""
+    try:
+        return max(1, int(load()["report_cycle_days"]))
+    except (TypeError, ValueError, KeyError):
+        return int(DEFAULTS["report_cycle_days"])
 
 
 def meeting_cycle_days() -> int:
@@ -802,6 +812,7 @@ LABELS = {
     "intake_stale_days": "묵힘 기준일",
     "attach_max_mb": "첨부 최대 크기(MB)",
     "meeting_cycle_days": "면담 주기(일)",
+    "report_cycle_days": "보고 기준 주기(일)",
     "effect_confirm_over": "효과 금액 확인 기준(억원/년)",
 }
 NUMBER_LIMIT = 999
@@ -843,7 +854,7 @@ def _zero_or_more(key: str, value: object) -> int:
 
 
 # 344 — 칸마다 다른 상한. 첨부 최대 크기는 MB 라 999 로는 기본값(2048)도 저장하지 못했다 — 100GB 까지
-KEY_LIMITS: dict[str, int] = {"attach_max_mb": 102400}
+KEY_LIMITS: dict[str, int] = {"attach_max_mb": 102400, "report_cycle_days": 365}
 
 
 def _positive_int(key: str, value: object) -> int:

@@ -20,7 +20,6 @@ import { withLeftMark } from "../people";
 
 const PICKS_KEY = "md-mgmt:report-picks";
 /** 이만큼 지나면 붉게 — 주간 보고 기준으로 두 주를 넘긴 것. */
-const LATE_DAYS = 14;
 
 /** 이번 주 보고 묶음. 월요일에 고른 과제를 화요일 보고까지 들고 간다. */
 function loadPicks(): string[] {
@@ -52,6 +51,8 @@ interface Props {
 }
 
 export default function ReportCandidates({ meta, query }: Props) {
+  // 369 — 마지막 보고 D+ 색: 기준 주기(설정)를 넘기면 노랑, 두 배를 넘기면 빨강(예전엔 14일로 굳어 있었다)
+  const cycle = meta.report_cycle_days || 7;
   // 읽기 전용 공유 (TODO 208) — [담기] · [묶음 비우기] 는 이 브라우저 안의 일이라 뺀다
   const readonly = isReadonly();
   const initial = new URLSearchParams(query);
@@ -444,7 +445,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                 ) : item.days_since_report === null ? (
                   DASH
                 ) : (
-                  <span className={item.days_since_report >= LATE_DAYS ? "due due-danger" : "due"}>
+                  <span className={item.days_since_report > cycle * 2 ? "due due-danger" : item.days_since_report > cycle ? "due due-warn" : "due"}>
                     <span title={`D+${item.days_since_report}`}>{sinceText(item.days_since_report)}</span>
                   </span>
                 )}

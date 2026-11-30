@@ -454,6 +454,7 @@ def _classified_outside(conn: sqlite3.Connection, year: str | None) -> dict[str,
 
 
 def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict], int]:
+    cycle = settings_service.report_cycle_days()
     """오래 방치된 과제와 **자르기 전 수**. 보고 대상과 겹쳐 보이지만 뜻이 다르다 —
     저쪽은 *이번 주에 할 일*, 이쪽은 *이미 새어 나간 것*.
 
@@ -463,7 +464,8 @@ def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict]
     items = [
         item
         for item in candidates  # summary 가 한 번 센 것을 받는다 — 두 번 세지 않는다 (TODO 190)
-        if not item["not_started"] and (item["days_since_report"] or 0) > 0
+        # 369 — 보고 기준 주기(설정, 기본 7일)를 넘긴 것만. 예전에는 하루만 지나도 섰다
+        if not item["not_started"] and (item["days_since_report"] or 0) > cycle
     ]
     return items[:limit], len(items)
 

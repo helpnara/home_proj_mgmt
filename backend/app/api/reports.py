@@ -10,6 +10,7 @@ from ..deps import get_db, RowId
 from ..vault.markdown import ExternalChangeError
 from ..services import attachments as attach_svc
 from ..services import reports as svc
+from ..services import settings as settings_service
 from ..vault import paths
 from ..vault.paths import FileInUseError
 
@@ -285,7 +286,7 @@ def report_candidates(
 
     report_date = svc.default_report_date()
     return {
-        "cycle_days": get_settings().report_cycle_days,
+        "cycle_days": settings_service.report_cycle_days(),  # 369
         "default_report_date": report_date,
         "sorts": list(svc.CANDIDATE_SORTS),
         # 확정을 기다리는 초안도 함께 준다 (TODO 91). 이 화면의 물음이 "이번 주에 무엇을

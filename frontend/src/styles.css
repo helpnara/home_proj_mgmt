@@ -3656,8 +3656,16 @@ input.task-box:disabled { cursor: default; }
   body:not(.yc-printing):not(.ts-printing) .md-toolbar,
   body:not(.yc-printing):not(.ts-printing) .editing-now,
   body:not(.yc-printing):not(.ts-printing) .filters,
-  body:not(.yc-printing):not(.ts-printing) button,
+  body:not(.yc-printing):not(.ts-printing) .detail-actions,
   body:not(.yc-printing):not(.ts-printing) .no-print { display: none !important; }
+  /* 367 — 단추라도 **내용인 것**(보고 이력 줄 · 이름 · 정렬 머리)은 글로 남기고, 동작 단추만 숨긴다.
+     예전(359)에는 단추를 모두 숨겨 보고 이력 7건이 빈 줄로만 찍혔다 */
+  body:not(.yc-printing):not(.ts-printing) button:not(.report-open):not(.linkish):not(.link-button):not(th button) { display: none !important; }
+  body:not(.yc-printing):not(.ts-printing) button.report-open,
+  body:not(.yc-printing):not(.ts-printing) button.linkish,
+  body:not(.yc-printing):not(.ts-printing) button.link-button,
+  body:not(.yc-printing):not(.ts-printing) th button { border: 0; background: none; padding: 0; color: inherit; box-shadow: none; }
+  body:not(.yc-printing):not(.ts-printing) .sort-arrow { display: none; }
   body:not(.yc-printing):not(.ts-printing) .card { box-shadow: none; break-inside: avoid-page; }
   body:not(.yc-printing):not(.ts-printing) .entry { break-inside: avoid; }
   body:not(.yc-printing):not(.ts-printing) .table-scroll { overflow: visible; max-height: none; }

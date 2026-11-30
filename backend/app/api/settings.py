@@ -45,6 +45,7 @@ class SettingsUpdate(BaseModel):
     # 팀원 면담 (TODO 182) — 구분(한 줄에 하나 또는 목록, 비우면 기본) · 주기(일)
     meeting_kinds: list[str] | str | None = None
     meeting_cycle_days: int | None = None
+    report_cycle_days: int | None = None  # 369 — 보고 기준 주기(일)
     # 역량 사전 (TODO 260) — [{axis, name, aliases}] · null 이면 기본
     skill_dictionary: list[dict] | None = None
     tool_dictionary: list[dict] | None = None      # 보유 기술 사전 (TODO 273)

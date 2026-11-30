@@ -185,6 +185,7 @@ FIELD_LABELS: dict[str, str] = {
     "intake_stale_days": "묵힘 기준일",
     "attach_max_mb": "첨부 최대 크기(MB)",
     "meeting_cycle_days": "면담 주기",
+    "report_cycle_days": "보고 기준 주기",
     "meeting_kinds": "면담 구분",
     "classifications": "분류 목록",
     "entry_templates": "진행일지 서식",

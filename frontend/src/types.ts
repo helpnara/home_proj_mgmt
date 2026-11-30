@@ -427,6 +427,8 @@ export interface AppSettings {
   project_code: string;
   /** 주간 보고 요일 (0=월 … 6=일). 보고 예정일과 알림이 함께 따라간다. */
   report_weekday: number;
+  /** 369 — 보고 기준 주기(일) */
+  report_cycle_days?: number;
   /** 자동 백업 폴더. 비면 꺼진 것이다. */
   backup_dir: string;
   /** 335 — 첨부 한 개의 최대 크기(MB), 기본 2048 */
