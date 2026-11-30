@@ -3754,11 +3754,11 @@ input.task-box:disabled { cursor: default; }
 @media (max-width: 1100px) { .ax-card.c8, .ax-card.c7, .ax-card.c5, .ax-card.c4 { grid-column: span 12; } }
 .ax-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--neutral-700); margin: 2px 0 6px; }
 .ax-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.ax-svg { display: block; overflow: visible; }
+.ax-svg { display: block; overflow: visible; font-family: inherit; }   /* 378 — 실제 폭으로 그려 글자가 늘어나지 않는다 */
 .ax-gridline { stroke: var(--neutral-200); stroke-width: 1; }
 .ax-tick { font-size: 11px; fill: var(--neutral-500); }
-.ax-label { font-size: 12px; fill: var(--neutral-700); }
-.ax-val { font-size: 11px; fill: var(--neutral-700); }
+.ax-label { font-size: var(--fs-xs); fill: var(--neutral-700); }
+.ax-val { font-size: var(--fs-xs); fill: var(--neutral-700); }
 .ax-val.strong { font-weight: 700; }
 .ax-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ax-line.p50 { stroke: var(--ax-leader); } .ax-line.p95 { stroke: var(--neutral-500); }

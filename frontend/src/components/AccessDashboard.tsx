@@ -243,6 +243,25 @@ export default function AccessDashboard() {
   );
 }
 
+/**
+ * 378 — 차트를 카드의 **실제 폭**으로 그린다. 예전에는 고정 크기(viewBox)로 그린 뒤 카드 폭에 맞춰 통째로 늘여
+ * 글자(축 · 이름표 · 값)까지 함께 커져 다른 화면의 글자와 어긋났다. 이제 글자는 늘 CSS 의 11 ~ 12px 그대로.
+ */
+function useWidth(fallback: number): [(node: HTMLDivElement | null) => void, number] {
+  // 자리를 받는 순간(데이터가 늦게 와 처음엔 없던 자리도) 재기 시작한다
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    if (!node) return;
+    const measure = () => setWidth(Math.max(240, Math.round(node.getBoundingClientRect().width)));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [node]);
+  return [setNode, width];
+}
+
 function Card({ cls, title, sub, action, children }: { cls: string; title: string; sub?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className={`ax-card ${cls}`}>
@@ -295,7 +314,8 @@ function DailyBars({ daily }: { daily: AccessStats["daily"] }) {
     }
     return out;
   }, [daily]);
-  const W = 720, H = 220, L = 44, B = 22, T = 18;
+  const [box, W] = useWidth(720);
+  const H = 340, L = 44, B = 22, T = 18;   // 378 — 옆 보안 카드 높이에 맞춤
   const totals = groups.map((g) => g.leader + g.member + g.viewer);
   const max = niceMax(Math.max(1, ...totals));
   const step = (W - L - 8) / Math.max(1, groups.length);
@@ -304,7 +324,7 @@ function DailyBars({ daily }: { daily: AccessStats["daily"] }) {
   const peak = totals.indexOf(Math.max(...totals));
   const labelEvery = Math.ceil(groups.length / 12);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="ax-svg" role="img" aria-label="날마다 요청, 역할별">
+    <div ref={box}><svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="ax-svg" role="img" aria-label="날마다 요청, 역할별">
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
         <g key={f}><line x1={L} x2={W - 4} y1={H - B - f * (H - B - T)} y2={H - B - f * (H - B - T)} className="ax-gridline" />
           <text x={L - 6} y={H - B - f * (H - B - T) + 4} textAnchor="end" className="ax-tick">{fmt(Math.round(max * f))}</text></g>
@@ -330,7 +350,7 @@ function DailyBars({ daily }: { daily: AccessStats["daily"] }) {
           </g>
         );
       })}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -347,10 +367,11 @@ function niceMax(v: number): number {
 
 function Heatmap({ heat }: { heat: number[][] }) {
   const max = Math.max(1, ...heat.flat());
-  const W = 720, L = 26, ch = 22, cw = (W - L - 4) / 24;
+  const [box, W] = useWidth(720);
+  const L = 26, ch = 22, cw = (W - L - 4) / 24;
   const level = (v: number) => (v === 0 ? 0 : Math.min(6, 1 + Math.floor((v / max) * 5.999)));
   return (
-    <svg viewBox={`0 0 ${W} ${7 * ch + 20}`} width="100%" className="ax-svg" role="img" aria-label="요일 × 시간 요청 수">
+    <div ref={box}><svg viewBox={`0 0 ${W} ${7 * ch + 20}`} width={W} height={7 * ch + 20} className="ax-svg" role="img" aria-label="요일 × 시간 요청 수">
       {heat.map((row, d) => (
         <g key={d}>
           <text x={L - 8} y={d * ch + 15} textAnchor="end" className="ax-tick">{WEEK[d]}</text>
@@ -362,16 +383,17 @@ function Heatmap({ heat }: { heat: number[][] }) {
         </g>
       ))}
       {[0, 6, 9, 12, 18, 23].map((h) => <text key={h} x={L + h * cw + cw / 2} y={7 * ch + 15} textAnchor="middle" className="ax-tick">{h}시</text>)}
-    </svg>
+    </svg></div>
   );
 }
 
 function ScreenBars({ items }: { items: { screen: string; count: number }[] }) {
+  const [box, W] = useWidth(420);
+  const L = 86, bh = 14, gap = 12;
   if (items.length === 0) return <p className="hint">이 기간에 연 화면이 없습니다.</p>;
-  const W = 420, L = 86, bh = 14, gap = 12;
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
-    <svg viewBox={`0 0 ${W} ${items.length * (bh + gap) + 4}`} width="100%" className="ax-svg" role="img" aria-label="많이 연 화면">
+    <div ref={box}><svg viewBox={`0 0 ${W} ${items.length * (bh + gap) + 4}`} width={W} height={items.length * (bh + gap) + 4} className="ax-svg" role="img" aria-label="많이 연 화면">
       {items.map((item, i) => {
         const y = 4 + i * (bh + gap), w = Math.max(2, (item.count / max) * (W - L - 56));
         return (
@@ -383,12 +405,13 @@ function ScreenBars({ items }: { items: { screen: string; count: number }[] }) {
           </g>
         );
       })}
-    </svg>
+    </svg></div>
   );
 }
 
 function SpeedLines({ daily }: { daily: AccessStats["daily"] }) {
-  const W = 420, H = 150, L = 40, B = 20, T = 10, R = 54;
+  const [box, W] = useWidth(420);
+  const H = 150, L = 40, B = 20, T = 10, R = 54;
   const p50 = daily.map((d) => d.p50), p95 = daily.map((d) => d.p95);
   const max = niceMax(Math.max(10, ...p95.map((v) => v ?? 0)));
   const step = (W - L - R) / Math.max(1, daily.length - 1);
@@ -399,7 +422,7 @@ function SpeedLines({ daily }: { daily: AccessStats["daily"] }) {
   const lastP50 = [...p50].reverse().find((v) => v !== null), lastP95 = [...p95].reverse().find((v) => v !== null);
   if (!p95.some((v) => v !== null)) return <p className="hint">걸린 시간이 적힌 기록이 아직 없습니다(이 판부터 적습니다).</p>;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="ax-svg" role="img" aria-label="응답 속도">
+    <div ref={box}><svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="ax-svg" role="img" aria-label="응답 속도">
       {[0, 0.5, 1].map((f) => (
         <g key={f}><line x1={L} x2={W - R + 6} y1={H - B - f * (H - B - T)} y2={H - B - f * (H - B - T)} className="ax-gridline" />
           <text x={L - 6} y={H - B - f * (H - B - T) + 4} textAnchor="end" className="ax-tick">{Math.round(max * f)}</text></g>
@@ -410,6 +433,6 @@ function SpeedLines({ daily }: { daily: AccessStats["daily"] }) {
       {last(p50) && <><circle cx={last(p50)![0]} cy={last(p50)![1]} r={4} className="ax-end p50" /><text x={last(p50)![0] + 7} y={last(p50)![1] + 4} className="ax-val">p50 {lastP50}</text></>}
       {daily.map((d, i) => i % labelEvery === 0 && <text key={d.date} x={L + i * step} y={H - 5} textAnchor="middle" className="ax-tick">{d.date.slice(5)}</text>)}
       {daily.map((d, i) => <rect key={`h${d.date}`} x={L + i * step - step / 2} y={T} width={step} height={H - B - T} fill="transparent"><title>{`${d.date} · p50 ${d.p50 ?? "-"} ms · p95 ${d.p95 ?? "-"} ms`}</title></rect>)}
-    </svg>
+    </svg></div>
   );
 }
