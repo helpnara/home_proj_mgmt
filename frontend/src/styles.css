@@ -3628,7 +3628,8 @@ input.task-box:disabled { cursor: default; }
 .toast.info { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
 .toast.info .toast-mark { background: var(--muted-strong); }
 /* 353 — 과제목록 여러 개 고르기 */
-.project-table th.col-pick, .project-table td.col-pick { width: 32px; text-align: center; padding-left: 6px; padding-right: 2px; }
+.project-table th.col-pick, .project-table td.col-pick { width: 40px; min-width: 40px; text-align: center; padding-left: 4px; padding-right: 4px; }
+.project-table .col-pick input[type=checkbox] { margin: 0; }
 .project-table tr.picked td { background: var(--primary-50); }
 .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--primary-50); position: sticky; top: var(--header-h, 0px); z-index: 5; }
 .bulk-bar select, .bulk-bar input { width: auto; min-width: 140px; }
