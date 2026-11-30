@@ -40,6 +40,8 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments$"), "첨부 추가"),
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), "첨부 삭제"),
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
+    # 370 — 팀장 메모에 답하기 — 담당 과제의 일지면(남이 쓴 일지여도) 답할 수 있다
+    ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/answer$"), "메모에 답"),
     # 365 — 담당 과제의 완료 · 보류 요청(진행일지 한 줄로 남는다)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/request$"), "완료 · 보류 요청"),
     # 담당과 역할 · 회고 (TODO 237) — 자기 줄만(`person` 이 자기 이름)
@@ -106,6 +108,13 @@ def check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decis
             if (row["author"] or "") != user.name:
                 return Decision(False, NOT_YOURS)
             return Decision(True, action=action, project_id=row["project_id"], entry_id=entry_id)
+        if "memo_entry" in groups:
+            row = conn.execute("SELECT project_id FROM entry WHERE id = ?", (int(groups["memo_entry"]),)).fetchone()
+            if row is None:
+                return Decision(True, action=action)
+            if not owns(conn, row["project_id"], user.name):
+                return Decision(False, NOT_OWNER)
+            return Decision(True, action=action, project_id=row["project_id"], entry_id=int(groups["memo_entry"]))
         if "experience" in groups:
             row = conn.execute("SELECT person, status FROM experience WHERE id = ?", (groups["experience"],)).fetchone()
             if row is None:

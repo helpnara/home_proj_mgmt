@@ -67,6 +67,47 @@ def apply(payload: ApplyRequest, conn: sqlite3.Connection = Depends(get_db)) -> 
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# ── 과제 하나만 되살리기 (TODO 371) ───────────────────────────────────────────
+class ProjectApply(BaseModel):
+    token: str
+    key: str = ""
+    mode: str = "new"
+
+
+@router.post("/project/inspect")
+async def inspect_project(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """371 — 올린 ZIP(전체 백업 · 과제 백업) 안의 과제 목록과 지금 같은 번호가 있는지."""
+    from ..services import restore_project
+    from ..services import workspace
+
+    size = int(request.headers.get("content-length") or 0)
+    try:
+        token = await svc.save_upload_stream(request.stream(), size)
+    except workspace.SpaceError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+    try:
+        report = await run_in_threadpool(restore_project.inspect, conn, svc.upload_path(token))
+    except svc.RestoreError as exc:
+        svc.discard_upload(token)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {**report, "token": token}
+
+
+@router.post("/project")
+def apply_project(payload: ProjectApply, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """371 — 고른 과제 하나를 지금 데이터에 넣는다. 같은 번호가 있으면 새 번호로 · 덮어쓰기(지금 것은 보관함으로)."""
+    from ..services import restore_project
+
+    try:
+        result = restore_project.apply(conn, payload.token, payload.key, payload.mode)
+    except svc.RestoreError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail="올린 파일을 찾을 수 없습니다 — 다시 올려 주세요.") from exc
+    svc.discard_upload(payload.token)
+    return result
+
+
 # ── 뒤에서 되살리기 · 단계별 진행 (TODO 268) ─────────────────────────────────
 # 쓰기 차례(`get_db` 의 잠금)는 작업 스레드가 잡는다 — 이 끝점들은 DB 를 쓰지 않는다.
 from ..services import restore_jobs as jobs  # noqa: E402

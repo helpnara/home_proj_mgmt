@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 
 from ..deps import get_db, RowId
 from ..vault.markdown import ExternalChangeError
@@ -128,3 +129,43 @@ def delete_entry(entry_id: RowId, conn: sqlite3.Connection = Depends(get_db)) ->
         raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
     except FileInUseError as exc:
         raise HTTPException(status_code=423, detail=str(exc)) from exc
+
+
+class MemoText(BaseModel):
+    text: str = ""
+
+
+@router.post("/api/entries/{entry_id}/memo")
+def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """370 (D8) — 팀장이 일지에 메모(질문)를 남긴다. 본문 끝 인용 줄 — 팀원 내 할 일에 "답할 메모"."""
+    from ..services import entry_memos
+    from ..services import settings as settings_service
+
+    try:
+        entry_memos.add_memo(conn, entry_id, payload.text, settings_service.current_author(None))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+@router.post("/api/entries/{entry_id}/memo/answer")
+def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """370 (D8) — 담당자가 메모에 답한다. 팀원 PC 면 작성자는 그 사람."""
+    from ..services import entry_memos
+    from ..services import settings as settings_service
+
+    user = who.of(request)
+    author = user.name if user.role == who.MEMBER else settings_service.current_author(None)
+    try:
+        entry_memos.answer(conn, entry_id, payload.text, author)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())

@@ -382,3 +382,25 @@ def test_member_requests_done_and_leader_answers(team):
     assert len(owner.get("/api/projects/requests/pending").json()["items"]) == 1
     assert owner.patch(f"/api/projects/{team['mine']}", json={"status": "on_hold", "hold_reason": "설비 대기"}).status_code == 200
     assert owner.get("/api/projects/requests/pending").json()["items"] == []
+
+
+def test_leader_memo_and_member_answer(team):
+    """370 (D8) — 팀장 메모는 일지 본문 끝 인용 줄, 팀원 내 할 일에 '답할 메모', 답하면 내려간다."""
+    owner, member = team["owner"], team["member"]
+    entry = owner.post(f"/api/projects/{team['mine']}/entries", json={"title": "측정", "body": "오늘 측정함"}).json()
+    other = owner.post(f"/api/projects/{team['theirs']}/entries", json={"title": "남의 일지", "body": "x"}).json()
+    # 팀원은 메모를 남기지 못한다
+    assert member.post(f"/api/entries/{entry['id']}/memo", json={"text": "질문"}).status_code == 403
+    assert owner.post(f"/api/entries/{entry['id']}/memo", json={"text": ""}).status_code == 400
+    body = owner.post(f"/api/entries/{entry['id']}/memo", json={"text": "측정 온도는?"}).json()["body"]
+    assert "> 💬 **팀장 메모**" in body and "측정 온도는?" in body and body.startswith("오늘 측정함")
+    memos = member.get("/api/projects/my-work").json()["memos_open"]
+    assert [(m["entry_id"], m["memo"]) for m in memos] == [(entry["id"], "측정 온도는?")]
+    # 남의 과제 일지에는 답하지 못한다 · 답할 메모가 없으면 400
+    owner.post(f"/api/entries/{other['id']}/memo", json={"text": "?"})
+    assert member.post(f"/api/entries/{other['id']}/memo/answer", json={"text": "답"}).status_code == 403
+    answered = member.post(f"/api/entries/{entry['id']}/memo/answer", json={"text": "25도입니다"})
+    assert answered.status_code == 200
+    assert "> ↳ **답**" in answered.json()["body"] and "가팀원" in answered.json()["body"]
+    assert member.get("/api/projects/my-work").json()["memos_open"] == []
+    assert member.post(f"/api/entries/{entry['id']}/memo/answer", json={"text": "또"}).status_code == 400

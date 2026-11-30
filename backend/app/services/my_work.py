@@ -95,6 +95,12 @@ def my_work(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
             "last_reported_at": info["last_reported_at"], "days_since_report": info["days_since_report"],
             "unreported_entries": info["unreported_entries"], "never_reported": info["never_reported"],
         }   # None 이면 "보고 불필요" 로 정한 과제
+    # 370 — 내 과제 일지에 팀장이 남긴, 아직 답하지 않은 메모
+    from . import entry_memos
+    from ..permissions import member_projects
+
+    memos = entry_memos.pending(conn, sorted(set(member_projects(conn, name)) | {item["id"] for item in projects}))
     return {"projects": projects, "retro_due": retro_due(conn, name), "praises": praises, "stale_days": STALE_DAYS,
+            "memos_open": memos,
             "recent_done": recent_done, "feedback_open": feedback,
             "next_report_date": reports_service.default_report_date()}
