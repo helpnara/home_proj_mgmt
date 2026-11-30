@@ -682,6 +682,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
         {rows.length > 0 && (
           <TotalRow
             label={`합계 (${rows.length}건)`}
+            span={canBulk ? 2 : 1}
             cells={[
               null,
               null,
