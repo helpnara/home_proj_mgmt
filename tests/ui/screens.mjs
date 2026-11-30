@@ -2082,9 +2082,10 @@ async function main() {
   await check("설정이 기능별로 묶여 있다 — 묶음 탭, 한 번에 한 묶음 (97 → 249 ⑤)", async () => {
     await go("#/settings");
     const names = (await page.locator(".settings-tabs .view-tab").allInnerTexts()).map((text) => text.trim());
-    equal(names.join("|"), "기본|분류 · 접수|보고|서식|보관과 백업|점검", "묶음 탭 이름");
+    // 375 — 서버 PC(관리자)에는 [접속 현황] 이 하나 더(카드가 아니라 현황판)
+    equal(names.join("|"), "기본|분류 · 접수|보고|서식|보관과 백업|점검|접속 현황", "묶음 탭 이름");
     // 묶음마다 카드가 하나 이상 — 빈 묶음은 어수선함만 늘린다
-    for (const name of names) {
+    for (const name of names.filter((n) => n !== "접속 현황")) {
       await page.locator(".settings-tabs .view-tab", { hasText: name }).click();
       await page.waitForTimeout(300);
       expect(await page.locator(".settings-grid > .card").count() > 0, `카드가 없는 묶음: ${name}`);
