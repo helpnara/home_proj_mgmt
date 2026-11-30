@@ -8363,7 +8363,8 @@ async function main() {
     equal((await api.get("/api/settings")).attach_max_mb, 3000, "3000MB 저장");
     await limit.fill("2048");
     await card.getByRole("button", { name: "저장" }).click();
-    await card.locator(".notice").waitFor({ timeout: 8000 });
+    // 앞 저장의 알림이 아직 떠 있을 수 있다 — 값이 바뀔 때까지 기다린다
+    for (let i = 0; i < 40 && (await api.get("/api/settings")).attach_max_mb !== 2048; i += 1) await page.waitForTimeout(200);
     equal((await api.get("/api/settings")).attach_max_mb, 2048, "2048 로 되돌림");
     await go("#/settings?tab=class");
     const labels = page.locator("[data-testid=label-values]");
