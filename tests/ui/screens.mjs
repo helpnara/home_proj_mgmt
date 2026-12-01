@@ -8721,6 +8721,21 @@ async function main() {
     }
   });
 
+  await check("379 — 홈 이번 주 할 일: 업무마다 상자 · 급한 정도 딱지 · 큰 제목", async () => {
+    await go("#/");
+    const boxes = page.locator(".home-week .wk-box");
+    await boxes.first().waitFor({ timeout: 8000 });
+    const n = await boxes.count();
+    expect(n >= 2, `업무 상자 수: ${n}`);
+    for (let i = 0; i < n; i += 1) {
+      const tone = await boxes.nth(i).getAttribute("data-tone");
+      expect(["urgent", "check", "info"].includes(tone), `상자 ${i} 의 급한 정도: ${tone}`);
+    }
+    const size = await boxes.first().locator("p.hint b").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size >= 15, `제목 글자 크기: ${size}`);
+    expect(await page.locator(".home-week .wk-col-title").count() >= 1, "단 이름");
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

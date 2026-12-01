@@ -566,11 +566,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {/* 넓으면 두 단 — 왼쪽은 팀원 일정, 오른쪽은 보고 · 과제 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
       <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
       {scheduleSide && <div className="home-week-col">
+      {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
+      <h3 className="wk-col-title">팀 · 사람</h3>
       {/* 다가오는 팀원 일정 · 지난 예정 확인 (TODO 221) — 팀원 역량에 예정으로 적은 개인 역량 강화 활동. 30일 안 모두(232 ⑦ 그대로) */}
       {(week.team_upcoming?.items.length ?? 0) > 0 && (
-        <>
+        <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>다가오는 팀원 일정</b> — 앞으로 {week.team_upcoming!.days}일 안에 예정한 개인 역량 강화 활동, 그리고 지금 진행 중인 것입니다.
+            <b>다가오는 팀원 일정</b> 앞으로 {week.team_upcoming!.days}일 안에 예정한 개인 역량 강화 활동, 그리고 지금 진행 중인 것입니다.
           </p>
           <ul className="home-stale home-upcoming">
             {lines("upcoming", week.team_upcoming!.items).map((item) => (
@@ -597,13 +599,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </a>
             </p>
           )}
-        </>
+        </section>
       )}
       {(week.team_missed?.length ?? 0) > 0 && (
-        <>
+        <section className="wk-box wk-check" data-tone={"check"}>
           <Explain
             id="home-missed"
-            lead={<><b>지난 예정 확인</b> — 예정으로 적었던 일정이 지났습니다. <b>[다녀옴]</b> 이면 이 줄에서 내려가고 팀원역량에 이력으로 남습니다.</>}
+            lead={<><b>지난 예정 확인</b> 예정으로 적었던 일정이 지났습니다. <b>[다녀옴]</b> 이면 이 줄에서 내려가고 팀원역량에 이력으로 남습니다.</>}
           >
             안 갔으면 <b>[안 감 — 지우기]</b>(삭제 보관함으로). 얻은 것 · 시간은 팀원역량에서 채웁니다. (누르지 않아도 2주가 지나면 내려갑니다)
           </Explain>
@@ -630,14 +632,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ))}
           </ul>
           {more("missed", week.team_missed!.length)}
-        </>
+        </section>
       )}
 
       {/* 292 G · B — 팀 역량 할 일 */}
       {teamReminders && (teamReminders.snapshot_due || teamReminders.overdue.length > 0) && (
-        <div className="home-team-plans" data-testid="home-team-plans">
+        <div className="home-team-plans wk-box wk-check" data-tone="check" data-testid="home-team-plans">
           {teamReminders.snapshot_due && (
-            <p className="hint"><b>올해 팀 역량 기록을 남기세요</b> — 12월입니다. 팀원역량 → [팀역량] 위의{" "}
+            <p className="hint"><b>올해 팀 역량 기록을 남기세요</b> 12월입니다. 팀원역량 → [팀역량] 위의{" "}
               <a href={screenLink("skills", { tab: "team" })}>{teamReminders.year}년 기록 남기기</a>. 내년에 "그때 ↔ 지금" 을 견줍니다.</p>
           )}
           {teamReminders.overdue.length > 0 && (
@@ -656,9 +658,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
 
       {/* 팀원이 고친 것 — 최근 7일 (TODO 233 ⑥). 등록한 IP 의 팀원이 담당 과제에서 고친 것 — 같은 날 같은 일은 한 줄로 */}
       {teamEdits.length > 0 && (
-        <>
+        <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>팀원이 고친 것</b> — 최근 7일, 명부에 IP 를 적은 PC 에서 담당 과제의 진행일지 · 첨부 · 개요 · 역할을 고친 기록입니다.
+            <b>팀원이 고친 것</b> 최근 7일, 명부에 IP 를 적은 PC 에서 담당 과제의 진행일지 · 첨부 · 개요 · 역할을 고친 기록입니다.
             과제를 누르면 <b>바뀐 곳이 표시된 채</b> 열리고, [바뀐 곳 ▾] 로 여기서 미리 볼 수 있습니다. 본 줄은 흐려집니다.
             {teamEdits.some((item) => item.key && !editSeen.has(item.key)) && (
               <> <button type="button" className="link-button" data-testid="edits-seen-all"
@@ -721,15 +723,16 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             })}
           </ul>
           {more("edits", teamEdits.length, "줄")}
-        </>
+        </section>
       )}
       </div>}
       {reportSide && <div className="home-week-col">
+      <h3 className="wk-col-title">보고 · 과제</h3>
       {/* 회고를 적을 과제 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
       {retroDue.length > 0 && (
-        <>
+        <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>회고를 적을 과제 {retroDue.length}건</b> — 내가 담당한 끝난 과제(1년 안)에서 회고(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 과제의 양식이 열립니다.
+            <b>회고를 적을 과제 {retroDue.length}건</b> 내가 담당한 끝난 과제(1년 안)에서 회고(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 과제의 양식이 열립니다.
           </p>
           <ul className="home-stale home-retro">
             {lines("retro", retroDue).map((item) => (
@@ -741,13 +744,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ))}
           </ul>
           {more("retro", retroDue.length)}
-        </>
+        </section>
       )}
       {/* 쓰다 만 글 (TODO 170) — 어느 과제에서 쓰다 말았는지 기억하지 않아도 되게, 누르면 그 편집기로 */}
       {drafts.length > 0 && (
-        <>
+        <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>작성 중이던 글 {drafts.length}건</b> — 저장하지 않고 남은 글입니다. 누르면 그 편집기가 열리고 글이 되살아납니다.
+            <b>작성 중이던 글 {drafts.length}건</b> 저장하지 않고 남은 글입니다. 누르면 그 편집기가 열리고 글이 되살아납니다.
           </p>
           <ul className="home-drafts home-unsaved">
             {lines("unsaved", drafts).map((item) => (
@@ -773,13 +776,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ))}
           </ul>
           {more("unsaved", drafts.length)}
-        </>
+        </section>
       )}
 
       {week.drafts > 0 && (
-        <>
+        <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>아직 확정하지 않은 보고</b> — 확정해야 보고 이력에 남고, 그 진행일지가
+            <b>아직 확정하지 않은 보고</b> 확정해야 보고 이력에 남고, 그 진행일지가
             미보고에서 빠집니다.
             {week.drafts_overdue > 0 && (
               <>
@@ -811,12 +814,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </a>
             </p>
           )}
-        </>
+        </section>
       )}
       {week.stale.length > 0 && (
-        <>
+        <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>오래 보고되지 않은 과제</b> — 이번 주에 할 일이라기보다, 이미 새어 나간 것입니다.
+            <b>오래 보고되지 않은 과제</b> 이번 주에 할 일이라기보다, 이미 새어 나간 것입니다.
           </p>
           <ul className="home-stale">
             {lines("stale", week.stale).map((item) => (
@@ -840,13 +843,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </a>
             </p>
           )}
-        </>
+        </section>
       )}
       {/* 345 — 일지 속 남은 할 일(끝나지 않은 과제) — 오래 남은 것 먼저 */}
       {(week.open_tasks?.total ?? 0) > 0 && (
-        <>
+        <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>일지 속 남은 할 일 {week.open_tasks!.total}건</b> — 과제 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
+            <b>일지 속 남은 할 일 {week.open_tasks!.total}건</b> 과제 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
           </p>
           <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
             {lines("tasks", week.open_tasks!.items).map((item) => (
@@ -858,12 +861,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ))}
           </ul>
           {more("tasks", week.open_tasks!.items.length)}
-        </>
+        </section>
       )}
       {/* 365 — 팀원의 완료 · 보류 요청. 상태를 바꾸면(과제에서) 또는 [그대로 두기]로 내려간다 */}
       {(week.member_requests?.length ?? 0) > 0 && (
-        <>
-          <p className="hint"><b>팀원 요청 {week.member_requests!.length}건</b> — 완료 · 보류를 바꿔 달라는 요청입니다. 과제에서 상태를 바꾸면 내려갑니다.</p>
+        <section className="wk-box wk-check" data-tone={"check"}>
+          <p className="hint"><b>팀원 요청 {week.member_requests!.length}건</b> 완료 · 보류를 바꿔 달라는 요청입니다. 과제에서 상태를 바꾸면 내려갑니다.</p>
           <ul className="home-stale home-member-requests" data-testid="home-member-requests">
             {week.member_requests!.map((item) => (
               <li key={item.entry_id}>
@@ -892,12 +895,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
       {/* 347 — 재검토일이 지난 보류 과제 */}
       {(week.hold_review?.total ?? 0) > 0 && (
-        <>
-          <p className="hint"><b>재검토일 지난 보류 {week.hold_review!.total}건</b> — 다시 시작할지 · 중단할지 정할 때입니다.</p>
+        <section className="wk-box wk-urgent" data-tone={"urgent"}>
+          <p className="hint"><b>재검토일 지난 보류 {week.hold_review!.total}건</b> 다시 시작할지 · 중단할지 정할 때입니다.</p>
           <ul className="home-stale home-hold-review" data-testid="home-hold-review">
             {week.hold_review!.items.map((item) => (
               <li key={item.id}>
@@ -907,13 +910,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
       {/* 334 — 답하지 않은 지시사항. 예전에는 보고이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
       {(week.feedback_open?.total ?? 0) > 0 && (
-        <>
+        <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>답하지 않은 지시사항 {week.feedback_open!.total}건</b> — 보고 뒤 받은 지시입니다. 답했으면 그 보고에서 [답변함].{" "}
+            <b>답하지 않은 지시사항 {week.feedback_open!.total}건</b> 보고 뒤 받은 지시입니다. 답했으면 그 보고에서 [답변함].{" "}
             <a href={screenLink("history", { feedback: "open" })}>보고이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
@@ -926,14 +929,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ))}
           </ul>
           {more("feedback", week.feedback_open!.items.length)}
-        </>
+        </section>
       )}
       {/* 떠난 담당자가 그대로 남아 있는 끝나지 않은 과제 (TODO 122).
           "지금 사람이 없는 일" 이라 보고보다 먼저 정해야 한다. */}
       {week.owner_gaps_total > 0 && (
-        <>
+        <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>대체 담당자 지정 필요</b> —{" "}
+            <b>대체 담당자 지정 필요</b> 
             <a href={listLink({ owner_left: "1" })}>
               {week.owner_gaps_total}건 보기 →
             </a>
@@ -957,13 +960,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </a>
             </p>
           )}
-        </>
+        </section>
       )}
       {/* 과제별 다음 할 일 — 최근 진행일지의 계획 칸 (TODO 112). 이미 적어 둔 것을 올릴 뿐이다. */}
       {week.plans.length > 0 && (
-        <>
+        <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>다음 할 일</b> — 진행일지의 <code>## 계획</code>에 적어 둔 것입니다.
+            <b>다음 할 일</b> 진행일지의 <code>## 계획</code>에 적어 둔 것입니다.
           </p>
           <ul className="home-plans" data-testid="home-plans">
             {lines("plans", week.plans).map((item) => (
@@ -978,7 +981,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.plans_total > week.plans.length && (
             <p className="hint">나머지 {week.plans_total - week.plans.length}건은 각 과제 위쪽에 있습니다.</p>
           )}
-        </>
+        </section>
       )}
       </div>}
       </div>

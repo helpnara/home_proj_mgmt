@@ -3792,3 +3792,23 @@ input.task-box:disabled { cursor: default; }
 .ax-foot { font-size: var(--fs-xs); color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
 .ax-card .table-scroll { overflow-x: auto; }
 .ax-card { overflow-x: auto; }
+
+/* 379 — 홈 "이번 주 할 일": 업무마다 상자 하나. 왼쪽 띠 색 + 말 딱지로 급한 정도(색만으로 말하지 않는다),
+   제목은 크게 · 설명은 작게 아래로, 목록 글자는 14px. 단 위에 무엇을 보는 쪽인지(팀 · 사람 / 보고 · 과제) */
+.wk-col-title { margin: 6px 0 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--neutral-700); letter-spacing: 0.02em; }
+.home-week-cols { gap: 4px 20px; }
+.wk-box { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--surface); padding: 12px 14px 12px; margin: 0 0 12px; }
+.wk-box.wk-urgent { border-left-color: var(--danger-500); }
+.wk-box.wk-check { border-left-color: var(--warning-500); }
+.wk-box.wk-info { border-left-color: var(--primary-500); }
+.wk-box > p.hint:first-child, .wk-box > .hint:first-child { margin: 0 0 4px; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }
+.wk-box > p.hint:first-child > b:first-child, .wk-box > .hint:first-child b:first-of-type {
+  display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.wk-box > p.hint:first-child > b:first-child::after {
+  margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.wk-box.wk-urgent > p.hint:first-child > b:first-child::after { content: "급함"; background: var(--danger-50); color: var(--danger-600); }
+.wk-box.wk-check > p.hint:first-child > b:first-child::after { content: "확인"; background: var(--warning-50); color: var(--warning-700); }
+.wk-box.wk-info > p.hint:first-child > b:first-child::after { content: "참고"; background: var(--primary-50); color: var(--primary-600); }
+.wk-box .home-stale { margin-top: 8px; }
+.wk-box .home-stale li { font-size: var(--fs-sm); }
+.wk-box > p.hint:not(:first-child) { margin: 8px 0 0; font-size: var(--fs-xs); }
