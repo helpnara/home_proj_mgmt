@@ -1,4 +1,5 @@
 import { api } from "../api";
+import { filesBase, renderMarkdown } from "../markdown";
 import { projectLink } from "../nav";
 import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
@@ -117,6 +118,13 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
                   삭제
                 </button>
                 )}
+                {/* 382 — 인쇄할 때만: 보고 본문 · 받은 지시를 펼쳐 찍는다(화면에서는 숨김 — 누르면 편집기로 연다) */}
+                <div className="print-only report-print-body">
+                  {report.body?.trim()
+                    ? <div className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(report.body, filesBase(project.dir_name, report.doc_dir)) }} />
+                    : <p className="muted">본문 없음</p>}
+                  {report.feedback && <p className="report-print-feedback"><b>받은 지시</b> {report.feedback}{report.feedback_done ? ` (답함 ${report.feedback_done})` : ""}</p>}
+                </div>
               </li>
             ))}
           </ul>

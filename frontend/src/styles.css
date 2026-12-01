@@ -3812,3 +3812,22 @@ input.task-box:disabled { cursor: default; }
 .wk-box .home-stale { margin-top: 8px; }
 .wk-box .home-stale li { font-size: var(--fs-sm); }
 .wk-box > p.hint:not(:first-child) { margin: 8px 0 0; font-size: var(--fs-xs); }
+
+/* 382 — 인쇄할 때만 보이는 칸(과제 상세의 보고 본문 등) */
+.print-only { display: none; }
+@media print {
+  body:not(.yc-printing):not(.ts-printing) .print-only { display: block; }
+  body:not(.yc-printing):not(.ts-printing) .report-list li { flex-wrap: wrap; break-inside: avoid-page; }
+  .report-print-body { flex: 1 1 100%; border-top: 1px solid var(--border); margin-top: 4px; padding: 6px 8px 2px; font-size: 10pt; }
+  .report-print-feedback { margin: 6px 0 0; }
+}
+
+/* 383 — 일지 끝의 메모 · 답: 본문과 따로, 줄마다 [수정] · [삭제] */
+.memo-thread { list-style: none; margin: 10px 0 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  border-left: 3px solid var(--warning-300); background: var(--warning-50); border-radius: 0 var(--radius) var(--radius) 0; }
+.memo-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; font-size: var(--fs-sm); }
+.memo-line.memo-answer { padding-left: 16px; }
+.memo-kind { font-weight: 700; white-space: nowrap; }
+.memo-line .muted { font-size: var(--fs-xs); white-space: nowrap; }
+.memo-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.memo-actions { display: inline-flex; gap: 4px; margin-left: auto; }

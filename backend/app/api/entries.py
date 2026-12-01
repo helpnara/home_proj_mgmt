@@ -183,3 +183,43 @@ def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqli
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+class MemoChange(BaseModel):
+    text: str = ""
+    expect: str | None = None
+
+
+def _memo_change(entry_id: int, index: int, text: str | None, expect: str | None, request: Request,
+                 conn: sqlite3.Connection) -> dict:
+    from ..services import entry_memos
+
+    user = who.of(request)
+    try:
+        entry_memos.change(conn, entry_id, index, text, expect=expect, author=user.name,
+                           member=user.role == who.MEMBER)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+@router.patch("/api/entries/{entry_id}/memo/{index}")
+def edit_memo(entry_id: RowId, index: int, payload: MemoChange, request: Request,
+              conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """383 — 메모 · 답 한 줄의 글을 고친다(날짜 · 쓴 사람은 그대로). 팀원은 자기 답만."""
+    return _memo_change(entry_id, index, payload.text, payload.expect, request, conn)
+
+
+@router.delete("/api/entries/{entry_id}/memo/{index}")
+def delete_memo(entry_id: RowId, index: int, request: Request, expect: str | None = None,
+                conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """383 — 메모 · 답 한 줄을 지운다. 팀원은 자기 답만."""
+    return _memo_change(entry_id, index, None, expect, request, conn)

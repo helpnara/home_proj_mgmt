@@ -96,3 +96,44 @@ def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> l
                         "entry_title": row["title"], "entry_date": row["date"],
                         "memo": memo["text"], "memo_date": memo["date"], "memo_by": memo["by"]})
     return out
+
+
+def _mark_lines(body: str) -> list[int]:
+    """본문에서 메모 · 답 줄의 줄 번호(0부터) — `marks()` 와 같은 차례."""
+    return [i for i, line in enumerate((body or "").split("\n")) if _LINE.match(line.strip())]
+
+
+def change(conn: sqlite3.Connection, entry_id: int, index: int, text: str | None, *,
+           expect: str | None = None, author: str | None = None, member: bool = False) -> None:
+    """383 — 메모 · 답 한 줄 고치기(text) · 지우기(text=None).
+
+    `index` 는 일지의 메모 · 답 줄 가운데 몇 번째인가(0부터). `expect` 는 화면이 본 그 줄의 글 — 그 사이 남이 고쳤으면
+    고치지 않고 알린다(다른 창). 팀원(`member`)은 **자기가 쓴 답**만 고치고 지운다 — 팀장 메모는 팀장만.
+    날짜 · 쓴 사람은 그대로 두고 글만 바꾼다.
+    """
+    from . import entries as entries_service
+    from ..vault import markdown as md
+
+    _, path = entries_service.entry_path(conn, entry_id)
+    body = md.load(path).body
+    lines = body.split("\n")
+    rows = _mark_lines(body)
+    if not 0 <= index < len(rows):
+        raise LookupError("그 메모를 찾을 수 없습니다 — 화면을 새로 고쳐 주세요.")
+    line_no = rows[index]
+    found = _LINE.match(lines[line_no].strip())
+    assert found is not None
+    kind = "memo" if found.group(1).startswith("💬") else "answer"
+    if expect is not None and " ".join(expect.split()) != found.group(4).strip():
+        raise LookupError("그 사이 이 메모가 바뀌었습니다 — 화면을 새로 고친 뒤 다시 해 주세요.")
+    if member and (kind == "memo" or (author or "") != found.group(3).strip()):
+        raise PermissionError("자기가 쓴 답만 고치거나 지울 수 있습니다 — 팀장 메모는 팀장이 고칩니다.")
+    if text is None:
+        del lines[line_no]
+        # 메모 덩어리 앞에 남은 빈 줄 정리 — 마지막 메모를 지우면 본문 끝의 빈 줄도 걷는다
+        new_body = "\n".join(lines).rstrip() + "\n"
+    else:
+        mark = MEMO_MARK if kind == "memo" else ANSWER_MARK
+        lines[line_no] = f"> {mark} ({found.group(2)} · {found.group(3).strip()}) {_clean(text)}"
+        new_body = "\n".join(lines)
+    entries_service.update_entry(conn, entry_id, {"body": new_body})

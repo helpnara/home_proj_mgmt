@@ -42,6 +42,9 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
     # 370 — 팀장 메모에 답하기 — 담당 과제의 일지면(남이 쓴 일지여도) 답할 수 있다
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/answer$"), "메모에 답"),
+    # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 팀장 메모는 403)
+    ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
+    ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
     # 365 — 담당 과제의 완료 · 보류 요청(진행일지 한 줄로 남는다)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/request$"), "완료 · 보류 요청"),
     # 담당과 역할 · 회고 (TODO 237) — 자기 줄만(`person` 이 자기 이름)

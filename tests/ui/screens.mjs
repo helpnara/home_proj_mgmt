@@ -8736,6 +8736,45 @@ async function main() {
     expect(await page.locator(".home-week .wk-col-title").count() >= 1, "단 이름");
   });
 
+  await check("382 · 383 — 인쇄 때 보고 본문을 펼친다 · 메모 줄마다 [수정] · [삭제]", async () => {
+    // 382 — 보고 본문은 화면에서는 숨고, 인쇄 때만 보인다
+    const report = (await api.get("/api/reports?state=frozen"))[0];
+    const full = await api.get(`/api/reports/${report.id}`);
+    await go(`#/projects/${report.project_id}`);
+    const printBody = page.locator(".report-list .report-print-body").first();
+    await page.locator(".report-list li").first().waitFor({ timeout: 8000 });
+    expect(!(await printBody.isVisible()), "화면에서는 보고 본문이 숨어 있다");
+    await page.emulateMedia({ media: "print" });
+    expect(await printBody.isVisible(), "인쇄 때 보고 본문이 보인다");
+    const firstLine = (full.body || "").split("\n").map((l) => l.replace(/^[#>*\-\s]+/, "").trim()).find((l) => l.length > 3) || "";
+    expect(!firstLine || (await page.locator(".report-list .report-print-body").allInnerTexts()).join(" ").includes(firstLine.slice(0, 8)), `보고 본문: ${firstLine}`);
+    await page.emulateMedia({ media: "screen" });
+    // 383 — 메모 고치기 · 지우기
+    const made = await api.post("/api/projects", { title: "메모 고침 시험", status: "in_progress" });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "고칠 메모 일지", body: "본문 줄" });
+    await api.post(`/api/entries/${entry.id}/memo`, { text: "오타 메모" });
+    try {
+      await go(`#/projects/${made.id}`);
+      const item = page.locator("li.entry", { hasText: "고칠 메모 일지" });
+      const thread = item.locator("[data-testid=memo-thread]");
+      await thread.waitFor({ timeout: 8000 });
+      page.removeAllListeners("dialog");
+      page.once("dialog", (dialog) => dialog.accept("고친 메모"));
+      await thread.locator("[data-testid=memo-edit]").first().click();
+      await thread.getByText("고친 메모").waitFor({ timeout: 8000 });
+      equal(await thread.getByText("오타 메모").count(), 0, "옛 글이 사라짐");
+      page.once("dialog", (dialog) => dialog.accept());
+      await thread.locator("[data-testid=memo-delete]").first().click();
+      await page.waitForTimeout(1200);
+      equal(await item.locator("[data-testid=memo-thread]").count(), 0, "지우면 메모 칸이 사라짐");
+      expect((await api.get(`/api/entries/${entry.id}`)).body.trim() === "본문 줄", "본문만 남음");
+    } finally {
+      page.removeAllListeners("dialog");
+      page.on("dialog", (dialog) => dialog.accept());
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

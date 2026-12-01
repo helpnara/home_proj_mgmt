@@ -2,14 +2,14 @@ import { Fragment } from "react";
 import { api } from "../api";
 import { attempt, notifyError } from "../notify";
 import { isReadonly } from "../readonly";
-import { canEditEntry, canEditProject, isManager } from "../me";
+import { canEditEntry, canEditProject, getMe, isManager } from "../me";
 import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
 import EntryEditor from "./EntryEditor";
 import { DiffLines } from "./EditChanges";
-import { MarkdownBody, hasWaitingMemo } from "./ProjectDetailParts";
+import { MarkdownBody, hasWaitingMemo, splitMemos } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
@@ -162,15 +162,50 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
               {changeOn && change?.kind === "diff" && changed?.entry === entry.id && (
                 <div className="edit-inline" data-testid="edit-inline-entry"><span className="edit-inline-title">바뀐 곳</span><DiffLines lines={change.lines} /></div>
               )}
-              {isOpen(entry, index) && (
-                <div id={`entry-body-${entry.id}`}>
-                  <MarkdownBody text={entry.body ?? ""} base={entryBase}
-                    onToggleTask={canEditEntry(projectId, entry.author) && !isReadonly() ? (next) =>
-                      api.updateEntry(entry.id, { body: next, ...(entry.updated_at ? { base_updated_at: entry.updated_at } : {}) })
-                        .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })
-                    : undefined} />
-                </div>
-              )}
+              {isOpen(entry, index) && (() => {
+                // 383 — 끝의 메모 · 답은 본문과 따로, 줄마다 [수정] · [삭제]
+                const memo = splitMemos(entry.body);
+                return (
+                  <div id={`entry-body-${entry.id}`}>
+                    <MarkdownBody text={memo.main} base={entryBase}
+                      onToggleTask={canEditEntry(projectId, entry.author) && !isReadonly() ? (next) =>
+                        api.updateEntry(entry.id, { body: memo.tail ? `${next.replace(/\s+$/, "")}\n\n${memo.tail}` : next, ...(entry.updated_at ? { base_updated_at: entry.updated_at } : {}) })
+                          .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })
+                      : undefined} />
+                    {memo.marks.length > 0 && (
+                      <ul className="memo-thread" data-testid="memo-thread">
+                        {memo.marks.map((mark) => {
+                          const mine = mark.kind === "memo"
+                            ? isManager()
+                            : isManager() || (canEditProject(projectId) && mark.by === getMe().name);
+                          return (
+                            <li key={mark.index} className={`memo-line memo-${mark.kind}`}>
+                              <span className="memo-kind">{mark.kind === "memo" ? "💬 팀장 메모" : "↳ 답"}</span>
+                              <span className="muted">{mark.date} · {mark.by}</span>
+                              <span className="memo-text">{mark.text}</span>
+                              {mine && !isReadonly() && (
+                                <span className="memo-actions">
+                                  <button type="button" className="ghost small" data-testid="memo-edit"
+                                    onClick={async () => {
+                                      const text = window.prompt(mark.kind === "memo" ? "메모 고치기" : "답 고치기", mark.text);
+                                      if (text === null || text.trim() === mark.text) return;
+                                      if (await attempt(() => api.editEntryMemo(entry.id, mark.index, text, mark.text))) load(["entries"]);
+                                    }}>수정</button>
+                                  <button type="button" className="ghost small danger" data-testid="memo-delete"
+                                    onClick={async () => {
+                                      if (!window.confirm(`이 ${mark.kind === "memo" ? "메모" : "답"}을 지울까요?\n"${mark.text}"`)) return;
+                                      if (await attempt(() => api.deleteEntryMemo(entry.id, mark.index, mark.text))) load(["entries"]);
+                                    }}>삭제</button>
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })()}
               {isOpen(entry, index) && (filesByEntry.get(entry.id) ?? []).length > 0 && (
                 <div className="entry-files">
                   <span className="muted">첨부</span>

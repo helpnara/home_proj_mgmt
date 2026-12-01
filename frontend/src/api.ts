@@ -471,6 +471,11 @@ export const api = {
     request<Entry>(`/api/entries/${entryId}/memo`, { method: "POST", body: JSON.stringify({ text }) }),
   answerEntryMemo: (entryId: number, text: string) =>
     request<Entry>(`/api/entries/${entryId}/memo/answer`, { method: "POST", body: JSON.stringify({ text }) }),
+  /** 383 — 메모 · 답 한 줄 고치기 · 지우기(index: 일지의 메모 · 답 줄 가운데 몇 번째, expect: 화면이 본 글) */
+  editEntryMemo: (entryId: number, index: number, text: string, expect: string) =>
+    request<Entry>(`/api/entries/${entryId}/memo/${index}`, { method: "PATCH", body: JSON.stringify({ text, expect }) }),
+  deleteEntryMemo: (entryId: number, index: number, expect: string) =>
+    request<Entry>(`/api/entries/${entryId}/memo/${index}?expect=${encodeURIComponent(expect)}`, { method: "DELETE" }),
   /** 371 — 과제 하나 되살리기: ZIP 을 올려 살펴보고, 고른 과제를 넣는다 */
   inspectProjectRestore: (file: File) =>
     request<{ items: RestoreProjectItem[]; token: string }>("/api/backup/restore/project/inspect", {

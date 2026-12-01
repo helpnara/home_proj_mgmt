@@ -404,3 +404,26 @@ def test_leader_memo_and_member_answer(team):
     assert "> ↳ **답**" in answered.json()["body"] and "가팀원" in answered.json()["body"]
     assert member.get("/api/projects/my-work").json()["memos_open"] == []
     assert member.post(f"/api/entries/{entry['id']}/memo/answer", json={"text": "또"}).status_code == 400
+
+
+def test_memo_edit_and_delete(team):
+    """383 — 메모 · 답 한 줄 고치기 · 지우기. 팀원은 자기 답만, 화면이 본 글과 다르면 409."""
+    owner, member = team["owner"], team["member"]
+    entry = owner.post(f"/api/projects/{team['mine']}/entries", json={"title": "메모 고치기", "body": "본문"}).json()
+    owner.post(f"/api/entries/{entry['id']}/memo", json={"text": "오타 있는 질문"})
+    member.post(f"/api/entries/{entry['id']}/memo/answer", json={"text": "답 첫 판"})
+    # 팀장이 자기 메모를 고친다(날짜 · 이름은 그대로)
+    body = owner.patch(f"/api/entries/{entry['id']}/memo/0", json={"text": "고친 질문", "expect": "오타 있는 질문"}).json()["body"]
+    assert "고친 질문" in body and "오타 있는" not in body and "💬 **팀장 메모**" in body
+    # 본 글과 다르면 409
+    assert owner.patch(f"/api/entries/{entry['id']}/memo/0", json={"text": "또", "expect": "옛 글"}).status_code == 409
+    # 팀원은 팀장 메모를 못 고치고, 자기 답은 고친다
+    assert member.patch(f"/api/entries/{entry['id']}/memo/0", json={"text": "몰래"}).status_code == 403
+    assert "답 고친 판" in member.patch(f"/api/entries/{entry['id']}/memo/1", json={"text": "답 고친 판"}).json()["body"]
+    # 지우기 — 답을 지우면 다시 답 대기
+    after = member.delete(f"/api/entries/{entry['id']}/memo/1").json()["body"]
+    assert "답 고친 판" not in after and after.rstrip().endswith("고친 질문")
+    assert len(member.get("/api/projects/my-work").json()["memos_open"]) == 1
+    # 팀장이 메모를 지우면 본문만 남는다
+    assert owner.delete(f"/api/entries/{entry['id']}/memo/0").json()["body"].strip() == "본문"
+    assert owner.delete(f"/api/entries/{entry['id']}/memo/0").status_code == 409
