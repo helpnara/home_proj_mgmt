@@ -10,9 +10,11 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -234,7 +236,7 @@ def used_tool_names(conn: sqlite3.Connection) -> dict[str, int]:
             counts[name] = counts.get(name, 0) + 1
     for path in sorted(get_settings().people_dir.glob("*/experiences/E-*.md")):
         try:
-            item = read_file(path)
+            item = read_file_cached(path)
         except Exception:  # noqa: BLE001 — 읽지 못하는 파일은 색인 문제 목록이 알린다
             continue
         for name in item.get("tools") or []:
@@ -353,6 +355,42 @@ def read_file(path: Path) -> dict[str, Any]:
         "created_at": str(meta.get("created_at") or ""), "updated_at": str(meta.get("updated_at") or ""),
         "created_by": str(meta.get("created_by") or ""),
     }
+
+
+# ── 384 읽은 경험 파일 기억 ──────────────────────────────────────────────────────
+# 팀역량 · 팀 계획 · 연말 카드는 열 때마다 모든 팀원의 경험 파일을 다시 읽었다 — 그 시간의 대부분이 머리 정보(YAML) 읽기.
+# 파일이 그대로면(바뀐 시각 · 크기 · 파일 번호가 같으면) 읽은 결과를 다시 쓴다. 저장은 늘 새 파일로 바꿔 끼우므로(md.save)
+# 파일 번호가 바뀌고, 다른 편집기로 고쳐도 바뀐 시각이 바뀐다 — 그래서 옛 내용을 줄 일이 없다. 쓰는 길은 그대로 read_file.
+_READ_CACHE: dict[str, tuple[tuple[int, int, int, int], dict[str, Any]]] = {}
+_READ_CACHE_LOCK = threading.Lock()
+READ_CACHE_MAX = 5000
+
+
+def _stamp(path: Path) -> tuple[int, int, int, int]:
+    st = path.stat()
+    return (st.st_mtime_ns, st.st_size, st.st_ino, st.st_ctime_ns)
+
+
+def read_file_cached(path: Path) -> dict[str, Any]:
+    """read_file 과 같은 답 — 읽기만 하는 집계용(돌려준 값은 사본이라 고쳐도 기억은 그대로)."""
+    key = str(path)
+    stamp = _stamp(path)
+    with _READ_CACHE_LOCK:
+        found = _READ_CACHE.get(key)
+    if found is not None and found[0] == stamp:
+        return copy.deepcopy(found[1])
+    item = read_file(path)
+    if _stamp(path) == stamp:   # 읽는 사이에 바뀌었으면 기억하지 않는다
+        with _READ_CACHE_LOCK:
+            if len(_READ_CACHE) >= READ_CACHE_MAX:
+                _READ_CACHE.clear()
+            _READ_CACHE[key] = (stamp, copy.deepcopy(item))
+    return item
+
+
+def read_cache_clear() -> None:
+    with _READ_CACHE_LOCK:
+        _READ_CACHE.clear()
 
 
 def _write(path: Path, experience_id: str, fields: dict[str, Any], stamps: dict[str, str]) -> None:

@@ -39,7 +39,7 @@ def unknown_tags(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     found: dict[tuple[str, str], dict[str, Any]] = {}
     for path in _all_paths():
         try:
-            item = exp.read_file(path)
+            item = exp.read_file_cached(path)
         except Exception:
             continue
         for skill in item["skills"] if isinstance(item["skills"], list) else []:

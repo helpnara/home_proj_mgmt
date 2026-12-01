@@ -31,6 +31,7 @@ import { confirmLeave, hasUnsaved, LEAVE_MESSAGE, migrateBrowserDrafts } from ".
 import ErrorBoundary from "./components/ErrorBoundary";
 import Toast from "./components/Toast";
 import { setLeftPeople } from "./people";
+import { installSaveShortcut } from "./saveShortcut";
 
 type Route =
   // 홈이 `#/` 를 쓰고, 과제 목록은 `#/projects` 로 내려간다 (TODO 56).
@@ -151,6 +152,8 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  // 385 — Ctrl+S 는 어느 편집기에서나 저장(편집기가 따로 받지 않은 곳은 가까운 [저장] 단추를 누른다)
+  useEffect(() => installSaveShortcut(), []);
 
   // 상단 헤더는 화면이 좁아지면 두세 줄로 접혀 67px에서 183px까지 자란다.
   // 편집기로 화면을 옮길 때(util.ts) 제목이 헤더에 가리지 않도록 실제 높이를 CSS에 알려 준다.

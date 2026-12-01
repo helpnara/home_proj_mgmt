@@ -90,7 +90,7 @@ def _year_experiences(name: str, year: str) -> list[dict[str, Any]]:
     out = []
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
         try:
-            item = exp.read_file(path)
+            item = exp.read_file_cached(path)
         except Exception:  # noqa: BLE001 — 깨진 파일 하나로 카드가 안 열리면 안 된다
             continue
         start, end = (item["start"] or "")[:4], (item["end"] or "")[:4]

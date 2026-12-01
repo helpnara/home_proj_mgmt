@@ -8775,6 +8775,52 @@ async function main() {
     }
   });
 
+  await check("385 — Ctrl+S 는 어느 편집기에서나 저장(설정 카드 · 과제 정보 폼 · 저장 단추 없는 칸)", async () => {
+    // 설정 카드(카드마다 [저장]) — 고치는 칸이 든 카드의 [저장]만 누른다
+    await go("#/settings?tab=backup");
+    const card = page.locator("[data-testid=attach-limit-card]");
+    const limit = card.locator("input");
+    await limit.waitFor({ timeout: 8000 });
+    for (let i = 0; i < 40 && (await limit.inputValue()) !== "2048"; i += 1) await page.waitForTimeout(200);
+    await page.waitForTimeout(500);
+    await limit.fill("2500");
+    await limit.press("Control+s");
+    for (let i = 0; i < 40 && (await api.get("/api/settings")).attach_max_mb !== 2500; i += 1) await page.waitForTimeout(200);
+    equal((await api.get("/api/settings")).attach_max_mb, 2500, "Ctrl+S 로 첨부 최대 크기 저장");
+    await limit.fill("2048");
+    await limit.press("Control+s");
+    for (let i = 0; i < 40 && (await api.get("/api/settings")).attach_max_mb !== 2048; i += 1) await page.waitForTimeout(200);
+    equal((await api.get("/api/settings")).attach_max_mb, 2048, "되돌림");
+    // 과제 정보 수정(폼) — 폼을 낸다
+    const made = await api.post("/api/projects", { title: "단축키 시험 과제", status: "in_progress" });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.getByRole("button", { name: "과제 정보 수정" }).click();
+      const title = page.locator("form input").first();
+      await title.waitFor({ timeout: 8000 });
+      const titleInput = page.locator("form").getByLabel(/^과제명/).first();
+      const target = (await titleInput.count()) ? titleInput : title;
+      await page.waitForTimeout(1000);   // 폼이 과제 값을 채운 뒤에 고친다
+      await target.fill("단축키로 저장한 과제");
+      await target.press("Control+s");
+      for (let i = 0; i < 40 && (await api.get(`/api/projects/${made.id}`)).title !== "단축키로 저장한 과제"; i += 1) await page.waitForTimeout(200);
+      equal((await api.get(`/api/projects/${made.id}`)).title, "단축키로 저장한 과제", "Ctrl+S 로 과제 정보 저장");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+    // 저장 단추가 없는 칸(검색) — 브라우저 저장 창 대신 안내 한 줄, 아무것도 저장하지 않음
+    await go("#/");
+    const search = page.locator(".search-box input");
+    await search.click();
+    const prevented = await search.evaluate((el) => {
+      const ev = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true });
+      el.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    });
+    expect(prevented, "브라우저의 페이지 저장을 막음");
+    await page.getByText("저장 단추가 따로 없습니다").first().waitFor({ timeout: 5000 });
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

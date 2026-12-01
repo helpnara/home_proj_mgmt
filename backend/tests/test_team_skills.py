@@ -171,3 +171,36 @@ def test_leave_impact_and_evidence_strength(team):  # noqa: F811
     rows = {r["name"]: r for r in data["skills"]}
     assert rows["비전 AI 객체탐지"]["evidence"] == {"confirmed": 1, "quant": 1, "level": 3}
     assert rows["예측 모델링"]["evidence"]["level"] == 3 and rows["예측 모델링"]["cells"]["나팀원"]["confirmed"] == 0
+
+
+def test_384_read_cache_follows_file_changes(team):  # noqa: F811
+    """384 — 읽은 경험 파일을 기억해 팀역량이 빨라졌어도, 파일이 바뀌면(저장 · 다른 편집기 · 지움) 바로 새 값이다."""
+    from app.config import get_settings
+    from app.services import experiences as exp
+    from app.vault import markdown as md
+
+    owner = team["owner"]
+    eid = _exp(owner, "가팀원", "캐시 경험", "구조화", skills=[("업무", "데이터 분석")], tools=["파이썬"])
+    path = next(get_settings().people_dir.rglob(f"{eid}*.md"))
+
+    def holders(name):
+        return next((r["holders"] for r in owner.get("/api/team-skills").json()["skills"] if r["name"] == name), 0)
+
+    assert holders("데이터 분석") == 1
+    first = exp.read_file_cached(path)
+    first["tools"].append("고친 값")                      # 돌려받은 값을 고쳐도 기억은 그대로
+    assert exp.read_file_cached(path) == exp.read_file(path)
+
+    doc = md.load(path)                                    # 같은 길이의 상태 바꾸기(구조화 → 초안 아님, 확정 — 글자 수 같음)
+    doc.meta["status"] = "확정"
+    md.save(path, doc)
+    assert exp.read_file_cached(path)["status"] == "확정"
+
+    text = path.read_text(encoding="utf-8")                # 다른 편집기로 고침(그 자리에 덮어쓰기)
+    path.write_text(text.replace("데이터 분석", "공정 개선"), encoding="utf-8")
+    owner.post("/api/reindex")
+    assert holders("공정 개선") == 1 and holders("데이터 분석") == 0
+
+    path.unlink()                                          # 지우면 세지 않는다
+    owner.post("/api/reindex")
+    assert holders("공정 개선") == 0

@@ -69,7 +69,7 @@ def skill_hits(name: str, kind: str, label: str) -> list[dict[str, Any]]:
     out = []
     for path in sorted(folder.glob("*.md")):
         try:
-            item = exp.read_file(path)
+            item = exp.read_file_cached(path)
         except Exception:  # noqa: BLE001
             continue
         if item["status"] not in COUNTED:
@@ -473,7 +473,7 @@ def person_shape(name: str, period: str = "3y") -> dict[str, Any]:
     folder = exp.person_dir(name)
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
         try:
-            item = exp.read_file(path)
+            item = exp.read_file_cached(path)
         except Exception:  # noqa: BLE001
             continue
         if item["status"] not in COUNTED:
