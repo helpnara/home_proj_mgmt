@@ -8818,7 +8818,7 @@ async function main() {
       return ev.defaultPrevented;
     });
     expect(prevented, "브라우저의 페이지 저장을 막음");
-    await page.getByText("저장 단추가 따로 없습니다").first().waitFor({ timeout: 5000 });
+    await page.getByText("찾기 칸입니다").first().waitFor({ timeout: 5000 });   // 머리 찾기 칸은 type=search
   });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");
