@@ -45,6 +45,11 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 팀장 메모는 403)
     ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
     ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
+    # 389 — 앞 단계에서 넘어온 할 일 닫기(체크 · 넘기지 않음) — **뒤 단계** 담당이면(원본이 앞 단계 파일이어도, 끝점이 앞 단계인지 본다)
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/carried$"), "넘어온 할 일 닫기"),
+    # 390 — 진행일지를 다른 과제로 옮기기 · 다음 단계로 이어 쓰기 — 자기 일지 · 담당 과제(옮겨 갈 과제도 담당인지는 끝점이 본다)
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/move$"), "진행일지 옮기기"),
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/continue$"), "진행일지 이어 쓰기"),
     # 365 — 담당 과제의 완료 · 보류 요청(진행일지 한 줄로 남는다)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/request$"), "완료 · 보류 요청"),
     # 담당과 역할 · 회고 (TODO 237) — 자기 줄만(`person` 이 자기 이름)

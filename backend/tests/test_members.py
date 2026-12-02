@@ -443,3 +443,21 @@ def test_386_activity_files_leader_writes_everyone_reads(team):
         assert client.post(f"/api/activities/{activity_id}/attachments", files={"file": ("x.txt", io.BytesIO(b"x"), "text/plain")}).status_code == 403
         assert client.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 403
     assert owner.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 204
+
+
+def test_389_390_member_rules(team):
+    """389 — 넘어온 할 일은 뒤 단계 담당이면 닫는다(원본이 남의 과제여도). 390 — 일지 옮기기는 자기 일지 · 두 과제 모두 담당."""
+    owner, member = team["owner"], team["member"]
+    # 389: 나팀원 과제(theirs) → 가팀원 과제(다음 단계)
+    nxt = owner.post("/api/projects", json={"title": "가팀원 2단계", "owners": ["가팀원"], "status": "in_progress",
+                                            "predecessors": [team["theirs"]]}).json()["id"]
+    owner.post(f"/api/projects/{team['theirs']}/entries", json={"title": "앞 단계 일지", "body": "- [ ] 넘길 일"})
+    owner.patch(f"/api/projects/{team['theirs']}", json={"status": "done"})
+    item = member.get(f"/api/projects/{nxt}/tasks").json()["carried"][0]
+    ok = member.post(f"/api/projects/{nxt}/carried", json={"source_project": team["theirs"], "entry_id": item["entry_id"], "line": item["line"], "text": item["text"]})
+    assert ok.status_code == 200, ok.text
+    # 390: 자기 일지를 자기 담당 과제끼리 → 됨, 남의 과제로 → 403
+    made = member.post(f"/api/projects/{team['mine']}/entries", json={"title": "옮길 내 일지", "body": "본문"}).json()
+    assert member.post(f"/api/entries/{made['id']}/move", json={"project_id": team["theirs"]}).status_code == 403
+    moved = member.post(f"/api/entries/{made['id']}/move", json={"project_id": nxt})
+    assert moved.status_code == 200, moved.text

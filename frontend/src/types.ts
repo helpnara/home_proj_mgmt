@@ -125,7 +125,12 @@ export interface Partner {
   people: string[];
 }
 
+/** 390 — 다른 과제로 옮긴 일지의 흔적 */
+export interface MovedEntry { date: string; title: string; to: string; to_title: string; at: string }
+
 export interface Project {
+  /** 390 — 다른 과제로 옮긴 일지의 흔적 */
+  moved_entries?: MovedEntry[];
   /** 필요 역량 (TODO 292 D) — 과제 편성 도우미 */
   need_skills?: string[];
   id: string;
@@ -2060,6 +2065,9 @@ export interface Project {
 }
 /** 345 — 일지 속 남은 할 일 한 줄 */
 export interface OpenTask {
+  /** 389 — 앞 단계에서 넘어온 것이면 그 과제 */
+  from_project?: string;
+  from_title?: string;
   project_id?: string;
   project_title?: string;
   source?: "overview" | "entry";

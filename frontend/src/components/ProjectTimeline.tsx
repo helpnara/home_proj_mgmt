@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "../api";
-import { attempt, notifyError } from "../notify";
+import { attempt, notifyError, notifyInfo } from "../notify";
 import { isReadonly } from "../readonly";
 import { canEditEntry, canEditProject, getMe, isManager } from "../me";
 import { hasDraft } from "../unsaved";
@@ -8,6 +8,8 @@ import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
 import EntryEditor from "./EntryEditor";
+import MoveEntryDialog from "./MoveEntryDialog";
+import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
 import { MarkdownBody, hasWaitingMemo, splitMemos } from "./ProjectDetailParts";
 
@@ -18,6 +20,15 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   const {
     projectId, meta, onMetaChange, changed, project, change, changeOn, entries, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, setDraftEntryId, editingEntryId, setEditingEntryId, setExpandedIds, expandAll, setExpandAll, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, load, editingNow, editGate, current, entryBase, needle, visibleEntries, latestReportBoundary, AUTO_OPEN, isOpen, collapsedCount, filesByEntry,
   } = v;
+  // 390 — [옮기기] 창을 연 일지
+  const [moving, setMoving] = useState<Entry | null>(null);
+  // 390 ① — 새 일지를 저장할 과제(기본은 이 과제). 다음 단계가 있을 때만 고르는 칸이 선다
+  const [saveTo, setSaveTo] = useState(projectId);
+  const [lineage, setLineage] = useState<{ id: string; title: string; relation: string }[]>([]);
+  useEffect(() => {
+    if (!creatingEntry) { setSaveTo(projectId); return; }
+    api.moveTargets(projectId).then((data) => setLineage(data.items.filter((item) => item.relation && canEditProject(item.id)))).catch(() => setLineage([]));
+  }, [creatingEntry, projectId]);
 
   function toggleEntry(id: number) {
     setExpandedIds((prev) => {
@@ -145,6 +156,11 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
                   </button>
+                  {/* 390 — 다른 과제(다음 단계)로 옮기기 · 이어 쓰기 */}
+                  <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost"
+                    title="다른 과제(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
+                    옮기기
+                  </button>
                   <button
                     className="ghost danger"
                     data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true}
@@ -262,6 +278,34 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
         </div>
       </div>
 
+      {/* 390 — 다른 과제로 옮긴 일지의 흔적 */}
+      {(project?.moved_entries?.length ?? 0) > 0 && (
+        <ul className="moved-trail" data-testid="moved-trail">
+          {project!.moved_entries!.map((item, index) => (
+            <li key={`${item.to}-${item.date}-${index}`}>
+              → {item.date} · {item.title} — 옮겨 간 과제: <a href={projectLink(item.to)}>{item.to} {item.to_title}</a> ({item.at} 옮김)
+            </li>
+          ))}
+        </ul>
+      )}
+      {moving && (
+        <MoveEntryDialog entry={moving} projectId={projectId} onClose={() => setMoving(null)} onDone={() => load()} />
+      )}
+
+      {creatingEntry && lineage.length > 0 && (
+        <p className="save-to-line" data-testid="entry-save-to">
+          <label>
+            저장할 과제{" "}
+            <select value={saveTo} onChange={(event) => setSaveTo(event.target.value)}>
+              <option value={projectId}>이 과제 ({projectId})</option>
+              {lineage.map((item) => (
+                <option key={item.id} value={item.id}>[{item.relation}] {item.id} {item.title}</option>
+              ))}
+            </select>
+          </label>
+          {saveTo !== projectId && <span className="hint"> — [저장]하면 고른 과제의 일지가 됩니다(첨부도 함께).</span>}
+        </p>
+      )}
       {creatingEntry && (
         <EntryEditor
           projectId={project.id}
@@ -282,6 +326,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
               setCreatingEntry(false);
               setEntrySeed(null);
               setDraftEntryId(null);
+              // 390 ① — 다른 과제(다음 단계)를 골랐으면 저장한 뒤 그리로 옮긴다
+              if (saveTo !== projectId) {
+                const to = saveTo;
+                void api.moveEntry(entry.id, to).then((done) => {
+                  notifyInfo(`'${entry.title}' 일지를 ${done.project_id}(${done.project_title})에 저장했습니다.`, {
+                    label: "되돌리기", run: async () => { await api.moveEntry(done.id, projectId); load(); },
+                  });
+                  load();
+                }).catch((err: Error) => notifyError(`이 과제에 저장했습니다 — 옮기지 못했습니다: ${err.message}`));
+              }
             } else {
               setDraftEntryId(entry.id);
             }

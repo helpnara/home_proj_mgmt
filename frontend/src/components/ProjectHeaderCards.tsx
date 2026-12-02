@@ -14,6 +14,7 @@ import ProjectForm from "./ProjectForm";
 import StatusBadge, { TypeBadge } from "./StatusBadge";
 import { isLeader, leftLabel } from "../people";
 import StageBand from "./StageBand";
+import CarriedTasks from "./CarriedTasks";
 import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { YearFixNote } from "./ProjectYearFixNote";
 import { jumpTo, stageYears } from "./ProjectDetailParts";
@@ -559,6 +560,9 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             ))}
           </ul>
         )}
+
+        {/* 389 — 끝난 앞 단계에서 넘어온 확인 사항(원본 줄 그대로) */}
+        <CarriedTasks projectId={project.id} refreshKey={openTasks} />
 
         {editingProject && (
           <ProjectForm

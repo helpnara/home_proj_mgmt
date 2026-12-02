@@ -3841,3 +3841,13 @@ input.task-box:disabled { cursor: default; }
 .activity-file-del { padding: 0 6px; line-height: 1.4; }
 /* 387 — 끌어다 놓는 중 */
 .activity-files.editing.drag-over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
+
+/* 389 — 앞 단계에서 넘어온 확인 사항 */
+.carried-tasks { margin: 6px 0 0; font-size: var(--fs-sm); }
+.carried-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.carried-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+/* 390 — 다른 과제로 옮긴 일지의 흔적 */
+.moved-trail { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
+.moved-trail li { list-style: none; }
+.save-to-line { margin: 8px 0 4px; font-size: var(--fs-sm); }
+.save-to-line select { margin-left: 6px; max-width: 420px; }

@@ -855,8 +855,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             {lines("tasks", week.open_tasks!.items).map((item) => (
               <li key={`${item.project_id}-${item.entry_id ?? "o"}-${item.line}`}>
                 <span className="due">{item.date ?? "개요"}</span>
-                <a href={projectLink(item.project_id!, item.entry_id ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
-                <span className="muted">☐ {item.text}</span>
+                {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 과제로(그 일지는 앞 단계에 있다) */}
+                <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
+                <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project}에서 넘어옴` : ""}</span>
               </li>
             ))}
           </ul>

@@ -1125,8 +1125,19 @@ def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
         **{key: meta.get(key) for key in CLASSIFICATION_KEYS},
         # 다음 단계 과제 — 원래 과제를 선행으로 잇는다 (TODO 172). 칸에서 뺄 수 있다.
         "predecessors": [source_id],
-        "body": doc.body or "",
+        # 389 — 개요의 남은 할 일(`- [ ]`)은 빼고 가져온다. 앞 단계가 끝나면 "넘어온 할 일" 로 원본 그대로 이어 보인다 —
+        # 복사본까지 있으면 같은 일이 두 번 보이고, 한쪽만 체크된다
+        "body": _without_open_tasks(doc.body or ""),
     }
+
+
+def _without_open_tasks(body: str) -> str:
+    from .open_tasks import tasks_in
+
+    drop = {line for line, _ in tasks_in(body)}
+    if not drop:
+        return body
+    return "\n".join(text for number, text in enumerate(body.split("\n")) if number not in drop)
 
 
 def clone_project(conn: sqlite3.Connection, source_id: str) -> str:

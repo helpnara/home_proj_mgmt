@@ -8872,6 +8872,38 @@ async function main() {
     }
   });
 
+  await check("389 · 390 — 일지를 다음 단계로 옮기기(흔적 · 되돌리기) · 앞 단계를 마치면 남은 할 일이 다음 단계에 넘어온다", async () => {
+    const one = (await api.post("/api/projects", { title: "389 1단계", status: "in_progress", start_date: "2026-01-05" })).id;
+    const two = (await api.post("/api/projects", { title: "389 2단계", status: "planned", predecessors: [one] })).id;
+    await api.post(`/api/projects/${one}/entries`, { date: "2026-10-01", title: "남은 일 일지", body: "- [ ] 넘어갈 측정\n- [ ] 버릴 일" });
+    await api.post(`/api/projects/${one}/entries`, { date: "2026-10-02", title: "옮길 준비 일지", body: "다음 단계 준비" });
+    try {
+      // 390 — [옮기기] → 다음 단계가 맨 위 → 옮기면 흔적 한 줄
+      await go(`#/projects/${one}`);
+      const row = page.locator("li.entry", { hasText: "옮길 준비 일지" });
+      await row.waitFor({ timeout: 8000 });
+      await row.getByRole("button", { name: "옮기기" }).click();
+      const dialog = page.locator("[data-testid=move-entry-dialog]");
+      await dialog.waitFor({ timeout: 8000 });
+      expect((await dialog.locator("[data-testid=move-target] option").first().innerText()).includes("[다음 단계]"), "다음 단계가 맨 위");
+      await dialog.locator("[data-testid=move-confirm]").click();
+      await page.locator("[data-testid=moved-trail]", { hasText: "옮길 준비 일지" }).waitFor({ timeout: 8000 });
+      equal((await api.get(`/api/projects/${two}/entries`)).length, 1, "다음 단계에 일지 1건");
+      // 389 — 앞 단계를 완료 → 다음 단계 머리에 넘어온 확인 사항 2건 → [완료] 하면 1건
+      await api.patch(`/api/projects/${one}`, { status: "done" });
+      await go(`#/projects/${two}`);
+      const box = page.locator("[data-testid=carried-tasks]");
+      await box.waitFor({ timeout: 8000 });
+      expect((await box.locator("button").first().innerText()).includes("2건"), "넘어온 2건");
+      await box.locator("button").first().click();
+      await box.locator("li", { hasText: "넘어갈 측정" }).getByRole("button", { name: "완료" }).click();
+      for (let i = 0; i < 40 && (await api.get(`/api/projects/${two}/tasks`)).carried.length !== 1; i += 1) await page.waitForTimeout(200);
+      equal((await api.get(`/api/projects/${two}/tasks`)).carried.length, 1, "완료 뒤 1건");
+    } finally {
+      await api.patch(`/api/projects/${two}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

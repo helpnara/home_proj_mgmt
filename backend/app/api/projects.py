@@ -643,6 +643,10 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     from .. import contributions as contrib
 
     data["star_entries"] = contrib.star_entries(conn, project_id)
+    # 390 — 다른 과제로 옮긴 일지의 흔적(진행일지 위에 한 줄씩)
+    from ..services import entry_move
+
+    data["moved_entries"] = entry_move.moved_trail(conn, project_id)
     # 마친 과제 (TODO 244 A4) — 완료된 과제의 [담당과 역할] 위 띠
     data["done_summary"] = svc.done_summary(conn, project_id) if data["status"] == "done" else None
     # 팀 안에서 쓴 기술 · 도구 — 양식의 골라 넣기 (TODO 239)
@@ -657,7 +661,37 @@ def project_open_tasks(project_id: str, conn: sqlite3.Connection = Depends(get_d
 
     if conn.execute("SELECT 1 FROM project WHERE id = ?", (project_id,)).fetchone() is None:
         raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
-    return {"items": open_tasks.project_tasks(conn, project_id)}
+    own = open_tasks.project_tasks(conn, project_id)
+    # 389 — 끝난 앞 단계에서 넘어온 할 일(원본은 앞 단계 파일)
+    return {"items": own, "carried": open_tasks.carried_tasks(conn, project_id, own)}
+
+
+class CarriedClose(BaseModel):
+    source_project: str
+    entry_id: int | None = None
+    line: int
+    text: str
+    action: str = "done"
+
+
+@router.post("/{project_id}/carried")
+def close_carried(project_id: str, payload: CarriedClose, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """389 — 넘어온 할 일 닫기(체크 · 넘기지 않음). 원본(앞 단계 파일) 줄에 적는다."""
+    from ..services import open_tasks
+    from ..vault.paths import FileInUseError
+
+    try:
+        open_tasks.close_carried(conn, project_id, payload.source_project, payload.entry_id, payload.line, payload.text, payload.action)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except open_tasks.CarriedChanged as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    own = open_tasks.project_tasks(conn, project_id)
+    return {"items": own, "carried": open_tasks.carried_tasks(conn, project_id, own)}
 
 
 @router.put("/{project_id}/contributions/{name}")

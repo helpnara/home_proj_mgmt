@@ -223,3 +223,60 @@ def delete_memo(entry_id: RowId, index: int, request: Request, expect: str | Non
                 conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """383 — 메모 · 답 한 줄을 지운다. 팀원은 자기 답만."""
     return _memo_change(entry_id, index, None, expect, request, conn)
+
+
+# ── 390 다른 과제로 옮기기 · 다음 단계로 이어 쓰기 ─────────────────────────────
+class MoveTarget(BaseModel):
+    project_id: str
+
+
+def _member_target(request: Request, conn: sqlite3.Connection, project_id: str) -> None:
+    """팀원 PC 는 옮겨 갈 과제도 담당이어야 한다(옮겨 오는 쪽은 허용 목록이 본다)."""
+    from ..permissions import owns
+
+    user = who.of(request)
+    if user.role == who.MEMBER and not owns(conn, project_id, user.name):
+        raise HTTPException(status_code=403, detail="옮겨 갈 과제의 담당자가 아닙니다 — 두 과제 모두 담당일 때만 옮길 수 있습니다.")
+
+
+@router.post("/api/entries/{entry_id}/move")
+def move_entry(entry_id: RowId, payload: MoveTarget, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services import entry_move
+
+    _member_target(request, conn, payload.project_id)
+    try:
+        return entry_move.move_entry(conn, entry_id, payload.project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지나 과제를 찾을 수 없습니다.") from exc
+    except entry_move.ReportedEntryError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=409, detail="옮겨 갈 과제의 폴더가 없습니다 — [다시 읽기] 뒤 다시 시도하세요.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/entries/{entry_id}/continue")
+def continue_entry(entry_id: RowId, payload: MoveTarget, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services import entry_move
+
+    _member_target(request, conn, payload.project_id)
+    user = who.of(request)
+    try:
+        return entry_move.continue_entry(conn, entry_id, payload.project_id, author=user.name or None)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지나 과제를 찾을 수 없습니다.") from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=409, detail="옮겨 갈 과제의 폴더가 없습니다 — [다시 읽기] 뒤 다시 시도하세요.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/projects/{project_id}/move-targets")
+def move_targets(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """390 — 옮겨 갈 과제 고르기: 같은 줄기(다음 · 앞 단계) 먼저, 그다음 끝나지 않은 과제."""
+    from ..services import entry_move
+
+    return {"items": entry_move.lineage_first(conn, project_id)}

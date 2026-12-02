@@ -245,7 +245,17 @@ export const api = {
   bulkProjects: (payload: Record<string, unknown>) =>
     invalidating(request<{ done: string[]; failed: { id: string; error: string }[] }>("/api/projects/bulk", { method: "POST", body: JSON.stringify(payload) })),
   /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
-  projectTasks: (id: string) => request<{ items: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
+  projectTasks: (id: string) => request<{ items: OpenTask[]; carried?: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
+  /** 389 — 넘어온 할 일 닫기(원본 줄에) */
+  closeCarried: (id: string, payload: { source_project: string; entry_id: number | null; line: number; text: string; action: "done" | "drop" }) =>
+    request<{ items: OpenTask[]; carried?: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/carried`, { method: "POST", body: JSON.stringify(payload) }),
+  /** 390 — 진행일지 옮기기 · 이어 쓰기 */
+  moveEntry: (id: number, projectId: string) =>
+    request<{ id: number; project_id: string; project_title: string; from_project: string }>(`/api/entries/${id}/move`, { method: "POST", body: JSON.stringify({ project_id: projectId }) }),
+  continueEntry: (id: number, projectId: string) =>
+    request<{ id: number; project_id: string; project_title: string; from_project: string }>(`/api/entries/${id}/continue`, { method: "POST", body: JSON.stringify({ project_id: projectId }) }),
+  moveTargets: (id: string) =>
+    request<{ items: { id: string; title: string; status: string; relation: string }[] }>(`/api/projects/${encodeURIComponent(id)}/move-targets`),
   updateProject: (id: string, payload: Partial<Project> & { base_updated_at?: string; base_body_rev?: string }) =>
     invalidating(request<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(payload) })),
   /** 담당과 역할 한 사람 줄 (TODO 237) — 보낸 칸만 바뀐다. 팀원은 자기 줄만, 기간은 팀장만 */
