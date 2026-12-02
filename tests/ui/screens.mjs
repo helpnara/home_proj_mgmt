@@ -8861,6 +8861,8 @@ async function main() {
     const made = await api.post("/api/activities", { person: "권경락", date: FIXED_TODAY, kind: "education", title: "오늘 가는 교육 388" });
     try {
       await go("#/");
+      await page.locator(".home-upcoming").first().waitFor({ timeout: 8000 });
+      await openUpcoming(); // 3줄을 넘으면 "나머지 n건 ▾" 안에 있다 (249 ④)
       const link = page.locator(".home-upcoming a", { hasText: "오늘 가는 교육 388" });
       await link.waitFor({ timeout: 8000 });
       await link.click();
