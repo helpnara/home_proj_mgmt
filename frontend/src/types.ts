@@ -1015,6 +1015,8 @@ export interface ActivityFile {
 }
 
 export interface Activity {
+  /** 388 — 오늘 시작 · 진행 중 · 앞으로(목록의 예정 묶음). 세는 셈은 `planned`(시작일 > 오늘) */
+  upcoming?: boolean;
   /** 첨부 (TODO 386) — 기록 파일 옆 assets/<기록 이름>/ */
   files?: ActivityFile[];
   /** 관련 역량 (TODO 292 E) */

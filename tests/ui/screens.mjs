@@ -8855,6 +8855,21 @@ async function main() {
     }
   });
 
+  await check("388 — 홈 다가오는 팀원 일정의 오늘 일정을 누르면 예정만 목록에 그 기록이 보인다", async () => {
+    const made = await api.post("/api/activities", { person: "권경락", date: FIXED_TODAY, kind: "education", title: "오늘 가는 교육 388" });
+    try {
+      await go("#/");
+      const link = page.locator(".home-upcoming a", { hasText: "오늘 가는 교육 388" });
+      await link.waitFor({ timeout: 8000 });
+      await link.click();
+      await page.waitForTimeout(1200);
+      expect(page.url().includes("when=planned"), `예정만으로 건넴: ${page.url()}`);
+      await page.locator(".activity-planned", { hasText: "오늘 가는 교육 388" }).first().waitFor({ timeout: 8000 });
+    } finally {
+      await fetch(`${BASE}/api/activities/${made.id}`, { method: "DELETE" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

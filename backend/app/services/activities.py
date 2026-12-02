@@ -96,6 +96,9 @@ COST_MAX = 1e12  # 비용(원) 위쪽 한계 — 1조 원. 이보다 크면 단�
 # 세는 곳은 지나간 것만 (TODO 221) — 시작일이 오늘 이후인 기록은 예정이다. SQL 의 오늘은 `app_today()` (TODO 220)
 PAST = "date <= app_today()"
 PLANNED = "date > app_today()"
+# 388 — 기록 탭 "예정만" 거르기: 홈 "다가오는 팀원 일정" 과 같은 범위 — **오늘 시작하는 것 · 진행 중인 여러 날 일정**까지.
+# 세는 셈(PLANNED · PAST)은 그대로 둔다 — 오늘 가는 교육은 실적으로 세고, 목록에서는 예정 묶음 맨 위에 "오늘" 로 보인다.
+UPCOMING_LIST = "(date >= app_today() OR (end_date IS NOT NULL AND end_date != '' AND end_date >= app_today()))"
 # 홈 [이번 주 할 일] 에 세우는 범위 (TODO 221 ② · ① — 사용자, 추천안)
 UPCOMING_DAYS = 30
 MISSED_DAYS = 14
@@ -328,6 +331,9 @@ def _row(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "updated_at": row["updated_at"],
         # 예정 (TODO 221) — 시작일이 오늘보다 뒤. 화면이 딱지를 붙이고 흐리게 둔다
         "planned": row["date"] > clock.today().isoformat(),
+        # 388 — 오늘 시작 · 진행 중까지(목록의 예정 묶음 · "예정만" 거르기). 세는 셈은 `planned`
+        "upcoming": row["date"] >= clock.today().isoformat()
+        or bool(row["end_date"] and row["end_date"] >= clock.today().isoformat()),
         "tags": [],
         "skills": rules.split_list(row["skills"]) if "skills" in row.keys() else [],
         "tools": rules.split_list(row["tools"]) if "tools" in row.keys() else [],
@@ -358,7 +364,7 @@ def listing(
     sql = "SELECT * FROM activity WHERE 1=1"
     params: list = []
     if when == "planned":
-        sql += f" AND {PLANNED}"
+        sql += f" AND {UPCOMING_LIST}"   # 388 — 오늘 · 진행 중 포함
     elif when == "past":
         sql += f" AND {PAST}"
     if person:

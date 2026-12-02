@@ -226,10 +226,12 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
 
   // 기록 목록 (TODO 232 ⑥) — **예정은 위에 따로, 가까운 것부터**. 아래 목록은 **지난 기록, 최근 것부터**.
   // 예전에는 둘을 날짜 늦은 순으로 섞어 12월 예정부터 나왔다 — 지난 기록을 보려면 예정을 다 지나야 했다.
+  // 388 — 예정 묶음에는 오늘 시작 · 진행 중인 것도(홈 "다가오는 팀원 일정" 과 같은 범위). "지난 것만" 을 고르면 예전처럼 시작일로 나눈다
+  const ahead = (row: Activity) => (when === "past" ? row.planned : (row.upcoming ?? row.planned));
   const plannedEvents = groupEvents(
-    rows.filter((row) => row.planned).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)),
+    rows.filter(ahead).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)),
   );
-  const pastRows = rows.filter((row) => !row.planned);
+  const pastRows = rows.filter((row) => !ahead(row));
   const events = groupEvents(pastRows);
   const allEvents = plannedEvents.length + events.length;
 
@@ -280,9 +282,9 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
           {left !== null && (
             <span
               className={`left-chip ${left <= 0 ? "left-now" : left <= 7 ? "left-soon" : "left-later"}`}
-              title="시작일이 오늘보다 뒤 — 숫자에는 그날이 지나야 듭니다"
+              title={left < 0 ? "여러 날 일정 — 지금 진행 중" : left === 0 ? "오늘 시작 — 숫자에는 오늘부터 듭니다" : "시작일이 오늘보다 뒤 — 숫자에는 그날이 지나야 듭니다"}
             >
-              {left <= 0 ? "오늘" : `D-${left}`}
+              {left < 0 ? "진행 중" : left === 0 ? "오늘" : `D-${left}`}
             </span>
           )}
           <span className="activity-date">{period(first)}</span>

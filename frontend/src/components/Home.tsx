@@ -580,8 +580,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 {/* 남은 날 띠지 (TODO 226) — 오늘이면 "오늘", 진행 중이면 "진행 중", 아니면 D-N. 일주일 안은 진하게 */}
                 <span className={leftChipClass(item)}>{leftChipText(item)}</span>
                 <span className="due">{briefPeriod(item)}</span>
-                {/* 진행 중인 것은 이미 시작해 '예정' 이 아니다 — 예정만으로 거르면 빈 목록이 된다 */}
-                <a href={screenLink("skills", { tab: "records", person: item.person, year: item.date.slice(0, 4), when: item.ongoing ? undefined : "planned" })}>
+                {/* 388 — "예정만" 이 오늘 시작 · 진행 중까지 보이므로 모두 예정만으로 건넨다(전에는 오늘 것이 빠져 빈 목록) */}
+                <a href={screenLink("skills", { tab: "records", person: item.person, year: item.date.slice(0, 4), when: "planned" })}>
                   {item.title}
                 </a>
                 <span className="muted">

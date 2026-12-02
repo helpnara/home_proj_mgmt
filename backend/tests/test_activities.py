@@ -284,3 +284,31 @@ def test_386_too_large_and_missing_record(client, vault_dir):
     activity_id = add(client, title="큰 파일")
     assert _up(client, activity_id, "큰.bin", b"0" * (1024 * 1024 + 10)).status_code == 413
     assert _up(client, 999999, "a.txt", b"a").status_code == 404
+
+
+def test_388_planned_filter_includes_today_and_ongoing(client):
+    """388 — "예정만" 은 홈 "다가오는 팀원 일정" 과 같은 범위: 오늘 시작 · 진행 중 · 앞으로. 세는 셈(planned)은 그대로."""
+    today = clock.today()
+    add(client, title="어제 끝난 교육", date=(today - timedelta(days=1)).isoformat())
+    add(client, title="오늘 교육", date=today.isoformat())
+    add(client, title="진행 중 교육", date=(today - timedelta(days=1)).isoformat(), end_date=(today + timedelta(days=1)).isoformat())
+    add(client, title="다음 주 교육", date=(today + timedelta(days=7)).isoformat())
+    rows = client.get("/api/activities", params={"when": "planned"}).json()
+    assert sorted(r["title"] for r in rows) == ["다음 주 교육", "오늘 교육", "진행 중 교육"]
+    by = {r["title"]: r for r in client.get("/api/activities").json()}
+    assert by["오늘 교육"]["upcoming"] and not by["오늘 교육"]["planned"]      # 오늘 것은 실적으로 센다
+    assert by["진행 중 교육"]["upcoming"] and not by["어제 끝난 교육"]["upcoming"]
+    assert by["다음 주 교육"]["planned"]
+    # 홈의 다가오는 일정과 같은 줄들
+    def find(node):
+        if isinstance(node, dict):
+            if "team_upcoming" in node:
+                return node["team_upcoming"]
+            for value in node.values():
+                got = find(value)
+                if got is not None:
+                    return got
+        return None
+    upcoming = find(client.get("/api/home").json())
+    assert upcoming is not None
+    assert {item["title"] for item in upcoming["items"]} == {"오늘 교육", "진행 중 교육", "다음 주 교육"}
