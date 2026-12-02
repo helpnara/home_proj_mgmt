@@ -227,6 +227,39 @@ def _create_one(conn: sqlite3.Connection, data: dict[str, Any]) -> int:
     return row["id"]
 
 
+# 391 — 같은 행사(날짜 · 종료일 · 구분 · 제목이 같은 기록, 85)는 사람마다 한 건이지만 **행사 정보는 하나**다.
+# 한 사람 것을 고칠 때 이 칸들은 같은 행사의 다른 기록에도 함께 적는다(화면의 "함께 적용", 기본 켬).
+# 사람마다 다른 것 — 누구 · 얻은 것 한 줄 · 비용(사람마다 낸 돈) · 본문(내용 · 적용할 것)은 그 사람 것만.
+EVENT_FIELDS = ("date", "end_date", "kind", "title", "host", "place", "hours", "link", "skills", "tools")
+
+
+def siblings(conn: sqlite3.Connection, activity_id: int) -> list[int]:
+    """같은 행사의 다른 기록 번호."""
+    row = conn.execute("SELECT * FROM activity WHERE id = ?", (activity_id,)).fetchone()
+    if row is None:
+        return []
+    key = event_key(row)
+    return [r["id"] for r in conn.execute(
+        "SELECT * FROM activity WHERE date = ? AND kind = ? AND id <> ?", (row["date"], row["kind"], activity_id))
+        if event_key(r) == key]
+
+
+def update_event(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) -> list[int]:
+    """391 — 이 기록을 고치고, 행사 칸(`EVENT_FIELDS`)은 같은 행사의 다른 기록에도. 함께 고친 번호를 돌려준다."""
+    others = siblings(conn, activity_id)          # 고치기 **전**의 행사 열쇠로 찾는다(제목 · 날짜를 바꿔도 같은 묶음)
+    update(conn, activity_id, updates)
+    shared = {k: v for k, v in updates.items() if k in EVENT_FIELDS}
+    done = []
+    if shared:
+        for other in others:
+            try:
+                update(conn, other, shared)
+                done.append(other)
+            except KeyError:
+                continue
+    return done
+
+
 def update(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) -> None:
     from ..vault.indexer import index_person_file
 
@@ -571,13 +604,25 @@ def upcoming(conn: sqlite3.Connection, days: int = UPCOMING_DAYS) -> dict:
     later = sum(1 for row in conn.execute(
         f"SELECT person FROM activity WHERE date > DATE(app_today(), '+{int(days)} day')"
     ).fetchall() if row["person"] not in gone)
-    items = []
+    # 391 — 같은 행사(85)는 한 줄로: 여러 명이 가면 이름을 나란히(`people`). 전에는 사람 수만큼 줄이 섰다
+    items: list[dict] = []
+    by_key: dict[str, dict] = {}
     for row in rows:
         if row["person"] in gone:
             continue
+        key = event_key(row)
+        if key in by_key:
+            by_key[key]["people"].append(row["person"])
+            by_key[key]["ids"].append(row["id"])
+            continue
         left = (date_cls.fromisoformat(row["date"]) - today).days
-        items.append(_brief(row) | {"days_left": max(left, 0), "ongoing": left < 0})
-    return {"days": days, "items": items, "later": later}
+        item = _brief(row) | {"days_left": max(left, 0), "ongoing": left < 0, "people": [row["person"]], "ids": [row["id"]],
+                              "event_key": key}
+        by_key[key] = item
+        items.append(item)
+    later_events = {event_key(row) for row in conn.execute(
+        f"SELECT * FROM activity WHERE date > DATE(app_today(), '+{int(days)} day')").fetchall() if row["person"] not in gone}
+    return {"days": days, "items": items, "later": len(later_events), "later_records": later}
 
 
 def missed_plans(conn: sqlite3.Connection, days: int = MISSED_DAYS) -> list[dict]:

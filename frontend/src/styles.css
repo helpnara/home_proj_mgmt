@@ -3849,5 +3849,10 @@ input.task-box:disabled { cursor: default; }
 /* 390 — 다른 과제로 옮긴 일지의 흔적 */
 .moved-trail { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
 .moved-trail li { list-style: none; }
-.save-to-line { margin: 8px 0 4px; font-size: var(--fs-sm); }
-.save-to-line select { margin-left: 6px; max-width: 420px; }
+/* 392 — 일지 편집기 단추 줄의 "저장할 과제" */
+.form-actions .save-to { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--muted-strong); white-space: nowrap; }
+.form-actions .save-to select { max-width: 320px; }
+.form-actions .save-to.elsewhere select { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+/* 391 — 같은 행사 함께 적용 · 지난 예정 사람마다 */
+.activity-together { display: block; margin: 8px 0; font-size: var(--fs-sm); }
+.missed-person { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }

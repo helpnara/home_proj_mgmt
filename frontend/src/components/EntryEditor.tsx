@@ -44,6 +44,10 @@ interface Props {
   dirName?: string;
   initial?: Partial<Entry>;
   onSaved: (entry: Entry, options: { close: boolean }) => void;
+  /** 392 — 새 일지를 저장할 과제 고르기(같은 줄기가 있을 때만). 단추 줄의 [저장] 바로 앞에 선다 */
+  saveTargets?: { id: string; label: string }[];
+  saveTo?: string;
+  onSaveTo?: (projectId: string) => void;
   onCancel: () => void;
   /** 이 문서의 vault 기준 경로. 있으면 [이전 버전]을 열 수 있다 (TODO 37-1). */
   docPath?: string;
@@ -73,7 +77,7 @@ interface EntryDraft {
   tags: string;
 }
 
-export default function EntryEditor({ projectId, knownTags = [], dirName, initial, onSaved, onCancel, docPath, onRestored, period }: Props) {
+export default function EntryEditor({ projectId, knownTags = [], dirName, initial, onSaved, onCancel, docPath, onRestored, period, saveTargets, saveTo, onSaveTo }: Props) {
   const [showVersions, setShowVersions] = useState(false);
   const [entryId, setEntryId] = useState<number | null>(initial?.id ?? null);
   const [date, setDate] = useState(initial?.date ?? todayIso());
@@ -672,6 +676,16 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           >
             {discarding ? "지우는 중…" : "닫기"}
           </button>
+          {/* 392 — 저장할 과제: [저장] 바로 앞(고르고 → 누른다는 읽는 순서). 다른 과제를 고르면 단추 글이 바뀌어 어디로 가는지 늘 보인다 */}
+          {saveTargets && saveTargets.length > 0 && onSaveTo && (
+            <label className={`save-to${saveTo && saveTo !== projectId ? " elsewhere" : ""}`} data-testid="entry-save-to">
+              저장할 과제
+              <select value={saveTo ?? projectId} onChange={(event) => onSaveTo(event.target.value)}>
+                <option value={projectId}>이 과제 ({projectId})</option>
+                {saveTargets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             disabled={busy || discarding || Boolean(blocker)}
@@ -687,7 +701,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
               }
             }}
           >
-            {busy ? "저장 중…" : "저장"}
+            {busy ? "저장 중…" : saveTo && saveTo !== projectId ? `${saveTo}에 저장` : "저장"}
           </button>
         </div>
       </div>

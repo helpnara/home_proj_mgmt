@@ -54,7 +54,7 @@ const ActivityFiles = forwardRef<ActivityFilesHandle, {
     if (!window.confirm(`'${file.orig_name}' 첨부를 삭제 보관함으로 옮길까요?`)) return;
     setError(null);
     try {
-      await api.deleteActivityFile(activityId, file.rel_path);
+      await api.deleteActivityFile(file.activity_id ?? activityId, file.rel_path);   // 391 — 같은 행사의 다른 기록 첨부면 그 기록에서
       onChanged?.();
     } catch (err) {
       setError((err as Error).message);

@@ -8906,6 +8906,40 @@ async function main() {
     }
   });
 
+  await check("391 · 392 — 같은 행사는 홈에 한 줄(이름 나란히) · 한 사람 고치면 행사 정보는 모두에게 · 저장할 과제는 편집기 단추 줄에", async () => {
+    const day = new Date(Date.parse(`${FIXED_TODAY}T00:00:00Z`) + 5 * 864e5).toISOString().slice(0, 10);
+    const made = await api.post("/api/activities", { person: "권경락, 김현우", date: day, kind: "education", title: "391 함께 교육" });
+    const one = (await api.post("/api/projects", { title: "392 1단계", status: "in_progress" })).id;
+    const two = (await api.post("/api/projects", { title: "392 2단계", status: "planned", predecessors: [one] })).id;
+    try {
+      await go("#/");
+      await page.locator(".home-upcoming").first().waitFor({ timeout: 8000 });
+      await openUpcoming();
+      const lines = page.locator(".home-upcoming li", { hasText: "391 함께 교육" });
+      equal(await lines.count(), 1, "홈에 한 줄");
+      expect((await lines.innerText()).includes("(2명)"), `이름 나란히: ${await lines.innerText()}`);
+      // 한 사람 것을 고치면(함께 적용 기본 켬) 장소가 두 기록 모두에
+      await api.patch(`/api/activities/${made.ids[0]}`, { place: "본사 교육장", apply_to_event: true });
+      const rows = (await api.get("/api/activities")).filter((row) => row.title === "391 함께 교육");
+      expect(rows.length === 2 && rows.every((row) => row.place === "본사 교육장"), "행사 정보 함께");
+      // 392 — 저장할 과제가 편집기 카드의 단추 줄 안, 고르면 [저장] 글이 바뀐다
+      await go(`#/projects/${one}`);
+      await page.getByRole("button", { name: "기록 추가" }).click();
+      const pick = page.locator(".entry-editor .form-actions [data-testid=entry-save-to] select");
+      await pick.waitFor({ timeout: 8000 });
+      await pick.selectOption(two);
+      expect((await page.locator(".entry-editor .form-actions button").last().innerText()).includes(`${two}에 저장`), "저장 단추 글");
+      await page.locator(".entry-editor input").nth(1).fill("392 다음 단계로 바로");
+      await page.locator(".entry-editor .form-actions button").last().click();
+      for (let i = 0; i < 40 && (await api.get(`/api/projects/${two}/entries`)).length === 0; i += 1) await page.waitForTimeout(200);
+      equal((await api.get(`/api/projects/${two}/entries`)).length, 1, "고른 과제에 저장");
+    } finally {
+      for (const id of made.ids) await fetch(`${BASE}/api/activities/${id}`, { method: "DELETE" });
+      await api.patch(`/api/projects/${two}`, { status: "dropped" });
+      await api.patch(`/api/projects/${one}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

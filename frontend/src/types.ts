@@ -1011,6 +1011,8 @@ export interface HomePlan extends NextPlan {
 /** 팀원 역량 이력 한 건 (TODO 72). 기록 단위는 **사람**이다. */
 /** 팀원역량 기록의 첨부 (TODO 386) */
 export interface ActivityFile {
+  /** 391 — 이 첨부가 붙은 기록(같은 행사의 다른 사람 것일 수 있다) */
+  activity_id?: number;
   rel_path: string;
   orig_name: string;
   mime: string | null;
@@ -1067,6 +1069,9 @@ export interface ActivityBrief {
   days_left?: number;
   /** 이미 시작해 아직 끝나지 않은 여러 날 일정 (TODO 226 ③) */
   ongoing?: boolean;
+  /** 391 — 같은 행사에 간 사람들(다가오는 일정은 행사 하나로 묶어 온다) */
+  people?: string[];
+  ids?: number[];
 }
 
 export interface ActivityPerson {

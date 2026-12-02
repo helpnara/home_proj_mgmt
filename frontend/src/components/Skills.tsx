@@ -367,6 +367,7 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
                 onSaved={(message) => { setEditingId(null); say(message); load(); }}
                 onDeleted={(message) => { setEditingId(null); say(message); load(); }}
                 onFilesChanged={load}
+                siblings={group.filter((other) => other.id !== item.id)}
               />
             ),
         )}

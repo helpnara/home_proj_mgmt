@@ -292,23 +292,12 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
         <MoveEntryDialog entry={moving} projectId={projectId} onClose={() => setMoving(null)} onDone={() => load()} />
       )}
 
-      {creatingEntry && lineage.length > 0 && (
-        <p className="save-to-line" data-testid="entry-save-to">
-          <label>
-            저장할 과제{" "}
-            <select value={saveTo} onChange={(event) => setSaveTo(event.target.value)}>
-              <option value={projectId}>이 과제 ({projectId})</option>
-              {lineage.map((item) => (
-                <option key={item.id} value={item.id}>[{item.relation}] {item.id} {item.title}</option>
-              ))}
-            </select>
-          </label>
-          {saveTo !== projectId && <span className="hint"> — [저장]하면 고른 과제의 일지가 됩니다(첨부도 함께).</span>}
-        </p>
-      )}
       {creatingEntry && (
         <EntryEditor
           projectId={project.id}
+          saveTargets={lineage.map((item) => ({ id: item.id, label: `[${item.relation}] ${item.id} ${item.title}` }))}
+          saveTo={saveTo}
+          onSaveTo={setSaveTo}
           knownTags={meta.tags}
           dirName={project.dir_name}
           period={{ start: project.start_date, due: project.status === "done" && project.completed_at ? project.completed_at : project.due_date }}

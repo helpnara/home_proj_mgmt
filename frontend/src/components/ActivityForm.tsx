@@ -34,6 +34,7 @@ export default function ActivityForm({
   onSaved,
   onDeleted,
   onFilesChanged,
+  siblings = [],
 }: {
   meta: Meta;
   activity: Activity | null;
@@ -43,11 +44,18 @@ export default function ActivityForm({
   onDeleted?: (message: string) => void;
   /** 386 — 첨부를 올리거나 지웠다(바로 저장된다 — 목록도 다시) */
   onFilesChanged?: () => void;
+  /** 391 — 같은 행사의 다른 사람 기록(행사 칸을 함께 고치고, 첨부를 함께 보인다) */
+  siblings?: Activity[];
 }) {
   const editing = activity !== null;
   // 386 — 첨부(올리고 지우면 바로 저장 — 기록의 [저장]과 따로)
   const [files, setFiles] = useState<ActivityFile[]>(activity?.files ?? []);
   const filesRef = useRef<ActivityFilesHandle>(null);
+  // 391 — 같은 행사의 다른 기록에도 행사 칸을 함께(기본 켬). 얻은 것 · 비용 · 본문은 그 사람 것만
+  const [together, setTogether] = useState(true);
+  const sharedFiles = siblings.flatMap((item) => item.files ?? []);
+  const owners = new Map<ActivityFile, string>();
+  for (const item of siblings) for (const file of item.files ?? []) owners.set(file, item.person);
   const [dropNote, setDropNote] = useState(false);
   const reloadFiles = () => {
     if (!activity) return;
@@ -175,8 +183,12 @@ export default function ActivityForm({
     try {
       if (activity) {
         // 348 — 연 때의 수정 시각(다른 창에서 먼저 고쳤으면 409)
-        const result = await api.updateActivity(activity.id, { ...payload, base_updated_at: (activity as { updated_at?: string | null }).updated_at ?? null });
-        onSaved(["기록을 고쳤습니다.", ...warningList(result)].join(" "));
+        const result = await api.updateActivity(activity.id, {
+          ...payload, base_updated_at: (activity as { updated_at?: string | null }).updated_at ?? null,
+          ...(siblings.length > 0 ? { apply_to_event: together } : {}),
+        });
+        const also = (result as { together?: number }).together ?? 0;
+        onSaved([also > 0 ? `기록을 고쳤습니다 — 같은 행사 ${also}명의 기록에도 행사 정보를 함께 적었습니다.` : "기록을 고쳤습니다.", ...warningList(result)].join(" "));
       } else {
         const result = await api.createActivity(payload);
         // 서버가 알린 것(명부 · 떠난 사람 등)을 함께 (TODO 214)
@@ -406,9 +418,19 @@ export default function ActivityForm({
 
       {/* 386 — 첨부. 기록이 있어야 붙일 자리가 생긴다(새 기록은 저장한 뒤 [수정]에서) */}
       {editing ? (
-        <ActivityFiles ref={filesRef} activityId={activity!.id} files={files} editable onChanged={reloadFiles} />
+        <ActivityFiles ref={filesRef} activityId={activity!.id} files={[...files, ...sharedFiles]} owners={siblings.length ? owners : undefined}
+          editable onChanged={reloadFiles} />
       ) : (
         <p className={dropNote ? "hint warn-text" : "hint"}>수료증 · 교재 같은 자료는 저장한 뒤 [수정]에서 첨부합니다(끌어다 놓아도 됩니다).</p>
+      )}
+
+      {/* 391 — 같은 행사에 간 다른 사람 기록에도 함께 */}
+      {editing && siblings.length > 0 && (
+        <label className="check-line activity-together" data-testid="activity-together">
+          <input type="checkbox" checked={together} onChange={(event) => setTogether(event.target.checked)} />
+          같은 행사 기록 {siblings.length}건({siblings.map((item) => item.person).join(" · ")})에도 함께 적용 — 날짜 · 구분 · 제목 · 주최 · 장소 · 시간 · 자료 위치 · 관련 역량 · 배운 기술
+          <span className="hint"> (얻은 것 · 비용 · 본문은 이 사람 것만. 첨부는 행사 줄에 모두 함께 보입니다)</span>
+        </label>
       )}
 
       {/* 서버가 거절한 사유는 단추 바로 위에 (TODO 205) */}

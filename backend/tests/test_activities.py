@@ -312,3 +312,35 @@ def test_388_planned_filter_includes_today_and_ongoing(client):
     upcoming = find(client.get("/api/home").json())
     assert upcoming is not None
     assert {item["title"] for item in upcoming["items"]} == {"오늘 교육", "진행 중 교육", "다음 주 교육"}
+
+
+def test_391_event_fields_apply_to_whole_event_and_home_groups(client):
+    """391 — 같은 행사(여러 명)의 한 기록을 고치면 행사 칸은 모두에게, 얻은 것 · 비용 · 본문은 그 사람만. 홈은 행사 하나로."""
+    today = clock.today()
+    day = (today + timedelta(days=3)).isoformat()
+    made = client.post("/api/activities", json={"person": "권경락, 김현우, 이수민", "date": day, "kind": "education", "title": "함께 가는 교육"}).json()
+    first, *others = made["ids"]
+    changed = client.patch(f"/api/activities/{first}", json={"place": "본사 3층", "hours": 8, "takeaway": "나만의 소감", "cost": 1000,
+                                                             "title": "함께 가는 교육(심화)", "apply_to_event": True})
+    assert changed.status_code == 200 and changed.json()["together"] == 2
+    rows = {r["person"]: r for r in client.get("/api/activities").json()}
+    assert {r["title"] for r in rows.values()} == {"함께 가는 교육(심화)"} and {r["place"] for r in rows.values()} == {"본사 3층"}
+    assert rows["권경락"]["takeaway"] == "나만의 소감" and rows["김현우"]["takeaway"] in (None, "")
+    assert rows["권경락"]["cost"] == 1000 and rows["김현우"]["cost"] is None
+    # 함께 적용을 끄면 그 사람만
+    client.patch(f"/api/activities/{first}", json={"place": "온라인", "apply_to_event": False})
+    rows = {r["person"]: r for r in client.get("/api/activities").json()}
+    assert rows["권경락"]["place"] == "온라인" and rows["김현우"]["place"] == "본사 3층"
+    client.patch(f"/api/activities/{first}", json={"place": "본사 3층", "apply_to_event": False})
+    # 홈 — 다가오는 일정은 행사 하나, 이름을 나란히
+    def find(node):
+        if isinstance(node, dict):
+            if "team_upcoming" in node:
+                return node["team_upcoming"]
+            for value in node.values():
+                got = find(value)
+                if got is not None:
+                    return got
+        return None
+    items = [i for i in find(client.get("/api/home").json())["items"] if i["title"] == "함께 가는 교육(심화)"]
+    assert len(items) == 1 and sorted(items[0]["people"]) == ["권경락", "김현우", "이수민"] and len(items[0]["ids"]) == 3

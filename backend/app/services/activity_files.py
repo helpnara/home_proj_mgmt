@@ -55,6 +55,7 @@ def _info(activity_id: int, folder: Path, path: Path) -> dict[str, Any]:
         "size_bytes": path.stat().st_size,
         "is_image": is_image(mime),
         "url": f"/api/activities/{activity_id}/files/{quote(rel)}",
+        "activity_id": activity_id,   # 391 — 같은 행사의 다른 기록 첨부도 고치는 자리에서 지울 수 있게
     }
 
 

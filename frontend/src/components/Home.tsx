@@ -581,11 +581,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 <span className={leftChipClass(item)}>{leftChipText(item)}</span>
                 <span className="due">{briefPeriod(item)}</span>
                 {/* 388 — "예정만" 이 오늘 시작 · 진행 중까지 보이므로 모두 예정만으로 건넨다(전에는 오늘 것이 빠져 빈 목록) */}
-                <a href={screenLink("skills", { tab: "records", person: item.person, year: item.date.slice(0, 4), when: "planned" })}>
+                {/* 391 — 같은 행사는 한 줄(이름을 나란히). 여럿이면 사람으로 거르지 않고 예정만으로 */}
+                <a href={screenLink("skills", { tab: "records", person: (item.people ?? [item.person]).length > 1 ? undefined : item.person, year: item.date.slice(0, 4), when: "planned" })}>
                   {item.title}
                 </a>
                 <span className="muted">
-                  {item.person} · {activityKind(item.kind)}
+                  {(item.people ?? [item.person]).join(" · ")}{(item.people?.length ?? 1) > 1 ? ` (${item.people!.length}명)` : ""} · {activityKind(item.kind)}
                   {item.place ? ` · ${item.place}` : ""}
                 </span>
               </li>
@@ -610,28 +611,37 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             안 갔으면 <b>[안 감 — 지우기]</b>(삭제 보관함으로). 얻은 것 · 시간은 팀원역량에서 채웁니다. (누르지 않아도 2주가 지나면 내려갑니다)
           </Explain>
           <ul className="home-stale home-missed">
-            {lines("missed", week.team_missed!).map((item) => (
-              <li key={item.id}>
-                <span className="due">{briefPeriod(item)}</span>
-                <a href={screenLink("skills", { tab: "records", person: item.person, year: item.date.slice(0, 4) })}>{item.title}</a>
-                <span className="muted">{item.person} · {activityKind(item.kind)}</span>
-                {/* 확인하고 내린다 (TODO 231) — 다녀옴은 확인한 날만 적고, 안 감은 지금의 삭제(보관함으로) */}
-                <span className="grow" />
-                <button data-write className="ghost small" onClick={async () => {
-                  if (await attempt(() => api.checkActivityPlan(item.id))) load();
-                }}>
-                  다녀옴
-                </button>
-                <button className="ghost small danger" onClick={async () => {
-                  if (!window.confirm(`${item.person} 님의 '${item.title}' — 가지 않은 일정이면 삭제 보관함으로 옮길까요?`)) return;
-                  if (await attempt(() => api.deleteActivity(item.id))) load();
-                }}>
-                  안 감 — 지우기
-                </button>
-              </li>
-            ))}
+            {/* 391 — 같은 행사는 한 줄로 묶고, 다녀옴 · 안 감은 사람마다(한 명만 빠졌을 수도 있다) */}
+            {lines("missed", groupBriefs(week.team_missed!)).map((group) => {
+              const item = group[0];
+              return (
+                <li key={item.id} className={group.length > 1 ? "home-missed-group" : undefined}>
+                  <span className="due">{briefPeriod(item)}</span>
+                  <a href={screenLink("skills", { tab: "records", person: group.length > 1 ? undefined : item.person, year: item.date.slice(0, 4) })}>{item.title}</a>
+                  <span className="muted">{group.length > 1 ? `${group.length}명` : item.person} · {activityKind(item.kind)}</span>
+                  <span className="grow" />
+                  {group.map((one) => (
+                    <span key={one.id} className="missed-person">
+                      {group.length > 1 && <b>{one.person}</b>}
+                      {/* 확인하고 내린다 (TODO 231) — 다녀옴은 확인한 날만 적고, 안 감은 지금의 삭제(보관함으로) */}
+                      <button data-write className="ghost small" onClick={async () => {
+                        if (await attempt(() => api.checkActivityPlan(one.id))) load();
+                      }}>
+                        다녀옴
+                      </button>
+                      <button className="ghost small danger" onClick={async () => {
+                        if (!window.confirm(`${one.person} 님의 '${one.title}' — 가지 않은 일정이면 삭제 보관함으로 옮길까요?`)) return;
+                        if (await attempt(() => api.deleteActivity(one.id))) load();
+                      }}>
+                        안 감 — 지우기
+                      </button>
+                    </span>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
-          {more("missed", week.team_missed!.length)}
+          {more("missed", groupBriefs(week.team_missed!).length)}
         </section>
       )}
 
@@ -1463,4 +1473,16 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>
     </section>
   );
+}
+
+/** 391 — 같은 행사(날짜 · 종료일 · 구분 · 제목, 85)끼리 묶는다. 들어온 순서를 지킨다 */
+function groupBriefs(items: ActivityBrief[]): ActivityBrief[][] {
+  const groups = new Map<string, ActivityBrief[]>();
+  for (const item of items) {
+    const key = [item.date, item.end_date ?? "", item.kind, item.title.trim()].join("|");
+    const found = groups.get(key);
+    if (found) found.push(item);
+    else groups.set(key, [item]);
+  }
+  return [...groups.values()];
 }

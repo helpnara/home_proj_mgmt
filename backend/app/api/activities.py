@@ -39,9 +39,11 @@ class ActivityIn(BaseModel):
 
     # 348 — 연 때의 수정 시각. 그 뒤 먼저 고친 곳이 있으면 409
     base_updated_at: str | None = None
+    # 391 — 같은 행사의 다른 기록에도 행사 칸(날짜 · 구분 · 제목 · 주최 · 장소 · 시간 · 자료 위치 · 역량 · 기술)을 함께
+    apply_to_event: bool | None = None
 
     def changes(self) -> dict:
-        return self.model_dump(exclude_unset=True, exclude={"base_updated_at"})
+        return self.model_dump(exclude_unset=True, exclude={"base_updated_at", "apply_to_event"})
 
 
 @router.get("")
@@ -111,8 +113,12 @@ def update_activity(
         current = conn.execute("SELECT updated_at FROM activity WHERE id = ?", (activity_id,)).fetchone()
         if current is not None and current["updated_at"] and current["updated_at"] != payload.base_updated_at:
             raise HTTPException(status_code=409, detail="이 기록을 연 뒤 다른 곳에서 먼저 고쳤습니다. 쓴 내용을 복사해 두고 다시 연 뒤 합쳐 주세요.")
+    together: list[int] = []
     try:
-        svc.update(conn, activity_id, changes)
+        if payload.apply_to_event:
+            together = svc.update_event(conn, activity_id, changes)
+        else:
+            svc.update(conn, activity_id, changes)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.") from exc
     except InvalidDateError as exc:
@@ -122,7 +128,8 @@ def update_activity(
     except FileInUseError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     # 사람을 바꾼 때만 — 명부에 없는 이름 (TODO 214 D6)
-    return {"ok": True, "warnings": svc.warnings(svc.split_people(changes["person"])) if changes.get("person") else []}
+    return {"ok": True, "together": len(together),
+            "warnings": svc.warnings(svc.split_people(changes["person"])) if changes.get("person") else []}
 
 
 @router.delete("/{activity_id}", status_code=204)
