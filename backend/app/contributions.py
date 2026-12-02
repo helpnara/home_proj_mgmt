@@ -284,7 +284,7 @@ def star_entries(conn, project_id: str) -> list[dict[str, Any]]:
     """성과 후보 일지 (TODO 243 B3) — `★성과` 태그가 붙은 진행일지, 날짜 순. 날짜 · 제목 · 작성자 · 본문 첫 줄."""
     rows = conn.execute(
         "SELECT e.id, e.date, e.title, e.author, e.body FROM entry e JOIN entry_tag et ON et.entry_id = e.id"
-        " JOIN tag t ON t.id = et.tag_id WHERE e.project_id = ? AND t.name = ? ORDER BY e.date, e.id",
+        " JOIN tag t ON t.id = et.tag_id WHERE e.project_id = ? AND t.name = ? ORDER BY e.date, COALESCE(e.created_at, ''), e.id",
         (project_id, STAR_TAG),
     ).fetchall()
     out = []

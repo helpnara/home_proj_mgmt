@@ -89,7 +89,7 @@ def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> l
         sql += f" AND e.project_id IN ({','.join('?' for _ in project_ids)})"
         params.extend(project_ids)
     out = []
-    for row in conn.execute(sql + " ORDER BY e.date, e.id", params):
+    for row in conn.execute(sql + " ORDER BY e.date, COALESCE(e.created_at, ''), e.id", params):
         memo = waiting(row["body"] or "")
         if memo:
             out.append({"entry_id": row["id"], "project_id": row["project_id"], "project_title": row["project_title"],

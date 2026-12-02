@@ -249,7 +249,7 @@ def merged_markdown(
     ]
 
     for entry in conn.execute(
-        "SELECT * FROM entry WHERE project_id = ? ORDER BY date ASC, id ASC", (project_id,)
+        "SELECT * FROM entry WHERE project_id = ? ORDER BY date ASC, COALESCE(created_at, '') ASC, id ASC", (project_id,)
     ):
         header += [f"## {entry['date']} {entry['title']}", ""]
         # 누가 썼나 · 일지 태그 (TODO 241) — 233 뒤로는 팀원이 쓴 일지도 있다. 업무 이력을 요약할 때 "누가 한 일" 을 가른다

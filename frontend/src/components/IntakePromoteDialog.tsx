@@ -353,7 +353,7 @@ export function PromoteDialog({
                 <TagSuggestions known={meta.tags ?? []} value={form.tags ?? ""} onPick={(next) => set("tags", next)} />
               </label>
             </div>
-            {/* 착수 판정 메모 — 선택 (TODO 214 D17). 판정 줄 · 검토 기록에 남는다 */}
+            {/* 착수 판정 메모 — 선택 (TODO 214 D17). 판정 줄 · 검토기록에 남는다 */}
             <label className="stack-label">
               판정 메모 (선택)
               <textarea

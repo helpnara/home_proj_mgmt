@@ -39,7 +39,7 @@ KIND_LABELS = {
     "meeting": "면담 기록",
     "experience": "경험",  # TODO 257
     "intake": "접수",
-    "intake_log": "접수 검토 기록",
+    "intake_log": "접수 검토기록",
 }
 
 

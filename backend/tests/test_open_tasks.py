@@ -80,3 +80,20 @@ def test_389_clone_leaves_open_tasks_out_of_overview(client):
     one = _stage(client, "복제 원본", "## 배경\n본문\n- [ ] 남은 일\n- [x] 끝낸 일")
     draft = client.get(f"/api/projects/{one}/clone").json()
     assert "남은 일" not in draft["body"].replace("끝낸 일", "") and "- [x] 끝낸 일" in draft["body"] and "본문" in draft["body"]
+
+
+def test_393_same_day_entries_newest_first_even_after_reindex(client):
+    """393 — 같은 날 일지는 입력 시각 내림차순. 색인을 다시 만들면 번호가 파일 이름(제목) 순이 되어 섞였다."""
+    import time
+
+    from app import clock
+
+    day = clock.today().isoformat()
+    p = client.post("/api/projects", json={"title": "같은 날 과제", "status": "in_progress"}).json()["id"]
+    for title in ("가 먼저 쓴 것", "다 두번째", "나 세번째"):
+        client.post(f"/api/projects/{p}/entries", json={"date": day, "title": title, "body": "본문"})
+        time.sleep(1.1)   # 작성 시각은 초 단위
+    want = ["나 세번째", "다 두번째", "가 먼저 쓴 것"]
+    assert [e["title"] for e in client.get(f"/api/projects/{p}/entries").json()] == want
+    client.post("/api/reindex")
+    assert [e["title"] for e in client.get(f"/api/projects/{p}/entries").json()] == want

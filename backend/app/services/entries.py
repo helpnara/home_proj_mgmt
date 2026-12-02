@@ -339,7 +339,7 @@ def latest_plan(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | N
     """
     rows = conn.execute(
         "SELECT id, date, title, body FROM entry WHERE project_id = ?"
-        " ORDER BY date DESC, id DESC LIMIT ?",
+        " ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC LIMIT ?",
         (project_id, PLAN_LOOKBACK),
     ).fetchall()
     return latest_plan_from_rows(rows)

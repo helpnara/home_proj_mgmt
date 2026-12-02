@@ -1,7 +1,7 @@
 """접수 사전점검 체크리스트 (TODO 155).
 
 다섯 분류 · 열 항목 · 항목마다 단계별 점수 — 기본은 **100점 만점**이다. 한 번 매기고 끝나는 점수가
-아니라 인터뷰를 거치며 **오르는 점수**라, 바꿔 저장할 때마다 검토 기록에 한 줄을 남긴다.
+아니라 인터뷰를 거치며 **오르는 점수**라, 바꿔 저장할 때마다 검토기록에 한 줄을 남긴다.
 
 항목 목록은 설정에서 고친다. 그래서 매길 때 **그때의 항목 이름 · 고른 단계 · 점수 · 만점을 함께**
 접수 문서에 적는다(스냅샷). 합계는 적힌 점수로 낸다 — 뒤에 항목이 바뀌어도 이미 매긴 점수는 흔들리지
@@ -292,7 +292,7 @@ def build_snapshot(answers: list[dict[str, Any]], today: str) -> dict[str, Any]:
 
 
 def describe_change(before: dict[str, Any], after: dict[str, Any]) -> tuple[str, str]:
-    """검토 기록에 남길 한 줄의 제목과 본문 — *(사전점검) 62 → 78점* 과 바뀐 항목."""
+    """검토기록에 남길 한 줄의 제목과 본문 — *(사전점검) 62 → 78점* 과 바뀐 항목."""
     def label(summary: dict[str, Any]) -> str:
         if summary["score"] is not None:
             return f"{summary['score']}점"

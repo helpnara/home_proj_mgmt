@@ -62,7 +62,7 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
 @router.get("/api/projects/{project_id}/entries")
 def list_entries(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> list[dict]:
     rows = conn.execute(
-        "SELECT * FROM entry WHERE project_id = ? ORDER BY date DESC, id DESC", (project_id,)
+        "SELECT * FROM entry WHERE project_id = ? ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC", (project_id,)
     ).fetchall()
     # 376 (E1) — 태그 · 보고된 날을 일지마다 따로 묻지 않고 과제 하나에 두 번으로(일지 200건이면 400 → 2)
     tags_of: dict[int, list[str]] = {}

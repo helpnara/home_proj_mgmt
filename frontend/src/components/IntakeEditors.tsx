@@ -18,7 +18,7 @@ import { type PasteOffer, handleEditorPaste } from "../table";
 import { placeImages } from "../pasteImages";
 import type { IntakeAttachment, IntakeDetail as Detail, IntakeLog } from "../types";
 import { type Attachment, uploadAttachment } from "../upload";
-import { todayIso } from "../util";
+import { todayIso, writtenAt } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -136,7 +136,7 @@ export function AttachPanel({
   onInsert?: (markdown: string) => void;
   onChanged: () => void;
   onError: (message: string) => void;
-  /** 보일 첨부만 고른다 — 검토 기록은 **그 기록의 첨부만** (TODO 150). 없으면 전부 */
+  /** 보일 첨부만 고른다 — 검토기록은 **그 기록의 첨부만** (TODO 150). 없으면 전부 */
   only?: (item: IntakeAttachment) => boolean;
   emptyText?: string;
   /**
@@ -232,7 +232,7 @@ export function AttachPanel({
 }
 
 /**
- * 검토 기록의 임시 보관 열쇠 (TODO 211 ③). 서버가 받는 열쇠 모양은 `intake:<글자 · 숫자 · _ · ->` 라(drafts.py),
+ * 검토기록의 임시 보관 열쇠 (TODO 211 ③). 서버가 받는 열쇠 모양은 `intake:<글자 · 숫자 · _ · ->` 라(drafts.py),
  * 접수 번호 뒤에 `--log-<기록 이름>` 을 붙인다. 기록 이름의 `.md` · 점 · 공백은 `_` 로 바꾸고 80자 안으로 자른다.
  */
 export function logDraftKey(intakeId: string, name?: string): string {
@@ -338,7 +338,7 @@ export function MarkdownArea({
         onChanged={onUploaded}
         onError={onError}
         ledger={ledger}
-        // 검토 기록은 그날 한 번의 인터뷰다 — 접수의 첨부 전부가 아니라 **이 기록의 첨부만** (TODO 150).
+        // 검토기록은 그날 한 번의 인터뷰다 — 접수의 첨부 전부가 아니라 **이 기록의 첨부만** (TODO 150).
         // 요청 내용은 접수 전체를 다루므로 전부.
         only={
           linkKind === "markdown_log"
@@ -513,7 +513,7 @@ export function Attachments({
   );
 }
 
-// ── 검토 기록 (인터뷰) ──────────────────────────────────────────────────────
+// ── 검토기록 (인터뷰) ──────────────────────────────────────────────────────
 
 export function Logs({
   intake,
@@ -538,10 +538,10 @@ export function Logs({
   return (
     <div className="intake-logs">
       <div className="card-head timeline-head">
-        <h2>검토 기록 ({intake.log_count}건)</h2>
+        <h2>검토기록 ({intake.log_count}건)</h2>
         {intake.in_pool && !adding && (
           <div className="timeline-actions">
-            {/* 쓰다 만 새 검토 기록이 남아 있다 — [기록 추가] 를 누르면 되살아난다 (TODO 211 ③) */}
+            {/* 쓰다 만 새 검토기록이 남아 있다 — [기록 추가] 를 누르면 되살아난다 (TODO 211 ③) */}
             {hasDraft(logDraftKey(intake.id)) && (
               <span className="draft-waiting" title="저장하지 않고 남은 기록이 있습니다 — [기록 추가] 를 누르면 되살아납니다">
                 작성 중이던 기록 있음
@@ -595,6 +595,8 @@ export function Logs({
                 <div>
                   <span className="entry-date">
                     {log.date}
+                    {/* 393 — 작성 시간(진행일지와 같은 모양) */}
+                    {writtenAt(log.date, log.created_at) && <span className="entry-time" title={`작성 ${log.created_at ?? ""}`}>{writtenAt(log.date, log.created_at)}</span>}
                     {log.author && <span className="entry-author">{log.author}</span>}
                   </span>
                   <h3>{log.title}</h3>

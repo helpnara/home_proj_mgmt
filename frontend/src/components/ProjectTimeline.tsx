@@ -7,6 +7,7 @@ import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
+import { writtenAt } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
@@ -78,6 +79,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 <div>
                   <span className="entry-date">
                     {entry.date}
+                    {/* 393 — 작성 시간(파일의 created_at). 날짜를 지난날로 적었으면 쓴 날도 함께 */}
+                    {writtenAt(entry.date, entry.created_at) && <span className="entry-time" title={`작성 ${entry.created_at ?? ""}${entry.updated_at && entry.updated_at !== entry.created_at ? ` · 마지막 수정 ${entry.updated_at}` : ""}`}>{writtenAt(entry.date, entry.created_at)}</span>}
                     {entry.author && <span className="entry-author">{entry.author}</span>}
                   </span>
                   {/* 접고 펴기를 키보드로도 — 제목이 단추다 (TODO 212). 머리 아무 데나 눌러도 되는 것은 그대로 */}

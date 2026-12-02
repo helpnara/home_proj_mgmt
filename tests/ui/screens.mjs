@@ -3147,8 +3147,8 @@ async function main() {
     await page.getByRole("button", { name: "재검토 (풀로 되돌리기)" }).click();
     await page.waitForTimeout(900);
     equal((await api.get(`/api/intakes/${encodeURIComponent(intakeId)}`)).status, "reviewing", "재검토 뒤 상태");
-    // 판정의 흔적은 검토 기록에 남는다
-    expect((await page.locator(".intake-logs").innerText()).includes("시험 반려"), "검토 기록의 판정 줄");
+    // 판정의 흔적은 검토기록에 남는다
+    expect((await page.locator(".intake-logs").innerText()).includes("시험 반려"), "검토기록의 판정 줄");
   });
 
   let promoted = null;
@@ -3319,7 +3319,7 @@ async function main() {
     } finally {
       await api.delete(`/api/reports/${draft.id}`);
     }
-    // 4 · 5. 접수 요청 내용 · 검토 기록
+    // 4 · 5. 접수 요청 내용 · 검토기록
     await go(pasteIntakeHash);
     await page.locator(".intake-body").getByRole("button", { name: "수정" }).click();
     await page.waitForTimeout(400);
@@ -3329,7 +3329,7 @@ async function main() {
     await page.getByRole("button", { name: "기록 추가" }).click();
     await page.waitForTimeout(400);
     await pasteInto(".log-editor textarea", EXCEL);
-    expectTable(await page.locator(".log-editor textarea").first().inputValue(), "접수 검토 기록");
+    expectTable(await page.locator(".log-editor textarea").first().inputValue(), "접수 검토기록");
     await page.locator(".log-editor").getByRole("button", { name: "취소" }).click();
     // 편집기에서 올라간 첨부가 없어야 한다
     equal((await api.get(`/api/intakes/${encodeURIComponent(pasteIntake.id)}`)).attachments.length, 0, "올라간 첨부");
@@ -3371,14 +3371,14 @@ async function main() {
     await page.locator(".body-editor").getByRole("button", { name: "취소" }).click();
     await page.getByRole("button", { name: "기록 추가" }).click();
     await page.waitForTimeout(400);
-    equal(await page.locator(".log-editor .attach-button").count(), 1, "검토 기록 편집기의 📎");
-    // 검토 기록 편집기에는 그 기록의 첨부만 선다(150) — 여기서 하나 올린 뒤 [본문에 삽입]
+    equal(await page.locator(".log-editor .attach-button").count(), 1, "검토기록 편집기의 📎");
+    // 검토기록 편집기에는 그 기록의 첨부만 선다(150) — 여기서 하나 올린 뒤 [본문에 삽입]
     await pasteInto(".log-editor textarea", { image: true });
     await page.waitForTimeout(900);
     await page.locator(".log-editor .attachments li").first().getByRole("button", { name: "본문에 삽입" }).click();
     const log = await page.locator(".log-editor textarea").first().inputValue();
-    // 검토 기록은 logs/ 안에 있어 링크가 ../assets/… 여야 한다
-    expect(log.includes("../assets/"), `검토 기록의 링크 기준이 틀렸다: ${log}`);
+    // 검토기록은 logs/ 안에 있어 링크가 ../assets/… 여야 한다
+    expect(log.includes("../assets/"), `검토기록의 링크 기준이 틀렸다: ${log}`);
     await page.locator(".log-editor").getByRole("button", { name: "취소" }).click();
   });
 
@@ -3435,13 +3435,13 @@ async function main() {
     expect(project.intakes.some((row) => row.id === target.id && row.relation === "merged"), "과제 쪽 링크");
   });
 
-  await check("접수 상세는 2단 — 왼쪽 요청·첨부, 오른쪽 검토 기록. 편집 중에는 1단 (TODO 141)", async () => {
+  await check("접수 상세는 2단 — 왼쪽 요청·첨부, 오른쪽 검토기록. 편집 중에는 1단 (TODO 141)", async () => {
     await go(pasteIntakeHash);
     const left = await page.locator(".intake-columns .detail-left").boundingBox();
     const right = await page.locator(".intake-columns .detail-right").boundingBox();
     expect(right.x >= left.x + left.width - 1 && Math.abs(right.y - left.y) < 4, `나란히 서지 않는다: ${JSON.stringify({ left, right })}`);
     equal(await page.locator(".intake-columns .detail-left .intake-files").count(), 1, "첨부는 왼쪽");
-    equal(await page.locator(".intake-columns .detail-right .intake-logs").count(), 1, "검토 기록은 오른쪽");
+    equal(await page.locator(".intake-columns .detail-right .intake-logs").count(), 1, "검토기록은 오른쪽");
     await page.getByRole("button", { name: "기록 추가" }).click();
     await page.waitForTimeout(400);
     const r2 = await page.locator(".intake-columns .detail-right").boundingBox();
@@ -3521,7 +3521,7 @@ async function main() {
     equal(await page.locator("table.grid.intake-table").count(), 1, "접수 표의 모양");
   });
 
-  console.log("\n[27] 표 칸 줄바꿈 · 그림으로 바꾸기 · 검토 기록 첨부 · 병합 찾기 · 화면 머리 · 접수 표 (TODO 148~154)");
+  console.log("\n[27] 표 칸 줄바꿈 · 그림으로 바꾸기 · 검토기록 첨부 · 병합 찾기 · 화면 머리 · 접수 표 (TODO 148~154)");
 
   await check("표 칸 안의 <br> 은 줄바꿈으로, 속성 붙은 태그는 글자로 (TODO 148)", async () => {
     await go(`#/projects/${seeded.projectA}`);
@@ -3558,7 +3558,7 @@ async function main() {
     await page.locator(".body-editor").getByRole("button", { name: "취소" }).click();
   });
 
-  await check("검토 기록 편집기에는 그 기록의 첨부만 (TODO 150)", async () => {
+  await check("검토기록 편집기에는 그 기록의 첨부만 (TODO 150)", async () => {
     const made = await api.post("/api/intakes", { title: "기록 첨부 확인" });
     const id = encodeURIComponent(made.id);
     const png = Buffer.from(
@@ -4177,7 +4177,7 @@ async function main() {
     const intakeId = hash.slice("/intakes/".length);
     const intake = await api.get(`/api/intakes/${encodeURIComponent(intakeId)}`);
     equal(intake.status, "reviewing", "검토중");
-    expect(intake.logs.some((log) => log.title === "현장 확인"), "진행일지가 검토 기록으로");
+    expect(intake.logs.some((log) => log.title === "현장 확인"), "진행일지가 검토기록으로");
     equal((await fetch(`${BASE}/api/projects/${made.id}`)).status, 404, "과제는 보관함으로");
   });
 
@@ -4899,8 +4899,8 @@ async function main() {
       await api.delete(`/api/reports/${second.id}`);
     });
 
-    await check("접수 검토 기록도 임시 보관된다 — 쓰다 만 글이 데이터 폴더에, [취소] 로 버리면 지운다 (211 ③)", async () => {
-      const intake = await api.post("/api/intakes", { title: "검토 기록 보관 확인", received_on: dayFromToday(-1) });
+    await check("접수 검토기록도 임시 보관된다 — 쓰다 만 글이 데이터 폴더에, [취소] 로 버리면 지운다 (211 ③)", async () => {
+      const intake = await api.post("/api/intakes", { title: "검토기록 보관 확인", received_on: dayFromToday(-1) });
       try {
         await go(`#/intakes/${encodeURIComponent(intake.id)}`);
         await page.locator(".intake-logs").getByRole("button", { name: "기록 추가", exact: true }).click();
@@ -4909,7 +4909,7 @@ async function main() {
         await editor.locator("textarea").first().fill("인터뷰 메모 — 길게 쓰던 중");
         await page.waitForTimeout(1300);
         const key = `intake:${intake.id}--log-new`;
-        expect((await api.get("/api/drafts")).items.some((item) => item.key === key), "검토 기록 임시 보관");
+        expect((await api.get("/api/drafts")).items.some((item) => item.key === key), "검토기록 임시 보관");
         const asked = askNext(true);
         await editor.getByRole("button", { name: "취소", exact: true }).click();
         await page.waitForTimeout(800);
@@ -8937,6 +8937,23 @@ async function main() {
       for (const id of made.ids) await fetch(`${BASE}/api/activities/${id}`, { method: "DELETE" });
       await api.patch(`/api/projects/${two}`, { status: "dropped" });
       await api.patch(`/api/projects/${one}`, { status: "dropped" });
+    }
+  });
+
+  await check("393 — 같은 날 일지는 나중에 쓴 것이 위 · 날짜 옆에 작성 시간", async () => {
+    const made = await api.post("/api/projects", { title: "393 같은 날 과제", status: "in_progress" });
+    try {
+      for (const title of ["393 가 먼저", "393 나 나중"]) {
+        await api.post(`/api/projects/${made.id}/entries`, { date: FIXED_TODAY, title, body: "본문" });
+        await page.waitForTimeout(1100);
+      }
+      await go(`#/projects/${made.id}`);
+      const heads = page.locator("li.entry h3");
+      await heads.first().waitFor({ timeout: 8000 });
+      expect((await heads.first().innerText()).includes("393 나 나중"), `나중 것이 위: ${await heads.allInnerTexts()}`);
+      expect(/^\d{2}:\d{2}$/.test((await page.locator("li.entry .entry-time").first().innerText()).trim()), "작성 시간 HH:MM");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
   });
 

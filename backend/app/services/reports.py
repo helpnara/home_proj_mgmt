@@ -77,7 +77,7 @@ def unreported_entries(
     if until:
         sql += " AND e.date <= ?"
         params.append(until)
-    return conn.execute(sql + " ORDER BY e.date ASC, e.id ASC", params).fetchall()
+    return conn.execute(sql + " ORDER BY e.date ASC, COALESCE(e.created_at, '') ASC, e.id ASC", params).fetchall()
 
 
 _DATE_HEAD = re.compile(r"^logs/(\d{4}-\d{2}-\d{2})")

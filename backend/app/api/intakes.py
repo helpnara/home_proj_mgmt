@@ -429,7 +429,7 @@ def archive(intake_id: str, conn: sqlite3.Connection = Depends(get_db)) -> None:
     _errors(lambda: svc.archive_intake(conn, intake_id))
 
 
-# ── 검토 기록 ──────────────────────────────────────────
+# ── 검토기록 ──────────────────────────────────────────
 
 @router.post("/api/intakes/{intake_id}/logs", status_code=201)
 def create_log(intake_id: str, payload: LogIn, conn: sqlite3.Connection = Depends(get_db)) -> dict:

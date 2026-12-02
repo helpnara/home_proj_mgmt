@@ -253,3 +253,11 @@ export function fitWidth(texts: (string | undefined | null)[], min = 4, max = 40
   const units = Math.max(0, ...texts.map((text) => [...(text ?? "")].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e7f ? 1.9 : 1.05), 0)));
   return `calc(${Math.min(max, Math.max(min, Math.ceil(units)))}ch + 26px)`;
 }
+
+/** 393 — 진행일지 · 검토기록의 작성 시간 "14:03"(기록 날짜와 쓴 날이 다르면 "12-02 14:03 작성"). 작성 시각이 없는 옛 기록은 "" */
+export function writtenAt(date: string, createdAt: string | null | undefined): string {
+  const found = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(createdAt ?? "");
+  if (!found) return "";
+  const [, y, m, d, hh, mm] = found;
+  return `${y}-${m}-${d}` === date ? `${hh}:${mm}` : `${m}-${d} ${hh}:${mm} 작성`;
+}

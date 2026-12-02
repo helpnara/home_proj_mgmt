@@ -309,7 +309,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 </p>
                 <ul className="hint">
                   <li>과제 개요 → 요청 내용 · 분류와 기대효과 → 그대로(기대효과는 요청 효과 자리에)</li>
-                  <li>진행일지 {demotePlan.entries}건 → 검토 기록 · 첨부 {demotePlan.attachments}개 → 복사</li>
+                  <li>진행일지 {demotePlan.entries}건 → 검토기록 · 첨부 {demotePlan.attachments}개 → 복사</li>
                   <li>
                     접수일은 처음 과제로 등록한 날({demotePlan.received_on})이 됩니다 — 풀의 경과가 실제로 기다린 날수가 되게
                   </li>
@@ -365,7 +365,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <p>
               이 과제는 접수{" "}
               <b>{(project.intakes ?? []).map((item) => item.id).join(", ")}</b> 와(과) 이어져 있습니다. 보관함으로
-              삭제하면(삭제 보관함으로) 그 접수는 <b>검토중으로 풀에 돌아갑니다</b>(검토 기록에 한 줄 남습니다).
+              삭제하면(삭제 보관함으로) 그 접수는 <b>검토중으로 풀에 돌아갑니다</b>(검토기록에 한 줄 남습니다).
             </p>
             <p className="hint">
               <b>하다가 그만둔 과제</b>라면 지우지 말고 상태를 <b>중단</b>으로 두세요 — 요청이 어떻게 끝났는지가

@@ -10,7 +10,7 @@
 
     intakes/R2026-소재-001-압연-온도편차/
     ├── request.md    요청 내용 + 판정 (front matter)
-    ├── logs/         인터뷰·검토 기록 — 진행일지와 같은 모양
+    ├── logs/         인터뷰·검토기록 — 진행일지와 같은 모양
     └── assets/       과제정의서.pptx 같은 원본 (assets/<날짜>/NNN-이름)
 
 첨부는 과제와 **같은 경로 규칙**(`assets/<날짜>/NNN-이름`)으로 둔다. 승격할 때 assets 를
@@ -333,7 +333,7 @@ def _rename_to_title(directory: Path, intake_id: str, title: str) -> Path:
         target = paths.unique_path(root, expected, "")
     paths.move(directory, target)
     versions.follow(directory, target)  # 이전 버전도 따라온다 (TODO 142)
-    # 보관함 기록의 되돌아갈 자리도 새 폴더로 (TODO 203) — 지운 검토 기록 · 첨부가 옛 폴더를 되살리지 않게
+    # 보관함 기록의 되돌아갈 자리도 새 폴더로 (TODO 203) — 지운 검토기록 · 첨부가 옛 폴더를 되살리지 않게
     trash_service.rewrite_origins({directory.name: target.name})
     return target
 
@@ -362,7 +362,7 @@ def set_status(
     note = (note or "").strip() or None
     if status in NOTE_REQUIRED and not note:
         raise ValueError(f"{INTAKE_STATUS_LABELS[status]} 사유를 적어 주세요 — 나중에 되짚을 근거가 됩니다.")
-    # 판정 칸은 **지금의 판정**만 담는다. 지난 판정(보류 사유·반려 사유)은 검토 기록 줄에 남는다.
+    # 판정 칸은 **지금의 판정**만 담는다. 지난 판정(보류 사유·반려 사유)은 검토기록 줄에 남는다.
     changes: dict[str, Any] = {"status": status, "merged_into": None}
     if status in ("received", "reviewing"):
         changes.update({"decided_on": None, "decision_note": None})
@@ -390,7 +390,7 @@ def set_status(
 
 
 def _log_status_change(directory: Path, old: str, new: str, extra: str = "\n") -> None:
-    """판정·상태 이동을 검토 기록에 한 줄 (과제의 상태 변경 기록 · TODO 105 와 같은 모양).
+    """판정·상태 이동을 검토기록에 한 줄 (과제의 상태 변경 기록 · TODO 105 와 같은 모양).
 
     **실패해도 판정 자체를 막지 않는다.** 이력을 남기려다 본 작업이 막히면 본말이 뒤바뀐다.
     """
@@ -448,7 +448,7 @@ def archive_intake(conn: sqlite3.Connection, intake_id: str) -> None:
 def detach_from_project(conn: sqlite3.Connection, project_id: str, project_title: str) -> list[str]:
     """과제를 지우면 그 과제로 착수·병합된 접수를 **묻지 않고 풀로** 되돌린다 (사용자 결정).
 
-    판정 칸은 비우고, 흔적은 검토 기록의 `상태변경` 줄 하나로 남긴다. 어느 과제에서 풀렸는지는
+    판정 칸은 비우고, 흔적은 검토기록의 `상태변경` 줄 하나로 남긴다. 어느 과제에서 풀렸는지는
     `detached_from` 에 적어 둔다 — 보관함에서 과제를 되돌릴 때 다시 잇는 근거다.
     """
     rows = conn.execute(
@@ -584,7 +584,7 @@ def reattach_project(conn: sqlite3.Connection, project_id: str) -> dict[str, lis
 
 
 def _log_line(directory: Path, title: str, body: str) -> None:
-    """검토 기록에 도구가 남기는 한 줄 (판정 줄과 같은 태그 — 사람이 쓴 기록 수에 세지 않는다)."""
+    """검토기록에 도구가 남기는 한 줄 (판정 줄과 같은 태그 — 사람이 쓴 기록 수에 세지 않는다)."""
     from .entries import entry_stem
 
     try:
@@ -601,7 +601,7 @@ def _log_line(directory: Path, title: str, body: str) -> None:
         pass
 
 
-# ── 검토 기록 (인터뷰) ──────────────────────────────────────────────────────
+# ── 검토기록 (인터뷰) ──────────────────────────────────────────────────────
 #
 # 진행일지와 같은 모양의 md 파일이다. 몇 건 안 되므로 색인하지 않고 파일에서 바로 읽는다.
 # 파일 이름이 곧 식별자다 — `logs/2026-10-02-1차-인터뷰.md`.
@@ -633,11 +633,12 @@ def list_logs(conn: sqlite3.Connection, intake_id: str) -> list[dict[str, Any]]:
             "tags": list(doc.meta.get("tags") or []),
             "body": doc.body,
             "updated_at": doc.meta.get("updated_at"),
+            "created_at": str(doc.meta.get("created_at") or ""),   # 393 — 작성 시간 · 같은 날 정렬
             "mtime": path.stat().st_mtime,
             "broken": False,
         })
-    # 최신이 위 — 과제 진행일지 타임라인과 같은 방향
-    logs.sort(key=lambda item: (item["date"], item["name"]), reverse=True)
+    # 최신이 위 — 과제 진행일지 타임라인과 같은 방향. 393 — 같은 날이면 **입력 시각** 순(전에는 파일 이름 = 제목 글자 순)
+    logs.sort(key=lambda item: (item["date"], item.get("created_at") or "", item["name"]), reverse=True)
     return logs
 
 
@@ -650,7 +651,7 @@ def create_log(conn: sqlite3.Connection, intake_id: str, data: dict[str, Any]) -
     logs_dir = directory / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
     day = rules.strict_day(data.get("date"), "date", default=today())  # TODO 205
-    title = _text(data.get("title")) or "검토 기록"
+    title = _text(data.get("title")) or "검토기록"
     target = paths.unique_path(logs_dir, entry_stem(day, title), ".md")
     stamp = now_iso()
     meta = {
@@ -682,7 +683,7 @@ def update_log(conn: sqlite3.Connection, intake_id: str, name: str, data: dict[s
     if data.get("date"):
         changes["date"] = rules.strict_day(data["date"], "date")  # TODO 205
     if data.get("title") is not None:
-        changes["title"] = _text(data["title"]) or "검토 기록"
+        changes["title"] = _text(data["title"]) or "검토기록"
     if data.get("tags") is not None:
         changes["tags"] = _tags(data["tags"])
     meta = md.merge_meta(doc.meta, changes)
@@ -760,7 +761,7 @@ def _attachment_info(directory: Path, path: Path, intake_id: str) -> dict[str, A
             f"/api/intakes/{quote(intake_id)}/attachments/preview?path={quote(rel)}"
             if is_spreadsheet(mime) else None
         ),
-        # 요청 본문(폴더 맨 위)과 검토 기록(logs/)은 링크 기준이 다르다
+        # 요청 본문(폴더 맨 위)과 검토기록(logs/)은 링크 기준이 다르다
         "markdown": markdown_link(rel, name, "", image),
         "markdown_log": markdown_link(rel, name, "logs", image),
     }
@@ -1131,7 +1132,7 @@ def _undo_promotion(conn: sqlite3.Connection, directory: Path, project_id: str, 
 # 접수를 거치지 않고 과제로 바로 만든 스마트과제를 **풀로 되돌린다** — 풀에서 다른 요청과 함께 검토 ·
 # 사전점검 · 판정을 받게. 승격(promote)의 거꾸로다.
 #
-#   * 개요 → 요청 내용, 진행일지 → 검토 기록(태그 "과제 진행일지"), 첨부 → 복사. 같은 폴더 모양이라 링크가 그대로 산다.
+#   * 개요 → 요청 내용, 진행일지 → 검토기록(태그 "과제 진행일지"), 첨부 → 복사. 같은 폴더 모양이라 링크가 그대로 산다.
 #   * 과제는 **삭제 보관함**으로 간다(보관함에서 되돌릴 수 있다). 과제 번호는 다시 쓰지 않는다(146).
 #   * **보고가 있는 과제는 되돌리지 않는다** — 보고 이력은 "언제 무엇을 보고했는가" 라는 기록이고, 보고까지 한
 #     과제는 이미 착수된 것이다. 접수에서 승격된 과제도 되돌리지 않는다 — 그쪽은 접수의 [재검토] 가 길이다.
@@ -1173,7 +1174,7 @@ def demote_plan(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
 def _demote_fields(meta: dict[str, Any], plan: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """되돌릴 과제의 머리 정보 → 접수에 적을 값 (TODO 214 F1). 접수 규칙(create_intake)을 **반드시 통과하는** 값만 남긴다.
 
-    손으로 고친 틀린 값은 비우고 무엇을 왜 비웠는지 `cleared` 에 한 줄씩 — 검토 기록에 남긴다.
+    손으로 고친 틀린 값은 비우고 무엇을 왜 비웠는지 `cleared` 에 한 줄씩 — 검토기록에 남긴다.
     """
     from .projects import normalize_label
 
@@ -1223,7 +1224,7 @@ def demote(conn: sqlite3.Connection, project_id: str) -> str:
     meta = doc.meta
     # TODO 214 F1 — 접수에 적을 값을 **보관함으로 옮기기 전에** 만들고 검사한다. 예전에는 손으로 고친 과제(기간 거꾸로 ·
     # 큰 효과 · 날짜 아닌 값)를 되돌리면 과제는 이미 보관함으로 갔는데 접수가 400 으로 안 생겼다. 틀린 값은 접수 쪽에서
-    # 비우고 검토 기록에 적는다 — 되돌리기는 끝까지 간다.
+    # 비우고 검토기록에 적는다 — 되돌리기는 끝까지 간다.
     intake_data, cleared = _demote_fields(meta, plan)
 
     # 과제는 보관함으로 — 번호는 다시 쓰지 않는다. 옮긴 폴더를 찾기 위해 전후의 보관함 목록을 견준다.
@@ -1241,7 +1242,7 @@ def demote(conn: sqlite3.Connection, project_id: str) -> str:
     # 첨부 — 과제와 같은 assets/ 모양이라 개요 · 기록의 링크가 그대로 산다
     if (source / "assets").exists():
         shutil.copytree(source / "assets", directory / "assets", dirs_exist_ok=True)
-    # 진행일지 → 검토 기록 (logs/ 의 같은 이름 · 같은 상대 경로)
+    # 진행일지 → 검토기록 (logs/ 의 같은 이름 · 같은 상대 경로)
     moved = 0
     for path in sorted((source / "logs").glob("*.md")) if (source / "logs").exists() else []:
         try:
@@ -1272,7 +1273,7 @@ def demote(conn: sqlite3.Connection, project_id: str) -> str:
         directory,
         f"(되돌림) 과제 {project_id} 에서 접수로",
         f"직접 만든 과제 **{project_id} {plan['title']}** 을(를) 풀로 되돌렸다. 개요는 요청 내용으로, "
-        f"진행일지 {moved}건은 검토 기록으로(태그 `{TAG_FROM_PROJECT}`), 첨부는 복사했다. 과제는 삭제 보관함에 있다.\n"
+        f"진행일지 {moved}건은 검토기록으로(태그 `{TAG_FROM_PROJECT}`), 첨부는 복사했다. 과제는 삭제 보관함에 있다.\n"
         + ("\n과제 파일에서 읽지 못해 비운 값 (TODO 214 F1):\n\n" + "".join(f"- {line}\n" for line in cleared)
            if cleared else ""),
     )
@@ -1484,7 +1485,7 @@ def serialize(row: sqlite3.Row, stale_days: int | None = None) -> dict[str, Any]
 def save_precheck(conn: sqlite3.Connection, intake_id: str, answers: list[dict[str, Any]]) -> dict[str, Any]:
     """사전점검을 매긴다 (TODO 155). 풀에 있을 때만 — 판정이 난 접수는 그때의 점수로 굳는다.
 
-    점수를 바꿀 때마다 검토 기록에 한 줄(*(사전점검) 62 → 78점* 과 바뀐 항목) — 인터뷰로 보완된 과정이
+    점수를 바꿀 때마다 검토기록에 한 줄(*(사전점검) 62 → 78점* 과 바뀐 항목) — 인터뷰로 보완된 과정이
     기록 옆에 남는다. 바뀐 것이 없으면 남기지 않는다.
     """
     from . import precheck as precheck_service

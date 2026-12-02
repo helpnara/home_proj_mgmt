@@ -61,7 +61,7 @@ def test_rejection_needs_a_reason_and_closes_the_intake(client):
     body = done.json()
     assert body["status"] == "rejected" and body["in_pool"] is False
     assert body["decision_note"].startswith("설비 교체")
-    # 판정 기록이 검토 기록에 한 줄 남는다
+    # 판정 기록이 검토기록에 한 줄 남는다
     assert any("반려" in log["title"] for log in body["logs"])
     # 굳은 접수는 고칠 수 없다
     blocked = client.patch(f"/api/intakes/{item['id']}", json={"title": "고쳐 보기"})
@@ -310,3 +310,16 @@ def test_home_counts_match_what_the_list_filters(client):
     assert home["intakes"]["pool"] == 0
     _make(client)
     assert client.get("/api/home").json()["intakes"]["pool"] == 1
+
+
+def test_393_same_day_review_logs_newest_first(client):
+    """393 — 같은 날 검토기록은 입력 시각 내림차순(전에는 파일 이름 = 제목 글자 순)."""
+    import time
+
+    item = _make(client)
+    for title in ("가 첫 인터뷰", "다 둘째", "나 셋째"):
+        client.post(f"/api/intakes/{item['id']}/logs", json={"date": "2026-10-02", "title": title, "body": "본문"})
+        time.sleep(1.1)
+    logs = [log for log in client.get(f"/api/intakes/{item['id']}").json()["logs"] if log["title"] in ("가 첫 인터뷰", "다 둘째", "나 셋째")]
+    assert [log["title"] for log in logs] == ["나 셋째", "다 둘째", "가 첫 인터뷰"]
+    assert all(log["created_at"] for log in logs)

@@ -539,7 +539,7 @@ def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
     for row in conn.execute(
         "SELECT project_id, id, date, title, body FROM ("
         "  SELECT project_id, id, date, title, body,"
-        "         ROW_NUMBER() OVER (PARTITION BY project_id ORDER BY date DESC, id DESC) AS rn FROM entry)"
+        "         ROW_NUMBER() OVER (PARTITION BY project_id ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC) AS rn FROM entry)"
         " WHERE rn <= ? ORDER BY project_id, rn",
         (PLAN_LOOKBACK,),
     ):

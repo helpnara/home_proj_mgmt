@@ -465,9 +465,9 @@ def test_rename_calls_rewrite_origins_with_folder_names(client, monkeypatch):
 
 
 def test_intake_log_draft_is_described_as_a_review_log(client):
-    """TODO 211 ③ — 검토 기록의 임시 보관이 홈의 "작성 중이던 글" 에서 "찾을 수 없음" 으로 보이지 않는다."""
+    """TODO 211 ③ — 검토기록의 임시 보관이 홈의 "작성 중이던 글" 에서 "찾을 수 없음" 으로 보이지 않는다."""
     made = client.post("/api/intakes", json={"title": "임시 보관 확인", "received_on": "2026-10-01"}).json()
     key = f"intake:{made['id']}--log-new"
     assert client.put(f"/api/drafts/{key}", json={"content": {"title": "면담", "body": "쓰던 글"}}).status_code in (200, 204)
     item = next(d for d in client.get("/api/drafts").json()["items"] if d["key"] == key)
-    assert item["label"] == "검토 기록" and not item["missing"] and made["id"] in item["where"]
+    assert item["label"] == "검토기록" and not item["missing"] and made["id"] in item["where"]

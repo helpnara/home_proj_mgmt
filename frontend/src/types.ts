@@ -917,6 +917,8 @@ export interface IntakeLog {
   tags: string[];
   body: string;
   mtime?: number;
+  /** 393 — 작성 시각(같은 날 정렬 · 시간 표시) */
+  created_at?: string;
   broken: boolean;
 }
 
@@ -927,7 +929,7 @@ export interface IntakeAttachment {
   size_bytes: number;
   is_image: boolean;
   url: string;
-  /** 요청 본문에 넣을 링크 / 검토 기록에 넣을 링크 — 기준 폴더가 다르다 */
+  /** 요청 본문에 넣을 링크 / 검토기록에 넣을 링크 — 기준 폴더가 다르다 */
   markdown: string;
   markdown_log: string;
   /** 엑셀이면 [내용 보기] 주소 (TODO 138) */

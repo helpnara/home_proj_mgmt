@@ -3856,3 +3856,5 @@ input.task-box:disabled { cursor: default; }
 /* 391 — 같은 행사 함께 적용 · 지난 예정 사람마다 */
 .activity-together { display: block; margin: 8px 0; font-size: var(--fs-sm); }
 .missed-person { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+/* 393 — 일지 작성 시간 */
+.entry-time { margin-left: 6px; color: var(--muted); }

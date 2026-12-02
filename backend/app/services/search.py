@@ -327,7 +327,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
             marks = ",".join("?" * len(refs))
             rows = conn.execute(
                 f"SELECT e.id, e.project_id, e.date, e.title, e.body, e.author, p.title AS project_title FROM entry e"
-                f" JOIN project p ON p.id = e.project_id WHERE e.id IN ({marks}) ORDER BY e.date DESC, e.id DESC",
+                f" JOIN project p ON p.id = e.project_id WHERE e.id IN ({marks}) ORDER BY e.date DESC, COALESCE(e.created_at, '') DESC, e.id DESC",
                 [int(r) for r in refs]).fetchall()
         rows = [r for r in rows if _project_ok(facts.get(r["project_id"]), {**fields, "owner": []}, (r["date"] or "")[:4])
                 and all(v in (r["author"] or "") or any(v in o for o in facts[r["project_id"]]["owners"]) for v in fields.get("owner", []))]

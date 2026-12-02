@@ -49,7 +49,7 @@ export default function IntakeDetail({ intakeId, meta, back, onMetaChange, openD
   const [error, setError] = useState<string | null>(null);
   const [editingMeta, setEditingMeta] = useState(false);
   const [editingBody, setEditingBody] = useState(false);
-  // 검토 기록 편집기가 열렸는가 — 2단을 잠시 1단으로 돌릴 때 쓴다 (TODO 141)
+  // 검토기록 편집기가 열렸는가 — 2단을 잠시 1단으로 돌릴 때 쓴다 (TODO 141)
   const [editingLog, setEditingLog] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   // 사전점검 체크리스트 대화상자 (TODO 155)
@@ -251,7 +251,7 @@ export default function IntakeDetail({ intakeId, meta, back, onMetaChange, openD
                 <button data-write // 쓰기 — 읽기 전용 공유에서는 숨긴다 (TODO 208)
                   className="ghost"
                   onClick={() => {
-                    if (window.confirm("풀로 되돌려 다시 검토할까요? 지난 판정은 검토 기록에 남습니다."))
+                    if (window.confirm("풀로 되돌려 다시 검토할까요? 지난 판정은 검토기록에 남습니다."))
                       void run(() => api.setIntakeStatus(intake.id, "reviewing"));
                   }}
                 >
@@ -292,7 +292,7 @@ export default function IntakeDetail({ intakeId, meta, back, onMetaChange, openD
             </dd>
           </div>
           <div>
-            <dt>검토 기록</dt>
+            <dt>검토기록</dt>
             <dd>{intake.log_count}건</dd>
           </div>
           <div>
@@ -397,7 +397,7 @@ export default function IntakeDetail({ intakeId, meta, back, onMetaChange, openD
       )}
 
       {/* ── 2단 (TODO 141) — 과제 상세와 같은 짜임. 왼쪽은 *무엇을 요청했나*(요청 내용 · 첨부),
-          오른쪽은 *어떻게 구체화됐나*(검토 기록). 세로로 늘어놓으면 기록이 쌓일수록 첨부가 밀려
+          오른쪽은 *어떻게 구체화됐나*(검토기록). 세로로 늘어놓으면 기록이 쌓일수록 첨부가 밀려
           내려가 스크롤이 길어졌다. 편집기를 연 동안에는 1단으로 넓게 쓰고, 편집 중인 쪽이 위로 온다. */}
       <div
         className={`detail-columns intake-columns${

@@ -40,7 +40,7 @@ def project_tasks(conn: sqlite3.Connection, project_id: str) -> list[dict[str, A
         return items
     for line, text in tasks_in(row["body"]):
         items.append({"source": "overview", "entry_id": None, "date": None, "entry_title": "과제 개요", "line": line, "text": text})
-    for entry in conn.execute("SELECT id, date, title, body FROM entry WHERE project_id = ? ORDER BY date DESC, id DESC", (project_id,)):
+    for entry in conn.execute("SELECT id, date, title, body FROM entry WHERE project_id = ? ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC", (project_id,)):
         for line, text in tasks_in(entry["body"]):
             items.append({"source": "entry", "entry_id": entry["id"], "date": entry["date"], "entry_title": entry["title"],
                           "line": line, "text": text})
@@ -66,7 +66,7 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
                           "line": line, "text": text})
     for entry in conn.execute(
             f"SELECT e.id, e.date, e.body, p.id AS pid, p.title AS ptitle FROM entry e JOIN project p ON p.id = e.project_id"
-            f" WHERE {where} AND e.body LIKE '%[ ]%' ORDER BY e.date, e.id", params).fetchall():
+            f" WHERE {where} AND e.body LIKE '%[ ]%' ORDER BY e.date, COALESCE(e.created_at, ''), e.id", params).fetchall():
         for line, text in tasks_in(entry["body"]):
             by_project[entry["pid"]] = by_project.get(entry["pid"], 0) + 1
             items.append({"project_id": entry["pid"], "project_title": entry["ptitle"], "entry_id": entry["id"],
