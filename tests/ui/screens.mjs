@@ -5768,11 +5768,13 @@ async function main() {
         equal(await chip(`진행 중 교육 ${stamp}`), "진행 중", "진행 중 띠지");
         equal(await chip(`내일 교육 ${stamp}`), "D-1", "내일은 D-1");
         expect(await page.locator(".home-upcoming li", { hasText: `오늘 교육 ${stamp}` }).locator(".left-chip.left-now").count() === 1, "오늘은 강조 띠지");
-        // 진행 중인 것을 누르면 예정만으로 거르지 않는다 — 그 기록이 목록에 있다
+        // 388 — 진행 중인 것도 "예정만" 으로 건너가고, 예정만이 진행 중 · 오늘까지 보여 그 기록이 예정 묶음에 있다(띠지 "진행 중")
         await page.locator(".home-upcoming li", { hasText: `진행 중 교육 ${stamp}` }).getByRole("link").click();
         await page.waitForTimeout(900);
-        expect(!page.url().includes("when=planned"), `진행 중 링크: ${page.url()}`);
-        equal(await page.locator(".activity-list > li", { hasText: `진행 중 교육 ${stamp}` }).count(), 1, "옮겨 간 목록에 그 기록");
+        expect(page.url().includes("when=planned"), `진행 중 링크: ${page.url()}`);
+        const ongoingRow = page.locator(".activity-planned", { hasText: `진행 중 교육 ${stamp}` });
+        equal(await ongoingRow.count(), 1, "옮겨 간 목록의 예정 묶음에 그 기록");
+        equal((await ongoingRow.locator(".left-chip").innerText()).trim(), "진행 중", "목록에서도 진행 중 띠지");
       });
     } finally {
       for (const id of made) await fetch(`${BASE}/api/activities/${id}`, { method: "DELETE" });
