@@ -10,6 +10,8 @@ import { DATE_MAX, DATE_MIN, confirmPeople, dateProblem as dayProblem, daySpan, 
 import { departedNames, freshRoster } from "./roster";
 import { leftOf } from "../people";
 import { useNotifyError } from "../notify";
+import ActivityFiles from "./ActivityFiles";
+import type { ActivityFile } from "../types";
 
 /** 비용 상한 (TODO 214 F14) — 서버와 같은 1조 원 */
 const COST_MAX = 1e12;
@@ -31,6 +33,7 @@ export default function ActivityForm({
   onClose,
   onSaved,
   onDeleted,
+  onFilesChanged,
 }: {
   meta: Meta;
   activity: Activity | null;
@@ -38,8 +41,17 @@ export default function ActivityForm({
   onSaved: (message: string) => void;
   /** 고치는 중일 때만 — [삭제]는 목록 줄이 아니라 여기 있다 (TODO 232 ⑤) */
   onDeleted?: (message: string) => void;
+  /** 386 — 첨부를 올리거나 지웠다(바로 저장된다 — 목록도 다시) */
+  onFilesChanged?: () => void;
 }) {
   const editing = activity !== null;
+  // 386 — 첨부(올리고 지우면 바로 저장 — 기록의 [저장]과 따로)
+  const [files, setFiles] = useState<ActivityFile[]>(activity?.files ?? []);
+  const reloadFiles = () => {
+    if (!activity) return;
+    api.activityFiles(activity.id).then(setFiles).catch(() => undefined);
+    onFilesChanged?.();
+  };
   const today = todayIso(); // 이 PC 의 오늘 — UTC 로 하면 오전 9시 전엔 어제다 (TODO 207)
   const [person, setPerson] = useState(activity?.person ?? "");
   const [date, setDate] = useState(activity?.date ?? today);
@@ -381,6 +393,13 @@ export default function ActivityForm({
         문서 본문에 이어 쓰면 됩니다.
         {!editing && picked.length > 1 && " 여러 명으로 나뉜 기록에는 이 내용이 똑같이 들어갑니다."}
       </p>
+
+      {/* 386 — 첨부. 기록이 있어야 붙일 자리가 생긴다(새 기록은 저장한 뒤 [수정]에서) */}
+      {editing ? (
+        <ActivityFiles activityId={activity!.id} files={files} editable onChanged={reloadFiles} />
+      ) : (
+        <p className="hint">수료증 · 교재 같은 자료는 저장한 뒤 [수정]에서 첨부합니다.</p>
+      )}
 
       {/* 서버가 거절한 사유는 단추 바로 위에 (TODO 205) */}
       <div className="form-actions">

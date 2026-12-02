@@ -252,6 +252,9 @@ def update(conn: sqlite3.Connection, activity_id: int, updates: dict[str, Any]) 
             target = paths.unique_path(directory, target.stem, ".md")
         paths.move(path, target)
         versions.follow(path, target)  # 이전 버전도 따라온다 (TODO 142)
+        from . import activity_files
+
+        activity_files.follow(path, target)  # 386 — 첨부 폴더도 따라온다
         # 350 — 색인의 번호를 새 자리로 옮겨 둔다(번호가 그대로). 전에는 이름이 바뀌면 새 번호가 붙어,
         # 같은 기록을 열어 둔 다른 창의 저장이 "기록을 찾을 수 없습니다" 가 됐다
         conn.execute("UPDATE activity SET rel_path = ? WHERE id = ?",
@@ -283,6 +286,9 @@ def delete(conn: sqlite3.Connection, activity_id: int) -> None:
         origin=path,
         project_id=None,
     )
+    from . import activity_files
+
+    activity_files.trash_with(path, target.name)  # 386 — 첨부도 함께(기록을 되돌리면 함께 돌아온다)
     conn.execute("DELETE FROM activity WHERE id = ?", (activity_id,))  # 377 — 폴더 전체를 다시 읽지 않는다
     conn.commit()
 
@@ -325,7 +331,20 @@ def _row(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         "tags": [],
         "skills": rules.split_list(row["skills"]) if "skills" in row.keys() else [],
         "tools": rules.split_list(row["tools"]) if "tools" in row.keys() else [],
+        # 386 — 첨부(기록 파일 옆 assets/<기록 이름>/)
+        "files": _files(row),
     }
+
+
+def _files(row: sqlite3.Row) -> list[dict]:
+    from . import activity_files
+
+    if "rel_path" not in row.keys() or not row["rel_path"]:
+        return []
+    try:
+        return activity_files.list_for_path(row["id"], paths.safe_join(get_settings().vault_dir, row["rel_path"]))
+    except (OSError, ValueError):
+        return []
 
 
 def listing(

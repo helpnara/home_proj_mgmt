@@ -193,6 +193,10 @@ export const api = {
   updateActivity: (id: number, payload: Partial<Activity> & { base_updated_at?: string | null }) =>
     request<{ ok: boolean }>(`/api/activities/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteActivity: (id: number) => request<void>(`/api/activities/${id}`, { method: "DELETE" }),
+  /** 386 — 팀원역량 기록의 첨부 지우기(삭제 보관함으로) */
+  deleteActivityFile: (id: number, relPath: string) =>
+    request<void>(`/api/activities/${id}/attachments?path=${encodeURIComponent(relPath)}`, { method: "DELETE" }),
+  activityFiles: (id: number) => request<import("./types").ActivityFile[]>(`/api/activities/${id}/attachments`),
   /** 지난 예정을 [다녀옴] 으로 확인 (TODO 231) — 확인한 날만 적는다 */
   checkActivityPlan: (id: number) => request<{ plan_checked: string }>(`/api/activities/${id}/plan-check`, { method: "POST" }),
   // 팀원 면담 (TODO 182)

@@ -427,3 +427,19 @@ def test_memo_edit_and_delete(team):
     # 팀장이 메모를 지우면 본문만 남는다
     assert owner.delete(f"/api/entries/{entry['id']}/memo/0").json()["body"].strip() == "본문"
     assert owner.delete(f"/api/entries/{entry['id']}/memo/0").status_code == 409
+
+
+def test_386_activity_files_leader_writes_everyone_reads(team):
+    """386 — 팀원역량 기록의 첨부: 올리기 · 지우기는 팀장 · 관리자, 팀원 PC · 바깥은 보기 · 내려받기만."""
+    owner, member, viewer = team["owner"], team["member"], team["viewer"]
+    made = owner.post("/api/activities", json={"person": "가팀원", "date": "2026-05-12", "kind": "education", "title": "공유할 교육"})
+    activity_id = made.json()["id"]
+    up = owner.post(f"/api/activities/{activity_id}/attachments", files={"file": ("교재.pdf", io.BytesIO(b"pdf"), "application/pdf")})
+    assert up.status_code == 201, up.text
+    url, rel = up.json()["url"], up.json()["rel_path"]
+    for client in (member, viewer):
+        assert client.get(url).content == b"pdf"
+        assert client.get("/api/activities").json()[0]["files"][0]["orig_name"] == "교재.pdf"
+        assert client.post(f"/api/activities/{activity_id}/attachments", files={"file": ("x.txt", io.BytesIO(b"x"), "text/plain")}).status_code == 403
+        assert client.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 403
+    assert owner.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 204

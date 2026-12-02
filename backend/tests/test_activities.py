@@ -228,3 +228,59 @@ def test_a_new_name_is_not_added_to_the_roster_by_itself(client):
     화면이 "명부에 없는 이름 — 추가할까요?" 를 묻고 POST /api/people 로 넣는다."""
     add(client, person="새로운사람")
     assert "새로운사람" not in client.get("/api/meta").json()["people"]
+
+
+# ── 386 첨부 ─────────────────────────────────────────────────────────────────
+import io  # noqa: E402
+
+
+def _up(client, activity_id, name="수료증.pdf", data=b"%PDF-1.4 test"):
+    return client.post(f"/api/activities/{activity_id}/attachments", files={"file": (name, io.BytesIO(data), "application/octet-stream")})
+
+
+def test_386_attach_list_open_delete(client, vault_dir):
+    activity_id = add(client, title="첨부 교육")
+    made = _up(client, activity_id)
+    assert made.status_code == 201, made.text
+    info = made.json()
+    assert info["orig_name"] == "수료증.pdf" and info["rel_path"].startswith("001-")
+    row = next(r for r in client.get("/api/activities").json() if r["id"] == activity_id)
+    assert [f["orig_name"] for f in row["files"]] == ["수료증.pdf"]
+    got = client.get(info["url"])
+    assert got.status_code == 200 and got.content == b"%PDF-1.4 test"
+    # 색인은 첨부 폴더 안의 .md 를 기록으로 착각하지 않는다
+    assert _up(client, activity_id, "메모.md", b"---\ntitle: x\n---\n").status_code == 201
+    client.post("/api/reindex")
+    assert len(client.get("/api/activities").json()) == 1
+    # 밖으로 나가는 이름은 거절
+    assert client.get(f"/api/activities/{activity_id}/files/..%2F..%2Fsecret.md").status_code in (400, 404)
+    assert client.delete(f"/api/activities/{activity_id}/attachments", params={"path": info["rel_path"]}).status_code == 204
+    assert client.get(info["url"]).status_code == 404
+    assert client.delete(f"/api/activities/{activity_id}/attachments", params={"path": info["rel_path"]}).status_code == 404
+
+
+def test_386_files_follow_rename_and_person_and_trash(client, vault_dir):
+    activity_id = add(client, title="옮길 교육")
+    assert _up(client, activity_id, "자료.xlsx", b"x").status_code == 201
+    assert client.patch(f"/api/activities/{activity_id}", json={"title": "이름 바꾼 교육", "person": "김현우"}).status_code == 200
+    rows = client.get("/api/activities").json()
+    row = next(r for r in rows if r["title"] == "이름 바꾼 교육")
+    assert [f["orig_name"] for f in row["files"]] == ["자료.xlsx"]
+    assert client.get(row["files"][0]["url"]).content == b"x"
+    folders = list(vault_dir.rglob("activities/assets/*"))
+    assert len(folders) == 1 and "김현우" in folders[0].as_posix() and "교육" in folders[0].name
+    # 지우면 함께 보관함으로 → 되돌리면 함께 돌아온다
+    assert client.delete(f"/api/activities/{row['id']}").status_code == 204
+    assert not list(vault_dir.rglob("activities/assets/*"))
+    trash = client.get("/api/trash").json()
+    owner = next(item for item in trash if item["kind"] == "activity")
+    assert client.post(f"/api/trash/{owner['trash_name']}/restore").status_code == 200
+    back = next(r for r in client.get("/api/activities").json() if r["title"] == "이름 바꾼 교육")
+    assert [f["orig_name"] for f in back["files"]] == ["자료.xlsx"]
+
+
+def test_386_too_large_and_missing_record(client, vault_dir):
+    client.put("/api/settings", json={"attach_max_mb": 1})
+    activity_id = add(client, title="큰 파일")
+    assert _up(client, activity_id, "큰.bin", b"0" * (1024 * 1024 + 10)).status_code == 413
+    assert _up(client, 999999, "a.txt", b"a").status_code == 404

@@ -3831,3 +3831,11 @@ input.task-box:disabled { cursor: default; }
 .memo-line .muted { font-size: var(--fs-xs); white-space: nowrap; }
 .memo-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .memo-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+
+/* 386 — 팀원역량 기록의 첨부 */
+.activity-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0 0; font-size: var(--fs-xs); }
+.activity-files.editing { margin: 10px 0; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; }
+.activity-files-label { color: var(--muted); }
+.activity-file { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
+.activity-file a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+.activity-file-del { padding: 0 6px; line-height: 1.4; }

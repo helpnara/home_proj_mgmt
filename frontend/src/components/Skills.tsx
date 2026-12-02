@@ -10,6 +10,8 @@ import { isReadonly } from "../readonly";
 import { getMe, isMember } from "../me";
 import LoadError from "./LoadError";
 import ActivityForm from "./ActivityForm";
+import ActivityFiles from "./ActivityFiles";
+import type { ActivityFile } from "../types";
 import MeetingPanel from "./MeetingPanel";
 import TotalRow from "./TotalRow";
 import ViewTabs from "./ViewTabs";
@@ -337,6 +339,12 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
             ))}
           </div>
         )}
+        {/* 386 — 같은 행사로 묶인 기록들의 첨부를 모두(한 번 올리면 같이 간 사람 모두의 줄에) */}
+        {(() => {
+          const owners = new Map<ActivityFile, string>();
+          const all = group.flatMap((item) => (item.files ?? []).map((file) => { if (shared) owners.set(file, item.person); return file; }));
+          return <ActivityFiles files={all} owners={shared ? owners : undefined} />;
+        })()}
         {group.map(
           (item) =>
             item.takeaway && (
@@ -356,6 +364,7 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
                 onClose={() => setEditingId(null)}
                 onSaved={(message) => { setEditingId(null); say(message); load(); }}
                 onDeleted={(message) => { setEditingId(null); say(message); load(); }}
+                onFilesChanged={load}
               />
             ),
         )}

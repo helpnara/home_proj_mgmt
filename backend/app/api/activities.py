@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ..deps import get_db, RowId
@@ -143,3 +144,52 @@ def check_plan(activity_id: RowId, conn: sqlite3.Connection = Depends(get_db)) -
         raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.") from exc
     except FileInUseError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+# ── 386 첨부 — 올리기 · 지우기는 팀장 · 관리자(팀원 PC 는 허용 목록에 없어 403), 보기는 기록을 보는 모두 ──
+def _file_errors(call):
+    from ..services.attachments import TooLargeError
+
+    try:
+        return call()
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.") from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="첨부를 찾을 수 없습니다 — 다른 곳에서 먼저 지웠을 수 있습니다.") from exc
+    except TooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=507, detail=f"첨부를 저장하지 못했습니다 — {exc}") from exc
+
+
+@router.get("/{activity_id}/attachments")
+def list_files(activity_id: RowId, conn: sqlite3.Connection = Depends(get_db)) -> list[dict]:
+    from ..services import activity_files
+
+    return _file_errors(lambda: activity_files.list_files(conn, activity_id))
+
+
+@router.post("/{activity_id}/attachments", status_code=201)
+def upload_file(activity_id: RowId, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services import activity_files
+
+    return _file_errors(lambda: activity_files.save(conn, activity_id, file.filename or "attachment", file.file))
+
+
+@router.delete("/{activity_id}/attachments", status_code=204)
+def delete_file(activity_id: RowId, path: str = Query(...), conn: sqlite3.Connection = Depends(get_db)) -> None:
+    from ..services import activity_files
+
+    _file_errors(lambda: activity_files.delete(conn, activity_id, path))
+
+
+@router.get("/{activity_id}/files/{rel_path:path}")
+def serve_file(activity_id: RowId, rel_path: str, conn: sqlite3.Connection = Depends(get_db)) -> FileResponse:
+    from ..services import activity_files
+    from .attachments import file_response
+
+    return file_response(_file_errors(lambda: activity_files.file_path(conn, activity_id, rel_path)))

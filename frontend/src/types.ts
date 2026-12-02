@@ -1004,7 +1004,19 @@ export interface HomePlan extends NextPlan {
 }
 
 /** 팀원 역량 이력 한 건 (TODO 72). 기록 단위는 **사람**이다. */
+/** 팀원역량 기록의 첨부 (TODO 386) */
+export interface ActivityFile {
+  rel_path: string;
+  orig_name: string;
+  mime: string | null;
+  size_bytes: number;
+  is_image: boolean;
+  url: string;
+}
+
 export interface Activity {
+  /** 첨부 (TODO 386) — 기록 파일 옆 assets/<기록 이름>/ */
+  files?: ActivityFile[];
   /** 관련 역량 (TODO 292 E) */
   skills?: string[];
   /** 배운 보유 기술 (TODO 310 D) — 기술 스택에는 세지 않는다 */
