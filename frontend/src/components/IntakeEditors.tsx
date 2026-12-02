@@ -18,7 +18,7 @@ import { type PasteOffer, handleEditorPaste } from "../table";
 import { placeImages } from "../pasteImages";
 import type { IntakeAttachment, IntakeDetail as Detail, IntakeLog } from "../types";
 import { type Attachment, uploadAttachment } from "../upload";
-import { todayIso, writtenAt } from "../util";
+import { stampLine, todayIso } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -595,8 +595,8 @@ export function Logs({
                 <div>
                   <span className="entry-date">
                     {log.date}
-                    {/* 393 — 작성 시간(진행일지와 같은 모양) */}
-                    {writtenAt(log.date, log.created_at) && <span className="entry-time" title={`작성 ${log.created_at ?? ""}`}>{writtenAt(log.date, log.created_at)}</span>}
+                    {/* 394 — 진행일지와 같은 표기: 작성 · 최종 수정 일시 */}
+                    {stampLine(log.created_at, log.updated_at) && <span className="entry-stamp">{stampLine(log.created_at, log.updated_at)}</span>}
                     {log.author && <span className="entry-author">{log.author}</span>}
                   </span>
                   <h3>{log.title}</h3>

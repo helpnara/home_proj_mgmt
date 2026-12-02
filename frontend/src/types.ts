@@ -917,8 +917,10 @@ export interface IntakeLog {
   tags: string[];
   body: string;
   mtime?: number;
-  /** 393 — 작성 시각(같은 날 정렬 · 시간 표시) */
+  /** 393 — 작성 시각(같은 날 정렬 · 표시) */
   created_at?: string;
+  /** 394 — 최종 수정 시각(표시) */
+  updated_at?: string | null;
   broken: boolean;
 }
 

@@ -8940,7 +8940,7 @@ async function main() {
     }
   });
 
-  await check("393 — 같은 날 일지는 나중에 쓴 것이 위 · 날짜 옆에 작성 시간", async () => {
+  await check("393 · 394 — 같은 날 일지는 나중에 쓴 것이 위 · 작성 / 수정 일시", async () => {
     const made = await api.post("/api/projects", { title: "393 같은 날 과제", status: "in_progress" });
     try {
       for (const title of ["393 가 먼저", "393 나 나중"]) {
@@ -8951,7 +8951,15 @@ async function main() {
       const heads = page.locator("li.entry h3");
       await heads.first().waitFor({ timeout: 8000 });
       expect((await heads.first().innerText()).includes("393 나 나중"), `나중 것이 위: ${await heads.allInnerTexts()}`);
-      expect(/^\d{2}:\d{2}$/.test((await page.locator("li.entry .entry-time").first().innerText()).trim()), "작성 시간 HH:MM");
+      // 394 — "2026-11-25 12:34 작성"(고친 적이 없으면 수정은 없음) → 고치면 " / … 수정" 이 붙는다
+      const stamp = async () => (await page.locator("li.entry .entry-stamp").first().innerText()).trim();
+      expect(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
+      const top = (await api.get(`/api/projects/${made.id}/entries`))[0];
+      await page.waitForTimeout(61000 - (Date.now() % 60000));   // 분이 바뀐 뒤 고친다(같은 분이면 수정은 생략)
+      await api.patch(`/api/entries/${top.id}`, { body: "고친 본문" });
+      await go(`#/projects/${made.id}`);
+      await page.locator("li.entry .entry-stamp").first().waitFor({ timeout: 8000 });
+      expect(/작성 \/ \d{4}-\d{2}-\d{2} \d{2}:\d{2} 수정$/.test(await stamp()), `수정 일시: ${await stamp()}`);
     } finally {
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }

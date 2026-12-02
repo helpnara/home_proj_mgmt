@@ -254,10 +254,19 @@ export function fitWidth(texts: (string | undefined | null)[], min = 4, max = 40
   return `calc(${Math.min(max, Math.max(min, Math.ceil(units)))}ch + 26px)`;
 }
 
-/** 393 — 진행일지 · 검토기록의 작성 시간 "14:03"(기록 날짜와 쓴 날이 다르면 "12-02 14:03 작성"). 작성 시각이 없는 옛 기록은 "" */
-export function writtenAt(date: string, createdAt: string | null | undefined): string {
-  const found = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(createdAt ?? "");
-  if (!found) return "";
-  const [, y, m, d, hh, mm] = found;
-  return `${y}-${m}-${d}` === date ? `${hh}:${mm}` : `${m}-${d} ${hh}:${mm} 작성`;
+/** 394 — ISO 시각 → "2026-11-25 12:34"(파일에 적힌 그 PC 의 시각 그대로). 못 읽으면 "" */
+export function stampText(iso: string | null | undefined): string {
+  const found = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(iso ?? "");
+  return found ? `${found[1]} ${found[2]}:${found[3]}` : "";
+}
+
+/**
+ * 394 — 진행일지 · 검토기록의 "2026-11-25 12:34 작성 / 2026-11-26 23:34 수정".
+ * 고친 적이 없으면(분까지 같으면) "수정" 은 빼 줄을 짧게. 작성 시각이 없는 옛 기록(바깥에서 만든 파일)은 수정만, 둘 다 없으면 "".
+ */
+export function stampLine(createdAt: string | null | undefined, updatedAt: string | null | undefined): string {
+  const made = stampText(createdAt);
+  const changed = stampText(updatedAt);
+  const parts = [made && `${made} 작성`, changed && changed !== made && `${changed} 수정`].filter(Boolean);
+  return parts.join(" / ");
 }
