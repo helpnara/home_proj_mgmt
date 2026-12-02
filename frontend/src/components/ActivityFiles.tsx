@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { api } from "../api";
 import type { ActivityFile } from "../types";
 import { formatBytes, uploadAttachment } from "../upload";
@@ -9,27 +9,27 @@ import { formatBytes, uploadAttachment } from "../upload";
  * * 목록 줄 — 같은 행사로 묶인 기록들의 첨부를 **모두** 보인다(한 번 올리면 같이 간 사람 모두의 줄에). 누구나 열고 내려받는다.
  * * 고치는 자리(`editable`) — [자료 첨부] · 줄마다 [×]. 올리고 지우는 것은 **바로** 저장된다(기록의 [저장]과 따로).
  *   팀장 · 관리자만(`data-write` — 팀원 PC · 읽기 전용에서는 단추가 숨는다, 서버도 403).
+ * * 387 — 다른 편집기처럼 **끌어다 놓기**: 이 칸(놓을 때 테두리가 파랗게) · 기록 수정 칸 어디에 놓아도 올린다(`ref.upload`).
  */
-export default function ActivityFiles({
-  activityId,
-  files,
-  editable = false,
-  owners,
-  onChanged,
-}: {
+export interface ActivityFilesHandle {
+  upload: (files: File[]) => Promise<void>;
+}
+
+const ActivityFiles = forwardRef<ActivityFilesHandle, {
   activityId?: number;
   files: ActivityFile[];
   editable?: boolean;
   /** 같은 행사의 여러 기록을 함께 보일 때 — 첨부 → 올린 기록의 사람 이름 */
   owners?: Map<ActivityFile, string>;
   onChanged?: () => void;
-}) {
+}>(function ActivityFiles({ activityId, files, editable = false, owners, onChanged }, ref) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
 
-  const upload = async (picked: FileList | null) => {
-    if (!picked || picked.length === 0 || activityId === undefined) return;
+  const upload = async (picked: File[] | FileList | null) => {
+    if (!picked || picked.length === 0 || activityId === undefined || busy !== null) return;
     setError(null);
     try {
       for (const file of Array.from(picked)) {
@@ -47,6 +47,8 @@ export default function ActivityFiles({
     }
   };
 
+  useImperativeHandle(ref, () => ({ upload: (picked: File[]) => upload(picked) }));
+
   const remove = async (file: ActivityFile) => {
     if (activityId === undefined) return;
     if (!window.confirm(`'${file.orig_name}' 첨부를 삭제 보관함으로 옮길까요?`)) return;
@@ -61,7 +63,18 @@ export default function ActivityFiles({
 
   if (!editable && files.length === 0) return null;
   return (
-    <div className={editable ? "activity-files editing" : "activity-files"} data-testid="activity-files">
+    <div
+      className={`${editable ? "activity-files editing" : "activity-files"}${over ? " drag-over" : ""}`}
+      data-testid="activity-files"
+      onDragOver={editable ? (event) => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setOver(true); } } : undefined}
+      onDragLeave={editable ? () => setOver(false) : undefined}
+      onDrop={editable ? (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setOver(false);
+        void upload(Array.from(event.dataTransfer.files));
+      } : undefined}
+    >
       <span className="activity-files-label">자료</span>
       {files.map((file) => (
         <span key={file.url} className="activity-file">
@@ -82,10 +95,12 @@ export default function ActivityFiles({
           <button type="button" data-write className="ghost small" disabled={busy !== null} onClick={() => input.current?.click()}>
             자료 첨부
           </button>
-          <span className="hint">{busy ?? "수료증 · 교재 · 발표 자료 등 — 올리면 바로 저장되고, 팀원 모두가 봅니다."}</span>
+          <span className="hint">{busy ?? "수료증 · 교재 · 발표 자료 등 — 끌어다 놓아도 됩니다. 올리면 바로 저장되고, 팀원 모두가 봅니다."}</span>
         </>
       )}
       {error && <p className="error">{error}</p>}
     </div>
   );
-}
+});
+
+export default ActivityFiles;

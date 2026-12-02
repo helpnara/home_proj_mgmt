@@ -8821,7 +8821,7 @@ async function main() {
     await page.getByText("찾기 칸입니다").first().waitFor({ timeout: 5000 });   // 머리 찾기 칸은 type=search
   });
 
-  await check("386 — 팀원역량 기록에 자료 첨부 · 목록 줄에 보임 · 지우기", async () => {
+  await check("386 · 387 — 팀원역량 기록에 자료 첨부(끌어다 놓기 포함) · 목록 줄에 보임 · 지우기", async () => {
     const made = await api.post("/api/activities", { person: "권경락", date: "2026-09-15", kind: "education", title: "첨부 시험 교육" });
     try {
       await go("#/skills?tab=records");
@@ -8831,6 +8831,13 @@ async function main() {
       await page.locator("[data-testid=activity-file-input]").setInputFiles({ name: "수료증.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 386") });
       const box = page.locator(".activity-files.editing");
       await box.getByText("수료증.pdf").waitFor({ timeout: 8000 });
+      // 387 — 끌어다 놓기(첨부 칸 · 수정 칸 어디든)
+      for (const [where, name] of [[".activity-files.editing", "끌어온.pdf"], [".activity-form h2", "수정칸에.pdf"]]) {
+        const dt = await page.evaluateHandle((n) => { const d = new DataTransfer(); d.items.add(new File(["%PDF " + n], n, { type: "application/pdf" })); return d; }, name);
+        await page.locator(where).first().dispatchEvent("dragover", { dataTransfer: dt });
+        await page.locator(where).first().dispatchEvent("drop", { dataTransfer: dt });
+        await box.getByText(name).waitFor({ timeout: 8000 });
+      }
       await page.getByRole("button", { name: "취소" }).click();
       const link = row.locator(".activity-files:not(.editing) a", { hasText: "수료증.pdf" });
       await link.waitFor({ timeout: 8000 });
@@ -8839,9 +8846,9 @@ async function main() {
       equal((await got.text()).slice(0, 8), "%PDF-1.4", "첨부 내용");
       // 지우기 — 고치는 자리의 [×]
       await row.getByRole("button", { name: "수정" }).first().click();
-      await page.locator(".activity-files.editing").getByRole("button", { name: /지우기/ }).click();
-      for (let i = 0; i < 40 && (await api.get(`/api/activities/${made.id}/attachments`)).length; i += 1) await page.waitForTimeout(200);
-      equal((await api.get(`/api/activities/${made.id}/attachments`)).length, 0, "지운 뒤 첨부 0");
+      await page.locator(".activity-files.editing").getByRole("button", { name: "수료증.pdf 지우기" }).click();
+      for (let i = 0; i < 40 && (await api.get(`/api/activities/${made.id}/attachments`)).length > 2; i += 1) await page.waitForTimeout(200);
+      equal((await api.get(`/api/activities/${made.id}/attachments`)).length, 2, "하나 지운 뒤 2개(끌어온 둘)");
       await page.getByRole("button", { name: "취소" }).click();
     } finally {
       await fetch(`${BASE}/api/activities/${made.id}`, { method: "DELETE" });

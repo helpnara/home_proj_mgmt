@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TagSuggestions from "./TagSuggestions";
 import NeedSkillPicker from "./NeedSkillPicker";
 import { api } from "../api";
@@ -10,7 +10,7 @@ import { DATE_MAX, DATE_MIN, confirmPeople, dateProblem as dayProblem, daySpan, 
 import { departedNames, freshRoster } from "./roster";
 import { leftOf } from "../people";
 import { useNotifyError } from "../notify";
-import ActivityFiles from "./ActivityFiles";
+import ActivityFiles, { type ActivityFilesHandle } from "./ActivityFiles";
 import type { ActivityFile } from "../types";
 
 /** 비용 상한 (TODO 214 F14) — 서버와 같은 1조 원 */
@@ -47,6 +47,8 @@ export default function ActivityForm({
   const editing = activity !== null;
   // 386 — 첨부(올리고 지우면 바로 저장 — 기록의 [저장]과 따로)
   const [files, setFiles] = useState<ActivityFile[]>(activity?.files ?? []);
+  const filesRef = useRef<ActivityFilesHandle>(null);
+  const [dropNote, setDropNote] = useState(false);
   const reloadFiles = () => {
     if (!activity) return;
     api.activityFiles(activity.id).then(setFiles).catch(() => undefined);
@@ -195,6 +197,14 @@ export default function ActivityForm({
   return (
     <div
       className="card activity-form"
+      // 387 — 수정 칸 어디에 놓아도 첨부로(진행일지 · 접수 편집기와 같다). 새 기록은 붙일 자리가 없어 안내만
+      onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.files.length) return;
+        event.preventDefault();
+        if (editing) void filesRef.current?.upload(Array.from(event.dataTransfer.files));
+        else setDropNote(true);
+      }}
       onKeyDown={(event) => {
         // Enter 규칙 (TODO 211 ⑥) — 한 줄 칸에서 Enter = 저장(필수 칸이 차 있을 때). Esc = 닫기(고쳤으면 묻는다)
         if (event.key === "Escape" && !event.defaultPrevented) {
@@ -396,9 +406,9 @@ export default function ActivityForm({
 
       {/* 386 — 첨부. 기록이 있어야 붙일 자리가 생긴다(새 기록은 저장한 뒤 [수정]에서) */}
       {editing ? (
-        <ActivityFiles activityId={activity!.id} files={files} editable onChanged={reloadFiles} />
+        <ActivityFiles ref={filesRef} activityId={activity!.id} files={files} editable onChanged={reloadFiles} />
       ) : (
-        <p className="hint">수료증 · 교재 같은 자료는 저장한 뒤 [수정]에서 첨부합니다.</p>
+        <p className={dropNote ? "hint warn-text" : "hint"}>수료증 · 교재 같은 자료는 저장한 뒤 [수정]에서 첨부합니다(끌어다 놓아도 됩니다).</p>
       )}
 
       {/* 서버가 거절한 사유는 단추 바로 위에 (TODO 205) */}

@@ -3839,3 +3839,5 @@ input.task-box:disabled { cursor: default; }
 .activity-file { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; }
 .activity-file a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
 .activity-file-del { padding: 0 6px; line-height: 1.4; }
+/* 387 — 끌어다 놓는 중 */
+.activity-files.editing.drag-over { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
