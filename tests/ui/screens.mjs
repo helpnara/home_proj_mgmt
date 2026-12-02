@@ -8832,13 +8832,13 @@ async function main() {
       await row.getByRole("button", { name: "수정" }).first().click();
       await page.locator("[data-testid=activity-file-input]").setInputFiles({ name: "수료증.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 386") });
       const box = page.locator(".activity-files.editing");
-      await box.getByText("수료증.pdf").waitFor({ timeout: 8000 });
+      await box.locator("a", { hasText: "수료증.pdf" }).waitFor({ timeout: 8000 });
       // 387 — 끌어다 놓기(첨부 칸 · 수정 칸 어디든)
       for (const [where, name] of [[".activity-files.editing", "끌어온.pdf"], [".activity-form h2", "수정칸에.pdf"]]) {
         const dt = await page.evaluateHandle((n) => { const d = new DataTransfer(); d.items.add(new File(["%PDF " + n], n, { type: "application/pdf" })); return d; }, name);
         await page.locator(where).first().dispatchEvent("dragover", { dataTransfer: dt });
         await page.locator(where).first().dispatchEvent("drop", { dataTransfer: dt });
-        await box.getByText(name).waitFor({ timeout: 8000 });
+        await box.locator("a", { hasText: name }).waitFor({ timeout: 8000 });   // 링크(올라간 파일) — "○○ 올리는 중…" 안내 글이 아니라
       }
       await page.getByRole("button", { name: "취소" }).click();
       const link = row.locator(".activity-files:not(.editing) a", { hasText: "수료증.pdf" });

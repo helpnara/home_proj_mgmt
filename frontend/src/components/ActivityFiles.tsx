@@ -28,20 +28,30 @@ const ActivityFiles = forwardRef<ActivityFilesHandle, {
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
 
+  // 391 — 올리는 중에 또 놓거나 고른 파일은 버리지 않고 줄 세워 이어서 올린다(전에는 조용히 무시됐다)
+  const queue = useRef<File[]>([]);
+  const running = useRef(false);
   const upload = async (picked: File[] | FileList | null) => {
-    if (!picked || picked.length === 0 || activityId === undefined || busy !== null) return;
+    if (!picked || picked.length === 0 || activityId === undefined) return;
+    queue.current.push(...Array.from(picked));
+    if (running.current) return;
+    running.current = true;
     setError(null);
     try {
-      for (const file of Array.from(picked)) {
-        setBusy(`${file.name} 올리는 중…`);
+      while (queue.current.length > 0) {
+        const file = queue.current.shift()!;
+        setBusy(`${file.name} 올리는 중…${queue.current.length ? ` (뒤에 ${queue.current.length}개)` : ""}`);
         await uploadAttachment(`/api/activities/${activityId}/attachments`, file, (loaded, total) =>
-          setBusy(`${file.name} 올리는 중… ${Math.round((loaded / Math.max(total, 1)) * 100)}%`),
+          setBusy(`${file.name} 올리는 중… ${Math.round((loaded / Math.max(total, 1)) * 100)}%${queue.current.length ? ` (뒤에 ${queue.current.length}개)` : ""}`),
         ).promise;
       }
       onChanged?.();
     } catch (err) {
+      queue.current = [];
       setError((err as Error).message);
+      onChanged?.();
     } finally {
+      running.current = false;
       setBusy(null);
       if (input.current) input.current.value = "";
     }
