@@ -1169,7 +1169,7 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 
 /* ── 팀원 역량 이력 — TODO 72 ───────────────────────
    비어 있는 곳이 먼저 보여야 하는 화면이다. 0 은 흐리게, 뜸한 사람은 눈에 띄게. */
-.skills { display: flex; flex-direction: column; gap: 14px; }
+.skills { display: flex; flex-direction: column; gap: 16px; }   /* 401 — 카드 사이 16(다른 화면과 같게) */
 .skills .card { margin: 0; }
 .skills .card h2 { margin: 0 0 10px; font-size: var(--fs-md); }
 .skills-head-right { display: flex; align-items: flex-end; gap: 12px; }
@@ -3197,7 +3197,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-target-row input[type="number"] { width: 70px; }
 .ts-print-sub { font-weight: 700; margin: 3mm 0 1mm; }
 /* 290 — 팀 역량 다시 짜기: 요약 → 변동 → 모양 → 위험 → 자세히 */
-.team-skills { gap: 12px; }
+.team-skills { gap: 16px; }   /* 401 — 카드 사이 16(다른 화면과 같게) */
 .ts-headcard .hint { margin-bottom: 0; }
 :is(.team-skills, .ts-print-root) .ts-section { padding-top: 14px; padding-bottom: 14px; }
 :is(.team-skills, .ts-print-root) .ts-section h3 { font-size: var(--fs-md); margin: 0 0 8px; }
@@ -3218,7 +3218,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-insights .link-button:hover { color: var(--accent); }
 .ts-up { color: var(--success-700, var(--accent)); font-weight: 700; }
 .ts-down { color: var(--warning-700); font-weight: 700; }
-.ts-two { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.ts-two { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
 .ts-compact { font-size: var(--fs-sm); }
 .ts-compact th, .ts-compact td { padding: 4px 8px; }
 .ts-change-table td { text-align: center; white-space: nowrap; }
@@ -3240,7 +3240,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
 .ts-trend-bar { width: 100%; max-width: 18px; background: var(--accent); border-radius: 2px 2px 0 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .ts-trend-col small { font-size: 10px; color: var(--neutral-700); }
-.ts-half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.ts-half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .ts-half > .card { margin: 0; min-width: 0; }
 .ts-shape-row { grid-template-columns: 64px minmax(60px, 1fr) auto; gap: 8px; }
 :is(.team-skills, .ts-print-root) .ts-layer { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 5px 0; }
@@ -3263,7 +3263,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-headline { margin: 0 0 10px; font-size: var(--fs-md); font-weight: 600; line-height: 1.5; }
 :is(.team-skills, .ts-print-root) .ts-summary .ts-kpi { padding: 6px 10px; }
 :is(.team-skills, .ts-print-root) .ts-summary .ts-kpi b { font-size: 20px; }
-.ts-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ts-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .ts-qgrid > .card { margin: 0; min-width: 0; }
 .ts-q { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; padding-bottom: 12px; }
 .ts-q-head { display: flex; align-items: center; gap: 8px; }
@@ -3510,7 +3510,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-edu-list { margin: 4px 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ts-edu-people { margin: 4px 0 6px; padding-left: 16px; font-size: var(--fs-xs); }
 .ts-sub h4 { margin: 0 0 6px; font-size: var(--fs-sm); }
-.growth-shape-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }   /* 402 — 아래 면담 줄과 같은 두 단 · 401 간격 16 */
+.growth-shape-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }   /* 402 — 아래 면담 줄과 같은 두 단 · 401 간격 16(위아래는 .skills 의 gap) */
 .growth-shape-row > .card { margin: 0; }
 @media (max-width: 1100px) { .growth-shape-row { grid-template-columns: 1fr; } }
 .person-shape .card-head select { width: auto; }
