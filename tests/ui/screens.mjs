@@ -8996,13 +8996,13 @@ async function main() {
   });
 
   await check("396 · 397 — 승계 [새 계획]에 무엇을 적으면 가진 사람이 찾아지고 · 교육 수요는 어디서 오는지 안내 · 도움말", async () => {
-    const ts = await api.get("/api/team-skills?period=all");
-    const skill = ts.skills.find((row) => row.holders > 0);
     await go("#/skills?tab=team");
     const card = page.locator("[data-testid=ts-succession]");
     await card.waitFor({ timeout: 10000 });
-    const period = page.getByRole("button", { name: "전체" }).first();
-    if (await period.count()) { await period.click(); await page.waitForTimeout(800); }
+    // 화면이 연 범위(처음은 올해)의 자료에서 가진 사람이 있는 역량을 고른다 — 화면도 그 범위로 찾는다
+    const period = new URLSearchParams(page.url().split("?")[1] || "").get("period") || "year";
+    const ts = await api.get(`/api/team-skills?period=${period}`);
+    const skill = ts.skills.find((row) => row.holders > 0);
     await card.getByRole("button", { name: "새 계획" }).click();
     if (skill) {
       await page.getByLabel("배울 것").fill(skill.name.replace(/ /g, ""));   // 띄어쓰기 없이 적어도
