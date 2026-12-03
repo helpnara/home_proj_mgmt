@@ -24,6 +24,10 @@ def overview(request: Request, period: str = Query("3y", pattern="^(3y|year|all)
         pass
     view = svc.overview(conn, period, left)
     view["snapshots"] = snaps.listing()
+    # 399 — 끝나지 않은 과제에 필요한데 가진 사람이 0 ~ 1명인 역량(빈 곳 카드)
+    from ..services import team_plans
+
+    view["need_gaps"] = team_plans.need_gaps(conn)
     view["snapshot_compare"] = snaps.last_year_compare(view)
     return view
 

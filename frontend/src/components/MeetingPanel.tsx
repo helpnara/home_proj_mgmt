@@ -17,6 +17,8 @@ import {
 } from "../inputRules";
 import { departedNames, freshRoster } from "./roster";
 import LeftTag from "./LeftTag";
+import FollowupPlanDialog from "./FollowupPlanDialog";
+import { isManager } from "../me";
 
 /** "하기로 한 것" 은 30줄까지 (TODO 214 U6) */
 const FOLLOWUP_MAX = 30;
@@ -97,9 +99,12 @@ export default function MeetingPanel({ meta, person, people, onChanged, onPickPe
 
   const items = data?.items ?? [];
   const open = data?.open_followups ?? [];
+  // 400 — 하기로 한 것 → 육성 목표 · 승계 계획 창
+  const [linking, setLinking] = useState<{ meeting: Meeting; index: number } | null>(null);
 
   return (
     <div className="card wide meeting-panel">
+      {linking && <FollowupPlanDialog meeting={linking.meeting} index={linking.index} onClose={() => setLinking(null)} onDone={changed} />}
       <div className="card-head">
         <h2>
           면담 기록
@@ -215,6 +220,12 @@ export default function MeetingPanel({ meta, person, people, onChanged, onPickPe
                         <span>{item.text}</span>
                         {item.done && <span className="muted"> · {item.done} 완료</span>}
                       </label>
+                      {/* 400 — 만든 계획 표시 · 아직이면 [→ 계획으로](팀장 · 관리자) */}
+                      {item.linked ? <span className="tag followup-linked" title="이 줄로 만든 계획">→ {item.linked}</span>
+                        : !item.done && isManager() && (
+                          <button type="button" data-write className="link-button followup-to-plan" data-testid="followup-to-plan"
+                            title="육성 목표나 승계 · 짝 계획으로 만듭니다" onClick={() => setLinking({ meeting, index })}>→ 계획으로</button>
+                        )}
                     </li>
                   ))}
                 </ul>

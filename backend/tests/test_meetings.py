@@ -81,3 +81,16 @@ def test_reindex_reads_meetings_back(client, vault_dir):
     _meeting(client, followups=["하나"])
     client.post("/api/reindex")
     assert len(client.get("/api/meetings").json()["items"]) == 1
+
+
+def test_400_followup_keeps_its_link(client):
+    """400 — 하기로 한 것에서 만든 육성 목표 · 승계 계획의 표시(linked)가 저장 · 다시 읽기 뒤에도 남는다."""
+    made = client.post("/api/meetings", json={"person": "김현우", "date": "2026-09-10", "summary": "요약",
+                                              "followups": [{"text": "데이터 분석 교육 듣기", "done": None}]}).json()
+    meeting_id = made["id"]
+    item = client.get("/api/meetings", params={"person": "김현우"}).json()["items"][0]
+    linked = [{**item["followups"][0], "linked": "육성 목표 2026 · 데이터 분석"}]
+    assert client.patch(f"/api/meetings/{meeting_id}", json={"followups": linked}).status_code == 200
+    client.post("/api/reindex")
+    again = client.get("/api/meetings", params={"person": "김현우"}).json()["items"][0]["followups"][0]
+    assert again["linked"] == "육성 목표 2026 · 데이터 분석" and again["done"] is None

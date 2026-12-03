@@ -50,15 +50,20 @@ def _followups(value: object) -> list[dict[str, Any]]:
         raise ValueError("하기로 한 것은 목록이어야 합니다.")
     out: list[dict[str, Any]] = []
     for item in value:
+        linked = None
         if isinstance(item, dict):
             text = _clean(item.get("text"))
             done_raw = _clean(item.get("done"))
+            # 400 — 이 줄로 만든 육성 목표 · 승계 계획(예: "육성 목표 2026 · 데이터 분석", "승계 P-003") — 한 줄 표시
+            linked = (_clean(item.get("linked")) or None)
+            if linked:
+                linked = " ".join(linked.split())[:80]
         else:
             text, done_raw = _clean(item), None
         if not text:
             continue
         done = rules.strict_day(done_raw, "date")  # TODO 205
-        out.append({"text": text, "done": done})
+        out.append({"text": text, "done": done, **({"linked": linked} if linked else {})})
     if len(out) > FOLLOWUP_MAX:
         raise ValueError(f"하기로 한 것은 {FOLLOWUP_MAX}줄까지입니다.")
     return out

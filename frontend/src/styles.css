@@ -3863,3 +3863,13 @@ input.task-box:disabled { cursor: default; }
 .report-editor > .card-head { flex-wrap: wrap; row-gap: 8px; }
 .report-editor > .card-head h2 { white-space: nowrap; }
 .report-editor > .card-head .form-actions { flex-wrap: wrap; justify-content: flex-end; }
+/* 400 — 면담 하기로 한 것 → 계획 */
+.meeting-followups li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.followup-to-plan { font-size: var(--fs-xs); }
+.followup-linked { font-size: var(--fs-xs); }
+.followup-plan-target { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+/* 399 — 빈 곳 카드의 과제 필요 역량 */
+.ts-need-gaps ul { margin: 4px 0 0; padding-left: 18px; }
+.ts-need-gaps li { margin: 2px 0; }
+.followup-plan-target label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.followup-plan-target input[type="radio"] { width: auto; margin: 0; }

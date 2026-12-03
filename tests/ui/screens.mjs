@@ -9017,6 +9017,43 @@ async function main() {
     expect((await page.locator("main").innerText()).includes("앞 단계에서 넘어온 확인 사항"), "도움말 보완");
   });
 
+  await check("399 · 400 — 과제 필요 역량이 빈 곳 · 교육 수요에 · 면담 하기로 한 것 → 육성 목표 · 승계 계획", async () => {
+    const proj = await api.post("/api/projects", { title: "399 필요 역량 과제", status: "in_progress", need_skills: ["399 아무도 없는 역량"] });
+    const meeting = await api.post("/api/meetings", { person: "권경락", date: FIXED_TODAY, summary: "400 면담",
+      followups: [{ text: "400 데이터 분석 교육 듣기", done: null }, { text: "400 짝으로 배우기", done: null }] });
+    try {
+      await go("#/skills?tab=team");
+      const gaps = page.locator("[data-testid=ts-need-gaps]");
+      await gaps.waitFor({ timeout: 10000 });
+      expect((await gaps.innerText()).includes("399 아무도 없는 역량"), "빈 곳 카드에 과제 필요 역량");
+      expect((await page.locator("[data-testid=ts-edu-demand]").innerText()).includes("399 아무도 없는 역량"), "교육 수요에");
+      // 면담 줄 → 육성 목표
+      await go(`#/skills?tab=meetings&person=${encodeURIComponent("권경락")}`);
+      const row = page.locator(".meeting-followups li", { hasText: "400 데이터 분석 교육 듣기" });
+      await row.waitFor({ timeout: 8000 });
+      await row.locator("[data-testid=followup-to-plan]").click();
+      await page.locator("[data-testid=followup-plan-name]").fill("400 데이터 분석");
+      await page.locator("[data-testid=followup-plan-save]").click();
+      await row.locator(".followup-linked").waitFor({ timeout: 8000 });
+      expect((await row.locator(".followup-linked").innerText()).includes("육성 목표"), "줄에 → 육성 목표 표시");
+      const year = FIXED_TODAY.slice(0, 4);
+      // 둘째 줄 → 승계 계획
+      const row2 = page.locator(".meeting-followups li", { hasText: "400 짝으로 배우기" });
+      await row2.locator("[data-testid=followup-to-plan]").click();
+      await page.getByText("승계 · 짝 계획 — 이 사람이 배울 사람").click();
+      await page.locator("[data-testid=followup-plan-name]").fill("400 짝 역량");
+      await page.locator("[data-testid=followup-plan-save]").click();
+      await row2.locator(".followup-linked").waitFor({ timeout: 8000 });
+      const plans = (await api.get("/api/team-skills/succession")).plans.filter((x) => x.name === "400 짝 역량");
+      equal(plans.length, 1, "승계 계획 생김");
+      for (const plan of plans) await fetch(`${BASE}/api/team-skills/succession/${plan.id}`, { method: "DELETE" });
+      void year;
+    } finally {
+      await api.patch(`/api/projects/${proj.id}`, { status: "dropped" });
+      await fetch(`${BASE}/api/meetings/${meeting.id}`, { method: "DELETE" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

@@ -194,6 +194,19 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
           )}
           {w.empty.length > 0 && <p className="ts-line">비어 있음 {w.empty.map((g) => chip(g.group, "tool"))}</p>}
           {w.gaps.length > 0 && <p className="ts-line">목표 {w.gaps.map((t) => chip(t.name, t.kind === "역량" ? "skill" : "tool", `${t.have ?? 0}/${t.want}명`))}</p>}
+          {/* 399 — 진행 · 예정 과제에 필요한데 가진 사람이 0 ~ 1명(과제 정보의 필요 역량, 전체 기간의 경험) */}
+          {(data.need_gaps?.length ?? 0) > 0 && (
+            <div className="ts-line ts-need-gaps" data-testid="ts-need-gaps">
+              과제에 필요한데 가진 사람이 0~1명
+              <ul>
+                {data.need_gaps!.map((g) => (
+                  <li key={g.skill}>{chip(g.skill, "skill", g.holders.length ? `${show(g.holders[0])} 혼자` : "없음")}
+                    <span className="muted"> ← {g.projects.map((p) => <a key={p.id} href={projectLink(p.id)} title={p.title}>{p.id} {p.title}</a>).reduce<ReactNode[]>((all, a, i) => (i ? [...all, " · ", a] : [a]), [])}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {more("ts-targets", "목표 보기 · 고치기")}
         </section>
 

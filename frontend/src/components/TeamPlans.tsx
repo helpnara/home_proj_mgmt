@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import Modal from "./Modal";
 import { api, isForbidden } from "../api";
 import { renderMarkdown } from "../markdown";
 import { attempt, notifyError } from "../notify";
-import { experienceLink } from "../nav";
+import { experienceLink, projectLink } from "../nav";
 import type { Candidates, EducationView, PersonShape, Growth, GrowthGoal, Snapshot, SnapshotCompare, SnapshotItem, Succession, SuccessionPlan } from "../types";
 import LeftTag from "./LeftTag";
 import { isGone } from "../people";
@@ -413,15 +413,18 @@ export function EducationCard({ show }: { show: (n: string) => string }) {
           <h4>교육 수요</h4>
           {/* 397 — 수요는 따로 적는 칸이 없다: 아래 두 곳에 적은 것이 저절로 모인다 */}
           <p className="hint" data-testid="ts-edu-demand-how">
-            따로 적지 않습니다 — 두 곳에서 저절로 모입니다. ① 이 탭의 <b>목표 vs 지금</b> 카드에 적은 목표(팀이 갖출 사람 수)보다 가진 사람이 모자란 역량
-            ② 팀원역량 → <b>[면담]</b> 탭의 <b>육성 목표</b>에서 경로를 <b>교육</b>으로 고른 역량(올해 아직 경험이 없는 것).
+            따로 적지 않습니다 — 세 곳에서 저절로 모입니다. ① 이 탭의 <b>목표 vs 지금</b> 카드에 적은 목표(팀이 갖출 사람 수)보다 가진 사람이 모자란 역량
+            ② 팀원역량 → <b>[면담]</b> 탭의 <b>육성 목표</b>에서 경로를 <b>교육</b>으로 고른 역량(올해 아직 경험이 없는 것)
+            ③ 진행 · 예정 과제의 <b>필요 역량</b>(과제 정보) 중 팀에 가진 사람이 0 ~ 1명인 역량.
           </p>
           {data.demand.length === 0 ? <p className="muted">목표가 모자라거나 교육으로 키우기로 한 역량이 없습니다.</p> : (
             <ul className="ts-edu-list">
               {data.demand.map((d) => (
                 <li key={d.skill}><b>{d.skill}</b>
                   {d.gap > 0 && <span className="muted"> · 목표보다 {d.gap}명 모자람</span>}
-                  {d.people.length > 0 && <span className="muted"> · 교육으로 키우기로 함: {d.people.map(show).join(", ")}</span>}</li>
+                  {d.people.length > 0 && <span className="muted"> · 교육으로 키우기로 함: {d.people.map(show).join(", ")}</span>}
+                  {/* 399 — 과제에 필요한데 가진 사람이 0 ~ 1명 */}
+                  {(d.projects?.length ?? 0) > 0 && <span className="muted"> · 과제 {d.projects!.length}건에 필요({d.projects!.map((p) => <a key={p.id} href={projectLink(p.id)}>{p.id}</a>).reduce<ReactNode[]>((all, a, i) => (i ? [...all, ", ", a] : [a]), [])}) · 가진 사람 {(d.holders ?? []).length ? (d.holders ?? []).map(show).join(", ") : "없음"}</span>}</li>
               ))}
             </ul>
           )}

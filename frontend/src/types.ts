@@ -1277,6 +1277,8 @@ export interface Roadmap {
 /** 팀원 면담 (TODO 182) — 하기로 한 것 하나 */
 export interface MeetingFollowup {
   text: string;
+  /** 400 — 이 줄로 만든 육성 목표 · 승계 계획 */
+  linked?: string;
   /** 끝낸 날 — 비어 있으면 아직 열려 있다 */
   done: string | null;
 }
@@ -1922,6 +1924,8 @@ export interface TeamSkillTool {
   uses: { person: string; kind: "project" | "experience"; id: string; title: string }[];
 }
 export interface TeamSkills {
+  /** 399 — 끝나지 않은 과제에 필요한데 가진 사람(세는 경험, 전체 기간)이 0 ~ 1명인 역량 */
+  need_gaps?: { skill: string; holders: string[]; projects: { id: string; title: string; status: string }[] }[];
   /** 310 B */
   unconverted?: { total: number; people: Unconverted[] };
   period: "3y" | "year" | "all"; year: string; include_left: boolean;
@@ -2034,7 +2038,8 @@ export interface Candidates {
   people: { name: string; leader: boolean; has: { skill: string; count: number; last: string }[]; growing: string[]; learning: string[]; busy: number; experiences: number; last: string }[];
 }
 export interface EducationView {
-  demand: { skill: string; gap: number; people: string[] }[];
+  /** 399 — projects · holders: 끝나지 않은 과제에 필요한데 가진 사람이 0 ~ 1명 */
+  demand: { skill: string; gap: number; people: string[]; projects?: { id: string; title: string; status: string }[]; holders?: string[] }[];
   effect: { skill: string; courses: string[]; attended: { person: string; date: string; title: string }[];
     used: { person: string; date: string; title: string; experience: { id: string; title: string } }[];
     waiting: { person: string; date: string; title: string; late: boolean }[] }[];

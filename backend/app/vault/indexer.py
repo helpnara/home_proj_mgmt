@@ -877,7 +877,8 @@ def _upsert_meeting(conn: sqlite3.Connection, path: Path, root: Path, problems: 
     followups = []
     for item in raw if isinstance(raw, list) else []:
         if isinstance(item, dict) and _as_str(item.get("text")):
-            followups.append({"text": _as_str(item.get("text")), "done": _as_str(item.get("done"))})
+            followups.append({"text": _as_str(item.get("text")), "done": _as_str(item.get("done")),
+                              **({"linked": _as_str(item.get("linked"))} if item.get("linked") else {})})   # 400
         elif isinstance(item, str) and item.strip():
             followups.append({"text": item.strip(), "done": None})
     conn.execute(

@@ -314,6 +314,8 @@ def add_plan(data: dict[str, Any], by: str = "") -> dict[str, Any]:
     due = (clock.today() + timedelta(days=round(DEFAULT_MONTHS * 30.5))).isoformat()
     plan = _check_plan(data, {"id": _next_id(items), "kind": "역량", "name": "", "holders": [], "learner": "", "way": "짝 과제",
                               "due": due, "note": "", "state": "진행", "made": clock.today().isoformat(), "by": by})
+    if not plan.get("holders") and plan.get("name"):
+        plan["holders"] = holders_of(plan["kind"], plan["name"], exclude=plan.get("learner") or "")   # 400
     same = next((p for p in items if p.get("state") == "진행" and p["kind"] == plan["kind"]
                  and skill_rules.key(p["name"]) == skill_rules.key(plan["name"]) and p["learner"] == plan["learner"]), None)
     if same:
@@ -424,6 +426,11 @@ def education(conn: sqlite3.Connection) -> dict[str, Any]:
             row = demand.setdefault(g["skill"], {"skill": g["skill"], "gap": 0, "people": []})
             if person["name"] not in row["people"]:
                 row["people"].append(person["name"])
+    # 399 — 끝나지 않은 과제에 필요한데 가진 사람이 0 ~ 1명인 역량
+    for gap in need_gaps(conn):
+        row = demand.setdefault(gap["skill"], {"skill": gap["skill"], "gap": 0, "people": []})
+        row["projects"] = gap["projects"]
+        row["holders"] = gap["holders"]
     today = clock.today()
     effect: dict[str, dict[str, Any]] = {}
     unlinked = 0
@@ -456,7 +463,7 @@ def education(conn: sqlite3.Connection) -> dict[str, Any]:
                 item["waiting"].append({**entry, "late": False})
     effects = [{**v, "courses": sorted(v["courses"])} for v in effect.values()]
     effects.sort(key=lambda e: (-len(e["attended"]), e["skill"]))
-    return {"demand": sorted(demand.values(), key=lambda d: (-(d["gap"] + len(d["people"])), d["skill"])),
+    return {"demand": sorted(demand.values(), key=lambda d: (-(d["gap"] + len(d["people"]) + len(d.get("projects") or [])), d["skill"])),
             "effect": effects, "unlinked": unlinked, "days": EFFECT_DAYS}
 
 
@@ -579,3 +586,37 @@ def need_suggest(conn: sqlite3.Connection, title: str = "", tags: list[str] | No
 
     items = sorted(found.values(), key=lambda i: (-i["weight"], i["name"]))[:SUGGEST_MAX]
     return {"suggest": [{"name": i["name"], "axis": i["axis"], "why": i["why"]} for i in items]}
+
+
+# ── 399 과제의 필요 역량 → 팀역량 빈 곳 · 교육 수요 ───────────────────────────
+# 과제 정보의 "필요 역량"(292 D)은 과제 편성 도우미(후보)에만 쓰였다. 끝나지 않은(예정 · 진행 · 보류) 과제에 필요한데
+# 팀에 가진 사람(세는 경험 — 기간과 상관없이 전체)이 0 ~ 1명인 역량을 모은다 → [팀역량] 빈 곳 · 교육 수요.
+NEED_GAP_MAX_HOLDERS = 1
+
+
+def need_gaps(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    from ..config import FINISHED_STATUSES
+    from . import team_skills
+    from .projects import clean_need_skills
+
+    names = [p["name"] for p in team_skills.team_people(False)]
+    marks = ",".join("?" * len(FINISHED_STATUSES))
+    wanted: dict[str, list[dict[str, str]]] = {}
+    for row in conn.execute(f"SELECT id, title, status, need_skills FROM project WHERE status NOT IN ({marks})"
+                            " AND COALESCE(need_skills, '') != '' ORDER BY id", [*FINISHED_STATUSES]):
+        for skill in clean_need_skills(row["need_skills"]):
+            wanted.setdefault(skill, []).append({"id": row["id"], "title": row["title"], "status": row["status"]})
+    out = []
+    for skill, projects in wanted.items():
+        holders = [n for n in names if skill_hits(n, "역량", skill)]
+        if len(holders) <= NEED_GAP_MAX_HOLDERS:
+            out.append({"skill": skill, "holders": holders, "projects": projects})
+    out.sort(key=lambda g: (len(g["holders"]), -len(g["projects"]), g["skill"]))
+    return out
+
+
+def holders_of(kind: str, name: str, exclude: str = "") -> list[str]:
+    """400 — 승계 계획의 가진 사람을 서버가 찾는다(면담에서 바로 만들 때 · 비워 보낸 계획). 지금 사람 중 세는 경험이 있는 사람"""
+    from . import team_skills
+
+    return [p["name"] for p in team_skills.team_people(False) if p["name"] != exclude and skill_hits(p["name"], kind, name)][:5]

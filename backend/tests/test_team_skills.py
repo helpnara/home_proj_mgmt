@@ -204,3 +204,30 @@ def test_384_read_cache_follows_file_changes(team):  # noqa: F811
     path.unlink()                                          # 지우면 세지 않는다
     owner.post("/api/reindex")
     assert holders("공정 개선") == 0
+
+
+def test_399_project_needs_become_gaps_and_education_demand(team):  # noqa: F811
+    """399 — 끝나지 않은 과제의 필요 역량 중 가진 사람이 0 ~ 1명인 것 → 빈 곳(need_gaps) · 교육 수요."""
+    owner = team["owner"]
+    _exp(owner, "가팀원", "분석 경험", "확정", skills=[("업무", "데이터 분석")])
+    _exp(owner, "나팀원", "분석 경험 둘", "구조화", skills=[("업무", "데이터 분석")])
+    made = owner.post("/api/projects", json={"title": "필요 역량 과제", "status": "in_progress",
+                                             "need_skills": ["데이터 분석", "비전 검사", "공정 개선"]}).json()
+    _exp(owner, "가팀원", "개선 경험", "확정", skills=[("업무", "공정 개선")])
+    gaps = {g["skill"]: g for g in owner.get("/api/team-skills").json()["need_gaps"]}
+    assert "데이터 분석" not in gaps                      # 가진 사람 둘 — 빈 곳 아님
+    assert gaps["비전 검사"]["holders"] == [] and gaps["비전 검사"]["projects"][0]["id"] == made["id"]
+    assert gaps["공정 개선"]["holders"] == ["가팀원"]
+    demand = {d["skill"]: d for d in owner.get("/api/team-skills/education").json()["demand"]}
+    assert demand["비전 검사"]["projects"][0]["title"] == "필요 역량 과제"
+    owner.patch(f"/api/projects/{made['id']}", json={"status": "done"})   # 끝난 과제는 빠진다
+    assert owner.get("/api/team-skills").json()["need_gaps"] == []
+
+
+def test_400_plan_holders_filled_by_server(team):  # noqa: F811
+    """400 — 면담에서 바로 만든 승계 계획(가진 사람을 비워 보냄)은 서버가 가진 사람을 채운다."""
+    owner = team["owner"]
+    _exp(owner, "가팀원", "분석 경험", "확정", skills=[("업무", "데이터 분석")])
+    plan = owner.post("/api/team-skills/succession", json={"kind": "역량", "name": "데이터 분석", "learner": "나팀원", "note": "면담 2026-11-20: 짝으로"})
+    assert plan.status_code == 201, plan.text
+    assert plan.json()["holders"] == ["가팀원"]
