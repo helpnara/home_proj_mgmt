@@ -1918,6 +1918,14 @@ export interface YearCardListing {
   people: { name: string; leader: boolean; left_on: string; left: boolean; left_reason: string; saved: boolean; missing: string[]; picked: number; has_message: boolean }[];
 }
 
+/** 403 — 역량 · 기술 맵(해마다 경험 수 · 사람). kind 역량의 group = 축, 보유 기술의 group = 층 */
+export interface SkillMapItem {
+  kind: "역량" | "보유 기술"; name: string; group: string; first: string; first_people: string[];
+  years: Record<string, { exp: number; people: string[] }>;
+  uses: { person: string; kind: "project" | "experience"; id: string; title: string; year: string }[];
+}
+export interface SkillMap { start: string; end: string; min_year: string; this_year: string; skills: SkillMapItem[]; tools: SkillMapItem[] }
+
 /** 팀 역량 · 기술 스택 (TODO 284) */
 export interface TeamSkillTool {
   name: string; known: boolean; people: string[]; person_count: number; project_count: number; experience_count: number;

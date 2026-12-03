@@ -3877,3 +3877,55 @@ input.task-box:disabled { cursor: default; }
 /* 401 — 탭 안(.skills-panel)에서도 카드 줄 사이 16(면담 탭: 역량 모양 · 육성 목표 줄 ↔ 면담 기록 줄이 붙어 있었다) */
 .skills-panel { display: flex; flex-direction: column; gap: 16px; }
 .skills-panel > .skills-top { margin-bottom: 0; }   /* 401 — 위아래는 .skills-panel 의 gap 이 맡는다 */
+
+/* 403 — 역량 · 기술 맵(시안 B): 글자를 해 × 사람 수 판 안에. 색은 상태(새로 · 늘어남 · 그대로 · 약해짐 · 없음) */
+.ts-map-card .card-head { flex-wrap: wrap; gap: 8px; }
+.ts-map-sub { font-size: var(--fs-sm); font-weight: 400; }
+.ts-map-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ts-map-range { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; }
+.ts-map-range button { border: 0; border-radius: 0; background: var(--card); color: var(--text); padding: 4px 12px; min-height: 30px; font-size: var(--fs-sm); font-weight: 500; }
+.ts-map-range button + button { border-left: 1px solid var(--border); }
+.ts-map-range button.on { background: var(--neutral-800); color: var(--neutral-0); }
+.ts-map-custom { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.ts-map-summary { margin: 4px 0 12px; }
+.ts-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 1100px) { .ts-maps { grid-template-columns: 1fr; } }
+.ts-map-one { min-width: 0; border: 1px solid var(--neutral-150); border-radius: var(--radius); padding: 10px 12px; }
+.ts-map-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ts-map-head h3 { margin: 0; font-size: var(--fs-md); }
+.ts-map-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ts-map-chips .chip { padding: 1px 9px; min-height: 24px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); color: var(--muted); }
+.ts-map-chips .chip.on { background: var(--neutral-800); border-color: var(--neutral-800); color: var(--neutral-0); }
+.ts-map-plot { position: relative; width: 100%; }
+.ts-map-plot svg { display: block; }
+.ts-map-now { fill: var(--primary-50); }
+.ts-map-band { fill: var(--neutral-100); }
+.ts-map-grid { stroke: var(--neutral-150); }
+.ts-map-axis { font-size: 11px; fill: var(--muted); }
+.ts-map-year { font-size: 12px; fill: var(--text); }
+.ts-map-year.now { font-weight: 700; }
+.ts-map-bar { fill: var(--primary-200); }
+.ts-map-bar.now { fill: var(--primary-500); }
+.ts-map-word { cursor: default; }
+.ts-map-plot .ts-map-word { cursor: pointer; }
+.ts-map-word.picked { text-decoration: underline; }
+svg .ts-st-new { fill: var(--primary-500); }
+svg .ts-st-up { fill: var(--success-600); }
+svg .ts-st-same { fill: var(--neutral-800); }
+svg .ts-st-down { fill: var(--warning-600); }
+svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
+.ts-st-new { color: var(--primary-500); }
+.ts-st-up { color: var(--success-600); }
+.ts-st-same { color: var(--neutral-800); }
+.ts-st-down { color: var(--warning-600); }
+.ts-st-gone, .ts-st-idle { color: var(--neutral-500); }
+.ts-map-tip { position: absolute; z-index: 5; width: 270px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-3); font-size: var(--fs-xs); pointer-events: none; }
+.ts-map-tip b { font-size: var(--fs-sm); }
+.ts-map-spark { display: block; margin: 4px 0; }
+.ts-map-spark polyline { fill: none; stroke: var(--success-600); stroke-width: 2; }
+.ts-map-spark text { font-size: 10px; fill: var(--muted); }
+.ts-map-foot { margin: 4px 0 0; font-size: var(--fs-xs); }
+.ts-map-legend { margin: 10px 0 0; }
+.ts-map-uses .card-head { margin: 0; }
+.ts-map-uses p { margin: 2px 0 0; }
+@media print { .ts-maps { grid-template-columns: 1fr 1fr; } .ts-map-tip { display: none; } }
