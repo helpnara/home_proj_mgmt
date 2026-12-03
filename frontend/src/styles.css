@@ -3265,6 +3265,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 :is(.team-skills, .ts-print-root) .ts-summary .ts-kpi b { font-size: 20px; }
 .ts-qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .ts-qgrid > .card { margin: 0; min-width: 0; }
+.ts-qgrid > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* 403 — 질문 다섯: 마지막(할 일)은 가로 전체 */
 .ts-q { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; padding-bottom: 12px; }
 .ts-q-head { display: flex; align-items: center; gap: 8px; }
 .ts-q-head h3 { margin: 0; font-size: var(--fs-md); }

@@ -7465,23 +7465,24 @@ async function main() {
     await box.locator("[data-testid=ts-skill-map]").waitFor({ timeout: 5000 });
   };
 
-  await check("[팀 역량] 질문 카드 여섯 — 순서 · 두 칸 · 번호 없음 · 근거 자료 · 데이터 점검은 접힘 (291)", async () => {
+  await check("[팀 역량] 맵 아래 질문 카드 다섯 — 순서 · 두 칸 · 번호 없음 · 근거 자료 · 데이터 점검은 접힘 (291 · 403)", async () => {
     const box = await openTeam();
     equal(await box.locator("[data-testid=ts-summary] .ts-kpi").count(), 5, "숫자 다섯");
     expect((await box.locator("[data-testid=ts-headline]").count()) === 1, "한 줄 결론");
-    const order = await box.locator("[data-testid=ts-summary], [data-testid^=ts-q-], [data-testid=ts-evidence], [data-testid=ts-completeness]")
+    const order = await box.locator("[data-testid=ts-map], [data-testid=ts-summary], [data-testid^=ts-q-], [data-testid=ts-evidence], [data-testid=ts-completeness]")
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
-    equal(order.join(","), "ts-summary,ts-q-strength,ts-q-weak,ts-q-risk,ts-q-change,ts-q-growth,ts-q-actions,ts-evidence,ts-completeness", "카드 순서");
+    equal(order.join(","), "ts-map,ts-summary,ts-q-strength,ts-q-weak,ts-q-risk,ts-q-growth,ts-q-actions,ts-evidence,ts-completeness", "카드 순서(403 — 맵이 맨 위, 변화 카드는 뺌)");
     const [a, b] = await Promise.all([box.locator("[data-testid=ts-q-strength]").boundingBox(), box.locator("[data-testid=ts-q-weak]").boundingBox()]);
     expect(a && b && Math.abs(a.y - b.y) < 4 && a.x < b.x, `두 칸: ${JSON.stringify([a, b])}`);
     const titles = await box.locator(".ts-q h3").allInnerTexts();
-    expect(titles.length === 6 && titles.every((t) => !/^\d/.test(t.trim())), `번호 없음: ${titles}`);
+    expect(titles.length === 5 && titles.every((t) => !/^\d/.test(t.trim())), `번호 없음: ${titles}`);
     for (const id of ["ts-evidence", "ts-completeness"]) equal(await box.locator(`[data-testid=${id}]`).getAttribute("open"), null, `${id} 접힘`);
     // [근거 보기] — 근거 자료를 펼쳐 그 자리로
-    await box.locator("[data-testid=ts-q-change] .ts-more").click();
-    await box.locator("[data-testid=ts-change]").waitFor({ timeout: 5000 });
-    equal(await box.locator("[data-testid=ts-change] .ts-change-box").count(), 4, "근거 — 네 칸");
-    equal(await box.locator("[data-testid=ts-trend] .ts-trend-axis").count(), 4, "근거 — 축마다 다섯 해");
+    await box.locator("[data-testid=ts-q-strength] .ts-more").click();
+    await box.locator("[data-testid=ts-skill-map]").waitFor({ timeout: 5000 });
+    // 403 — 맵과 겹치는 네 상자 · 축마다 다섯 해는 뺐고, 중분류 지난해 ↔ 올해 표는 남는다
+    expect((await box.locator("[data-testid=ts-change] .ts-change-table tbody tr").count()) >= 1, "근거 — 중분류 표");
+    equal(await box.locator(".ts-change-box, [data-testid=ts-trend]").count(), 0, "근거 — 네 상자 · 다섯 해 없음");
     const toggle = box.locator(".ts-group-toggle").first();
     if (await toggle.count()) {
       const before = await box.locator(".ts-skill-line").count();
@@ -7490,10 +7491,11 @@ async function main() {
     }
   });
 
-  await check("[팀 역량] 근거 자료 — 역량 지도 · 기술 스택(층) · 혼자만 가진 것, 이름 가리기 · 인쇄는 카드 한 장 (284 · 291)", async () => {
+  await check("[팀 역량] 근거 자료 — 역량 지도 · 혼자만 가진 것, 이름 가리기 · 인쇄는 카드 한 장 (284 · 291)", async () => {
     const box = await openTeam();
     await openEvidence(box);
-    for (const id of ["ts-skill-map", "ts-stack", "ts-only-one", "ts-shape"]) equal(await box.locator(`[data-testid=${id}]`).count(), 1, id);
+    for (const id of ["ts-skill-map", "ts-only-one", "ts-shape"]) equal(await box.locator(`[data-testid=${id}]`).count(), 1, id);
+    equal(await box.locator("[data-testid=ts-stack], [data-testid=ts-new-by-year]").count(), 0, "403 — 기술 스택 · 처음 나온 해는 맵으로");
     expect((await box.locator("[data-testid=ts-completeness]").innerText()).includes("세는 경험"), "데이터 점검 줄");
     await box.locator("[data-testid=ts-completeness] > summary").click();
     const firstPerson = await box.locator(".ts-complete-table tbody th").first().innerText();
@@ -7501,24 +7503,64 @@ async function main() {
     const masked = await box.locator(".ts-complete-table tbody th").first().innerText();
     expect(masked.startsWith("팀원 A") && masked !== firstPerson, `이름 가리기: ${firstPerson} → ${masked}`);
     await box.getByLabel("이름 가리기").uncheck();
-    if (await box.locator(".ts-tool").count()) {
-      await box.locator(".ts-tool").first().click();
-      expect((await box.locator("[data-testid=ts-uses]").innerText()).includes("쓴 사람"), "칩을 누르면 쓴 곳");
-    }
     await page.evaluate(() => { window.print = () => { window.__tsPrinted = true; }; });
     await box.getByRole("button", { name: "인쇄 · PDF" }).click();
     await page.waitForFunction(() => window.__tsPrinted === true, null, { timeout: 5000 });
     equal(await page.locator(".ts-print-root [data-testid=ts-q-strength]").count(), 1, "인쇄 — 질문 카드");
+    equal(await page.locator(".ts-print-root [data-testid=ts-map]").count(), 1, "인쇄 — 맵도 맨 위에");
     equal(await page.locator(".ts-print-root [data-testid=ts-evidence]").count(), 0, "인쇄 — 근거는 고를 때만");
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await page.waitForFunction(() => !document.querySelector(".ts-print-root"), null, { timeout: 5000 });
   });
 
-  await check("[팀 역량] 근거 자료 — 축별 모양 · 처음 나온 해 · 과제 분류 × 역량 · 목표 고치기 (284)", async () => {
+  await check("403 — 역량 · 기술 맵: 강점 · 약점 위 가로 전체 · 두 맵 · 기간 단추 · 칩으로 좁히기 · 마우스 흐름 · 누르면 근거", async () => {
+    const box = await openTeam();
+    const map = box.locator("[data-testid=ts-map]");
+    await map.locator("[data-testid=ts-map-word]").first().waitFor({ timeout: 8000 });
+    const [m, q] = await Promise.all([map.boundingBox(), box.locator("[data-testid=ts-q-strength]").boundingBox()]);
+    const whole = await box.boundingBox();
+    expect(m && q && whole && m.y < q.y && m.width > whole.width * 0.9, `맵이 위 · 가로 전체: ${JSON.stringify([m, q])}`);
+    const [ls, rs] = await Promise.all([map.locator("[data-testid=ts-map-skills]").boundingBox(), map.locator("[data-testid=ts-map-tools]").boundingBox()]);
+    expect(ls && rs && Math.abs(ls.y - rs.y) < 4 && ls.x < rs.x, "왼쪽 역량 · 오른쪽 기술");
+    expect((await map.locator("[data-testid=ts-map-summary]").innerText()).includes("새로 생김"), "맵 위 한 줄(변화 카드 대신)");
+    // 서버 값과 글자 — 맵에 놓인 역량은 API 의 역량
+    const data = await api.get("/api/team-skills/map");
+    const placed = await map.locator("[data-testid=ts-map-skills] [data-testid=ts-map-word]").evaluateAll((els) => els.map((el) => el.getAttribute("data-name")));
+    expect(placed.length > 0 && placed.every((n) => data.skills.some((s) => s.name === n)), `역량 글자: ${placed}`);
+    // 기간 — 최근 3년 · 직접 입력
+    await map.getByRole("button", { name: "최근 3년" }).click();
+    await page.waitForResponse((r) => r.url().includes("/api/team-skills/map") && r.url().includes("start="), { timeout: 8000 }).catch(() => {});
+    equal(await map.getByRole("button", { name: "최근 3년" }).getAttribute("aria-pressed"), "true", "3년 눌림");
+    await map.getByRole("button", { name: "직접 입력" }).click();
+    await map.locator("[data-testid=ts-map-custom] select").first().waitFor({ timeout: 5000 });
+    equal(await map.locator("[data-testid=ts-map-custom] select").count(), 2, "시작 · 끝 해");
+    await map.getByRole("button", { name: "최근 5년" }).click();
+    // 칩으로 좁히기 — 고른 축의 글자만
+    const tools = map.locator("[data-testid=ts-map-tools]");
+    const before = await tools.locator("[data-testid=ts-map-word]").count();
+    const chips = tools.getByRole("group").getByRole("button");
+    if ((await chips.count()) > 2) {
+      await chips.nth(1).click();
+      expect((await tools.locator("[data-testid=ts-map-word]").count()) <= before, "칩으로 좁히면 같거나 적게");
+      await chips.first().click();
+    }
+    // 마우스 — 흐름 · 누르면 근거
+    const word = map.locator("[data-testid=ts-map-skills] [data-testid=ts-map-word]").first();
+    await word.hover();
+    await map.locator("[data-testid=ts-map-tip]").waitFor({ timeout: 5000 });
+    expect((await map.locator("[data-testid=ts-map-tip]").innerText()).includes("처음"), "마우스 — 처음 나온 해");
+    await word.click();
+    await map.locator("[data-testid=ts-map-uses]").waitFor({ timeout: 5000 });
+    expect((await map.locator("[data-testid=ts-map-uses] li a").count()) >= 1, "누르면 근거 경험 · 과제");
+    // 상태 색 — data-status 는 다섯 가지 중 하나
+    const statuses = await map.locator("[data-testid=ts-map-word]").evaluateAll((els) => els.map((el) => el.getAttribute("data-status")));
+    expect(statuses.every((s) => ["new", "up", "same", "down", "gone", "idle"].includes(s)), `상태: ${statuses}`);
+  });
+
+  await check("[팀 역량] 근거 자료 — 축별 모양 · 과제 분류 × 역량 · 목표 고치기 (284)", async () => {
     const box = await openTeam();
     await openEvidence(box);
     equal(await box.locator("[data-testid=ts-shape] .ts-shape-row").count(), 4, "축 넷");
-    equal(await box.locator("[data-testid=ts-new-by-year] .ts-year-row").count(), 5, "다섯 해");
     expect(await box.getByRole("group", { name: "과제 분류" }).getByRole("button").count() >= 1, "분류 칩");
     const targets = box.locator("[data-testid=ts-targets]");
     await targets.getByRole("button", { name: "목표 고치기" }).click();

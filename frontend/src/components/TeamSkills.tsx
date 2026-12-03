@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api";
 import { notifyError } from "../notify";
-import type { Meta, TeamSkillTarget, TeamSkillTool, TeamSkills as Data } from "../types";
-import { experienceLink, personLink, projectLink } from "../nav";
+import type { Meta, TeamSkillTarget, TeamSkills as Data } from "../types";
+import { personLink, projectLink } from "../nav";
 import { axisLabel } from "../util";
 import CopyTableButton from "./CopyTableButton";
 import { EducationCard, PlanTag, SnapshotBar, SnapshotCompareLine, SuccessionCard, useSuccession, type HolderIndex } from "./TeamPlans";
@@ -12,11 +12,13 @@ import type { PlanSeed } from "./TeamPlans";
 import type { SuccessionPlan } from "../types";
 import LeftTag from "./LeftTag";
 import InlineRetry from "./InlineRetry";
+import SkillTimelineMap from "./SkillTimelineMap";
 
 /**
  * 팀 역량 · 기술 스택 (TODO 284 · 290) — 팀원역량 → [팀 역량] 탭(팀장 · 관리자만).
  *
- * 291 — 팀장의 질문 여섯에 답하는 카드(강점 · 약점 · 위험 · 변화 · 성장 · 할 일, 번호 없음) + 한 줄 결론 · 숫자 다섯.
+ * 291 — 팀장의 질문에 답하는 카드(강점 · 약점 · 위험 · 성장 · 할 일, 번호 없음) + 한 줄 결론 · 숫자 다섯.
+ * 403 — 맨 위에 역량 · 기술 맵(`SkillTimelineMap`). 맵과 겹치는 변화 카드 · 근거의 네 상자 · 축마다 다섯 해 · 처음 나온 해 · 기술 스택은 뺐다.
  * 290 의 표 · 막대 · 지도는 "근거 자료"(접힘)로 — 카드의 [근거 보기]가 펼쳐 그 자리로 간다.
  * (290 — 팀장이 한눈에: **요약 → 변동 → 모양 → 위험 → 자세히** 순서(번호 = 화면 순서).
  * 1 한눈에(숫자 다섯 · 인사이트 문장) 2 지난해와 비교(중분류 지난해 → 올해 · 새로 생김 · 늘어남 · 줄어듦 · 끊김 · 축마다 다섯 해)
@@ -86,8 +88,8 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
           </div>
         </div>
         <p className="hint">
-          팀장의 질문 여섯 — <b>강점 · 약점 · 위험 · 변화 · 성장 · 할 일</b> — 에 답합니다. 카드마다 답이 먼저, [근거 보기]를 누르면 아래 근거 자료로 갑니다.
-          세는 것은 <b>구조화 · 확정 경험</b>, 숫자는 <b>경험 수</b>(수준 · 평가 아님). 변화 · 성장은 늘 올해 · 지난해, 나머지는 <b>범위</b>({periodLabel}). 팀에 나눌 때는 <b>이름 가리기</b>를 켜고 인쇄하세요.
+          맨 위 <b>역량 · 기술 맵</b>이 해마다의 변화를, 아래 질문 다섯 — <b>강점 · 약점 · 위험 · 성장 · 할 일</b> — 이 지금을 답합니다. 카드마다 답이 먼저, [근거 보기]를 누르면 아래 근거 자료로 갑니다.
+          세는 것은 <b>구조화 · 확정 경험</b>, 숫자는 <b>경험 수</b>(수준 · 평가 아님). 맵은 자기 기간, 성장은 늘 올해 · 지난해, 나머지는 <b>범위</b>({periodLabel}). 팀에 나눌 때는 <b>이름 가리기</b>를 켜고 인쇄하세요.
         </p>
         {/* 292 G — 해마다 남기는 기록 */}
         {data && <SnapshotBar items={data.snapshots ?? []} year={data.year} onSaved={load} />}
@@ -121,7 +123,6 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
   const [leaving, setLeaving] = useState("");
   const leave = leaving ? data.leave[leaving] : undefined;
   const k = data.kpis;
-  const ch = data.change;
   const text = (t: string) => t.replace(/\{([^}]+)\}/g, (_, n: string) => show(n));
   const people = data.people.length || 1;
   const openEvidence = (id: string) => {
@@ -138,10 +139,12 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
   const w = data.weak;
   const r = data.risk;
   const grown = data.growth.filter((g) => g.count > 0);
-  const changeTotal = (key: "new" | "up" | "down" | "stopped") => ch.skills.counts[key] + ch.tools.counts[key];
 
   return (
     <>
+      {/* 403 — 해마다 역량 · 기술이 어떻게 넓어지는가(강점 · 약점 카드 위, 가로 전체). 해마다 기록과 비교 한 줄도 여기로 */}
+      <SkillTimelineMap show={show} interactive={interactive} left={data.include_left}
+        extra={interactive && data.snapshot_compare ? <SnapshotCompareLine cmp={data.snapshot_compare} chip={chip} show={show} /> : undefined} />
       <section className="card ts-section ts-summary" data-testid="ts-summary">
         <p className="ts-headline" data-testid="ts-headline">{data.headline ? text(data.headline) : "아직 짚을 만한 내용이 없습니다 — 경험이 구조화 · 확정되면 결론이 생깁니다."}</p>
         <div className="ts-kpis">
@@ -269,19 +272,6 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
           {more("ts-only-one")}
         </section>
 
-        <section className="card ts-q" data-testid="ts-q-change">
-          <div className="ts-q-head"><span className="ts-tag">변화</span><h3>올해 무엇이 달라졌나 <span className="muted">{ch.last} → {ch.this}</span></h3></div>
-          {interactive && data.snapshot_compare && <SnapshotCompareLine cmp={data.snapshot_compare} chip={chip} show={show} />}
-          <p className="ts-answer">새로 생김 <b>{changeTotal("new")}</b> · 늘어남 <b>{changeTotal("up")}</b> · 줄어듦 <b>{changeTotal("down")}</b> · 끊김 <b>{changeTotal("stopped")}</b></p>
-          <dl className="ts-change-mini">
-            <dt>새로 생김</dt><dd>{[...ch.skills.new.slice(0, 3).map((x) => chip(x, "skill")), ...ch.tools.new.slice(0, 2).map((x) => chip(x, "tool"))]}{changeTotal("new") === 0 && <span className="muted">없음</span>}</dd>
-            <dt>늘어남</dt><dd>{ch.skills.up.slice(0, 3).map((x) => chip(x.name, "skill", `${x.last}→${x.this}`))}{ch.skills.up.length === 0 && <span className="muted">없음</span>}</dd>
-            <dt>줄어듦</dt><dd>{ch.skills.down.slice(0, 3).map((x) => chip(x.name, "skill", `${x.last}→${x.this}`))}{ch.skills.down.length === 0 && <span className="muted">없음</span>}</dd>
-            <dt>끊김</dt><dd>{ch.skills.stopped.slice(0, 3).map((x) => chip(x.name, "skill", `${x.last}→0`))}{ch.skills.stopped.length === 0 && <span className="muted">없음</span>}</dd>
-          </dl>
-          {more("ts-change")}
-        </section>
-
         <section className="card ts-q" data-testid="ts-q-growth">
           <div className="ts-q-head"><span className="ts-tag good">성장</span><h3>누가 넓어졌나 <span className="muted">본인 지난해와만</span></h3></div>
           <p className="ts-answer">올해 새 역량 · 기술을 쓴 사람 <b>{grown.length}</b> / {data.growth.length}명</p>
@@ -312,7 +302,7 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
       {interactive && afterQuestions}
       {(interactive || withEvidence) && <details className="card ts-section ts-fold" data-testid="ts-evidence" open={!interactive ? (withEvidence || undefined) : (evidence || undefined)}
         onToggle={(e) => interactive && setEvidence((e.target as HTMLDetailsElement).open)}>
-        <summary><b>근거 자료</b> <span className="muted">— 지난해와 비교 · 팀 모양 · 기술 스택 · 혼자만 가진 것 · 목표 · 역량 지도 · 과제 분류 · 처음 나온 해</span></summary>
+        <summary><b>근거 자료</b> <span className="muted">— 중분류 지난해와 비교 · 팀 모양 · 혼자만 가진 것 · 목표 · 역량 지도 · 과제 분류</span></summary>
         {(evidence || !interactive) && <Evidence data={data} show={show} interactive={interactive} meta={meta} onTargets={onTargets} />}
       </details>}
 
@@ -336,13 +326,11 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
   data: Data; show: (name: string) => string; interactive: boolean; meta: Meta; onTargets?: () => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [picked, setPicked] = useState<TeamSkillTool | null>(null);
   const classes = meta.classifications.filter((c) => data.by_class[c.key]);
   const [classKey, setClassKey] = useState(classes[0]?.key ?? "nature");
   const names = data.people.map((p) => p.name);
   const ch = data.change;
   const maxShape = Math.max(1, ...data.shape.map((s) => s.experiences));
-  const maxTrend = Math.max(1, ...ch.axes_trend.flatMap((a) => a.years.map((y) => y.count)));
 
   // 역량 지도 — 축 · 중분류마다 사람별 합. 줄을 누르면 그 안의 역량
   const held = data.skills.filter((r) => r.holders > 0);
@@ -355,30 +343,12 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
   const chip = (name: string, kind: "skill" | "tool", note?: string) => (
     <span key={`${kind}-${name}`} className={`ts-new ${kind}`}>{name}{note && <small>{note}</small>}</span>
   );
-  const box = (label: string, key: "new" | "up" | "down" | "stopped", tone: string) => {
-    const sk = ch.skills[key]; const tl = ch.tools[key];
-    const n = ch.skills.counts[key] + ch.tools.counts[key];
-    return (
-      <div className={`ts-change-box ${tone}`} data-box={key}>
-        <div className="ts-change-head"><b>{label}</b> <span className="muted">{n}</span></div>
-        {n === 0 && <span className="muted">없음</span>}
-        <div className="ts-chip-wrap">
-          {key === "new"
-            ? [...(sk as string[]).map((x) => chip(x, "skill")), ...(tl as string[]).map((x) => chip(x, "tool"))]
-            : [...(sk as { name: string; last: number; this: number }[]).map((x) => chip(x.name, "skill", `${x.last}→${x.this}`)),
-              ...(tl as { name: string; last: number; this: number }[]).map((x) => chip(x.name, "tool", `${x.last}→${x.this}명`))]}
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="ts-evidence">
       <section className="ts-sub" data-testid="ts-change">
         <h3>지난해와 비교 <span className="muted">— {ch.last} → {ch.this}, 그 해에 걸친 경험 수(보유 기술은 쓴 사람 수)</span></h3>
-        <div className="ts-two">
-          <div className="table-scroll">
-            <table className="grid ts-compact ts-change-table">
+        <div className="table-scroll">
+          <table className="grid ts-compact ts-change-table">
               <thead><tr><th>중분류</th><th>{ch.last}</th><th>{ch.this}</th><th>차이</th></tr></thead>
               <tbody>
                 {ch.groups.map((g) => (
@@ -388,19 +358,11 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          <div className="ts-change-grid">
-            {box("새로 생김", "new", "good")}
-            {box("늘어남", "up", "good")}
-            {box("줄어듦", "down", "warn")}
-            {box("끊김", "stopped", "warn")}
-            <p className="hint ts-legend"><span className="ts-new skill">역량</span> <span className="ts-new tool">보유 기술</span> · 숫자는 지난해 → 올해</p>
-          </div>
+          </table>
         </div>
       </section>
 
-      <div className="ts-half">
+      <div className="ts-half" data-testid="ts-risk">
         <section className="ts-sub" data-testid="ts-shape">
           <h3>축별 팀 모양</h3>
           <div className="ts-shape">
@@ -412,59 +374,7 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
               </div>
             ))}
           </div>
-          <h4 className="ts-trend-title">축마다 다섯 해 <span className="muted">그 해에 걸친 경험 수</span></h4>
-          <div className="ts-trend" data-testid="ts-trend">
-          {ch.axes_trend.map((a) => (
-            <div key={a.axis} className="ts-trend-axis">
-              <span className="ts-trend-name">{axisLabel(a.axis)}</span>
-              <span className="ts-trend-bars">
-                {a.years.map((y) => (
-                  <span key={y.year} className="ts-trend-col" title={`${y.year} · ${y.count}건`}>
-                    <span className="ts-trend-bar" style={{ height: `${Math.max(2, (y.count / maxTrend) * 100)}%` }} />
-                    <small>{y.year.slice(2)}</small>
-                  </span>
-                ))}
-              </span>
-            </div>
-          ))}
-        </div>
         </section>
-        <section className="ts-sub" data-testid="ts-stack">
-          <h3>기술 스택 <span className="muted">칩 = 쓴 사람 수</span></h3>
-          {data.stack.length === 0 && <p className="muted">보유 기술이 아직 없습니다.</p>}
-          <div className="ts-stack">
-            {data.stack.map((layer) => (
-              <div key={layer.layer} className={layer.unlayered ? "ts-layer unlayered" : "ts-layer"} data-layer={layer.layer}>
-                <span className="ts-layer-name">{layer.layer}</span>
-                <span className="ts-layer-tools">
-                  {layer.tools.map((t) => {
-                    const body = <>{t.name} <b>{t.person_count}</b></>;
-                    return interactive ? (
-                      <button key={t.name} type="button" className={`ts-tool${picked?.name === t.name ? " on" : ""}`} aria-pressed={picked?.name === t.name}
-                        title={`${t.person_count}명 · 과제 ${t.project_count} · 경험 ${t.experience_count}`} onClick={() => setPicked(picked?.name === t.name ? null : t)}>{body}</button>
-                    ) : <span key={t.name} className="ts-tool">{body}</span>;
-                  })}
-                </span>
-              </div>
-            ))}
-          </div>
-          {interactive && picked && (
-            <div className="ts-uses" data-testid="ts-uses">
-              <b>{picked.name}</b> — 쓴 사람 {picked.people.map(show).join(", ")} · 과제 {picked.project_count} · 경험 {picked.experience_count}
-              <ul>
-                {picked.uses.map((u, i) => (
-                  <li key={i}>
-                    {show(u.person)} · {u.kind === "project" ? "과제" : "경험"}{" "}
-                    <a href={u.kind === "project" ? projectLink(u.id) : experienceLink(u.id)}>{u.title}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="ts-half" data-testid="ts-risk">
         <section className="ts-sub" data-testid="ts-only-one">
           <h3>혼자만 가진 것 <span className="muted">대신할 사람이 없음</span></h3>
           {personRows.length === 0 ? <p className="muted">없습니다.</p> : (
@@ -478,10 +388,11 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
             </ul>
           )}
         </section>
-        <section className="ts-sub">
-          <Targets data={data} interactive={interactive} onSaved={onTargets} />
-        </section>
       </div>
+
+      <section className="ts-sub">
+        <Targets data={data} interactive={interactive} onSaved={onTargets} />
+      </section>
 
       <section className="ts-sub" data-testid="ts-skill-map">
         <div className="card-head">
@@ -570,20 +481,6 @@ function Evidence({ data, show, interactive, meta, onTargets }: {
               </div>
             );
           })}
-        </div>
-        <div data-testid="ts-new-by-year" className="ts-sub">
-          <h4>처음 나온 해 <span className="muted">팀에 처음 나온 역량 · 보유 기술과 가져온 사람</span></h4>
-          <div className="ts-years">
-            {data.new_by_year.map((y) => (
-              <div key={y.year} className="ts-year-row" data-year={y.year}>
-                <span className="ts-layer-name">{y.year} <span className="muted">{y.items.length}</span></span>
-                <span className="ts-chip-wrap">
-                  {y.items.length === 0 && <span className="muted">없음</span>}
-                  {y.items.map((item) => chip(item.name, item.kind === "역량" ? "skill" : "tool", item.people.map(show).join(", ")))}
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

@@ -32,6 +32,19 @@ def overview(request: Request, period: str = Query("3y", pattern="^(3y|year|all)
     return view
 
 
+@router.get("/map")
+def skill_map(request: Request, start: str | None = None, end: str | None = None, left: bool = False, conn=Depends(get_db)):
+    """403 — 역량 · 기술 맵: 해마다 역량 · 보유 기술의 경험 수 · 사람(시작 · 끝 해, 비우면 처음 해 ~ 올해)."""
+    if not who.of(request).manages:
+        raise HTTPException(status_code=403, detail="팀 역량은 팀장 · 관리자만 봅니다.")
+    from ..services import team_map
+
+    try:
+        return team_map.skill_map(conn, start, end, left)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.put("/targets")
 def save_targets(request: Request, targets: list[dict] = Body(..., embed=True)):
     """목표 역량 · 보유 기술 (TODO 284 2단계) — 설정 `team_skill_targets`. 팀장 PC 에서도 저장한다(설정 화면은 서버 PC 만)."""

@@ -252,7 +252,7 @@ function OneMap({ title, testId, items, data, groupLabel, show, interactive, pic
               <g key={c.label}>
                 <line x1={left + colW * i} x2={left + colW * i} y1={top} y2={top + PLOT_H} className="ts-map-grid" />
                 <text x={left + colW * i + colW / 2} y={top + PLOT_H + 16} textAnchor="middle" className={i === nowCol ? "ts-map-year now" : "ts-map-year"}>{c.label}</text>
-                {(hidden.get(i) ?? 0) > 0 && <text x={left + colW * (i + 1) - 4} y={top + PLOT_H - 32} textAnchor="end" className="ts-map-axis" data-testid="ts-map-more">외 {hidden.get(i)}개</text>}
+                {(hidden.get(i) ?? 0) > 0 && <text x={left + colW * (i + 1) - 4} y={top + 12} textAnchor="end" className="ts-map-axis" data-testid="ts-map-more">외 {hidden.get(i)}개</text>}
               </g>
             ))}
             {placed.map((p) => (

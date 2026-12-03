@@ -99,7 +99,8 @@ def skill_map(conn: sqlite3.Connection, start: str | None = None, end: str | Non
             add("보유 기술", name, layer_of.get(name, ""), span, row["name"], {"kind": "project", "id": row["id"], "title": row["title"]})
 
     min_year = min((row["first"] for row in items.values()), default=str(this_year))
-    if start_y is None:
+    # 기록이 시작된 해보다 앞은 빈 칸뿐 — 처음 해부터(칸이 넓어져 글자가 덜 붐빈다)
+    if start_y is None or start_y < int(min_year):
         start_y = min(int(min_year), end_y)
     keep = {str(y) for y in range(min(start_y, end_y - 1), end_y + 1)}   # 끝 해의 지난해까지 — 지난해 대비
 
