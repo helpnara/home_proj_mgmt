@@ -1209,7 +1209,7 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 .skills-meeting-line-label { font-weight: 600; color: var(--warn); margin-right: 4px; }
 .skills-meeting-line button { margin-left: auto; }
 /* 면담 탭 — 고른 사람의 면담 옆에 그 사람의 역량 기록 (TODO 248 ②). 좁으면 위아래 */
-.skills-meet-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.skills-meet-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }   /* 402 — 면담 기록 · 역량 기록 같은 폭 */
 .skills-meet-split > .card { margin-top: 0; }
 @media (max-width: 1000px) {
   .skills-meet-split { grid-template-columns: minmax(0, 1fr); }
@@ -3510,7 +3510,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .ts-edu-list { margin: 4px 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-sm); }
 .ts-edu-people { margin: 4px 0 6px; padding-left: 16px; font-size: var(--fs-xs); }
 .ts-sub h4 { margin: 0 0 6px; font-size: var(--fs-sm); }
-.growth-shape-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 12px; align-items: start; }
+.growth-shape-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }   /* 402 — 아래 면담 줄과 같은 두 단 · 401 간격 16 */
+.growth-shape-row > .card { margin: 0; }
 @media (max-width: 1100px) { .growth-shape-row { grid-template-columns: 1fr; } }
 .person-shape .card-head select { width: auto; }
 .shape-bars { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }

@@ -824,9 +824,9 @@ export default function Skills({ meta, query }: { meta: Meta; query: string }) {
       {/* 292 C — 개인 육성 목표: 사람을 고르면 면담 위에(팀원 PC 는 자기 것을 보기만) */}
       {tab === "meetings" && meetingsOpen && (readonly ? getMe().name : person) && (
         <div className="growth-shape-row">
-          <GrowthCard person={readonly ? getMe().name : person} readonly={readonly} />
-          {/* 292 I — 역량 모양(면담하며 봄) */}
+          {/* 292 I — 역량 모양(면담하며 봄). 402 — 왼쪽 역량 모양 · 오른쪽 육성 목표(사용자) */}
           <PersonShapeCard person={readonly ? getMe().name : person} />
+          <GrowthCard person={readonly ? getMe().name : person} readonly={readonly} />
         </div>
       )}
       {tab === "meetings" && meetingsOpen && (
