@@ -16,7 +16,7 @@ import InlineRetry from "./InlineRetry";
 /**
  * 팀 역량 · 기술 스택 (TODO 284 · 290) — 팀원역량 → [팀 역량] 탭(팀장 · 관리자만).
  *
- * 291 — 팀장의 질문 여섯에 답하는 카드(강점 · 빈 곳 · 위험 · 변화 · 성장 · 할 일, 번호 없음) + 한 줄 결론 · 숫자 다섯.
+ * 291 — 팀장의 질문 여섯에 답하는 카드(강점 · 약점 · 위험 · 변화 · 성장 · 할 일, 번호 없음) + 한 줄 결론 · 숫자 다섯.
  * 290 의 표 · 막대 · 지도는 "근거 자료"(접힘)로 — 카드의 [근거 보기]가 펼쳐 그 자리로 간다.
  * (290 — 팀장이 한눈에: **요약 → 변동 → 모양 → 위험 → 자세히** 순서(번호 = 화면 순서).
  * 1 한눈에(숫자 다섯 · 인사이트 문장) 2 지난해와 비교(중분류 지난해 → 올해 · 새로 생김 · 늘어남 · 줄어듦 · 끊김 · 축마다 다섯 해)
@@ -86,7 +86,7 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
           </div>
         </div>
         <p className="hint">
-          팀장의 질문 여섯 — <b>강점 · 빈 곳 · 위험 · 변화 · 성장 · 할 일</b> — 에 답합니다. 카드마다 답이 먼저, [근거 보기]를 누르면 아래 근거 자료로 갑니다.
+          팀장의 질문 여섯 — <b>강점 · 약점 · 위험 · 변화 · 성장 · 할 일</b> — 에 답합니다. 카드마다 답이 먼저, [근거 보기]를 누르면 아래 근거 자료로 갑니다.
           세는 것은 <b>구조화 · 확정 경험</b>, 숫자는 <b>경험 수</b>(수준 · 평가 아님). 변화 · 성장은 늘 올해 · 지난해, 나머지는 <b>범위</b>({periodLabel}). 팀에 나눌 때는 <b>이름 가리기</b>를 켜고 인쇄하세요.
         </p>
         {/* 292 G — 해마다 남기는 기록 */}
@@ -178,7 +178,7 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
         </section>
 
         <section className="card ts-q" data-testid="ts-q-weak">
-          <div className="ts-q-head"><span className="ts-tag warn">빈 곳</span><h3>약하거나 비어 있는 것</h3></div>
+          <div className="ts-q-head"><span className="ts-tag warn">약점</span><h3>약하거나 비어 있는 것</h3></div>
           <p className="ts-answer">
             {w.empty.length > 0 ? <>아무도 경험이 없는 묶음 <b>{w.empty.length}개</b></> : w.low[0] ? <>가장 얇은 묶음은 <b>{w.low[0].group}</b> — {w.low[0].experiences}건</> : "고르게 채워져 있습니다."}
             {w.gaps.length > 0 && <> · 목표 모자람 <b>{w.gaps.length}</b></>}
