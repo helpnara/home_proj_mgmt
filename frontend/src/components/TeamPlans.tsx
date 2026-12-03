@@ -117,8 +117,14 @@ export function PlanTag({ plans, kind, name, show, onPlan }: {
   return <button type="button" className="link-button ts-plan-add" onClick={onPlan}>계획으로</button>;
 }
 
-export function SuccessionCard({ data, people, leader, show, seed, onSeedUsed, onChanged }: {
+/** 396 — [새 계획]에서 적은 역량 · 보유 기술의 "가진 사람"을 찾는 표(팀역량 자료에서) */
+export interface HolderIndex { 역량: Record<string, string[]>; "보유 기술": Record<string, string[]> }
+
+const holderKey = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+
+export function SuccessionCard({ data, people, leader, show, seed, onSeedUsed, onChanged, holderIndex, periodLabel }: {
   data: Succession | null; people: string[]; leader?: string; show: (n: string) => string; seed: PlanSeed | null; onSeedUsed: () => void; onChanged: () => void;
+  holderIndex?: HolderIndex; periodLabel?: string;
 }) {
   const blank: { kind: "역량" | "보유 기술"; name: string; holders: string[]; learner: string; way: string; due: string; note: string } =
     { kind: "역량", name: "", holders: [], learner: "", way: "짝 과제", due: "", note: "" };
@@ -134,6 +140,19 @@ export function SuccessionCard({ data, people, leader, show, seed, onSeedUsed, o
     window.setTimeout(() => document.querySelector("[data-testid=ts-succession]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data) return null;
+  // 396 — 직접 적은 이름으로 가진 사람을 찾는다(띄어쓰기 · 대소문자 무시). 전에는 [계획으로]에서 시작할 때만 채워졌다
+  const findHolders = (kind: "역량" | "보유 기술", name: string): string[] => {
+    const table = holderIndex?.[kind] ?? {};
+    const key = holderKey(name);
+    const hit = Object.keys(table).find((known) => holderKey(known) === key);
+    return hit ? table[hit] : [];
+  };
+  const setWhat = (kind: "역량" | "보유 기술", name: string) => {
+    if (!form) return;
+    const holders = findHolders(kind, name);
+    setForm({ ...form, kind, name, holders, learner: holders.includes(form.learner) ? "" : form.learner });
+  };
+  const knownNames = form ? Object.keys(holderIndex?.[form.kind] ?? {}) : [];
   async function add() {
     if (!form) return;
     const made = await attempt(() => api.addPlan({ ...form, due: form.due || undefined }));
@@ -184,12 +203,18 @@ export function SuccessionCard({ data, people, leader, show, seed, onSeedUsed, o
       {form && (
         <div className="ts-plan-form" data-testid="ts-plan-form">
           <label>구분
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as typeof form.kind })}>
+            <select value={form.kind} onChange={(e) => setWhat(e.target.value as typeof form.kind, form.name)}>
               <option value="역량">역량</option><option value="보유 기술">보유 기술</option>
             </select>
           </label>
-          <label>무엇을 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="예: 공정 데이터 분석" aria-label="배울 것" /></label>
-          <label>가진 사람 <span className="muted">{form.holders.map(show).join(", ") || "—"}</span></label>
+          <label>무엇을 <input value={form.name} onChange={(e) => setWhat(form.kind, e.target.value)} placeholder="예: 공정 데이터 분석" aria-label="배울 것" list="ts-plan-names" /></label>
+          {/* 396 — 팀에 있는 이름을 골라 쓰면 가진 사람이 바로 찾아진다 */}
+          <datalist id="ts-plan-names">{knownNames.map((n) => <option key={n} value={n} />)}</datalist>
+          <label>가진 사람 <span className={form.holders.length ? undefined : "muted"} data-testid="ts-plan-holders">
+            {form.holders.map(show).join(", ") || (form.name.trim()
+              ? `이 ${form.kind}의 경험이 있는 사람이 없습니다${periodLabel ? `(${periodLabel})` : ""} — 목록의 이름을 고르거나, 위 범위를 [전체]로 바꿔 보세요`
+              : "무엇을 적으면 찾습니다")}
+          </span></label>
           <label>배울 사람
             <select value={form.learner} onChange={(e) => setForm({ ...form, learner: e.target.value })} aria-label="배울 사람">
               <option value="">— 고르세요 —</option>
@@ -386,6 +411,11 @@ export function EducationCard({ show }: { show: (n: string) => string }) {
       <div className="ts-half">
         <div className="ts-sub" data-testid="ts-edu-demand">
           <h4>교육 수요</h4>
+          {/* 397 — 수요는 따로 적는 칸이 없다: 아래 두 곳에 적은 것이 저절로 모인다 */}
+          <p className="hint" data-testid="ts-edu-demand-how">
+            따로 적지 않습니다 — 두 곳에서 저절로 모입니다. ① 이 탭의 <b>목표 vs 지금</b> 카드에 적은 목표(팀이 갖출 사람 수)보다 가진 사람이 모자란 역량
+            ② 팀원역량 → <b>[면담]</b> 탭의 <b>육성 목표</b>에서 경로를 <b>교육</b>으로 고른 역량(올해 아직 경험이 없는 것).
+          </p>
           {data.demand.length === 0 ? <p className="muted">목표가 모자라거나 교육으로 키우기로 한 역량이 없습니다.</p> : (
             <ul className="ts-edu-list">
               {data.demand.map((d) => (

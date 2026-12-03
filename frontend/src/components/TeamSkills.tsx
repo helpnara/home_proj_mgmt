@@ -7,7 +7,7 @@ import type { Meta, TeamSkillTarget, TeamSkillTool, TeamSkills as Data } from ".
 import { experienceLink, personLink, projectLink } from "../nav";
 import { axisLabel } from "../util";
 import CopyTableButton from "./CopyTableButton";
-import { EducationCard, PlanTag, SnapshotBar, SnapshotCompareLine, SuccessionCard, useSuccession } from "./TeamPlans";
+import { EducationCard, PlanTag, SnapshotBar, SnapshotCompareLine, SuccessionCard, useSuccession, type HolderIndex } from "./TeamPlans";
 import type { PlanSeed } from "./TeamPlans";
 import type { SuccessionPlan } from "../types";
 import LeftTag from "./LeftTag";
@@ -96,7 +96,8 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
       {data && <Body data={data} show={show} interactive meta={meta} onTargets={load} plans={succession?.plans ?? []} onPlan={setSeed}
         afterQuestions={<>
           {successionError && <InlineRetry what="승계 · 짝 계획" message={successionError} onRetry={loadSuccession} />}
-          <SuccessionCard data={succession} people={names} leader={data.people.find((p) => p.leader)?.name} show={show} seed={seed} onSeedUsed={() => setSeed(null)} onChanged={loadSuccession} />
+          <SuccessionCard data={succession} people={names} leader={data.people.find((p) => p.leader)?.name} show={show} seed={seed} onSeedUsed={() => setSeed(null)} onChanged={loadSuccession}
+            holderIndex={holderIndexOf(data)} periodLabel={periodLabel} />
           <EducationCard show={show} />
         </>} />}
       {printing && data && createPortal(
@@ -682,4 +683,16 @@ function Targets({ data, interactive, onSaved }: { data: Data; interactive: bool
       )}
     </section>
   );
+}
+
+/** 396 — 승계 · 짝 [새 계획]의 "가진 사람" 찾기 표: 역량은 경험이 있는 사람, 보유 기술은 쓴 사람 */
+function holderIndexOf(data: Data): HolderIndex {
+  const skills: Record<string, string[]> = {};
+  for (const row of data.skills) {
+    const holders = Object.entries(row.cells).filter(([, cell]) => cell.count > 0).map(([name]) => name);
+    if (holders.length) skills[row.name] = holders;
+  }
+  const tools: Record<string, string[]> = {};
+  for (const layer of data.stack) for (const tool of layer.tools) if (tool.people.length) tools[tool.name] = tool.people;
+  return { 역량: skills, "보유 기술": tools };
 }

@@ -8995,6 +8995,28 @@ async function main() {
     }
   });
 
+  await check("396 · 397 — 승계 [새 계획]에 무엇을 적으면 가진 사람이 찾아지고 · 교육 수요는 어디서 오는지 안내 · 도움말", async () => {
+    const ts = await api.get("/api/team-skills?period=all");
+    const skill = ts.skills.find((row) => row.holders > 0);
+    await go("#/skills?tab=team");
+    const card = page.locator("[data-testid=ts-succession]");
+    await card.waitFor({ timeout: 10000 });
+    const period = page.getByRole("button", { name: "전체" }).first();
+    if (await period.count()) { await period.click(); await page.waitForTimeout(800); }
+    await card.getByRole("button", { name: "새 계획" }).click();
+    if (skill) {
+      await page.getByLabel("배울 것").fill(skill.name.replace(/ /g, ""));   // 띄어쓰기 없이 적어도
+      const holders = (await page.locator("[data-testid=ts-plan-holders]").innerText()).trim();
+      const expected = Object.entries(skill.cells).filter(([, c]) => c.count > 0).map(([n]) => n);
+      expect(expected.some((name) => holders.includes(name)), `가진 사람: ${holders} / ${expected}`);
+    }
+    await page.getByLabel("배울 것").fill("세상에 없는 역량");
+    expect((await page.locator("[data-testid=ts-plan-holders]").innerText()).includes("없습니다"), "없으면 안내");
+    expect((await page.locator("[data-testid=ts-edu-demand-how]").innerText()).includes("육성 목표"), "교육 수요 안내");
+    await go("#/help");
+    expect((await page.locator("main").innerText()).includes("앞 단계에서 넘어온 확인 사항"), "도움말 보완");
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);
