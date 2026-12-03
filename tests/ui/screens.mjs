@@ -8952,19 +8952,22 @@ async function main() {
       await heads.first().waitFor({ timeout: 8000 });
       expect((await heads.first().innerText()).includes("393 나 나중"), `나중 것이 위: ${await heads.allInnerTexts()}`);
       // 394 — "2026-11-25 12:34 작성"(고친 적이 없으면 수정은 없음) → 고치면 " / … 수정" 이 붙는다
-      const stamp = async () => (await page.locator("li.entry .entry-stamp").first().innerText()).trim();
-      expect(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
       const top = (await api.get(`/api/projects/${made.id}/entries`))[0];
+      equal(top.title, "393 나 나중", "목록 맨 위(API)");
+      // 고친 그 기록의 줄을 id 로 짚는다(맨 위 줄로 짚으면 다른 줄을 읽을 수 있다)
+      const stamp = async () => (await page.locator(`#entry-${top.id} .entry-stamp`).innerText()).trim();
+      expect(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
       await page.waitForTimeout(61000 - (Date.now() % 60000));   // 분이 바뀐 뒤 고친다(같은 분이면 수정은 생략)
       await api.patch(`/api/entries/${top.id}`, { body: "고친 본문" });
       // 같은 주소라 go() 로는 다시 읽지 않는다 — 새로고침. 전체 시험 안에서는 첫 새로고침이 이전 값을 읽는 때가 있어 몇 번 다시
       for (let i = 0; i < 5; i += 1) {
         await page.reload();
-        await page.locator("li.entry .entry-stamp").first().waitFor({ timeout: 8000 });
+        await page.locator(`#entry-${top.id} .entry-stamp`).waitFor({ timeout: 8000 });
         if ((await stamp()).includes("수정")) break;
         await page.waitForTimeout(1000);
       }
-      expect(/작성 \/ \d{4}-\d{2}-\d{2} \d{2}:\d{2} 수정$/.test(await stamp()), `수정 일시: ${await stamp()}`);
+      const after = (await api.get(`/api/projects/${made.id}/entries`)).find((e) => e.id === top.id);
+      expect(/작성 \/ \d{4}-\d{2}-\d{2} \d{2}:\d{2} 수정$/.test(await stamp()), `수정 일시: ${await stamp()} (API ${after?.created_at} / ${after?.updated_at})`);
     } finally {
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
