@@ -8965,6 +8965,31 @@ async function main() {
     }
   });
 
+  await check("395 — 확정 보고는 2단 그대로 왼쪽 단(반쪽 폭)에서 읽고, 쓰는 초안만 넓게", async () => {
+    const frozen = (await api.get("/api/reports?state=frozen"))[0];
+    await go(`#/projects/${frozen.project_id}?report=${frozen.id}`);
+    await page.locator(".report-editor.frozen").waitFor({ timeout: 8000 });
+    const cols = page.locator(".detail-columns");
+    expect(!(await cols.getAttribute("class")).includes("editing"), "확정 보고는 2단 유지");
+    const box = await page.locator(".report-editor").boundingBox();
+    const whole = await cols.boundingBox();
+    expect(box.width < whole.width * 0.7, `반쪽 폭: ${Math.round(box.width)} / ${Math.round(whole.width)}`);
+    // 단추가 카드 밖으로 넘치지 않는다
+    const over = await page.evaluate(() => { const c = document.querySelector(".report-editor").getBoundingClientRect(); return [...document.querySelectorAll(".report-editor > .card-head button")].filter((b) => b.getBoundingClientRect().right > c.right + 1).length; });
+    equal(over, 0, "넘친 단추");
+    // 초안 — 넓게(편집 칸 + 미리보기)
+    const made = await api.post("/api/projects", { title: "395 초안 과제", status: "in_progress", start_date: "2026-09-01" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "395 일지", body: "본문" });
+    try {
+      const draft = await api.post(`/api/projects/${made.id}/reports/draft`, { report_date: FIXED_TODAY });
+      await go(`#/projects/${made.id}?report=${draft.id}`);
+      await page.locator(".report-editor").waitFor({ timeout: 8000 });
+      expect((await cols.getAttribute("class")).includes("editing-left"), "초안은 넓게");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

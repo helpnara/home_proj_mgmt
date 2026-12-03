@@ -5,6 +5,7 @@ import { filesBase } from "../markdown";
 import { BACK_PARAM, currentLocation, projectLink, queryOf, setPageTitle } from "../nav";
 import { attempt, useNotifyError } from "../notify";
 import { canEditProject, isMember } from "../me";
+import { isReadonly } from "../readonly";
 import { dropDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { useEditGate, usePresenceList } from "../presence";
 import type { DemotePlan, EditDiff, Entry, Meta, OpenTask, Project, Report } from "../types";
@@ -399,7 +400,7 @@ export type DetailState = ReturnType<typeof useProjectDetail>;
 /** 381 — 불러온 뒤에 셈하는 값(과제가 있을 때만). 예전 본체의 return 바로 앞 */
 export function deriveView(d: DetailState, project: ProjectRow) {
   const {
-    entries, editingOverview, creatingEntry, draftEntryId, editingEntryId, files, openReport, expandedIds, expandAll, entryFind, onlyUnreported,
+    entries, editingOverview, creatingEntry, draftEntryId, editingEntryId, files, openReport, reports, expandedIds, expandAll, entryFind, onlyUnreported,
   } = d;
 
   const due = dueLabel(project.due_date, project.status);
@@ -411,10 +412,14 @@ export function deriveView(d: DetailState, project: ProjectRow) {
   const base = filesBase(project.dir_name);
   const entryBase = filesBase(project.dir_name, "logs");
   // 편집기를 연 동안에는 2단을 잠시 1단으로 돌려 전체 폭을 쓴다.
+  // 395 — 보고는 **쓰는 초안**만 넓게(편집 칸 + 미리보기). 확정된 보고 · 읽기 전용은 읽기라 2단 그대로 — 왼쪽 단 안에 펼치고
+  // 오른쪽 진행일지와 나란히 본다(전에는 확정 보고도 가로 전체로 늘어져 읽기 어려웠다)
+  const openReportRow = openReport !== null ? reports.find((report) => report.id === openReport) : undefined;
+  const writingReport = openReportRow !== undefined && !openReportRow.frozen && !isReadonly();
   const editingSide: "left" | "right" | null =
     creatingEntry || editingEntryId !== null
       ? "right"
-      : editingOverview || openReport !== null
+      : editingOverview || writingReport
         ? "left"
         : null;
   // 마지막 보고로부터 며칠 지났는지 (요약 바에 표시)

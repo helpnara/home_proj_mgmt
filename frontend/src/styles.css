@@ -3859,3 +3859,7 @@ input.task-box:disabled { cursor: default; }
 /* 394 — 진행일지 · 검토기록의 작성 · 수정 일시 */
 .entry-stamp { margin-left: 6px; color: var(--muted); }
 .entry-stamp::before { content: "· "; }
+/* 395 — 확정 보고는 2단의 왼쪽 단(반쪽 폭)에서 읽는다: 제목은 한 줄, 단추는 그 아래로 줄바꿈해 카드 밖으로 넘치지 않게 */
+.report-editor > .card-head { flex-wrap: wrap; row-gap: 8px; }
+.report-editor > .card-head h2 { white-space: nowrap; }
+.report-editor > .card-head .form-actions { flex-wrap: wrap; justify-content: flex-end; }
