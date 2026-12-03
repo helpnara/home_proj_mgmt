@@ -3930,3 +3930,19 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .ts-map-uses .card-head { margin: 0; }
 .ts-map-uses p { margin: 2px 0 0; }
 @media print { .ts-maps { grid-template-columns: 1fr 1fr; } .ts-map-tip { display: none; } }
+/* 405 — 맵 글자 네 단계 견본 · 마우스를 올린 글자만 진하게 */
+.ts-map-size { color: var(--text); }
+.ts-map-size.s1 { font-size: 11px; font-weight: 400; }
+.ts-map-size.s2 { font-size: 12px; font-weight: 500; }
+.ts-map-size.s3 { font-size: 13.5px; font-weight: 600; }
+.ts-map-size.s4 { font-size: 15px; font-weight: 700; }
+.ts-map-plot svg.dim .ts-map-word { opacity: .28; transition: opacity .12s; }
+.ts-map-plot svg.dim .ts-map-word.hover { opacity: 1; }
+/* 405 — 인쇄: 맵은 쪽 폭에 맞춰 줄어든다(viewBox) · 맵 둘은 쪽 안에서 반반 · 쪽 사이에서 잘리지 않게 */
+@media print {
+  .ts-print-root .ts-map-card { break-inside: avoid; }
+  .ts-print-root .ts-maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ts-print-root .ts-map-one { min-width: 0; break-inside: avoid; }
+  .ts-print-root .ts-map-plot svg { width: 100%; height: auto; }
+  .ts-print-root .ts-map-chips { display: none; }
+}

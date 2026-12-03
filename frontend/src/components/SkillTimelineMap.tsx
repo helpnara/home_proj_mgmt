@@ -13,6 +13,7 @@ import { axisLabel } from "../util";
  * * 가로 = 처음 나타난 해(기간보다 앞이면 첫 칸) · 세로 = 기간 마지막 해에 가진 사람 수(위 = 강점, 아래 = 약점, 맨 아래 띠 = 그 해 없음)
  * * 글자 크기 = 기간 안 경험 수 · 글자 색 = 지난해 대비(새로 · 늘어남 · 그대로 · 약해짐 · 없음)
  * * 아래 "넓이" 막대 = 칸마다 쓰인 역량 · 기술 수와 경험 수(축 · 층 칩으로 좁히면 그만큼)
+ * 405 — 글자 크기는 축 글자(11px)부터 네 단계(`SIZE_STEPS`), 마우스를 올린 글자만 진하게(나머지는 흐리게).
  * 항목이 늘어도 높이는 그대로 — 글자는 칸 안에서 겹치지 않는 자리를 찾고(큰 것부터), 긴 이름은 글자를 줄인다.
  * 자리를 못 찾은 작은 글자는 칸 아래 "외 n개" 로 세고, 칩으로 좁히면 보인다.
  * 마우스를 올리면 해마다 사람 수(작은 줄 그림) · 처음 가져온 사람, 누르면 근거(경험 · 과제) 목록.
@@ -22,7 +23,13 @@ import { axisLabel } from "../util";
 type Range = "3" | "5" | "all" | "custom";
 type Status = "new" | "up" | "same" | "down" | "gone" | "idle";
 const MAX_COLS = 6;
+/** 405 — 글자 크기는 축 글자(11px)를 바닥으로 네 단계: 경험 1 · 2~3 · 4~6 · 7건 이상. 굵기도 단계로(위 두 단계만 굵게) */
+const SIZE_STEPS: { min: number; fs: number; weight: number }[] = [
+  { min: 7, fs: 15, weight: 700 }, { min: 4, fs: 13.5, weight: 600 }, { min: 2, fs: 12, weight: 500 }, { min: 0, fs: 11, weight: 400 },
+];
+const stepOf = (exp: number) => SIZE_STEPS.find((step) => exp >= step.min) ?? SIZE_STEPS[SIZE_STEPS.length - 1];
 const PLOT_H = 330;
+const PRINT_W = 640;   // 405 — 인쇄 때 한 맵을 그리는 폭(쪽 폭에 맞춰 줄어든다)
 const STATUS_LABEL: Record<Status, string> = { new: "새로", up: "늘어남", same: "그대로", down: "약해짐", gone: "없음", idle: "없음" };
 const MARK: Partial<Record<Status, string>> = { up: "▲ ", down: "▼ " };
 
@@ -129,7 +136,7 @@ export default function SkillTimelineMap({ show, interactive, left, extra }: {
           picked={picked} onPick={setPicked} />
       </div>
       <p className="hint ts-map-legend">
-        <b>가로</b> 처음 나타난 해 · <b>세로</b> {data.end}년에 가진 사람 수(위 = 강점, 아래 = 약점) · <b>글자 크기</b> 기간 안 경험 수 · <b>글자 색</b>{" "}
+        <b>가로</b> 처음 나타난 해 · <b>세로</b> {data.end}년에 가진 사람 수(위 = 강점, 아래 = 약점) · <b>글자 크기</b> 기간 안 경험 수 네 단계(<span className="ts-map-size s1">1건</span> · <span className="ts-map-size s2">2~3</span> · <span className="ts-map-size s3">4~6</span> · <span className="ts-map-size s4">7건+</span>) · <b>글자 색</b>{" "}
         <span className="ts-st-new">새로</span> · <span className="ts-st-up">▲ 늘어남</span> · <span className="ts-st-same">그대로</span> · <span className="ts-st-down">▼ 약해짐</span> · <span className="ts-st-gone">없음</span>
         {" "}· <b>넓이</b> 칸마다 쓰인 역량 · 기술 수. 세는 것은 구조화 · 확정 경험(보유 기술은 과제의 담당과 역할도).
         {interactive && " 글자에 마우스를 올리면 해마다 흐름, 누르면 근거."}
@@ -144,18 +151,19 @@ function OneMap({ title, testId, items, data, groupLabel, show, interactive, pic
   show: (name: string) => string; interactive: boolean; picked: SkillMapItem | null; onPick: (item: SkillMapItem | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(680);
+  // 405 — 인쇄(interactive 아님)는 보이지 않는 자리에서 그려져 폭을 잴 수 없다 → 정한 폭으로 그리고 viewBox 로 쪽 폭에 맞춘다
+  const [width, setWidth] = useState(PRINT_W);
   const [group, setGroup] = useState("");
   const [hover, setHover] = useState<Placed | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || !interactive) return;
     const update = () => setWidth(Math.max(320, Math.floor(el.clientWidth)));
     update();
     const watch = new ResizeObserver(update);
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [interactive]);
 
   const groups = [...new Set(items.map((it) => it.group))];
   const shown = group ? items.filter((it) => it.group === group) : items;
@@ -182,11 +190,12 @@ function OneMap({ title, testId, items, data, groupLabel, show, interactive, pic
       const status = statusOf(item, data.end);
       const now = peopleIn(item, data.end);
       const exp = expIn(item, allYears);
-      const weight = status === "new" || now >= 5 ? 700 : 500;
+      const step = stepOf(exp);
+      const weight = step.weight;
       const label = (MARK[status] ?? "") + item.name;
-      let fs = Math.round(11 + Math.min(7, Math.sqrt(exp) * 1.8));
+      let fs = step.fs;
       let w = textWidth(label, fs, weight);
-      while (w > colW - 8 && fs > 10) { fs -= 1; w = textWidth(label, fs, weight); }
+      while (w > colW - 8 && fs > 10) { fs -= 0.5; w = textWidth(label, fs, weight); }
       w = Math.min(w, colW - 6);
       const h = fs + 3;
       const i = colOf(item);
@@ -236,7 +245,7 @@ function OneMap({ title, testId, items, data, groupLabel, show, interactive, pic
       </div>
       <div className="ts-map-plot" ref={box} onMouseLeave={() => setHover(null)}>
         {shown.length === 0 ? <p className="muted">이 기간에 센 것이 없습니다.</p> : (
-          <svg width={width} height={height} role="img" aria-label={`${title} — 가로 처음 나타난 해, 세로 ${data.end}년에 가진 사람 수`}>
+          <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={hover ? "dim" : undefined} role="img" aria-label={`${title} — 가로 처음 나타난 해, 세로 ${data.end}년에 가진 사람 수`}>
             <rect x={left + colW * nowCol} y={top} width={colW} height={PLOT_H} className="ts-map-now" rx={6} />
             <rect x={left} y={top + PLOT_H - 28} width={width - left - right} height={28} className="ts-map-band" rx={4} />
             <text x={left + 6} y={top + PLOT_H - 10} className="ts-map-axis">{gone}</text>
@@ -257,7 +266,7 @@ function OneMap({ title, testId, items, data, groupLabel, show, interactive, pic
             ))}
             {placed.map((p) => (
               <text key={`${p.item.kind}-${p.item.name}`} x={p.x} y={p.y + p.fs - 1} fontSize={p.fs} fontWeight={p.weight}
-                className={`ts-map-word ts-st-${p.status}${picked?.name === p.item.name && picked.kind === p.item.kind ? " picked" : ""}`}
+                className={`ts-map-word ts-st-${p.status}${picked?.name === p.item.name && picked.kind === p.item.kind ? " picked" : ""}${hover?.item === p.item ? " hover" : ""}`}
                 textDecoration={p.status === "gone" ? "line-through" : undefined}
                 data-name={p.item.name} data-status={p.status} data-testid="ts-map-word" textLength={p.w < textWidth(p.label, p.fs, p.weight) - 1 ? p.w : undefined}
                 onMouseEnter={interactive ? () => setHover(p) : undefined}

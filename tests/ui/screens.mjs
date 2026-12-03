@@ -7471,7 +7471,7 @@ async function main() {
     expect((await box.locator("[data-testid=ts-headline]").count()) === 1, "한 줄 결론");
     const order = await box.locator("[data-testid=ts-map], [data-testid=ts-summary], [data-testid^=ts-q-], [data-testid=ts-evidence], [data-testid=ts-completeness]")
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
-    equal(order.join(","), "ts-map,ts-summary,ts-q-strength,ts-q-weak,ts-q-risk,ts-q-growth,ts-q-actions,ts-evidence,ts-completeness", "카드 순서(403 — 맵이 맨 위, 변화 카드는 뺌)");
+    equal(order.join(","), "ts-summary,ts-map,ts-q-strength,ts-q-weak,ts-q-risk,ts-q-growth,ts-q-actions,ts-evidence,ts-completeness", "카드 순서(405 — 올해 팀은 … 카드 → 맵 → 강점 · 약점, 변화 카드는 뺌)");
     const [a, b] = await Promise.all([box.locator("[data-testid=ts-q-strength]").boundingBox(), box.locator("[data-testid=ts-q-weak]").boundingBox()]);
     expect(a && b && Math.abs(a.y - b.y) < 4 && a.x < b.x, `두 칸: ${JSON.stringify([a, b])}`);
     const titles = await box.locator(".ts-q h3").allInnerTexts();
@@ -7507,7 +7507,9 @@ async function main() {
     await box.getByRole("button", { name: "인쇄 · PDF" }).click();
     await page.waitForFunction(() => window.__tsPrinted === true, null, { timeout: 5000 });
     equal(await page.locator(".ts-print-root [data-testid=ts-q-strength]").count(), 1, "인쇄 — 질문 카드");
-    equal(await page.locator(".ts-print-root [data-testid=ts-map]").count(), 1, "인쇄 — 맵도 맨 위에");
+    equal(await page.locator(".ts-print-root [data-testid=ts-map]").count(), 1, "인쇄 — 맵도 위에");
+    // 405 — 인쇄 맵은 viewBox 로 쪽 폭에 맞춰 줄어든다(화면 폭으로 그려 쪽 밖으로 나가던 것)
+    expect(await page.locator(".ts-print-root [data-testid=ts-map-skills] svg").evaluate((el) => !!el.getAttribute("viewBox") && Number(el.getAttribute("width")) <= 700), "인쇄 맵 viewBox · 정한 폭");
     equal(await page.locator(".ts-print-root [data-testid=ts-evidence]").count(), 0, "인쇄 — 근거는 고를 때만");
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await page.waitForFunction(() => !document.querySelector(".ts-print-root"), null, { timeout: 5000 });
@@ -7549,6 +7551,10 @@ async function main() {
     await word.hover();
     await map.locator("[data-testid=ts-map-tip]").waitFor({ timeout: 5000 });
     expect((await map.locator("[data-testid=ts-map-tip]").innerText()).includes("처음"), "마우스 — 처음 나온 해");
+    // 405 — 올린 글자만 진하게(나머지 흐리게) · 글자 크기는 축 글자(11px)부터 네 단계
+    expect((await word.getAttribute("class")).includes("hover"), "올린 글자 표시");
+    const sizes = await map.locator("[data-testid=ts-map-word]").evaluateAll((els) => els.map((el) => Number(el.getAttribute("font-size"))));
+    expect(sizes.every((n) => n >= 10 && n <= 15), `글자 크기 10 ~ 15: ${sizes}`);
     await word.click();
     await map.locator("[data-testid=ts-map-uses]").waitFor({ timeout: 5000 });
     expect((await map.locator("[data-testid=ts-map-uses] li a").count()) >= 1, "누르면 근거 경험 · 과제");

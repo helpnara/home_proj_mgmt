@@ -142,9 +142,6 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
 
   return (
     <>
-      {/* 403 — 해마다 역량 · 기술이 어떻게 넓어지는가(강점 · 약점 카드 위, 가로 전체). 해마다 기록과 비교 한 줄도 여기로 */}
-      <SkillTimelineMap show={show} interactive={interactive} left={data.include_left}
-        extra={interactive && data.snapshot_compare ? <SnapshotCompareLine cmp={data.snapshot_compare} chip={chip} show={show} /> : undefined} />
       <section className="card ts-section ts-summary" data-testid="ts-summary">
         <p className="ts-headline" data-testid="ts-headline">{data.headline ? text(data.headline) : "아직 짚을 만한 내용이 없습니다 — 경험이 구조화 · 확정되면 결론이 생깁니다."}</p>
         <div className="ts-kpis">
@@ -165,6 +162,9 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
         )}
       </section>
 
+      {/* 403 — 해마다 역량 · 기술이 어떻게 넓어지는가(405 — "올해 팀은 …" 카드와 강점 · 약점 카드 사이, 가로 전체). 해마다 기록과 비교 한 줄도 여기로 */}
+      <SkillTimelineMap show={show} interactive={interactive} left={data.include_left}
+        extra={interactive && data.snapshot_compare ? <SnapshotCompareLine cmp={data.snapshot_compare} chip={chip} show={show} /> : undefined} />
       <div className="ts-qgrid">
         <section className="card ts-q" data-testid="ts-q-strength">
           <div className="ts-q-head"><span className="ts-tag good">강점</span><h3>우리 팀이 잘하는 것</h3></div>
