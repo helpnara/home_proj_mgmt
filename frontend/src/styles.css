@@ -3874,3 +3874,6 @@ input.task-box:disabled { cursor: default; }
 .ts-need-gaps li { margin: 2px 0; }
 .followup-plan-target label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
 .followup-plan-target input[type="radio"] { width: auto; margin: 0; }
+/* 401 — 탭 안(.skills-panel)에서도 카드 줄 사이 16(면담 탭: 역량 모양 · 육성 목표 줄 ↔ 면담 기록 줄이 붙어 있었다) */
+.skills-panel { display: flex; flex-direction: column; gap: 16px; }
+.skills-panel > .skills-top { margin-bottom: 0; }   /* 401 — 위아래는 .skills-panel 의 gap 이 맡는다 */
