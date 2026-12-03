@@ -231,3 +231,33 @@ def test_400_plan_holders_filled_by_server(team):  # noqa: F811
     plan = owner.post("/api/team-skills/succession", json={"kind": "역량", "name": "데이터 분석", "learner": "나팀원", "note": "면담 2026-11-20: 짝으로"})
     assert plan.status_code == 201, plan.text
     assert plan.json()["holders"] == ["가팀원"]
+
+
+def test_403_skill_map_years_people_first_and_period(team):  # noqa: F811
+    """403 — 역량 · 기술 맵: 해마다 경험 수 · 사람, 처음 나온 해 · 가져온 사람, 기간(시작 · 끝), 끝 해의 지난해, 근거 줄."""
+    owner = team["owner"]
+    _exp(owner, "가팀원", "옛 품질", "확정", start="2022-02", end="2022-10", skills=[("업무", "품질 관리")], tools=["Excel"])
+    _exp(owner, "가팀원", "지난해 예측", "확정", start="2025-03", end="2025-06", skills=[("기술", "예측 모델링")], tools=["파이썬"])
+    _exp(owner, "나팀원", "올해 예측", "구조화", start="2026-02", end="2026-05", skills=[("기술", "예측 모델링")], tools=["Python"])
+    _exp(owner, "나팀원", "초안은 안 셈", "초안", start="2026-02", skills=[("업무", "요구사항 관리")])
+    data = owner.get("/api/team-skills/map").json()
+    assert data["end"] == "2026" and data["this_year"] == "2026" and data["start"] == data["min_year"] <= "2022"
+    skills = {r["name"]: r for r in data["skills"]}
+    assert "요구사항 관리" not in skills
+    pm = skills["예측 모델링"]
+    assert pm["group"] == "기술" and pm["first"] == "2025" and pm["first_people"] == ["가팀원"]
+    assert pm["years"]["2025"] == {"exp": 1, "people": ["가팀원"]} and pm["years"]["2026"] == {"exp": 1, "people": ["나팀원"]}
+    assert [u["title"] for u in pm["uses"]] == ["올해 예측", "지난해 예측"] and pm["uses"][0]["kind"] == "experience"
+    py = next(r for r in data["tools"] if r["name"] == "Python")   # 같은 말(파이썬)은 사전 이름으로
+    assert py["first"] == "2025" and set(py["years"]) >= {"2025", "2026"}
+    # 최근 3년 — 2022 의 품질 관리는 기간 밖이고 지난해(2025)에도 없어 빠진다. 2025 는 끝 해의 지난해로 늘 온다
+    three = owner.get("/api/team-skills/map", params={"start": "2024", "end": "2026"}).json()
+    assert "품질 관리" not in {r["name"] for r in three["skills"]} and three["start"] == "2024"
+    only = owner.get("/api/team-skills/map", params={"start": "2026", "end": "2026"}).json()
+    assert next(r for r in only["skills"] if r["name"] == "예측 모델링")["years"]["2025"]["people"] == ["가팀원"]
+    # 끝 해를 지난해로 — 올해 처음인 것은 아직 없다
+    last = owner.get("/api/team-skills/map", params={"end": "2025"}).json()
+    assert last["end"] == "2025" and all(r["first"] <= "2025" for r in last["skills"] + last["tools"])
+    assert owner.get("/api/team-skills/map", params={"start": "2026", "end": "2024"}).status_code == 400
+    assert owner.get("/api/team-skills/map", params={"start": "abc"}).status_code == 400
+    assert team["member"].get("/api/team-skills/map").status_code in (403, 404)
