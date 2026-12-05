@@ -70,12 +70,19 @@ function textWidth(text: string, fs: number, weight: number): number {
   return measureCtx.measureText(text).width * 1.05;
 }
 
+/**
+ * 406 — 화면 맵이 마지막으로 본 기간 · 자료. 인쇄(interactive 아님)는 이것을 그대로 받아 **곧바로** 그린다 —
+ * 브라우저 인쇄(Ctrl+P)는 beforeprint 한 번 안에 그려야 해서 서버를 다시 부를 틈이 없고, 화면에서 고른 기간과도 같아야 한다.
+ */
+let shared: { range: Range; custom: { start: string; end: string } | null; data: SkillMap; left: boolean } | null = null;
+
 export default function SkillTimelineMap({ show, interactive, left, extra }: {
   show: (name: string) => string; interactive: boolean; left: boolean; extra?: ReactNode;
 }) {
-  const [range, setRange] = useState<Range>("5");
-  const [custom, setCustom] = useState<{ start: string; end: string } | null>(null);
-  const [data, setData] = useState<SkillMap | null>(null);
+  const reuse = shared && shared.left === left ? shared : null;
+  const [range, setRange] = useState<Range>(reuse?.range ?? "5");
+  const [custom, setCustom] = useState<{ start: string; end: string } | null>(reuse?.custom ?? null);
+  const [data, setData] = useState<SkillMap | null>(!interactive ? reuse?.data ?? null : null);
   const [picked, setPicked] = useState<SkillMapItem | null>(null);
 
   const thisYear = data?.this_year ?? String(new Date().getFullYear());
@@ -86,7 +93,11 @@ export default function SkillTimelineMap({ show, interactive, left, extra }: {
   };
   const want = span();
   useEffect(() => {
-    api.teamSkillsMap(want?.start, want?.end, left).then(setData).catch((error: Error) => notifyError(error.message));
+    if (!interactive && data) return;   // 인쇄 — 화면 맵의 자료 그대로
+    api.teamSkillsMap(want?.start, want?.end, left).then((got) => {
+      setData(got);
+      if (interactive) shared = { range, custom, data: got, left };
+    }).catch((error: Error) => notifyError(error.message));
   }, [range, custom?.start, custom?.end, left]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <section className="card ts-map-card" data-testid="ts-map"><p className="muted">역량 · 기술 맵을 읽는 중…</p></section>;

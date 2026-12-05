@@ -7513,6 +7513,13 @@ async function main() {
     equal(await page.locator(".ts-print-root [data-testid=ts-evidence]").count(), 0, "인쇄 — 근거는 고를 때만");
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await page.waitForFunction(() => !document.querySelector(".ts-print-root"), null, { timeout: 5000 });
+    // 406 — 브라우저 인쇄(Ctrl+P)도 같은 인쇄 화면 — beforeprint 안에서 곧바로 그리고(맵은 화면 맵의 자료 그대로), afterprint 에 치운다
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    equal(await page.evaluate(() => document.body.classList.contains("ts-printing")), true, "Ctrl+P — 인쇄 화면으로");
+    expect((await page.locator(".ts-print-root [data-testid=ts-map-word]").count()) > 0, "Ctrl+P — 맵 글자가 곧바로 있다");
+    expect(await page.locator(".ts-print-root [data-testid=ts-map-skills] svg").evaluate((el) => !!el.getAttribute("viewBox")), "Ctrl+P — 맵 viewBox");
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.waitForFunction(() => !document.querySelector(".ts-print-root") && !document.body.classList.contains("ts-printing"), null, { timeout: 5000 });
   });
 
   await check("403 — 역량 · 기술 맵: 강점 · 약점 위 가로 전체 · 두 맵 · 기간 단추 · 칩으로 좁히기 · 마우스 흐름 · 누르면 근거", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { api } from "../api";
 import { notifyError } from "../notify";
 import type { Meta, TeamSkillTarget, TeamSkills as Data } from "../types";
@@ -40,7 +40,8 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
   const [left, setLeft] = useState(false);
   const [mask, setMask] = useState(false);
   const [data, setData] = useState<Data | null>(null);
-  const [printing, setPrinting] = useState(false);
+  // 406 — "button" = [인쇄 · PDF](그린 뒤 window.print), "browser" = 브라우저 인쇄(Ctrl+P · 메뉴) — beforeprint 안에서 곧바로 그린다
+  const [printing, setPrinting] = useState<false | "button" | "browser">(false);
   // 291 — 인쇄는 질문 카드 여섯 한 장, 근거 자료는 고를 때만
   const [printEvidence, setPrintEvidence] = useState(false);
   // 292 B — 승계 · 짝 계획(위험 카드의 [계획으로]가 채워 둔 새 계획)
@@ -51,7 +52,23 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
   useEffect(() => { void load(); }, [period, left]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!printing) return;
+    // 406 — Ctrl+P 로 인쇄해도 [인쇄 · PDF] 와 같은 인쇄 화면(가로 쪽 · 맵은 쪽 폭에 맞춤). 전에는 화면이 그대로 인쇄돼 맵이 쪽 밖으로 나갔다
+    const before = () => {
+      if (document.body.classList.contains("ts-printing")) return;
+      flushSync(() => setPrinting("browser"));
+      document.body.classList.add("ts-printing");
+    };
+    const after = () => setPrinting((now) => {
+      if (now === "browser") { document.body.classList.remove("ts-printing"); return false; }
+      return now;
+    });
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => { window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
+  }, []);
+
+  useEffect(() => {
+    if (printing !== "button") return;
     document.body.classList.add("ts-printing");
     const done = () => { document.body.classList.remove("ts-printing"); setPrinting(false); };
     window.addEventListener("afterprint", done, { once: true });
@@ -84,7 +101,7 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
             <CopyTableButton label="표 복사 · 기술" headers={["층", "보유 기술", "쓴 사람 수", "과제 수", "경험 수", "쓴 사람"]}
               rows={() => (data?.stack ?? []).flatMap((l) => l.tools.map((t) => [l.layer, t.name, t.person_count, t.project_count, t.experience_count, t.people.map(show).join(", ")]))} />
             <label className="check-label"><input type="checkbox" checked={printEvidence} onChange={(e) => setPrintEvidence(e.target.checked)} /> 근거도 인쇄</label>
-            <button className="ghost" disabled={!data} onClick={() => setPrinting(true)}>인쇄 · PDF</button>
+            <button className="ghost" disabled={!data} onClick={() => setPrinting("button")}>인쇄 · PDF</button>
           </div>
         </div>
         <p className="hint">

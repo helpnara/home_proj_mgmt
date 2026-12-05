@@ -3946,3 +3946,5 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
   .ts-print-root .ts-map-plot svg { width: 100%; height: auto; }
   .ts-print-root .ts-map-chips { display: none; }
 }
+/* 406 — 어떤 길로 인쇄해도 맵 그림은 칸 폭을 넘지 않는다(viewBox 로 줄어든다) */
+@media print { .ts-map-plot svg { max-width: 100%; height: auto; } }
