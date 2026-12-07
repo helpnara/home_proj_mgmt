@@ -59,6 +59,9 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
             split_used[one] = split_used.get(one, 0) + count
     used = split_used
     others = {name: n for name, n in records.items() if name not in names and name not in used}
+    from . import auth
+
+    have_password = auth.names_with_password()
     return {
         "people": [
             {
@@ -66,6 +69,8 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
                 "used": used.get(person["name"], 0),
                 "unfinished": unfinished.get(person["name"], 0),
                 "records": records.get(person["name"], 0),
+                # 가정용 TODO 5 — 비밀번호를 정했는지만(해시는 내보내지 않는다)
+                "has_password": person["name"] in have_password,
             }
             for person in registered
         ],

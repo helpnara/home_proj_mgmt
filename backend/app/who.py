@@ -1,4 +1,10 @@
-"""요청마다 "지금 누구인가" — 등록한 IP 로 사람을 알아본다 (TODO 233 · 193 · 로드맵-확산단계 3.3 의 1).
+"""요청마다 "지금 누구인가".
+
+**가정용 TODO 5 — 로그인으로 바꿨다.** 서버 PC 는 로그인 없이 관리자, 다른 PC · 휴대폰은 이름 + 비밀번호(`services/auth.py`).
+명부의 역할: 관리자(admin → LEADER) · 구성원(member → FAMILY) · 보기만(viewer → VIEWER). 로그인 전은 GUEST.
+아래는 기업용의 설명 — IP 로 알아보던 때(`identify_by_ip`).
+
+(기업용) 등록한 IP 로 사람을 알아본다 (TODO 233 · 193 · 로드맵-확산단계 3.3 의 1).
 
 로그인은 없다(사용자 결정 — 사내 IP 는 사람마다 부여 · 관리되고 입사 뒤 거의 바뀌지 않는다). 셋 중 하나다.
 
@@ -14,6 +20,7 @@ from __future__ import annotations
 
 import ipaddress
 import threading
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from fastapi import Request
@@ -21,9 +28,12 @@ from fastapi import Request
 from . import share
 
 OWNER = "owner"
-LEADER = "leader"
-MEMBER = "member"
-VIEWER = "viewer"
+LEADER = "leader"      # 가정용 — 로그인한 **관리자**
+MEMBER = "member"      # 기업용 팀원(담당 과제만). 가정용 로그인에서는 쓰지 않는다
+FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기록 · 보고를 모두 고친다, 설정 · 명부 · 백업 · 업데이트는 아니다
+VIEWER = "viewer"      # 보기만
+GUEST = "guest"        # 가정용 — 바깥에서 왔는데 로그인하지 않았다: 로그인 화면만
+ROLE_OF = {"admin": LEADER, "member": FAMILY, "viewer": VIEWER}
 
 
 @dataclass(frozen=True)
@@ -39,11 +49,19 @@ class User:
     @property
     def manages(self) -> bool:
         """팀을 맡은 쪽 — 관리자(서버 PC)와 팀장(팀장 PC). 모든 과제 · 명부 · 면담 · 설정 (TODO 247)."""
-        return self.role in (OWNER, LEADER)
+        return self.role in (OWNER, LEADER, FAMILY)
+
+    @property
+    def author(self) -> str:
+        """가정용 TODO 5 — 로그인한 사람이 쓴 기록의 작성자. 서버 PC 는 ""(설정의 작성자)."""
+        return self.name if self.role in (LEADER, FAMILY, MEMBER) else ""
 
 
 THE_OWNER = User(OWNER)
 A_VIEWER = User(VIEWER)
+A_GUEST = User(GUEST)
+# 가정용 TODO 5 — 지금 요청의 작성자(로그인한 사람). 미들웨어가 정하고 settings.current_author 가 읽는다
+request_author: ContextVar[str] = ContextVar("request_author", default="")
 MAX_IPS = 5
 
 
@@ -113,6 +131,24 @@ def forget() -> None:
 
 
 def identify(request: Request) -> User:
+    """가정용 TODO 5 — 서버 PC 안이면 관리자(로그인 없이). 바깥이면 **로그인 쿠키**로 — 명부의 역할을 따른다.
+    쿠키가 없거나 틀렸거나, 그 사람이 명부에서 빠졌거나 떠났으면 손님(로그인 화면만). IP 로 알아보기는 하지 않는다."""
+    if not share.is_remote(request):
+        return THE_OWNER
+    from .services import auth
+    from .services import settings as settings_service
+
+    name = auth.read_token(request.cookies.get(auth.COOKIE))
+    if not name:
+        return A_GUEST
+    person = next((p for p in settings_service.people() if p["name"] == name), None)
+    if person is None or settings_service.has_left(person):
+        return A_GUEST
+    return User(ROLE_OF.get(person.get("role") or "member", FAMILY), name)
+
+
+def identify_by_ip(request: Request) -> User:
+    """기업용의 IP 로 알아보기 (TODO 233) — 가정용은 쓰지 않는다. 시험 · 비교용으로 남긴다."""
     if not share.is_remote(request):
         return THE_OWNER
     client = request.client

@@ -438,10 +438,10 @@ def retro_due(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> d
 def _me(request: Request) -> str:
     """나 = 팀원 PC 면 그 사람, 서버 PC 면 명부의 팀장(없으면 설정의 작성자), 읽기 전용은 아무도 아님."""
     user = who.of(request)
-    if user.role == who.MEMBER:
-        return user.name
-    if user.role == who.VIEWER:
-        return ""
+    if user.author:
+        return user.author
+    if user.role in (who.VIEWER, who.GUEST):
+        return user.name      # 가정용 TODO 5 — 로그인한 '보기만' 은 그 사람(내 일 보기)
     return settings_service.current_author("")
 
 
@@ -528,7 +528,7 @@ def make_request(project_id: str, payload: MemberRequest, request: Request,
     from ..services import member_requests
 
     user = who.of(request)
-    author = user.name if user.role == who.MEMBER else None
+    author = user.author or None
     try:
         entry_id = member_requests.create(conn, project_id, payload.kind, payload.note, author)
     except KeyError as exc:

@@ -3991,3 +3991,20 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .card.need-fill, .exp-quants.need-fill, .exp-consistency-wrap.need-fill > .card { border-color: var(--warning-500); box-shadow: 0 0 0 2px var(--warning-100); }
 .exp-quants.need-fill { border: 1px solid var(--warning-500); border-radius: var(--radius); padding: 6px 8px; }
 .need-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--warning-100); color: var(--warning-700); font-size: var(--fs-xs); font-weight: 600; vertical-align: middle; }
+
+/* 가정용 TODO 5 — 로그인 */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg, #f6f7f9); }
+.login-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
+.login-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.4rem; }
+.login-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.login-field select, .login-field input { width: 100%; font-size: 1rem; padding: 8px 10px; }
+.login-card button[type="submit"] { padding: 10px; font-size: 1rem; }
+.login-foot { margin: 0; }
+.login-chip { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; white-space: nowrap; }
+.login-chip .role-chip { margin-left: 0; }
+.role-chip.role-family { background: var(--primary-100); color: var(--primary-700); border: 1px solid var(--primary-200); }
+.role-chip.role-viewer { background: var(--warning-100); color: var(--warning-700); border: 1px solid var(--warning-200); }
+.person-login-cell .password-set { color: var(--primary-700); font-weight: 600; }
+.password-edit input[type="password"] { width: 9em; }
+.people-table .person-role-cell select { min-width: 6.5em; }
+.people-table .person-login-cell .cell-row { flex-wrap: nowrap; white-space: nowrap; }

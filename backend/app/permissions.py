@@ -185,3 +185,22 @@ def leader_signature(people: list[dict]) -> tuple | None:
                 ips.append(str(raw))
         return (str(person.get("name") or "").strip(), tuple(sorted(ips)), str(person.get("left_on") or "").strip())
     return None
+
+
+# ── 가정용 TODO 5 — 구성원(로그인한 가족, who.FAMILY) ───────────────────────
+# 과제 · 진행일지 · 보고 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(명부 · 비밀번호) · 백업 · 업데이트 ·
+# 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 명부)이 있다.
+FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 관리자에게 말해 주세요."
+FAMILY_BLOCKED_PREFIXES = ("/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",
+                           "/openapi.json", "/docs", "/redoc")
+FAMILY_READONLY_PREFIXES = ("/api/settings", "/api/people", "/api/mode", "/api/reindex")
+
+
+def family_denied(method: str, path: str) -> bool:
+    def hit(prefix: str) -> bool:
+        return path == prefix or path.startswith(prefix + "/")
+    if path == "/api/update/progress":
+        return False
+    if any(hit(prefix) for prefix in FAMILY_BLOCKED_PREFIXES):
+        return True
+    return method not in ("GET", "HEAD", "OPTIONS") and any(hit(prefix) for prefix in FAMILY_READONLY_PREFIXES)

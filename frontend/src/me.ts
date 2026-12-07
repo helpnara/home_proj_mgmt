@@ -3,6 +3,9 @@ import type { Me } from "./types";
 /**
  * 지금 누구인가 (TODO 233). App 이 켤 때 `/api/me` 로 받아 둔다.
  *
+ * **가정용 TODO 5** — 다른 PC · 휴대폰은 로그인한다: leader = 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전.
+ * 아래는 기업용(IP 로 알아보던 때)의 설명이다.
+ *
  * * 관리자(owner) — 서버 PC. 모든 단추 + 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 팀장 지정과 팀장 PC 주소).
  * * 팀장(leader) — 명부의 팀장 IP (TODO 247). 서버 운영만 빼고 관리자와 같다 — `isManager`.
  * * 팀원(member) — 설정 → 명부에 IP 를 등록한 PC. 화면 전체는 읽기 전용(body.readonly)이고,
@@ -18,6 +21,7 @@ export function setMe(me: Me): void {
   document.body.classList.toggle("member", me.role === "member");
   // 팀장 PC (TODO 247) — 서버 운영 칸([data-admin-only])을 숨긴다
   document.body.classList.toggle("leader", me.role === "leader");
+  document.body.classList.toggle("family", me.role === "family");
 }
 
 export function getMe(): Me {
@@ -26,6 +30,12 @@ export function getMe(): Me {
 
 /** 팀을 맡은 쪽 — 관리자(서버 PC) · 팀장(팀장 PC, TODO 247). 모든 과제 · 명부 · 면담 · 설정 */
 export function isManager(me: Me = current): boolean {
+  // 가정용 TODO 5 — 구성원(family)도 과제 · 기록 · 보고를 모두 고친다
+  return me.role === "owner" || me.role === "leader" || me.role === "family";
+}
+
+/** 설정 · 가족 구성원을 다룰 수 있나 — 서버 PC 와 로그인한 관리자 (가정용 TODO 5) */
+export function canSettings(me: Me = current): boolean {
   return me.role === "owner" || me.role === "leader";
 }
 

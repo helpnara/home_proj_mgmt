@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import type { Person, Visitor } from "../types";
+import type { Person } from "../types";
 import { splitPeople } from "../people";
 import { useEditedUnsaved, fitWidth } from "../util";
 import { DATE_MAX, DATE_MIN, LEFT_REASONS, dateProblem, isDeparted, isFuture, personNameProblem } from "../inputRules";
@@ -13,45 +13,6 @@ import { Users } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
 
-/** IP 칸의 글 → 주소 목록 (TODO 233). 쉼표 · 띄어쓰기로 여럿 */
-function parseIps(text: string): string[] {
-  return text.split(/[\s,;]+/).map((item) => item.trim()).filter(Boolean);
-}
-
-/** 화면에서 먼저 보는 IP 모양 — 정확한 검사는 서버(who.check_ip)가 한다 */
-function ipProblem(ip: string): string | null {
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
-  if (v4) return v4.slice(1).every((part) => Number(part) <= 255) ? null : `${ip} — 0~255 를 넘는 칸이 있습니다`;
-  return ip.includes(":") ? null : `${ip} — IP 주소 모양이 아닙니다(예: 10.1.2.31)`;
-}
-
-/** PC 주소 칸 — 쓰는 동안의 글자는 그대로 두고(쉼표를 막 친 순간), 주소 목록만 위로 올린다 */
-function IpCell({ ips, onChange, problem, locked, width }: { ips: string[]; onChange: (ips: string[]) => void; problem: string | null; locked?: string; width?: string }) {
-  const [text, setText] = useState(ips.join(", "));
-  useEffect(() => {
-    // 바깥(오늘 접속한 주소 [붙이기] · 다시 읽기)에서 바뀌었으면 글자를 따라간다
-    if (parseIps(text).join(",") !== ips.join(",")) setText(ips.join(", "));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ips.join(",")]);
-  return (
-    <>
-      <input
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          onChange(parseIps(event.target.value));
-        }}
-        placeholder="개인 PC 만"
-        aria-label="PC 주소"
-        style={width ? { width } : undefined}
-        aria-invalid={problem ? true : undefined}
-        disabled={Boolean(locked)}
-        title={locked ?? problem ?? "이 사람 PC 의 IP. 여기서 연 화면은 이 사람으로 보고, 담당 과제의 진행일지 · 첨부 · 개요를 고칠 수 있습니다. 여럿이면 쉼표로"}
-      />
-      {problem && <span className="field-error ip-error">{problem}</span>}
-    </>
-  );
-}
 
 /** 이름 창 — [넘기기] 또는 [다른 이름으로 통일] (TODO 214 D9 · F6) */
 type Asking = { kind: "handover"; from: string; unfinished: number } | { kind: "rename"; from: string };
@@ -66,6 +27,73 @@ type Asking = { kind: "handover"; from: string; unfinished: number } | { kind: "
  * 계정 칸은 TODO 126 에서 뺐다 — 로그인을 *이름 + 사번* 으로 가기로 했기 때문이다.
  * 그때 칸을 새로 만들면 그 전 데이터가 비므로, 자리만 미리 잡아 둔다.
  */
+/** 가정용 TODO 5 — 역할(로그인했을 때) */
+const ROLES: [string, string][] = [["admin", "관리자"], ["member", "구성원"], ["viewer", "보기만"]];
+
+/** 비밀번호 칸 — [비밀번호 정하기] 를 누르면 그 자리에서 적는다. 저장은 바로(명부 저장과 따로) */
+function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boolean; savedName: boolean; onDone: (message: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const submit = async (password: string | null) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await api.setPassword(name, password);
+      setOpen(false);
+      setValue("");
+      onDone(password ? `${name} 의 비밀번호를 정했습니다.` : `${name} 의 비밀번호를 지웠습니다 — 이제 로그인할 수 없습니다.`);
+    } catch (err) {
+      setProblem((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!savedName) return <span className="muted" title="명부를 먼저 저장해야 비밀번호를 정할 수 있습니다">저장 뒤</span>;
+  if (!open)
+    return (
+      <div className="cell-row">
+        <span className={has ? "password-set" : "muted"}>{has ? "있음" : "없음"}</span>
+        <button type="button" className="ghost small" data-testid="password-open" onClick={() => setOpen(true)}>
+          {has ? "바꾸기" : "비밀번호 정하기"}
+        </button>
+      </div>
+    );
+  return (
+    <div className="password-edit">
+      <div className="cell-row">
+        <input
+          type="password"
+          value={value}
+          autoFocus
+          autoComplete="new-password"
+          placeholder="4자 이상"
+          aria-label={`${name} 의 새 비밀번호`}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (value.length >= 4) void submit(value); }
+            if (e.key === "Escape") setOpen(false);
+          }}
+        />
+        <button type="button" className="small" disabled={busy || value.length < 4} onClick={() => void submit(value)}>
+          정하기
+        </button>
+        {has && (
+          <button type="button" className="ghost small danger" disabled={busy}
+            onClick={() => { if (window.confirm(`${name} 의 비밀번호를 지울까요? 지우면 다른 PC · 휴대폰에서 로그인할 수 없습니다.`)) void submit(null); }}>
+            지우기
+          </button>
+        )}
+        <button type="button" className="ghost small" disabled={busy} onClick={() => { setOpen(false); setValue(""); setProblem(null); }}>
+          그만
+        </button>
+      </div>
+      {problem && <span className="field-error">{problem}</span>}
+    </div>
+  );
+}
+
 const LEADER_LOCKED = "팀장 줄의 이름 · PC 주소 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
 export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
@@ -81,9 +109,6 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const [asking, setAsking] = useState<Asking | null>(null);
-  // 오늘 바깥에서 접속한 주소 (TODO 233) — 등록 안 된 주소를 골라 사람에게 붙인다
-  const [visitors, setVisitors] = useState<Visitor[]>([]);
-  const [pickFor, setPickFor] = useState<Record<string, string>>({});
 
   const load = useCallback(() => {
     api
@@ -96,7 +121,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         setUnregistered(data.unregistered);
       })
       .catch((err: Error) => setError(err.message));
-    api.peopleVisitors().then((data) => setVisitors(data.items)).catch(() => setVisitors([]));
+    // 가정용 TODO 5 — 로그인으로 알아보므로 오늘 접속한 주소를 사람에게 붙이지 않는다
   }, []);
 
   useEffect(load, [load]);
@@ -219,38 +244,22 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       dateProblem(person.left_on, "떠난 날") ??
       (person.leader && person.left_on && isDeparted(person) ? "팀장은 떠난 사람이 될 수 없습니다 — 팀장을 먼저 옮기세요." : null),
   }));
-  // PC 주소 (TODO 233) — 모양 · 한 주소에 두 사람(공용 PC 가 잘못 등록되지 않게)
-  const ipOwners = new Map<string, string[]>();
-  for (const person of people) for (const ip of person.ips ?? []) ipOwners.set(ip, [...(ipOwners.get(ip) ?? []), person.name.trim()]);
-  const ipProblems = people.map((person) => {
-    for (const ip of person.ips ?? []) {
-      const shape = ipProblem(ip);
-      if (shape) return shape;
-      if ((ipOwners.get(ip) ?? []).length > 1) return `${ip} — 두 사람에게 있습니다(공용 PC 는 적지 않습니다)`;
-    }
-    return null;
-  });
-  const problemCount = rowProblems.filter((row) => row.name || row.id || row.left).length + ipProblems.filter(Boolean).length;
+  const problemCount = rowProblems.filter((row) => row.name || row.left).length;
   // 277 — 칸 폭을 글자 수에 맞춘다(열마다 가장 긴 값). 남는 폭은 맨 오른쪽으로
   const widths = {
     name: fitWidth(people.map((p) => p.name), 5, 16),
     id: fitWidth([...people.map((p) => p.employee_id), "나중에"], 5, 14),
-    ip: fitWidth([...people.map((p) => (p.ips ?? []).join(", ")), "개인 PC 만"], 8, 32),
   };
-  const setIps = (index: number, ips: string[]) => setPeople((prev) => prev.map((p, i) => (i === index ? { ...p, ips } : p)));
   // 팀장 (TODO 235) — 한 명. 고르면 다른 사람의 표시는 풀린다
   const setLeader = (index: number) => setPeople((prev) => prev.map((p, i) => ({ ...p, leader: i === index })));
   const leaderRow = people.find((person) => person.leader);
-  const registered = new Set([...ipOwners.keys()]);
-  const attachIp = (ip: string, name: string) =>
-    setPeople((prev) => prev.map((p) => (p.name === name ? { ...p, ips: [...(p.ips ?? []).filter((item) => item !== ip), ip] } : p)));
   const dupIds = [...idCount.entries()].filter(([, count]) => count > 1).map(([id]) => id);
 
   return (
     <div className="card people-card" onKeyDown={enterToSave(() => void save(), !busy && problemCount === 0)}>
       <div className="card-head">
         <IconTitle icon={Users}>
-          담당자 명부 {people.length}명
+          가족 구성원 {people.length}명
           {leftCount > 0 && <span className="muted"> · 떠난 사람 {leftCount}명</span>}
           {leavingCount > 0 && <span className="muted"> · 떠날 예정 {leavingCount}명</span>}
         </IconTitle>
@@ -267,27 +276,20 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         </button>
       </div>
       <CardIntro id="people">
-        과제의 담당자 자동완성이 이 목록을 씁니다. 명부에 없는 이름도 <b>쓸 수는 있고</b>,
+        집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 목록에 없는 이름도 <b>쓸 수는 있고</b>,
         오른쪽 <b>명부에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
         <br />
-        사번 칸은 지금 비워 두어도 됩니다 — 나중에 로그인이 생기면 이름과 사번으로 확인합니다.
+        <b>역할</b> — 다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).{" "}
+        <b>관리자</b>: 설정 · 가족 구성원까지 모두 · <b>구성원</b>: 과제 · 기록 · 보고를 모두 고침(설정 · 백업 · 업데이트는 아님) ·{" "}
+        <b>보기만</b>: 읽기만.
         <br />
-        전배·퇴사한 사람은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 지우면 그 사람이 지난해 한 일이
-        &ldquo;명부에 없는 이름&rdquo;이 되어 오타와 뒤섞입니다. 날짜를 적으면 자동완성에서 빠지고,
-        아직 담당으로 남은 과제가 있으면 <b>홈이 대체 담당자를 정하라고 알려 줍니다.</b> 앞으로 떠날 날을 적어 두면
-        <b>그날부터</b> 떠난 사람으로 봅니다.
+        <b>로그인</b> — [비밀번호 정하기] 로 정한 사람만 로그인할 수 있습니다. 비밀번호를 바꾸거나 지우면 그 사람의 다른 기기는 로그아웃됩니다.
+        역할을 바꾼 뒤에는 <b>[명부 저장]</b>을 눌러야 적용됩니다.
         <br />
-        이름은 한 칸에 한 사람 — 쉼표 · <code>/ \</code> 없이 40자까지. 사번은 비워 두거나, 적으면 사람마다 달라야 합니다.
+        집을 떠난 사람(독립 · 이사)은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 그 사람이 했던 일이 &ldquo;명부에 없는 이름&rdquo;이 되지 않고,
+        떠난 날부터는 로그인할 수 없습니다.
         <br />
-        <b>팀장</b> — 이름 왼쪽 동그라미로 <b>한 명</b>을 고릅니다. 고르면 서버 PC · 팀장 PC 에서 쓴 기록의 작성자가 그 이름이 되고,
-        화면 곳곳에 "팀장" 딱지가 붙습니다(과제 · 숫자는 그대로 셉니다). 팀장이 바뀌면 동그라미를 옮기면 됩니다.
-        <br />
-        <b>팀장 PC</b> — 팀장 줄에 적은 IP 는 <b>팀장 PC</b> 입니다. 서버를 따로 두었을 때 그 PC 에서 연 화면은 <b>서버 운영(데이터 위치 · 백업 폴더 ·
-        되살리기)을 뺀 모든 것</b>을 할 수 있습니다. 팀장 지정 · 팀장 PC 주소 · 팀장의 떠난 날은 <b>서버 PC(관리자)에서만</b> 바꿉니다 (TODO 247).
-        <br />
-        <b>PC 주소</b> — 팀원 <b>개인 PC 의 IP</b> 를 적으면, 그 PC 에서 공유 주소로 연 화면은 그 사람으로 보고{" "}
-        <b>담당 과제의 진행일지 · 첨부 · 개요</b>를 고칠 수 있습니다. 가상 PC · 공용 PC 는 적지 마세요 —
-        적지 않은 PC 는 지금처럼 보기만 됩니다. IP 가 바뀌면 여기서 고치면 됩니다.
+        <b>대표</b> — 이름 왼쪽 동그라미로 <b>한 명</b>을 고릅니다. 서버 PC 에서 쓴 기록의 작성자가 그 이름이 됩니다.
       </CardIntro>
 
 
@@ -295,11 +297,12 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         <p className="hint warn-text leader-missing">아직 팀장을 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자가 따라갑니다.</p>
       )}
       {/* 278 · 355 — 첫 줄 두 단: 왼쪽 명부(칸 폭이 글자에 맞음 — 277), 오른쪽 명부에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
+      {/* 가정용 TODO 5 — PC 주소 칸은 뺐다(로그인). 옛 값은 파일에 그대로 둔다 */}
       <div className="people-split">
       <div className="people-main people-panel">
         <div className="people-panel-head">
           <b>명부 {people.length}명</b>
-          <span className="muted">이름 · 사번 · PC 주소 · 떠난 날</span>
+          <span className="muted">이름 · 역할 · 로그인 · 떠난 날</span>
           {people.length > 8 && (
         <label className="people-find">
           찾기
@@ -307,7 +310,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
             type="search"
             value={find}
             onChange={(event) => setFind(event.target.value)}
-            placeholder="이름·사번"
+            placeholder="이름"
           />
           {needle && <span className="muted">{shown.length}명</span>}
         </label>
@@ -331,10 +334,10 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           </colgroup>
           <thead>
             <tr>
-              <th title="이름 왼쪽 동그라미 — 팀장 한 명 (TODO 235)">이름 · 팀장</th>
-              <th>사번</th>
+              <th title="이름 왼쪽 동그라미 — 대표 한 명(서버 PC 에서 쓴 기록의 작성자)">이름 · 대표</th>
+              <th title="다른 PC · 휴대폰에서 로그인했을 때 — 관리자 · 구성원 · 보기만 (가정용 TODO 5)">역할</th>
               <th>과제</th>
-              <th title="이 사람 PC 의 IP — 여기서 연 화면은 담당 과제를 고칠 수 있습니다 (TODO 233)">PC 주소</th>
+              <th title="비밀번호를 정한 사람만 다른 PC · 휴대폰에서 로그인합니다">로그인</th>
               <th>떠난 날</th>
               <th />
             </tr>
@@ -372,16 +375,19 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                   </div>
                   {rowProblems[index]?.name && <span className="field-error person-name-error">{rowProblems[index].name}</span>}
                 </td>
-                <td>
-                  <input
-                    value={person.employee_id}
-                    style={{ width: widths.id }}
-                    onChange={(e) => update(index, "employee_id", e.target.value)}
-                    placeholder="나중에"
-                    aria-invalid={rowProblems[index]?.id ? true : undefined}
-                    title={rowProblems[index]?.id ?? undefined}
-                  />
-                  {rowProblems[index]?.id && <span className="field-error person-id-error">{rowProblems[index].id}</span>}
+                <td className="person-role-cell">
+                  {/* 가정용 TODO 5 — 사번 칸 자리. 값(employee_id)은 그대로 물려준다 */}
+                  <select
+                    value={person.role || (person.leader ? "admin" : "member")}
+                    onChange={(e) => update(index, "role", e.target.value)}
+                    aria-label={`${person.name || "이 사람"} 의 역할`}
+                  >
+                    {ROLES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                 </td>
                 <td className="muted">
                   {person.used ?? 0}건
@@ -390,13 +396,12 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                     <span className="warn-text">남은 {person.unfinished}건</span>
                   )}
                 </td>
-                <td className="person-ip-cell">
-                  <IpCell
-                    ips={person.ips ?? []}
-                    onChange={(ips) => setIps(index, ips)}
-                    problem={ipProblems[index]}
-                    locked={!admin && person.leader ? LEADER_LOCKED : undefined}
-                    width={widths.ip}
+                <td className="person-login-cell">
+                  <PasswordCell
+                    name={person.name.trim()}
+                    has={Boolean(person.has_password)}
+                    savedName={Boolean(saved?.some((row) => row.name === person.name.trim() && row.name === person.former))}
+                    onDone={(message) => { say(message); load(); }}
                   />
                 </td>
                 <td className="person-left-cell">
@@ -521,57 +526,6 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       )}
 
       </aside>
-      {/* 355 — 명부 · 명부에 없는 이름 아래 한 줄을 가로 전체로. 오늘 접속한 주소 (TODO 233) — IP 를 묻고 받아 적지 않아도 되게. 팀원이 공유 주소로 한 번 들어오면 여기 선다 */}
-      {visitors.length > 0 && (
-        <div className="people-visitors people-panel people-wide">
-          <p className="hint">
-            <b>오늘 접속한 주소</b> — 다른 PC 에서 공유 주소로 들어온 기록입니다. 등록 안 된 주소는 사람을 골라 <b>[붙이기]</b> 한 뒤{" "}
-            <b>[명부 저장]</b> 하면, 그 PC 에서 연 화면이 그 사람의 담당 과제를 고칠 수 있게 됩니다.
-          </p>
-          <ul className="visitor-list">
-            {visitors.map((item) => (
-              <li key={item.ip}>
-                <code>{item.ip}</code>
-                <span className="muted">
-                  마지막 {item.last_at.slice(11, 16)} · {item.requests}회
-                </span>
-                {item.name ? (
-                  <span>
-                    → <b>{item.name}</b> 님으로 알아봤습니다
-                  </span>
-                ) : registered.has(item.ip) ? (
-                  <span className="muted">명부에 적었습니다 — [명부 저장] 뒤부터 알아봅니다</span>
-                ) : (
-                  <>
-                    <select
-                      value={pickFor[item.ip] ?? ""}
-                      onChange={(event) => setPickFor((prev) => ({ ...prev, [item.ip]: event.target.value }))}
-                      aria-label={`${item.ip} 를 붙일 사람`}
-                    >
-                      <option value="">사람 고르기</option>
-                      {people
-                        .filter((person) => person.name.trim() && !isDeparted(person) && (admin || !person.leader))
-                        .map((person) => (
-                          <option key={person.name} value={person.name}>
-                            {person.name}
-                          </option>
-                        ))}
-                    </select>
-                    <button
-                      className="ghost small"
-                      disabled={!pickFor[item.ip]}
-                      onClick={() => attachIp(item.ip, pickFor[item.ip])}
-                    >
-                      붙이기
-                    </button>
-                    <span className="muted">공용 · 가상 PC 면 붙이지 마세요(보기만)</span>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       </div>
 
       {dupIds.length > 0 && (

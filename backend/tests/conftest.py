@@ -17,6 +17,23 @@ FIXED_TODAY = "2026-10-20"
 os.environ["MD_MGMT_TODAY"] = FIXED_TODAY
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "login: 가정용 로그인(쿠키)으로 사람을 알아본다 — 표시가 없으면 기업용의 IP 방식")
+
+
+@pytest.fixture(autouse=True)
+def _identify_by_ip_unless_login(request, monkeypatch):
+    """가정용 TODO 5 — 사람 알아보기는 로그인으로 바뀌었다. 기업용에서 물려받은 시험(등록한 IP 의 팀원 · 팀장)은
+    그 규칙을 그대로 지키는지 보도록 IP 방식으로 돌린다. 로그인 시험은 `@pytest.mark.login`."""
+    if request.node.get_closest_marker("login"):
+        yield
+        return
+    from app import who
+
+    monkeypatch.setattr(who, "identify", who.identify_by_ip)
+    yield
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("MD_MGMT_VAULT", str(tmp_path / "vault"))

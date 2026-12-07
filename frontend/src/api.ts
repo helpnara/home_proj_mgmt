@@ -78,6 +78,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (response.status === 503 && (response.headers.get("x-update") === "applying" || String(body?.detail ?? "").includes("업데이트를 적용하는 중"))) {
       window.dispatchEvent(new Event("server-updating"));
     }
+    // 가정용 TODO 5 — 로그인이 풀렸다(비밀번호가 바뀜 · 떠난 날) — 화면이 로그인 창을 띄운다
+    if (response.status === 401 && body?.login) window.dispatchEvent(new Event("login-required"));
     const error = new Error(errorText(response.status, body)) as Error & { status?: number };
     error.status = response.status;   // 333 — 권한(403)으로 숨기는 카드와 못 불러온 카드를 가린다
     throw error;
@@ -268,6 +270,13 @@ export const api = {
   peopleVisitors: () => request<{ items: Visitor[] }>("/api/people/visitors"),
   // 지금 누구인가 (TODO 233)
   me: () => request<Me>("/api/me"),
+  // 가정용 TODO 5 — 로그인
+  loginNames: () => request<{ names: string[] }>("/api/auth/names"),
+  login: (name: string, password: string) =>
+    request<{ name: string; role: string }>("/api/auth/login", { method: "POST", body: JSON.stringify({ name, password }) }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  setPassword: (name: string, password: string | null) =>
+    request<{ name: string; has_password: boolean }>("/api/people/password", { method: "POST", body: JSON.stringify({ name, password }) }),
   // 팀원이 고친 것 — 팀장 홈 (TODO 233 ⑥)
   recentEdits: () => request<{ days: number; items: EditItem[] }>("/api/edits/recent"),
   // 305 — 팀원이 고친 곳(고치기 전 보관본 ↔ 지금)

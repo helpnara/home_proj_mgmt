@@ -85,9 +85,10 @@ def create_entry(
 ) -> dict:
     data = payload.model_dump()
     user = who.of(request)
-    if user.role == who.MEMBER:
+    if user.author:
         # 팀원 PC 에서 쓴 진행일지의 작성자는 **그 사람** — 화면이 보낸 작성자 · 설정의 작성자(팀장)를 쓰지 않는다 (TODO 233 R9)
-        data["author"] = user.name
+        # 가정용 TODO 5 — 로그인한 관리자 · 구성원도 그 사람
+        data["author"] = user.author
     try:
         entry_id = svc.create_entry(conn, project_id, data)
     except KeyError as exc:
@@ -173,7 +174,7 @@ def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqli
     from ..services import settings as settings_service
 
     user = who.of(request)
-    author = user.name if user.role == who.MEMBER else settings_service.current_author(None)
+    author = user.author or settings_service.current_author(None)
     try:
         entry_memos.answer(conn, entry_id, payload.text, author)
     except KeyError as exc:

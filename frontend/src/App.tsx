@@ -16,12 +16,13 @@ import { ServerUpdatingCover, UpdateBand, UpdateCover } from "./components/Updat
 import Help from "./components/Help";
 import SearchResults from "./components/SearchResults";
 import type { Me, Meta } from "./types";
-import { getMe, setMe } from "./me";
+import { canSettings, getMe, setMe } from "./me";
 import { BACK_PARAM, SCREEN_TITLES, listLink, setPageTitle } from "./nav";
 import SearchPreview from "./components/SearchPreview";
 import type { PreviewKeys } from "./components/SearchPreview";
 import { confirmLeave, hasUnsaved, LEAVE_MESSAGE, migrateBrowserDrafts } from "./unsaved";
 import ErrorBoundary from "./components/ErrorBoundary";
+import Login from "./components/Login";
 import Toast from "./components/Toast";
 import { setLeftPeople } from "./people";
 import { installSaveShortcut } from "./saveShortcut";
@@ -86,10 +87,25 @@ function readRoute(): Route {
   return { name: "home", query: path.replace(/\/$/, "") === "" ? queryString ?? "" : "" };
 }
 
+/** 가정용 TODO 5 — 머리의 역할 딱지 */
+const ROLE_NAMES: Record<string, string> = { leader: "관리자", family: "구성원", viewer: "보기만" };
+const ROLE_TITLES: Record<string, string> = {
+  leader: "로그인한 관리자 — 서버 운영(데이터 위치 · 업데이트 · 되살리기)만 빼고 모두",
+  family: "로그인한 구성원 — 과제 · 기록 · 보고를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
+  viewer: "로그인한 보기만 — 읽기만 합니다",
+};
+
 export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   // 지금 누구인가 (TODO 233) — 머리 띠에 쓰고, 바뀌면 화면을 다시 그린다(단추는 me.ts 에서 읽는다)
   const [meInfo, setMeInfo] = useState<Me>(getMe());
+  // 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인하기 전(또는 로그인이 풀림)
+  const [needLogin, setNeedLogin] = useState(false);
+  useEffect(() => {
+    const ask = () => setNeedLogin(true);
+    window.addEventListener("login-required", ask);
+    return () => window.removeEventListener("login-required", ask);
+  }, []);
   const [route, setRoute] = useState<Route>(readRoute());
   const [term, setTerm] = useState(() => {
     const initial = readRoute();
@@ -227,8 +243,18 @@ export default function App() {
 
   const loadMeta = useCallback(() => {
     // 지금 누구인가 (TODO 233) — meta 와 함께 받아 화면이 서기 전에 둔다. 못 받으면(옛 서버) 읽기 전용이면 읽기, 아니면 팀장
-    Promise.all([api.meta(), api.me().catch(() => null)])
-      .then(([loaded, who]) => {
+    api.me().catch(() => null)
+      .then((who) => {
+        // 가정용 TODO 5 — 로그인 전이면 로그인 화면만(다른 끝점은 401)
+        if (who?.role === "guest") {
+          setNeedLogin(true);
+          return null;
+        }
+        return api.meta().then((loaded) => [loaded, who] as const);
+      })
+      .then((pair) => {
+        if (!pair) return;
+        const [loaded, who] = pair;
         setMe(who ?? { role: loaded.readonly ? "viewer" : "owner", name: "", projects: [], ip: "", share: false });
         setMeInfo(getMe());
         // 읽기 전용 공유 (191) — 화면이 서기 **전에** body 에 건다. 자식 화면의 effect 가 부모보다 먼저 돌기 때문이다.
@@ -238,6 +264,7 @@ export default function App() {
         setMeta(loaded);
         // 작성자를 정하지 않으면 기록에 작성자가 비어 쌓인다. 한 번 알려 준다. 바깥(읽기 전용)에는 설정이 닫혀 있으니 묻지 않는다.
         if (loaded.readonly) setAuthor(null);
+        else if (who?.login) setAuthor(who.name);   // 가정용 TODO 5 — 로그인한 사람이 작성자
         else {
           // 명부의 팀장이 있으면 작성자가 정해진 것이다 (TODO 235)
           api.settings().then((settings) => setAuthor(settings.leader || settings.author)).catch(() => setAuthor(null));
@@ -276,6 +303,7 @@ export default function App() {
     setPageTitle(SCREEN_TITLES[route.name] ?? "");
   }, [route.name]);
 
+  if (needLogin) return <Login />;
   if (error)
     return (
       <div className="app-error">
@@ -323,7 +351,7 @@ export default function App() {
           <a href="#/history" className={route.name === "history" ? "active" : undefined}>
             보고이력
           </a>
-          {!meta.readonly && (
+          {!meta.readonly && canSettings(meInfo) && (
             <a href="#/settings" className={route.name === "settings" ? "active" : undefined}>
               설정
             </a>
@@ -376,7 +404,26 @@ export default function App() {
           </span>
         )}
         {/* 누구로 열었나 (TODO 247) — 팀장 PC 는 "팀장 · 주소", 공유를 켠 서버 PC 는 "관리자" */}
-        {meInfo.role === "leader" && (
+        {/* 가정용 TODO 5 — 로그인한 사람: 역할 · 이름 · [로그아웃] */}
+        {meInfo.login && (
+          <span className="login-chip">
+            <span className={`role-chip role-${meInfo.role}`} data-role-chip title={ROLE_TITLES[meInfo.role] ?? ""}>
+              {ROLE_NAMES[meInfo.role] ?? meInfo.role} · {meInfo.name}
+            </span>
+            <button
+              type="button"
+              className="ghost small"
+              data-testid="logout"
+              onClick={() => {
+                if (hasUnsaved() && !window.confirm(LEAVE_MESSAGE)) return;
+                void api.logout().finally(() => window.location.reload());
+              }}
+            >
+              로그아웃
+            </button>
+          </span>
+        )}
+        {meInfo.role === "leader" && !meInfo.login && (
           <span className="role-chip role-leader" data-role-chip title="명부의 팀장 PC 로 알아봤습니다 — 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 팀장 지정)은 서버 PC 에서 합니다">
             팀장{meInfo.ip ? ` · ${meInfo.ip}` : ""}
           </span>
@@ -399,6 +446,10 @@ export default function App() {
           <b>{meInfo.name}</b> 님으로 접속 — 담당 과제 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
           다른 것은 보기만 됩니다.
           {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 과제 보기 →</a>}
+        </div>
+      ) : meta.readonly && meInfo.login ? (
+        <div className="readonly-band" role="status">
+          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 관리자에게 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
         </div>
       ) : meta.readonly ? (
         <div className="readonly-band" role="status">
@@ -438,7 +489,11 @@ export default function App() {
         {route.name === "reports" && <ReportCandidates meta={meta} query={route.query} />}
         {route.name === "history" && <ReportHistory meta={meta} query={route.query} />}
         {route.name === "roadmap" && <Roadmap meta={meta} query={route.query} />}
-        {route.name === "settings" && !meta.readonly && <Settings meta={meta} onSaved={loadMeta} back={route.back} query={route.query} />}
+        {route.name === "settings" && !meta.readonly && !canSettings(meInfo) && (
+          // 가정용 TODO 5 — 구성원은 설정을 열지 않는다(서버가 쓰기를 막는다)
+          <p className="hint readonly-note">설정은 관리자만 엽니다. <a href="#/">홈으로</a></p>
+        )}
+        {route.name === "settings" && !meta.readonly && canSettings(meInfo) && <Settings meta={meta} onSaved={loadMeta} back={route.back} query={route.query} />}
         {route.name === "settings" && meta.readonly && (
           // 읽기 전용 공유 (191) — 주소로 들어와도 설정은 열리지 않는다. 설정 화면은 묻는 것마다 403 이라 아예 세우지 않는다.
           <p className="hint readonly-note">설정은 서버 PC 에서만 엽니다. <a href="#/">홈으로</a></p>

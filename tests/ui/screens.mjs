@@ -2433,7 +2433,7 @@ async function main() {
       });
       await page.reload({ waitUntil: "networkidle" });
       await go("#/settings");
-      const card = page.locator(".card", { hasText: "담당자 명부" }).first();
+      const card = page.locator(".people-card").first();
       // 이름은 input 안에 있어 글자로는 찾히지 않는다 — 줄에 붙여 둔 이름으로 찾는다.
       const row = card.locator('tr[data-name="홍길동"]').first();
       expect((await row.innerText()).includes("남은 1건"), `남은 건수: ${await row.innerText()}`);
@@ -2465,7 +2465,7 @@ async function main() {
     try {
       await api.put("/api/people", { people: [...before.people, ...many] });
       await go("#/settings");
-      const card = page.locator(".card", { hasText: "담당자 명부" }).first();
+      const card = page.locator(".people-card").first();
       equal(await card.locator(".people-scroll").count(), 1, "스크롤 상자");
       const box = await card.locator(".people-scroll").boundingBox();
       expect(box.height <= 340, `목록 높이가 고정되지 않았습니다: ${box.height}`);
@@ -2638,12 +2638,43 @@ async function main() {
     }
   });
 
-  await check("담당자 명부에 계정 칸이 없다 (TODO 126)", async () => {
+  await check("가족 구성원에 계정 · 사번 · PC 주소 칸이 없고 역할 · 로그인 칸이 있다 (TODO 126 · 가정용 TODO 5)", async () => {
     await go("#/settings");
-    const card = page.locator(".card", { hasText: "담당자 명부" }).first();
+    const card = page.locator(".people-card").first();
     const heads = await card.locator("thead th").allInnerTexts();
     expect(!heads.includes("계정"), `계정 열이 남아 있습니다: ${heads.join("|")}`);
-    expect(heads.includes("사번"), "사번 열은 그대로여야 한다");
+    expect(!heads.includes("사번") && !heads.includes("PC 주소"), `사번 · PC 주소 열이 남아 있습니다: ${heads.join("|")}`);
+    expect(heads.includes("역할") && heads.includes("로그인"), `역할 · 로그인 열: ${heads.join("|")}`);
+  });
+
+  await check("가족 구성원 — [비밀번호 정하기] 로 정하면 '있음' 이 되고, 지우면 '없음' (가정용 TODO 5)", async () => {
+    const before = await api.get("/api/people");
+    await api.put("/api/people", { people: [...before.people, { name: "비번시험" }] });
+    try {
+      await go("#/settings");
+      const row = page.locator(".people-table tbody tr[data-name='비번시험']");
+      await row.waitFor({ timeout: 8000 });
+      await row.getByTestId("password-open").click();
+      const input = row.locator("input[type=password]");
+      await input.fill("ab");
+      expect(await row.getByRole("button", { name: "정하기" }).isDisabled(), "4자 아래면 [정하기] 가 꺼져 있다");
+      await input.fill("abcd-1234");
+      await row.getByRole("button", { name: "정하기" }).click();
+      await row.locator(".password-set").waitFor({ timeout: 8000 });
+      expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === true, "서버에 비밀번호가 있다");
+      page.once("dialog", (d) => d.accept());
+      await row.getByTestId("password-open").click();
+      await row.getByRole("button", { name: "지우기" }).click();
+      await row.getByRole("button", { name: "비밀번호 정하기" }).waitFor({ timeout: 8000 });
+      expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === false, "지웠다");
+      // 역할을 바꾸고 저장
+      await row.locator(".person-role-cell select").selectOption("viewer");
+      await page.getByRole("button", { name: "명부 저장" }).click();
+      await page.waitForTimeout(1200);
+      equal((await api.get("/api/people")).people.find((p) => p.name === "비번시험").role, "viewer", "역할 저장");
+    } finally {
+      await api.put("/api/people", { people: before.people });
+    }
   });
 
   await check("명부 표가 카드 밖으로 밀리지 않는다 (TODO 134)", async () => {
@@ -2669,7 +2700,7 @@ async function main() {
         return { cls: c.className || "(없음)", x: Math.round(r.x), right: Math.round(r.right) };
       });
     });
-    // 칸 여섯 — 이름 · 사번 · 과제 · PC 주소(TODO 233) · 떠난 날 · 단추
+    // 칸 여섯 — 이름 · 역할 · 과제 · 로그인(가정용 TODO 5) · 떠난 날 · 단추
     expect(cells !== null && cells.length === 6, `줄의 칸 수: ${cells ? cells.length : "없음"}`);
     for (let i = 1; i < cells.length; i += 1) {
       expect(
@@ -3858,7 +3889,7 @@ async function main() {
           { name: "떠난시험인", left_on: "2026-09-30", left_reason: "전배" }],
       });
       await go("#/settings");
-      const card = page.locator(".card", { hasText: "담당자 명부" }).first();
+      const card = page.locator(".people-card").first();
       const row = card.locator('tr[data-name="떠난시험인"]').first();
       page.removeAllListeners("dialog");
       page.on("dialog", (dialog) => {
@@ -4767,7 +4798,7 @@ async function main() {
     expect(await item.getByRole("button", { name: "빼기" }).isDisabled(), "빼기 꺼짐");
   });
 
-  await check("담당자 명부 — 이름 · 사번 칸이 글자 수에 맞고, [빼기]가 그 줄 칸 바로 옆에 (277)", async () => {
+  await check("가족 구성원 — 이름 칸이 글자 수에 맞고, [빼기]가 그 줄 칸 바로 옆에 (277)", async () => {
     await go("#/settings");
     const table = page.locator(".people-table");
     await table.waitFor({ timeout: 8000 });
@@ -5461,29 +5492,23 @@ async function main() {
     }
   });
 
-  await check("355 — 명부 카드: [찾기] 한 줄 · 첫 줄 명부 | 명부에 없는 이름, 둘째 줄 가로 전체 오늘 접속한 주소", async () => {
+  await check("355 — 명부 카드: [찾기] 한 줄 · 명부 | 명부에 없는 이름 두 단 · 오늘 접속한 주소는 없다(가정용 TODO 5)", async () => {
     const many = Array.from({ length: 10 }, (_, i) => ({ name: `배치시험${i + 1}` }));
     const before = await api.get("/api/people");
     await api.put("/api/people", { people: [...before.people, ...many] });
-    await page.route("**/api/people/visitors", (route) => route.fulfill({ contentType: "application/json",
-      body: JSON.stringify({ items: [{ ip: "10.0.0.37", last_at: "2026-11-30T11:40:00", requests: 3, name: "" }] }) }));
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await go("#/settings");
-      const card = page.locator(".card", { hasText: "담당자 명부" }).first();
-      const visitors = card.locator(".people-visitors");
-      await visitors.waitFor({ timeout: 8000 });
+      const card = page.locator(".people-card");
+      await card.locator(".people-find").waitFor({ timeout: 8000 });
       const box = async (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; });
       const find = await box(card.locator(".people-find"));
       expect(find.height < 44, `찾기가 두 줄: ${find.height}px`);
       const main = await box(card.locator(".people-main"));
       const unreg = await box(card.locator("[data-testid=unregistered]"));
-      const wide = await box(visitors);
       expect(Math.abs(main.top - unreg.top) < 2, "명부와 명부에 없는 이름이 같은 줄");
-      expect(wide.top >= Math.max(main.bottom, unreg.bottom) - 1, "오늘 접속한 주소는 그 아래 줄");
-      expect(Math.abs(wide.left - main.left) < 2 && Math.abs(wide.right - unreg.right) < 2, "오늘 접속한 주소는 두 단을 합친 폭");
+      equal(await card.locator(".people-visitors").count(), 0, "오늘 접속한 주소 칸은 없다(로그인으로 알아본다)");
     } finally {
-      await page.unroute("**/api/people/visitors");
       await api.put("/api/people", { people: before.people });
     }
   });

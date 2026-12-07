@@ -260,6 +260,8 @@ def check_people(value: Any) -> None:
         if name in seen:
             raise ValueError(f"명부에 같은 이름이 둘 있습니다: {name}")
         seen.add(name)
+        if item.get("role") not in (None, "") and item.get("role") not in ROLES:
+            raise ValueError(f"역할은 관리자 · 구성원 · 보기만 가운데 하나입니다: {name}")
         try:
             rules.strict_day(item.get("left_on"), "left_on")
         except ValueError as exc:
@@ -358,6 +360,10 @@ def current_author(explicit: str | None = None) -> str:
     text = rules.clean_author(explicit) if explicit else ""
     if text:
         return text
+    from ..who import request_author
+
+    if request_author.get():   # 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인한 사람
+        return request_author.get()
     data = load()
     return leader_name(data) or data["author"]
 
@@ -498,6 +504,8 @@ def normalize_people(value: object) -> list[dict[str, str]]:
                 "ips": _ips(item.get("ips")),
                 # 팀장 (TODO 235) — 명부에 **한 명**. 손으로 고친 파일에 둘이면 먼저 나온 사람만
                 "leader": bool(item.get("leader")) and not any(person.get("leader") for person in people),
+                # 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인했을 때의 역할. 없으면 팀장 표시는 관리자, 나머지는 구성원
+                "role": _role(item),
             }
         )
     # 떠난 사람은 아래로. 자동완성·고르기에서 지금 있는 사람이 먼저 보여야 한다. 팀장은 맨 위 (TODO 235)
@@ -506,6 +514,16 @@ def normalize_people(value: object) -> list[dict[str, str]]:
 
 
 LEFT_REASONS = ("전배", "퇴사")
+# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(과제 · 기록 · 보고를 모두 고친다) · 보기만
+ROLES = ("admin", "member", "viewer")
+ROLE_LABELS = {"admin": "관리자", "member": "구성원", "viewer": "보기만"}
+
+
+def _role(item: dict) -> str:
+    value = str(item.get("role") or "").strip()
+    if value in ROLES:
+        return value
+    return "admin" if item.get("leader") else "member"
 
 
 def _ips(value: object) -> list[str]:

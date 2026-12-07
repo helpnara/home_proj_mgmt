@@ -114,6 +114,8 @@ def blocked_path(path: str, member: bool = False) -> bool:
         return path == prefix or path.startswith(prefix + "/") or path.startswith(prefix + "?")
     if member and any(hit(prefix) for prefix in MEMBER_OPEN_PREFIXES):
         return False
+    if path == "/api/update/progress":   # 업데이트 덮개가 "서버가 돌아왔나" 를 묻는 곳 — 누구에게나 (가정용 TODO 5)
+        return False
     return any(hit(prefix) for prefix in BLOCKED_PREFIXES)
 
 

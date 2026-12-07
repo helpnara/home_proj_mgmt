@@ -1,0 +1,210 @@
+"""로그인 (가정용 TODO 5) — 다른 PC · 휴대폰에서 들어올 때 이름과 비밀번호로.
+
+사용자 결정(2026-12-07): 역할은 **관리자 · 구성원 · 보기만** 셋, **서버 PC 는 로그인 없이 관리자**(기업용과 같다).
+
+* 비밀번호는 명부(설정 파일)에 두지 않는다 — 설정은 화면 · 백업 · 내보내기로 여기저기 가므로 해시라도 섞지 않는다.
+  데이터 폴더의 `.auth.json` 에 사람마다 pbkdf2 해시와 **도장**(비밀번호를 바꿀 때마다 새로)을 둔다.
+* 로그인하면 서명한 쿠키(HttpOnly · SameSite=Lax · 30일)를 준다 — 이름 · 만료 · 도장 · HMAC.
+  비밀번호를 바꾸거나 지우면 도장이 바뀌어 **그 사람의 다른 기기도 모두 로그아웃**된다.
+* 틀린 비밀번호가 한 주소에서 10분에 5번이면 10분 동안 받지 않는다.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import threading
+import time
+from pathlib import Path
+
+from ..config import get_settings
+
+COOKIE = "nn_session"
+MAX_AGE = 30 * 24 * 3600
+ITERATIONS = 200_000
+MIN_LENGTH = 4
+MAX_LENGTH = 200
+FAIL_LIMIT = 5
+FAIL_WINDOW = 600
+FILE_NAME = ".auth.json"
+
+WRONG = "이름이나 비밀번호가 맞지 않습니다."
+LOCKED = "비밀번호가 여러 번 틀려 10분 동안 로그인을 받지 않습니다. 잠시 뒤에 다시 해 주세요."
+
+_lock = threading.Lock()
+_fails: dict[str, list[float]] = {}
+
+
+def _path() -> Path:
+    return get_settings().vault_dir / FILE_NAME
+
+
+def _load() -> dict:
+    try:
+        data = json.loads(_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    if not isinstance(data.get("users"), dict):
+        data["users"] = {}
+    return data
+
+
+def _save(data: dict) -> None:
+    path = _path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _secret(data: dict) -> bytes:
+    """쿠키 서명 열쇠 — 처음 한 번 만들어 둔다. 지우면 모두 로그아웃될 뿐이다."""
+    if not data.get("secret"):
+        data["secret"] = secrets.token_hex(32)
+        _save(data)
+    return bytes.fromhex(data["secret"])
+
+
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), ITERATIONS)
+    return f"pbkdf2_sha256${ITERATIONS}${salt}${digest.hex()}"
+
+
+def _matches(password: str, stored: str) -> bool:
+    try:
+        kind, rounds, salt, digest = stored.split("$")
+        if kind != "pbkdf2_sha256":
+            return False
+        again = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), int(rounds))
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(again.hex(), digest)
+
+
+def check_password_rule(password: object) -> str:
+    text = str(password or "")
+    if len(text) < MIN_LENGTH:
+        raise ValueError(f"비밀번호는 {MIN_LENGTH}자 이상으로 정해 주세요.")
+    if len(text) > MAX_LENGTH:
+        raise ValueError(f"비밀번호가 너무 깁니다({MAX_LENGTH}자까지).")
+    return text
+
+
+def has_password(name: str) -> bool:
+    return bool(_load()["users"].get(name, {}).get("hash"))
+
+
+def names_with_password() -> set[str]:
+    return {name for name, item in _load()["users"].items() if isinstance(item, dict) and item.get("hash")}
+
+
+def set_password(name: str, password: str) -> None:
+    text = check_password_rule(password)
+    with _lock:
+        data = _load()
+        data["users"][name] = {"hash": hash_password(text), "stamp": secrets.token_hex(8)}
+        _save(data)
+
+
+def clear_password(name: str) -> bool:
+    with _lock:
+        data = _load()
+        if name not in data["users"]:
+            return False
+        data["users"].pop(name)
+        _save(data)
+        return True
+
+
+def rename(old: str, new: str) -> None:
+    """명부에서 이름을 고치면 비밀번호도 따라간다 — 도장은 그대로(로그인은 풀린다: 쿠키에 옛 이름이 있다)."""
+    if not old or not new or old == new:
+        return
+    with _lock:
+        data = _load()
+        if old in data["users"] and new not in data["users"]:
+            data["users"][new] = data["users"].pop(old)
+            _save(data)
+
+
+# ── 틀린 시도 세기 ─────────────────────────────────────────────────────────
+def _recent(ip: str, now: float) -> list[float]:
+    times = [t for t in _fails.get(ip, []) if now - t < FAIL_WINDOW]
+    _fails[ip] = times
+    return times
+
+
+def locked(ip: str) -> bool:
+    with _lock:
+        return len(_recent(ip, time.time())) >= FAIL_LIMIT
+
+
+def _failed(ip: str) -> None:
+    with _lock:
+        now = time.time()
+        _recent(ip, now).append(now)
+
+
+def forget_failures() -> None:
+    with _lock:
+        _fails.clear()
+
+
+# ── 쿠키 ───────────────────────────────────────────────────────────────────
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _sign(secret: bytes, body: str) -> str:
+    return _b64(hmac.new(secret, body.encode(), hashlib.sha256).digest())
+
+
+def make_token(name: str, now: float | None = None) -> str:
+    data = _load()
+    stamp = data["users"].get(name, {}).get("stamp", "")
+    expires = int((now or time.time()) + MAX_AGE)
+    body = f"{_b64(name.encode('utf-8'))}.{expires}.{stamp}"
+    return f"{body}.{_sign(_secret(data), body)}"
+
+
+def read_token(token: str | None, now: float | None = None) -> str | None:
+    """쿠키가 맞으면 이름, 아니면 None — 서명 · 만료 · 도장(비밀번호를 바꾸면 옛 쿠키는 무효)."""
+    if not token or token.count(".") != 3:
+        return None
+    body, _, signature = token.rpartition(".")
+    data = _load()
+    if not data.get("secret"):
+        return None
+    if not hmac.compare_digest(signature, _sign(bytes.fromhex(data["secret"]), body)):
+        return None
+    try:
+        encoded, expires, stamp = body.split(".")
+        name = _unb64(encoded).decode("utf-8")
+        if int(expires) < (now or time.time()):
+            return None
+    except (ValueError, UnicodeDecodeError):
+        return None
+    item = data["users"].get(name)
+    if not isinstance(item, dict) or not item.get("hash") or item.get("stamp") != stamp:
+        return None
+    return name
+
+
+def login(name: str, password: str, ip: str) -> str:
+    """맞으면 쿠키 값을 준다. 틀리면 ValueError(WRONG · LOCKED). 이름이 명부에 있는지는 부르는 쪽이 본다."""
+    if locked(ip):
+        raise PermissionError(LOCKED)
+    item = _load()["users"].get(name)
+    if not isinstance(item, dict) or not item.get("hash") or not _matches(str(password or ""), item["hash"]):
+        _failed(ip)
+        raise ValueError(WRONG)
+    return make_token(name)

@@ -14,7 +14,7 @@ import anyio
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import deps
-from .api import (presence, mode, update, attachments, dashboard, drafts, edits, entries, errors, export, folders, home,
+from .api import (auth, presence, mode, update, attachments, dashboard, drafts, edits, entries, errors, export, folders, home,
                   linkfix, meta, people, projects, reports, restore, roadmap, search,
                   settings, trash, versions)
 from . import mimefix, permissions, readcache, share, who
@@ -102,6 +102,9 @@ def _startup_reindex(conn):
 
 
 DEMO_OPEN_PATHS = frozenset({"/api/me", "/api/mode", "/api/meta"})
+# 가정용 TODO 5 — 로그인 전에도 답하는 곳(그 밖 /api 는 401). /api/auth/* 도 열려 있다
+GUEST_OPEN_PATHS = frozenset({"/api/me", "/api/update/progress"})
+LOGIN_DETAIL = "로그인해 주세요 — 다른 PC · 휴대폰에서는 가족 구성원 이름과 비밀번호로 들어옵니다."
 SWITCH_OPEN_PATHS = frozenset({"/api/me", "/api/mode"})
 SWITCHING_DETAIL = "체험 · 내 자료로 바꾸는 중입니다 — 끝나면 화면이 새로 열립니다."
 DEMO_DETAIL = "지금 서버 PC 가 체험 모드(연습용 가상 자료)입니다 — 체험이 끝나 '내 자료' 로 바꾼 뒤 다시 열어 주세요."
@@ -232,6 +235,7 @@ async def readonly_share(request: Request, call_next):
     """
     user = who.identify(request)
     request.state.user = user
+    who.request_author.set(user.author)
     request.state.readonly = not user.manages
     path = request.url.path
     writing = request.method not in share.SAFE_METHODS
@@ -270,6 +274,18 @@ async def readonly_share(request: Request, call_next):
     if writing and not share.origin_ok(request.headers.get("origin")):
         access(403, "origin")   # 375 — 다른 사이트에서 온 쓰기 — 서버 PC 여도 기록
         return JSONResponse({"detail": share.FOREIGN_ORIGIN}, status_code=403)
+    # 가정용 TODO 5 — 바깥에서 왔는데 로그인 전이면 로그인 화면에 필요한 것만(화면 파일 · 로그인 · 나는 누구)
+    if user.role == who.GUEST:
+        if path.startswith("/api/") and not path.startswith("/api/auth/") and path not in GUEST_OPEN_PATHS:
+            access(401, "login")
+            return JSONResponse({"detail": LOGIN_DETAIL, "login": True}, status_code=401)
+        if not path.startswith("/api/") and share.blocked_path(path):   # API 문서(/docs · /openapi.json)
+            access(403, "readonly")
+            return JSONResponse({"detail": LOGIN_DETAIL, "login": True}, status_code=403)
+        response = await call_next(request)
+        if path.startswith("/api/"):
+            access(response.status_code)
+        return response
     # 297 — 체험 · 내 자료로 바꾸는 동안에는 자료를 읽거나 쓰지 않는다(폴더 · 색인이 바뀌는 중) — 오류 대신 "바꾸는 중"
     if (path.startswith("/api/") and path not in SWITCH_OPEN_PATHS and mode_service.switching()
             and request.headers.get(mode_service.SEED_HEADER) != mode_service.seed_token()):
@@ -282,12 +298,16 @@ async def readonly_share(request: Request, call_next):
         if writing and response.status_code < 400:
             _record_edit(user, request.method, path)
         return response
-    if user.role == who.LEADER:
+    if user.role in (who.LEADER, who.FAMILY):
         # 팀장 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
+        # 가정용 TODO 5 — 구성원은 그에 더해 설정 · 명부 · 백업 · 업데이트를 바꾸지 못한다(permissions.family_denied)
         blocked = ""
         if permissions.admin_only(path):
             response = JSONResponse({"detail": permissions.ADMIN_ONLY_DETAIL}, status_code=403)
             blocked = "admin"
+        elif user.role == who.FAMILY and permissions.family_denied(request.method, path):
+            response = JSONResponse({"detail": permissions.FAMILY_DETAIL}, status_code=403)
+            blocked = "family"
         else:
             response = await call_next(request)
             if writing and response.status_code < 400:
@@ -324,7 +344,7 @@ def _record_edit(user: "who.User", method: str, path: str) -> None:
     action = permissions.action_of(method, path)
     if action is None:
         return
-    name = (user.name if user.role == who.LEADER else "") or settings_service.current_author() or "팀장"
+    name = user.author or settings_service.current_author() or "관리자"
     edits_service.record(name, user.role, action[0], action[1], action[2])
 
 
@@ -513,6 +533,7 @@ def validation_message(error: dict) -> str:
 
 
 app.include_router(meta.router)
+app.include_router(auth.router)   # 로그인 (가정용 TODO 5)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
 app.include_router(dashboard.router)
 app.include_router(home.router)

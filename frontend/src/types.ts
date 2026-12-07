@@ -288,12 +288,19 @@ export interface Person {
   records?: number;
   /** 화면에서 이름 칸을 고쳤으면 옛 이름 — 서버가 계정 · PC 주소를 물려준다 (TODO 275) */
   former?: string;
+  /** 가정용 TODO 5 — 로그인했을 때의 역할 */
+  role?: "admin" | "member" | "viewer" | "";
+  /** 비밀번호를 정했나(해시는 오지 않는다) */
+  has_password?: boolean;
 }
 
 /** 지금 누구인가 (TODO 233) — `/api/me` */
 export interface Me {
   /** owner = 관리자(서버 PC) · leader = 팀장(명부의 팀장 IP, TODO 247) · member = 팀원 · viewer = 읽기 */
-  role: "owner" | "leader" | "member" | "viewer";
+  /** 가정용 TODO 5 — leader = 로그인한 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전 */
+  role: "owner" | "leader" | "member" | "family" | "viewer" | "guest";
+  /** 로그인해서 들어왔나 — 머리에 [로그아웃] */
+  login?: boolean;
   name: string;
   /** 팀원이면 담당인 과제 번호 — 그 과제에서만 [수정] 이 선다 */
   projects: string[];

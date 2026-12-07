@@ -67,7 +67,7 @@ def update_settings(payload: SettingsUpdate, request: Request, conn: sqlite3.Con
     # 팀장 PC (TODO 247) — 자동 백업 칸은 관리자(서버 PC)만 바꾼다(명부의 팀장 줄은 /api/people 이 지킨다)
     from .. import permissions, who
 
-    if who.of(request).role == who.LEADER:
+    if who.of(request).role == who.LEADER:   # 구성원(FAMILY)은 미들웨어가 설정 쓰기를 막는다
         stored = svc.load()
         if permissions.settings_change_denied(changes, stored):
             raise HTTPException(status_code=403, detail=permissions.ADMIN_ONLY_DETAIL)

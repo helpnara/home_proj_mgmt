@@ -56,7 +56,8 @@ def test_ip_rules_in_the_roster(team):
 
 def test_who_am_i(team):
     me = team["member"].get("/api/me").json()
-    assert me == {"role": "member", "name": "가팀원", "projects": [team["mine"]], "ip": MEMBER_IP, "share": True}
+    # 가정용 TODO 5 — IP 는 보이지 않는다(로그인으로 알아본다). login 은 쿠키로 들어왔을 때만 참
+    assert me == {"role": "member", "name": "가팀원", "projects": [team["mine"]], "ip": "", "share": True, "login": False}
     assert team["viewer"].get("/api/me").json()["role"] == "viewer"
     assert team["owner"].get("/api/me").json()["role"] == "owner"
     # 팀원도 화면 전체로는 읽기 전용이다 — 담당 과제에서만 단추가 선다
@@ -220,7 +221,7 @@ def test_leader_pc_has_team_rights_but_not_server_admin(team):
     owner, leader = team["owner"], team["member"]
     owner.put("/api/people", json={"people": [{"name": "가팀원", "ips": [MEMBER_IP], "leader": True}, {"name": "나팀원"}]})
     me = leader.get("/api/me").json()
-    assert me["role"] == "leader" and me["name"] == "가팀원" and me["ip"] == MEMBER_IP
+    assert me["role"] == "leader" and me["name"] == "가팀원" and me["ip"] == ""
     meta = leader.get("/api/meta").json()
     assert meta["readonly"] is False and meta["vault"] == "" and meta["share"] is None  # 서버 폴더 · 접속 수는 관리자 것
 

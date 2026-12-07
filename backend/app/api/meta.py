@@ -58,7 +58,7 @@ def meta(request: Request, response: Response, conn: sqlite3.Connection = Depend
             {"name": person.get("name"), "left_reason": person.get("left_reason"), "left_on": person.get("left_on")}
             for person in body.get("people_left") or []
         ]
-    elif who.of(request).role == who.LEADER:
+    elif who.of(request).role in (who.LEADER, who.FAMILY):
         # 팀장 PC (TODO 247) — 쓰기는 열지만 서버 폴더 경로 · 공유 접속 수는 관리자(서버 PC)의 것
         body["readonly"] = False
         body["vault"] = ""
@@ -194,10 +194,9 @@ def me(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
 
     user = who.of(request)
     projects = permissions.member_projects(conn, user.name) if user.role == who.MEMBER else []
-    # 팀장 · 팀원 PC 는 머리에 "팀장 · 10.x.x.x" 를 보인다 (TODO 247) — 어느 PC 로 알아봤는지
-    ip = request.client.host if request.client and user.role in (who.LEADER, who.MEMBER) else ""
-    return {"role": user.role, "name": user.name, "projects": projects, "ip": ip,
-            "share": share.enabled()}
+    # 가정용 TODO 5 — 로그인으로 알아본다. IP 는 보이지 않는다. login: 로그인해서 들어왔나(로그아웃 단추)
+    return {"role": user.role, "name": user.name, "projects": projects, "ip": "",
+            "share": share.enabled(), "login": user.role in (who.LEADER, who.FAMILY, who.VIEWER) and bool(user.name)}
 
 
 @router.post("/reindex")

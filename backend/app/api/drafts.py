@@ -27,7 +27,7 @@ def _check(key: str) -> None:
 def _person(request: Request) -> str | None:
     """팀원 PC 에서 온 요청이면 그 사람의 폴더 (TODO 233 R8). 팀장은 지금 자리 그대로."""
     user = who.of(request)
-    return user.name if user.role == who.MEMBER else None
+    return user.author or None   # 가정용 TODO 5 — 로그인한 사람마다 따로
 
 
 @router.get("")

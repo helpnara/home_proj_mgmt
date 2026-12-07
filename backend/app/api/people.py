@@ -36,6 +36,8 @@ class Person(BaseModel):
     leader: bool | None = None
     # 275 — 화면에서 이름 칸을 고쳤으면 옛 이름. 계정 · PC 주소 · 팀장 표시를 옛 이름으로 찾아 물려준다(예전엔 새 이름으로 찾아 잃었다)
     former: str | None = None
+    # 가정용 TODO 5 — admin · member · viewer. 보내지 않으면 지금 값을 물려준다
+    role: str | None = None
 
 
 class PeopleUpdate(BaseModel):
@@ -76,6 +78,7 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
     # 화면이 안 보내는 칸(account, TODO 126 · ips, TODO 233)은 지금 값을 물려준다.
     current = {person["name"]: person for person in settings_service.people()}
     rows = []
+    renamed: list[tuple[str, str]] = []
     for person in payload.people:
         row = person.model_dump()
         former = (row.pop("former", None) or "").strip()
@@ -86,6 +89,10 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
             row["ips"] = list(kept.get("ips") or [])
         if row.get("leader") is None:
             row["leader"] = bool(kept.get("leader"))
+        if row.get("role") is None:
+            row["role"] = kept.get("role") or ""
+        if former and former != row["name"].strip():
+            renamed.append((former, row["name"].strip()))
         rows.append(row)
     # 팀장 PC 에서는 팀장 지정 · 팀장 PC 주소 · 팀장의 떠난 날을 바꾸지 않는다 (TODO 247) — 관리자(서버 PC)의 일
     from .. import permissions, who
@@ -93,10 +100,52 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
     if who.of(request).role == who.LEADER and \
             permissions.leader_signature(rows) != permissions.leader_signature(settings_service.people()):
         raise HTTPException(status_code=403, detail=permissions.ADMIN_ONLY_DETAIL)
+    user = who.of(request)
+    if user.role == who.LEADER and user.name and (current.get(user.name) or {}).get("role") == "admin":
+        # 가정용 TODO 5 — 로그인한 관리자가 자기를 관리자에서 내리면 그 자리에서 잠긴다
+        mine = next((row for row in rows if row["name"].strip() == user.name), None)
+        if mine is None or (mine.get("role") or "admin") != "admin" or str(mine.get("left_on") or "").strip():
+            raise HTTPException(status_code=403, detail="로그인한 자기 자신을 관리자에서 빼거나 명부에서 지울 수 없습니다 — 서버 PC 나 다른 관리자가 합니다.")
     try:
-        return {"people": settings_service.save({"people": rows})["people"]}
+        saved = settings_service.save({"people": rows})["people"]
     except ValueError as exc:  # 틀린 떠난 날 · 겹친 이름 (TODO 205)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    from ..services import auth
+
+    for old, new in renamed:
+        auth.rename(old, new)
+    return {"people": _with_password(saved)}
+
+
+def _with_password(people: list[dict]) -> list[dict]:
+    """명부 줄마다 비밀번호를 정했는지만 (가정용 TODO 5) — 해시는 내보내지 않는다."""
+    from ..services import auth
+
+    have = auth.names_with_password()
+    return [{**person, "has_password": person["name"] in have} for person in people]
+
+
+class PasswordIn(BaseModel):
+    name: str
+    password: str | None = None      # 비우면 비밀번호를 지운다(그 사람은 로그인할 수 없다)
+
+
+@router.post("/password")
+def set_password(payload: PasswordIn, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 5 — 관리자가 구성원의 비밀번호를 정한다 · 지운다. 바꾸면 그 사람의 다른 기기는 로그아웃된다."""
+    from ..services import auth
+
+    name = payload.name.strip()
+    if name not in {person["name"] for person in settings_service.people()}:
+        raise HTTPException(status_code=404, detail="명부에 없는 이름입니다.")
+    if payload.password:
+        try:
+            auth.set_password(name, payload.password)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"name": name, "has_password": True}
+    auth.clear_password(name)
+    return {"name": name, "has_password": False}
 
 
 @router.get("/visitors")
