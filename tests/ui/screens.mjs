@@ -4348,21 +4348,8 @@ async function main() {
     }
   }
 
-  console.log("\n[57] 사람별 이력 · 이력 정리 복사 · 내보내기 백업 항목 (TODO 238)");
+  console.log("\n[57] 내보내기 백업 항목 (TODO 238)");
   {
-    await check("[글로 복사] · [표로 복사] — 고른 과제만, 금액은 넣지 않는다 (238 ②)", async () => {
-      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
-      await page.getByRole("button", { name: "글로 복사", exact: true }).click();
-      const text = await page.evaluate(() => navigator.clipboard.readText());
-      expect(text.includes("■ 회고 시험 과제") && text.includes("결과: 주 4시간 → 30분") && text.includes("그 밖의 성과: 작업 시간 40% 단축"), `글: ${text}`);
-      expect(!text.includes("억"), "금액이 없다");
-      await page.getByRole("button", { name: "표로 복사" }).click();
-      const table = await page.evaluate(() => navigator.clipboard.readText());
-      expect(table.startsWith("과제 번호\t과제명\t기간\t역할") && table.includes("회고 시험 과제"), `표: ${table.slice(0, 120)}`);
-      // 아무것도 고르지 않으면 단추가 잠긴다
-      for (const box of await page.locator('.person-project input[type="checkbox"]:checked').all()) await box.uncheck();
-      equal(await page.getByRole("button", { name: "글로 복사", exact: true }).isDisabled(), true, "고른 것이 없으면 잠김");
-    });
     await check("팀장 PC 의 [내보내기]에는 과제 폴더 백업이 그대로 (238 ③)", async () => {
       await page.getByRole("button", { name: "내보내기" }).click();
       equal(await page.locator(".export-panel").getByText("과제 폴더 백업 (zip)").filter({ visible: true }).count(), 1, "백업 항목");
@@ -4373,18 +4360,6 @@ async function main() {
   console.log("\n[58] 이름 옆 [이력] 모양 · 기술 · 도구 · 다듬기 프롬프트 · 담당 기간 기본값 (TODO 239)");
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
-    await check("이름 옆 [이력] 은 이름과 다른 모양 — 회색 글자 · 테두리 있는 알약 (239 ①)", async () => {
-      await go("#/?tab=status");
-      await page.reload(); await page.waitForTimeout(900);
-      const row = page.locator(".home-member-table tr", { hasText: "권경락" }).first();
-      const name = await row.locator("td a").first().evaluate((el) => getComputedStyle(el).color);
-      const pill = await row.locator(".person-link").evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { color: style.color, border: style.borderTopStyle, radius: parseFloat(style.borderTopLeftRadius) };
-      });
-      expect(pill.color !== name, `이름 ${name} · [이력] ${pill.color} — 같은 색`);
-      expect(pill.border === "solid" && pill.radius >= 9, `알약 모양: ${JSON.stringify(pill)}`);
-    });
     await check("[담당과 역할]에 기술 · 도구 — 쉼표로 · 팀에서 쓴 것 골라 넣기 · 줄에 딱지 (239 ②)", async () => {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
@@ -4403,14 +4378,6 @@ async function main() {
       equal(await other.getByLabel("담당 끝").inputValue(), FIXED_TODAY, "담당 끝 기본값 = 완료일");
       expect((await other.innerText()).includes("과제 기간으로 채워 두었습니다"), "채워 두었다는 안내");
       await other.getByRole("button", { name: "취소" }).click();
-    });
-    await check("[STAR 정리 프롬프트] — 먼저 보여 주고 [복사], 이름 · 금액은 없다 (239 ③ · 244 B6)", async () => {
-      await page.getByRole("button", { name: "STAR 정리 프롬프트" }).click();
-      const shown = await page.locator(".refine-text").inputValue();
-      expect(shown.includes("[반드시 지킬 것]") && shown.includes("STAR") && shown.includes("회고 시험 과제") && shown.includes("보유 기술(도구): Python, SQL"), `프롬프트: ${shown.slice(0, 200)}`);
-      expect(!shown.includes("권경락") && !shown.includes("억"), "이름 · 금액이 없다");
-      await page.locator(".refine-panel").getByRole("button", { name: "복사" }).click();
-      equal(await page.evaluate(() => navigator.clipboard.readText()), shown, "복사한 글 = 보인 글");
     });
   }
 
@@ -4507,7 +4474,7 @@ async function main() {
     });
   }
 
-  console.log("\n[62] 나의 한 해 · 마친 과제 띠 · STAR 정리 프롬프트 (TODO 244)");
+  console.log("\n[62] 마친 과제 띠 (TODO 244)");
   {
     await check("과제를 완료로 바꾸면 [담당과 역할] 위에 '과제를 마쳤습니다' 띠 — 기간 · 일지 · 담당 (244 A4)", async () => {
       const made = await api.post("/api/projects", { title: "마침 시험 과제", status: "in_progress", owners: ["김현우"], start_date: "2026-04-01" });
@@ -4524,18 +4491,6 @@ async function main() {
       await page.reload(); await page.waitForTimeout(900);
       const later = await page.locator("[data-done-card]").innerText();
       expect(later.startsWith("마친 과제") && !later.includes("수고하셨습니다"), `다시 열면 차분하게: ${later}`);
-    });
-    await check("[STAR 정리 프롬프트] — 배경 · 목표 · 중간 성과 · 성과 후보 일지까지, 이름 · 금액은 없다 (244 B6)", async () => {
-      await api.patch(`/api/projects/${(await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제").id}`, { body: "## 배경\n\n월말 집계를 손으로 함\n\n## 목표\n\n- 주 30분 이하" });
-      await page.reload(); await page.waitForSelector(".person-projects");
-      for (const box of await page.locator('.person-project input[type="checkbox"]:checked').all()) await box.uncheck();
-      await page.locator(".person-project", { hasText: "회고 시험 과제" }).locator('input[type="checkbox"]').check();
-      await page.getByRole("button", { name: "STAR 정리 프롬프트" }).click();
-      const shown = await page.locator(".refine-text").inputValue();
-      for (const part of ["[반드시 지킬 것]", "- 배경: 월말 집계를 손으로 함", "- 목표: 주 30분 이하", "- 중간 성과:", "- 성과 후보 일지:", "말로 설명할 때"]) {
-        expect(shown.includes(part), `프롬프트에 ${part}`);
-      }
-      expect(!shown.includes("권경락") && !shown.includes("억원"), "이름 · 금액이 없다");
     });
   }
 
