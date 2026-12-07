@@ -87,7 +87,7 @@ export default function TeamSkills({ meta }: { meta: Meta }) {
         <div className="card-head">
           <h2>팀 역량 · 기술 스택</h2>
           <div className="person-tools ts-tools">
-            <label className="check-label">범위
+            <label className="inline-label">범위
               <select aria-label="기간" value={period} onChange={(e) => setPeriod(e.target.value as Data["period"])}>
                 {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
               </select>
