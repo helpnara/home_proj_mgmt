@@ -7632,7 +7632,8 @@ async function main() {
     await page.waitForFunction(() => {
       const head = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
       const top = document.querySelector("[data-testid=ts-skill-map]")?.getBoundingClientRect().top ?? -1;
-      return top >= head - 1 && top < head + 60;
+      // 헤더에 가리지 않고(헤더 아래) 화면 안에 보인다 — 끝 가까운 자리는 더 올라갈 수 없어 헤더 바로 아래가 아닐 수 있다
+      return top >= head - 1 && top < window.innerHeight - 40;
     }, null, { timeout: 5000 });
     // 403 — 맵과 겹치는 네 상자 · 축마다 다섯 해는 뺐고, 중분류 지난해 ↔ 올해 표는 남는다
     expect((await box.locator("[data-testid=ts-change] .ts-change-table tbody tr").count()) >= 1, "근거 — 중분류 표");
