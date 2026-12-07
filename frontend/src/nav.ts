@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 /**
  * 화면 이동 — 어디서 왔는지와 무엇을 걸러 놨는지를 **주소가 기억한다.**
  *
- * 과제 상세로 들어오는 길은 다섯이다 (메인·보고 대상·보고 이력·검색·과제 목록).
- * 그런데 나가는 길은 "과제 목록" 하나뿐이라, 보고 이력에서 과제를 열어 본 뒤에는
+ * 과제 상세로 들어오는 길은 다섯이다 (메인·정리 대상·정리 이력·검색·과제 목록).
+ * 그런데 나가는 길은 "과제 목록" 하나뿐이라, 정리 이력에서 과제를 열어 본 뒤에는
  * 메뉴를 다시 눌러 돌아가야 했다.
  *
  * 클릭 이력을 따로 들고 있는 방법도 있지만 쓰지 않는다. 기억과 주소가 따로 놀기
@@ -31,8 +31,8 @@ const LABELS: Record<string, string> = {
   [HOME_BACK]: "홈",
   // 313 — 메뉴 이름과 같게(붙여 씀)
   projects: "과제목록",
-  reports: "보고대상",
-  history: "보고이력",
+  reports: "주간 정리",
+  history: "정리 이력",
   roadmap: "로드맵",
   search: "검색 결과",
   help: "도움말",
@@ -78,7 +78,7 @@ export function queryOf(location: string): URLSearchParams {
 /**
  * 과제 상세로 가는 주소. 지금 화면을 `back` 에 실어 보낸다.
  *
- * 이미 상세 화면에 있을 때(보고 문서 열기 등)는 **그 화면의 back 을 그대로 물려준다.**
+ * 이미 상세 화면에 있을 때(정리 문서 열기 등)는 **그 화면의 back 을 그대로 물려준다.**
  * 그러지 않으면 상세 → 상세로 이어질 때 되돌아갈 곳이 상세 자신이 되어 제자리를 맴돈다.
  */
 export function projectLink(projectId: string, extra?: Record<string, string | number | undefined>): string {
@@ -229,8 +229,8 @@ export function useAddressBar(
 export const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
   list: "과제목록",
-  reports: "보고대상",
-  history: "보고이력",
+  reports: "주간 정리",
+  history: "정리 이력",
   roadmap: "로드맵",
   settings: "설정",
   help: "도움말",

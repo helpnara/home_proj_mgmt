@@ -454,7 +454,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             <li>
               <b>작성자와 담당자 명부를 정합니다</b>
               <span className="hint">
-                진행일지·보고에 누가 썼는지 남고, 담당자 칸에서 이름을 눌러 넣게 됩니다.
+                진행일지·정리에 누가 썼는지 남고, 담당자 칸에서 이름을 눌러 넣게 됩니다.
               </span>
               <a className="home-step-go" href={screenLink("settings")}>
                 설정 열기 →
@@ -473,7 +473,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <b>진행일지를 씁니다</b>
               <span className="hint">
                 과제 상세에서 [기록 추가]. 그림은 Ctrl+V, 엑셀 표는 붙여넣으면 표로 바뀝니다.
-                기록이 쌓이면 보고 초안이 자동으로 만들어집니다.
+                기록이 쌓이면 정리 초안이 자동으로 만들어집니다.
               </span>
             </li>
           </ol>
@@ -499,8 +499,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     ...meta.statuses.filter((status) => !memberStatuses.includes(status)).map((status) => status.label),
     ...(memberCols.expected ? [] : ["예산"]),
     ...(memberCols.verified ? [] : ["쓴 돈"]),
-    ...(memberCols.reports ? [] : ["보고 횟수"]),
-    ...(memberCols.last ? [] : ["마지막 보고"]),
+    ...(memberCols.reports ? [] : ["정리 횟수"]),
+    ...(memberCols.last ? [] : ["마지막 정리"]),
   ];
   // 0 인 숫자 칸은 흐리게 — 자리는 그대로 둔다(위치로 기억하므로, TODO 232 B)
   const statClass = (count: number, alert = "") => ["home-stat go", count ? alert : "zero-stat"].filter(Boolean).join(" ");
@@ -512,11 +512,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
         이번 주 할 일
-        <span className="hint"> · 보고 예정일 {week.report_date}</span>
+        <span className="hint"> · 정리 예정일 {week.report_date}</span>
       </IconTitle>
       <div className="home-week-row">
         <a className={statClass(week.candidates)} href={screenLink("reports")}>
-          <span className="home-stat-label">보고 대상</span>
+          <span className="home-stat-label">정리 대상</span>
           <strong>{week.candidates}건</strong>
         </a>
         <a className={statClass(week.overdue, "danger")} href={listLink({ due: "overdue", year: yearParam })}>
@@ -527,19 +527,19 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <span className="home-stat-label">마감 임박 (7일)</span>
           <strong>{week.due_soon}건</strong>
         </a>
-        {/* 쓰다 만 보고 (TODO 101). 배너는 보고하는 날에만 뜨므로, 지난주에 쓰다 만
-            것은 다음 보고일까지 아무 데도 보이지 않았다. 여기서 계속 들고 있는다. */}
+        {/* 쓰다 만 정리 (TODO 101). 배너는 정리하는 날에만 뜨므로, 지난주에 쓰다 만
+            것은 다음 정리일까지 아무 데도 보이지 않았다. 여기서 계속 들고 있는다. */}
         <a
           className={statClass(week.drafts, week.drafts_overdue ? "danger" : "")}
           href={screenLink("reports")}
-          title="보고대상 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
+          title="주간 정리 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
         >
-          <span className="home-stat-label">작성 중인 보고</span>
+          <span className="home-stat-label">작성 중인 정리</span>
           <strong>{week.drafts}건</strong>
         </a>
       </div>
 
-      {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 보고 · 과제 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
+      {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 정리 · 과제 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
       <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
       {scheduleSide && <div className="home-week-col">
       {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
@@ -617,7 +617,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       )}
       </div>}
       {reportSide && <div className="home-week-col">
-      <h3 className="wk-col-title">보고 · 과제</h3>
+      <h3 className="wk-col-title">정리 · 과제</h3>
       {/* 회고를 적을 과제 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
       {retroDue.length > 0 && (
         <section className="wk-box wk-info" data-tone={"info"}>
@@ -672,11 +672,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {week.drafts > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>아직 확정하지 않은 보고</b> 확정해야 보고 이력에 남고, 그 진행일지가
-            미보고에서 빠집니다.
+            <b>아직 확정하지 않은 정리</b> 확정해야 정리 이력에 남고, 그 진행일지가
+            미정리에서 빠집니다.
             {week.drafts_overdue > 0 && (
               <>
-                {" "}그중 <b className="warn-text">{week.drafts_overdue}건</b>은 보고일이
+                {" "}그중 <b className="warn-text">{week.drafts_overdue}건</b>은 정리일이
                 이미 지났습니다.
               </>
             )}
@@ -700,7 +700,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.drafts > week.draft_items.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.drafts - week.draft_items.length}건도 보고대상 화면에서 보기 →
+                나머지 {week.drafts - week.draft_items.length}건도 주간 정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -709,7 +709,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {week.stale.length > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>오래 보고되지 않은 과제</b> 이번 주에 할 일이라기보다, 이미 새어 나간 것입니다.
+            <b>오래 정리되지 않은 과제</b> 이번 주에 할 일이라기보다, 이미 새어 나간 것입니다.
           </p>
           <ul className="home-stale">
             {lines("stale", week.stale).map((item) => (
@@ -719,7 +719,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   {sinceText(item.days_since_report)}
                 </span>
                 <span className="muted">
-                  {item.never_reported ? "보고 이력 없음" : `마지막 보고 ${item.last_reported_at}`}
+                  {item.never_reported ? "정리 이력 없음" : `마지막 정리 ${item.last_reported_at}`}
                 </span>
               </li>
             ))}
@@ -729,7 +729,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.stale_total > week.stale.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.stale_total - week.stale.length}건도 보고대상 화면에서 보기 →
+                나머지 {week.stale_total - week.stale.length}건도 주간 정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -803,18 +803,18 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </ul>
         </section>
       )}
-      {/* 334 — 답하지 않은 지시사항. 예전에는 보고이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
+      {/* 334 — 답하지 않은 지시사항. 예전에는 정리 이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
       {(week.feedback_open?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>답하지 않은 지시사항 {week.feedback_open!.total}건</b> 보고 뒤 받은 지시입니다. 답했으면 그 보고에서 [답변함].{" "}
-            <a href={screenLink("history", { feedback: "open" })}>보고이력에서 모두 보기 →</a>
+            <b>답하지 않은 지시사항 {week.feedback_open!.total}건</b> 정리 뒤 받은 지시입니다. 답했으면 그 정리에서 [답변함].{" "}
+            <a href={screenLink("history", { feedback: "open" })}>정리 이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
             {lines("feedback", week.feedback_open!.items).map((item) => (
               <li key={item.id}>
                 <span className="due">{item.report_date}</span>
-                <a href={projectLink(item.project_id, { report: item.id })} title="그 보고 열기">{item.project_title}</a>
+                <a href={projectLink(item.project_id, { report: item.id })} title="그 정리 열기">{item.project_title}</a>
                 <span className="muted feedback-text">{item.audience ? `${item.audience} · ` : ""}{item.feedback}</span>
               </li>
             ))}
@@ -823,7 +823,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         </section>
       )}
       {/* 떠난 담당자가 그대로 남아 있는 끝나지 않은 과제 (TODO 122).
-          "지금 사람이 없는 일" 이라 보고보다 먼저 정해야 한다. */}
+          "지금 사람이 없는 일" 이라 정리보다 먼저 정해야 한다. */}
       {week.owner_gaps_total > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
@@ -879,7 +879,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     </div>
   );
 
-  // ── [팀 현황] 탭 — 보고 때 보는 표들 (TODO 232 ①) ────────────────────────
+  // ── [팀 현황] 탭 — 정리 때 보는 표들 (TODO 232 ①) ────────────────────────
   const status = (
     <>
       {/* 팀 현황 · 연도별 추이를 나란히 (TODO 123) — 좁은 화면에서는 한 줄씩 선다 */}
@@ -930,7 +930,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   : screenLink("history")
               }
             >
-              <span className="home-stat-label">보고 횟수</span>
+              <span className="home-stat-label">정리 횟수</span>
               <strong>{team.reports}회</strong>
             </a>
             {/* 화살표만 놓으면 "42.9 중 10.5 달성 = 24%" 로 읽힌다. 쓴 돈은 끝난 과제에서만
@@ -1007,11 +1007,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               )}
             </div>
           </div>
-          {/* 잘못 읽으면 숫자가 틀리게 보고되는 한 문장은 늘 보이게, 세는 규칙은 접는다 (TODO 232 ④) */}
+          {/* 잘못 읽으면 숫자가 틀리게 정리되는 한 문장은 늘 보이게, 세는 규칙은 접는다 (TODO 232 ④) */}
           <Explain id="home-team" lead={<b>쓴 돈은 끝난 과제에서만 나오므로 예산 대비 비율이 아닙니다.</b>}>
             과제 수는 <b>그 해에 수행한 과제</b>(여러 해에 걸친 과제는 해마다), 완료는 <b>그 해에 끝낸 과제</b>, 신규는{" "}
-            <b>그 해에 착수한 과제</b>, 금액은 <b>끝나는 해</b>(예산 · 쓴 돈을 같은 해에), 보고 횟수는 <b>보고한 날의 연도</b>로 셉니다.
-            {" "}보고 횟수는 <b>확정된 보고</b>만 셉니다 — 초안은 아직 보고한 것이 아닙니다.
+            <b>그 해에 착수한 과제</b>, 금액은 <b>끝나는 해</b>(예산 · 쓴 돈을 같은 해에), 정리 횟수는 <b>정리한 날의 연도</b>로 셉니다.
+            {" "}정리 횟수는 <b>확정된 정리</b>만 셉니다 — 초안은 아직 정리한 것이 아닙니다.
           </Explain>
         </div>
         {/* ── 연도 비교 — 한 해만 보면 늘고 있는지 줄고 있는지 알 수 없다 ── */}
@@ -1021,7 +1021,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               icon={TrendingUp}
               actions={
                 <CopyTableButton
-                  headers={["연도", "과제", "완료", "보고 횟수", "예산(만원)", "쓴 돈(만원)"]}
+                  headers={["연도", "과제", "완료", "정리 횟수", "예산(만원)", "쓴 돈(만원)"]}
                   rows={() =>
                     data.compare.map((item) => [
                       item.year,
@@ -1044,7 +1044,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   key={item.year}
                   className={["bar-col", `when-${item.when ?? "past"}`, item.year === year ? "on" : ""].filter(Boolean).join(" ")}
                   href={listLink({ year: item.year })}
-                  title={`${item.year}년 과제 ${item.total}건 · 완료 ${item.done}건 · 보고 ${item.reports}회`}
+                  title={`${item.year}년 과제 ${item.total}건 · 완료 ${item.done}건 · 정리 ${item.reports}회`}
                 >
                   <span className="bar-value">{item.total}</span>
                   <span className="bar" style={{ height: `${(item.total / maxCompare) * 100}%` }}>
@@ -1080,7 +1080,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           actions={
             data.members.length > 0 && (
               <CopyTableButton
-                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "예산(만원)", "쓴 돈(만원)", "보고 횟수", "역량 이력", "마지막 보고"]}
+                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "예산(만원)", "쓴 돈(만원)", "정리 횟수", "역량 이력", "마지막 정리"]}
                 rows={() =>
                   data.members.map((member) => [
                     member.name,
@@ -1122,8 +1122,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                         <span className="th-unit">만원</span>
                       </SortHeader>
                     )}
-                    {memberCols.reports && <SortHeader {...memberSort.header("reports")}>보고 횟수</SortHeader>}
-                    {memberCols.last && <SortHeader {...memberSort.header("last")}>마지막 보고</SortHeader>}
+                    {memberCols.reports && <SortHeader {...memberSort.header("reports")}>정리 횟수</SortHeader>}
+                    {memberCols.last && <SortHeader {...memberSort.header("last")}>마지막 정리</SortHeader>}
                   </tr>
                 </thead>
                 <tbody>
@@ -1300,7 +1300,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {year !== ALL_YEARS && tab === "status" && (
           <label className="home-period">
             기간
-            <select value={period} onChange={(event) => setPeriod(event.target.value)} title="보고 횟수·완료처럼 날짜가 있는 숫자만 이 기간을 따릅니다. 과제 수는 연도 기준 그대로입니다.">
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} title="정리 횟수·완료처럼 날짜가 있는 숫자만 이 기간을 따릅니다. 과제 수는 연도 기준 그대로입니다.">
               {PERIODS.map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
@@ -1312,20 +1312,20 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {reloading && <span className="hint home-reloading" role="status">불러오는 중…</span>}
       </div>
 
-      {/* 화면 안 탭 (TODO 232 ①) — 매일 보는 것과 보고 때 보는 것을 가른다 */}
+      {/* 화면 안 탭 (TODO 232 ①) — 매일 보는 것과 정리 때 보는 것을 가른다 */}
       <ViewTabs
         label="홈 보기"
         className="home-tabs"
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "", label: "할 일", title: "이번 주 할 일 · 오래 보고되지 않은 과제" },
+          { key: "", label: "할 일", title: "이번 주 할 일 · 오래 정리되지 않은 과제" },
           { key: "status", label: "팀 현황", title: "팀 현황 · 연도별 추이 · 팀원별 · 속성별 · 그룹별 · 스마트과제 표" },
         ]}
       />
       {tab === "status" && data.period && (
         <p className="hint home-period-note">
-          <b>{PERIODS.find(([key]) => key === data.period)?.[1]}</b> — 보고 횟수·완료처럼{" "}
+          <b>{PERIODS.find(([key]) => key === data.period)?.[1]}</b> — 정리 횟수·완료처럼{" "}
           <b>날짜가 있는 숫자만</b> 이 기간을 따릅니다. 과제 수·상태별 수는 연도 기준 그대로입니다.
         </p>
       )}

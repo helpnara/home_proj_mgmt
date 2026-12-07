@@ -30,7 +30,7 @@ export function getMe(): Me {
 
 /** 팀을 맡은 쪽 — 관리자(서버 PC) · 팀장(팀장 PC, TODO 247). 모든 과제 · 명부 · 면담 · 설정 */
 export function isManager(me: Me = current): boolean {
-  // 가정용 TODO 5 — 구성원(family)도 과제 · 기록 · 보고를 모두 고친다
+  // 가정용 TODO 5 — 구성원(family)도 과제 · 기록 · 정리를 모두 고친다
   return me.role === "owner" || me.role === "leader" || me.role === "family";
 }
 

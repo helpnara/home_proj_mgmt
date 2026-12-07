@@ -45,7 +45,7 @@ export function caretPoint(area: HTMLTextAreaElement, pos: number): { left: numb
 }
 
 /**
- * 마크다운 도구 띠 (TODO 321 1단계) — 글 편집 칸(과제 개요 · 진행일지 · 보고 초안 · 접수 요청 내용 · 검토기록) 위.
+ * 마크다운 도구 띠 (TODO 321 1단계) — 글 편집 칸(과제 개요 · 진행일지 · 정리 초안 · 접수 요청 내용 · 검토기록) 위.
  *
  * 규칙은 `mdEdit.ts`(순수 함수)가 정하고, 여기서는 그 결과를 **`insertText` 한 번**으로 넣는다 —
  * Ctrl+Z 한 번에 되돌아가고, 칸의 onChange(임시 보관 · 고치는 중 알림 · 떠날 때 묻기)가 그대로 돈다.

@@ -1,6 +1,6 @@
 """과제 이력 내보내기.
 
-보고 직전에 "이 과제가 지금까지 뭘 했는지"를 한 덩어리로 받아 가는 용도다.
+정리 직전에 "이 과제가 지금까지 뭘 했는지"를 한 덩어리로 받아 가는 용도다.
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _tags(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def _report_label(report: sqlite3.Row) -> str:
-    """제목이 '2026-09-08 보고'처럼 날짜로 시작하면 날짜를 겹쳐 쓰지 않는다."""
+    """제목이 '2026-09-08 정리'처럼 날짜로 시작하면 날짜를 겹쳐 쓰지 않는다."""
     title = report["title"] or ""
     prefix = f"{report['report_date']} "
     return title[len(prefix):] if title.startswith(prefix) else title
@@ -111,7 +111,7 @@ def _number(value: float | None) -> str | None:
 def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
     """과제 정보 표 (TODO 241) — 면담 · 팀원 역량 말고는 모두. 과제 상세의 머리 · [과제 정보 수정] 에 있는 칸들.
 
-    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 유관부서 · 선행 · 후속 과제 · 접수 · 등록 · 보고 대상 여부.
+    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 유관부서 · 선행 · 후속 과제 · 접수 · 등록 · 정리 대상 여부.
     """
     from .projects import _predecessors_of, _successors_of
 
@@ -156,7 +156,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("후속 과제", titled(_successors_of(conn, project["id"])) or None),
         ("접수", project["intake_id"]),
         ("등록", created),
-        ("보고", "별도 보고 대상 아님" if project["no_report"] else None),
+        ("정리", "별도 정리 대상 아님" if project["no_report"] else None),
     ]
     cell = lambda text: str(text).replace("|", "\\|").replace("\n", " ")  # noqa: E731
     lines = ["## 과제 정보", "", "| 항목 | 내용 |", "|---|---|"]
@@ -265,14 +265,14 @@ def merged_markdown(
         "SELECT * FROM report WHERE project_id = ? ORDER BY report_date ASC", (project_id,)
     ).fetchall()
     if reports:
-        header += ["---", "", "# 보고 이력", ""]
+        header += ["---", "", "# 정리 이력", ""]
         for report in reports:
             state = "확정" if report["frozen_at"] else "작성 중"
             summary = (report["body"] or "").strip().splitlines()
             first_line = next((line for line in summary if line.strip() and not line.startswith("#")), "")
             files = _report_files(conn, report["id"])
-            note = f" · 보고 자료: {', '.join(files)}" if files else ""
-            audience = f" · 보고 대상: {report['audience']}" if report["audience"] else ""
+            note = f" · 정리 자료: {', '.join(files)}" if files else ""
+            audience = f" · 정리 대상: {report['audience']}" if report["audience"] else ""
             header += [
                 f"- **{report['report_date']}** {_report_label(report)} ({state}{audience}) — "
                 f"{first_line.lstrip('- ').strip()}{note}"
@@ -282,7 +282,7 @@ def merged_markdown(
         if include_reports_full:
             for report in reports:
                 header += [
-                    f"## [보고] {report['report_date']} {_report_label(report)}",
+                    f"## [정리] {report['report_date']} {_report_label(report)}",
                     "",
                     demote_headings(convert(report["body"] or "", report_doc_dir(report["rel_path"])).strip()),
                     "",
@@ -327,7 +327,7 @@ def write_export_zip(conn: sqlite3.Connection, project_id: str, destination, inc
     directory = project_dir(conn, project_id)
     filename, text, used = merged_markdown(conn, project_id, "zip", include_reports_full)
 
-    # 본문에서 참조한 첨부 + 보고에 사용한 자료(그때 그 엑셀)를 함께 담는다.
+    # 본문에서 참조한 첨부 + 정리에 사용한 자료(그때 그 엑셀)를 함께 담는다.
     report_files = [
         row["rel_path"]
         for row in conn.execute(
@@ -363,7 +363,7 @@ def backup_zip(conn: sqlite3.Connection, project_id: str) -> tuple[str, bytes]:
 # 백업에 넣지 않는 것 (TODO 202 ㉜) — 저장 도중의 임시 파일(`markdown.save` 의 `.tmp`, 업로드 · 백업의 `.part`).
 # 반쯤 쓴 파일이 백업에 섞이면 되살릴 때 원본과 구별이 안 된다.
 TEMP_SUFFIXES = (".tmp", ".part")
-# 첨부 제외 백업 (TODO 197 ③ · 202) 에서 건너뛰는 폴더 이름 — 과제 · 보고 · 접수의 첨부가 모두 `assets/` 아래에 있다.
+# 첨부 제외 백업 (TODO 197 ③ · 202) 에서 건너뛰는 폴더 이름 — 과제 · 정리 · 접수의 첨부가 모두 `assets/` 아래에 있다.
 ASSETS_DIR = "assets"
 
 

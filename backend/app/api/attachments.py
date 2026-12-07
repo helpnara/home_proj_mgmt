@@ -102,7 +102,7 @@ def upload_to_project(
     """과제 개요에 직접 붙이는 첨부.
 
     예산 산출 근거(엑셀·PPT)처럼 특정 진행일지가 아니라 **과제 자체에 딸린 자료**를 위한 것이다.
-    진행일지·보고 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/과제` 아래에 모은다.
+    진행일지·정리 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/과제` 아래에 모은다.
     """
     dir_name = _dir_name(conn, project_id)  # 없는 과제면 여기서 404
     try:
@@ -140,7 +140,7 @@ def list_project_attachments(project_id: str, conn: sqlite3.Connection = Depends
 
 @router.get("/api/attachments/{attachment_id}/preview")
 def preview_spreadsheet(attachment_id: RowId, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """엑셀 보고 자료를 브라우저에서 바로 훑어볼 수 있게 표/이미지를 뽑아 준다."""
+    """엑셀 정리 자료를 브라우저에서 바로 훑어볼 수 있게 표/이미지를 뽑아 준다."""
     try:
         return svc.spreadsheet_preview(conn, attachment_id)
     except KeyError as exc:
@@ -166,7 +166,7 @@ def get_thumbnail(attachment_id: RowId, conn: sqlite3.Connection = Depends(get_d
 def cleanup_orphan_attachments(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """본문에서 쓰지 않는 첨부를 보관함으로 (TODO 204 · 197 ③ — [정리]).
 
-    `{"moved": 옮긴 수, "names": [원래 이름, …]}`. 보고 자료는 고아로 치지 않아 옮기지 않는다.
+    `{"moved": 옮긴 수, "names": [원래 이름, …]}`. 정리 자료는 고아로 치지 않아 옮기지 않는다.
     """
     _dir_name(conn, project_id)  # 없는 과제면 404
     try:

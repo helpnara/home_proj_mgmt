@@ -39,7 +39,7 @@ export interface Meta {
   people: string[];
   /** 과제 번호의 팀·부문 코드 (비면 2026-001) */
   project_code: string;
-  /** 주간 보고 요일 (0=월 … 6=일) */
+  /** 가족 주간 정리 요일 (0=월 … 6=일) */
   report_weekday: number;
   vault: string;
   /** 읽기 전용 공유로 보고 있는가 — 바깥에서 온 브라우저 (TODO 191). 서버가 쓰기를 막고, 화면은 쓰기 단추를 숨긴다 */
@@ -96,7 +96,7 @@ export interface Project {
   /** 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다. */
   effect_expected: number | null;
   effect_verified: number | null;
-  /** 별도 보고가 필요 없는 과제 — 보고 대상 후보에서만 빠진다 (TODO 80) */
+  /** 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
   /** 금액으로 관리하지 않는 과제 (TODO 125) */
   no_effect?: boolean;
@@ -132,7 +132,7 @@ export interface Project {
   entry_template?: string;
   /** 개요가 아직 서식 그대로인가 (TODO 106-B) */
   overview_blank?: boolean;
-  /** 지난 보고에서 받고 아직 답하지 않은 지시 (TODO 107) */
+  /** 지난 정리에서 받고 아직 답하지 않은 지시 (TODO 107) */
   open_feedback?: OpenFeedback[];
   /** 최근 진행일지의 `## 계획` — 다음 할 일 (TODO 112). 없으면 null */
   next_plan?: NextPlan | null;
@@ -147,7 +147,7 @@ export interface NextPlan {
   text: string;
 }
 
-/** 확정된 보고에 적어 둔 지시 중 아직 답하지 않은 것 (TODO 107). */
+/** 확정된 정리에 적어 둔 지시 중 아직 답하지 않은 것 (TODO 107). */
 export interface OpenFeedback {
   id: number;
   report_date: string;
@@ -166,7 +166,7 @@ export interface Entry {
   created_at: string | null;
   updated_at: string | null;
   tags: string[];
-  /** 이 기록이 담긴 확정 보고의 날짜. 없으면 아직 보고 전이다. */
+  /** 이 기록이 담긴 확정 정리의 날짜. 없으면 아직 정리 전이다. */
   reported_on?: string | null;
 }
 
@@ -195,7 +195,7 @@ export interface SearchResults {
     title: string;
     snippet: string;
   }[];
-  /** 보고 문서 (제목·본문·피보고자로 찾는다) */
+  /** 정리 문서 (제목·본문·받는 사람로 찾는다) */
   reports: {
     id: number;
     project_id: string;
@@ -232,7 +232,7 @@ export interface Report {
   frozen: boolean;
   entry_count: number;
   body?: string;
-  /** 보고 뒤에 받은 지시 (TODO 107). 확정된 보고에서도 쓸 수 있다. */
+  /** 정리 뒤에 받은 지시 (TODO 107). 확정된 정리에서도 쓸 수 있다. */
   feedback?: string | null;
   /** 지시에 답한 날. 비어 있으면 아직 답하지 않은 지시다. */
   feedback_done?: string | null;
@@ -247,11 +247,11 @@ export interface ReportCandidate {
   group: string | null;
   due_date: string | null;
   last_reported_at: string | null;
-  /** 마지막으로 확정한 보고의 피보고자·회의체. 날짜만으로는 보고 수준을 알 수 없다. */
+  /** 마지막으로 확정한 정리의 받는 사람·회의체. 날짜만으로는 정리 수준을 알 수 없다. */
   last_report_audience: string | null;
-  /** 그 보고 문서. 눌러서 바로 열 수 있게 한다. */
+  /** 그 정리 문서. 눌러서 바로 열 수 있게 한다. */
   last_report_id: number | null;
-  /** 담당자. 보고 대상 표에서 거르기에 쓴다. */
+  /** 담당자. 정리 대상 표에서 거르기에 쓴다. */
   owners: string[];
   days_since_report: number | null;
   unreported_entries: number;
@@ -360,15 +360,15 @@ export interface AppSettings {
   unreadable?: string[];
   /** 과제 속성별 진행일지 서식. "" 키가 공통 서식. */
   entry_templates: Record<string, string>;
-  /** 보고 초안 서식. {summary} 자리에 미보고 진행일지가 들어간다. */
+  /** 정리 초안 서식. {summary} 자리에 미정리 진행일지가 들어간다. */
   report_template: string;
   /** 담당자 명부 (설정 파일에 저장되는 원본) */
   people: Person[];
   /** 과제 번호의 팀·부문 코드. 비우면 2026-001. */
   project_code: string;
-  /** 주간 보고 요일 (0=월 … 6=일). 보고 예정일과 알림이 함께 따라간다. */
+  /** 가족 주간 정리 요일 (0=월 … 6=일). 정리 예정일과 알림이 함께 따라간다. */
   report_weekday: number;
-  /** 369 — 보고 기준 주기(일) */
+  /** 369 — 정리 기준 주기(일) */
   report_cycle_days?: number;
   /** 자동 백업 폴더. 비면 꺼진 것이다. */
   backup_dir: string;
@@ -503,7 +503,7 @@ export interface Dashboard {
   year: string | null;
   /** 그 연도 밖인데 아직 끝나지 않은 과제 수 — 걸러 두면 숨는다 */
   other_year_active: number;
-  /** 오늘이 선정일·보고일일 때만 채워진다. 매일 뜨면 곧 안 보게 된다. */
+  /** 오늘이 선정일·정리일일 때만 채워진다. 매일 뜨면 곧 안 보게 된다. */
   reminder: ReportReminder | null;
   /** 화면에 세우는 상위 몇 건. 개수를 말할 때 이것을 세면 안 된다 */
   candidates: ReportCandidate[];
@@ -511,33 +511,33 @@ export interface Dashboard {
   candidate_total: number;
 }
 
-/** 아직 확정되지 않은 보고 한 건. 배너와 보고 대상 화면이 여기로 곧장 간다 (TODO 91). */
+/** 아직 확정되지 않은 정리 한 건. 배너와 정리 대상 화면이 여기로 곧장 간다 (TODO 91). */
 export interface OpenDraft {
   id: number;
   project_id: string;
   project_title: string;
   audience: string | null;
-  /** 보고 대상의 확정 대기 카드는 모든 날짜의 초안을 세우므로 날짜가 함께 온다 (TODO 103-A) */
+  /** 정리 대상의 확정 대기 카드는 모든 날짜의 초안을 세우므로 날짜가 함께 온다 (TODO 103-A) */
   report_date?: string;
   overdue_days?: number;
 }
 
-/** 보고 주기 알림 (T12). */
+/** 정리 주기 알림 (T12). */
 export interface ReportReminder {
-  /** select = 오늘 고르는 날, report = 오늘 보고하는 날 */
+  /** select = 오늘 고르는 날, report = 오늘 정리하는 날 */
   phase: "select" | "report";
   report_date: string;
   /** 그 날짜로 만들어 둔 초안 수 */
   drafts: number;
   /** 그 초안들이 무엇인지. 개수만으로는 갈 곳을 만들 수 없다 (최대 10건) */
   draft_items: OpenDraft[];
-  /** 그 날짜로 이미 확정한 보고 수 */
+  /** 그 날짜로 이미 확정한 정리 수 */
   done: number;
-  /** 아직 보고에 담기지 않은 진행일지를 가진 과제 수 */
+  /** 아직 정리에 담기지 않은 진행일지를 가진 과제 수 */
   pending: number;
 }
 
-/** 과제를 가로질러 본 보고 한 건 (T13). 본문은 담지 않는다. */
+/** 과제를 가로질러 본 정리 한 건 (T13). 본문은 담지 않는다. */
 export interface ReportHistoryItem {
   id: number;
   project_id: string;
@@ -558,7 +558,7 @@ export interface ReportHistoryItem {
   feedback_open?: boolean;
 }
 
-/** 지난 보고 대비 변경분 (T11). */
+/** 지난 정리 대비 변경분 (T11). */
 export interface ReportDiff {
   previous: { id: number; report_date: string; title: string | null; audience: string | null } | null;
   added: number;
@@ -595,7 +595,7 @@ export interface LinkFixReport {
   }[];
   document_count: number;
   link_count: number;
-  /** 확정된 보고라 건너뛴 문서 수 — 포함하겠다고 하면 0 이 된다 */
+  /** 확정된 정리라 건너뛴 문서 수 — 포함하겠다고 하면 0 이 된다 */
   skipped_frozen: number;
 }
 
@@ -650,7 +650,7 @@ export interface HomeTeam {
   total: number;
   done: number;
   in_progress: number;
-  /** 확정된 보고의 수. 연도는 **보고일** 기준이다. */
+  /** 확정된 정리의 수. 연도는 **정리일** 기준이다. */
   reports: number;
   /** 만원. 기대와 실증을 절대 합치지 않는다 — 합치면 확정 여부를 알 수 없다. */
   effect_expected: number;
@@ -675,7 +675,7 @@ export interface HomeMember extends HomeTeam {
   name: string;
   /** 상태 여섯 칸 (예정·검토중·진행중·보류·완료·중단). 합은 total 과 같다. */
   by_status: Record<string, number>;
-  /** 연도와 무관한 실제 마지막 보고일 */
+  /** 연도와 무관한 실제 마지막 정리일 */
   last_reported_at: string | null;
 }
 
@@ -700,10 +700,10 @@ export interface HomeClassSlice extends HomeSlice {
 
 /** 과제 × 월 표의 재료 (TODO 77). 열두 칸으로 나누는 일은 화면이 한다. */
 export interface MonthGrid {
-  /** 줄 = (그 해 번호의 과제) ∪ (그 해에 보고가 있었던 과제). 보고 불필요 과제는 빠진다 */
+  /** 줄 = (그 해 번호의 과제) ∪ (그 해에 정리가 있었던 과제). 정리 불필요 과제는 빠진다 */
   projects: { id: string; title: string; status: string }[];
   reports: { id: number; project_id: string; date: string; audience: string | null }[];
-  /** 보고 불필요로 표시해 뺀 과제 수 — 몇 건이 빠졌는지 화면이 밝힌다 */
+  /** 정리 불필요로 표시해 뺀 과제 수 — 몇 건이 빠졌는지 화면이 밝힌다 */
   skipped: number;
 }
 
@@ -721,9 +721,9 @@ export interface Home {
     stale: ReportCandidate[];
     /** 오래 방치된 과제의 **자르기 전** 수 — 위 목록은 앞의 몇 건이다 (TODO 103-B) */
     stale_total: number;
-    /** 아직 확정하지 않은 보고 수 — 날짜를 가리지 않는다 (TODO 101) */
+    /** 아직 확정하지 않은 정리 수 — 날짜를 가리지 않는다 (TODO 101) */
     drafts: number;
-    /** 그중 **보고일이 이미 지난** 것 — 진짜 밀린 것이다 */
+    /** 그중 **정리일이 이미 지난** 것 — 진짜 밀린 것이다 */
     drafts_overdue: number;
     /** 앞의 몇 건. 건수를 말할 때 이 길이를 세면 안 된다 */
     draft_items: UnfinishedDraft[];
@@ -831,14 +831,14 @@ export interface ProjectTypeRow {
   count: number;
 }
 
-/** 쓰다 만 보고 한 건 (TODO 101). 홈이 그 편집기로 곧장 데려간다. */
+/** 쓰다 만 정리 한 건 (TODO 101). 홈이 그 편집기로 곧장 데려간다. */
 export interface UnfinishedDraft {
   id: number;
   project_id: string;
   project_title: string;
   audience: string | null;
   report_date: string;
-  /** 보고일이 지났으면 며칠이나 지났는지. 아직 안 지났으면 0 */
+  /** 정리일이 지났으면 며칠이나 지났는지. 아직 안 지났으면 0 */
   overdue_days: number;
 }
 
@@ -1005,7 +1005,7 @@ export interface PersonProject {
   effect_verified: number | null;
   no_effect: boolean;
 }
-// ── TODO 242 — 팀원의 내 할 일 · 인정 한 줄 · 보고 횟수 ──────────────────────────
+// ── TODO 242 — 팀원의 내 할 일 · 인정 한 줄 · 정리 횟수 ──────────────────────────
 export interface Contribution {
   /** 팀장의 인정 한 줄 — 그 사람과 팀장에게만 온다(다른 사람에게는 빈 글) */
   praise?: string;
@@ -1034,7 +1034,7 @@ export interface PersonProject {
   star_entries?: StarEntry[];
   praise?: string;
   praise_at?: string | null;
-  /** 확정한 보고에 올라간 횟수 */
+  /** 확정한 정리에 올라간 횟수 */
   reports?: number;
 }
 export interface MyWorkProject {
@@ -1048,7 +1048,7 @@ export interface MyWorkProject {
   days_since_entry: number | null;
   /** 진행중 · 검토중인데 마지막 일지가 stale_days 를 넘었다 */
   stale: boolean;
-  /** 337 — 마지막 보고 뒤 며칠 · 보고 뒤 쓴 일지 수. null 이면 "보고 불필요" 로 정한 과제 */
+  /** 337 — 마지막 정리 뒤 며칠 · 정리 뒤 쓴 일지 수. null 이면 "정리 불필요" 로 정한 과제 */
   report?: { last_reported_at: string | null; days_since_report: number | null; unreported_entries: number; never_reported: boolean } | null;
 }
 export interface MyWork {
@@ -1057,7 +1057,7 @@ export interface MyWork {
   retro_due: { id: string; title: string; completed_at: string }[];
   praises: { project_id: string; title: string; praise: string; praise_at: string | null; new: boolean }[];
   stale_days: number;
-  /** 337 — 다음 보고 예정일(설정의 보고 요일) */
+  /** 337 — 다음 정리 예정일(설정의 정리 요일) */
   next_report_date?: string;
 }
 

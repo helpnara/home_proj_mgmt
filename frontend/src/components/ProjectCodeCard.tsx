@@ -166,7 +166,7 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
               </ol>
               <p className="hint">
                 과제 폴더 이름과 문서 안의 <code>id</code> 를 함께 바꾸고 색인을 다시 만듭니다.
-                진행일지·보고·첨부는 폴더째 따라갑니다.
+                진행일지·정리·첨부는 폴더째 따라갑니다.
                 <br />
                 <b>바꾸기 전에 vault 폴더를 한 번 복사해 두시길 권합니다.</b> 엑셀·탐색기에서
                 과제 폴더를 열어 두었다면 먼저 닫아 주세요 — 열려 있으면 옮기지 못합니다.

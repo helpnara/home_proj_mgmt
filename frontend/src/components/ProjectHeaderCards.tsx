@@ -147,7 +147,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 누르면 **미리 채운 새 과제 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173). */}
             <button data-write data-owner-only
               className={cloneDraft ? "ghost on" : "ghost"}
-              title="이 과제의 개요·담당자·태그를 가져와 새 과제 칸을 엽니다. 진행일지·보고는 넘어오지 않습니다."
+              title="이 과제의 개요·담당자·태그를 가져와 새 과제 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
               onClick={async () => {
                 if (cloneDraft) {
                   setCloneDraft(null);
@@ -239,7 +239,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <h2>새 과제 — {project.id} 를 바탕으로</h2>
             <p className="hint">
               과제명 · 담당자 · 유관부서 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 과제가 <b>선행 과제</b>로 이어집니다. 진행일지 ·
-              보고 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
+              정리 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
               남지 않습니다.
             </p>
             <ProjectForm
@@ -270,7 +270,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           }}
         />}
 
-        {/* 지난 보고에서 받고 아직 답하지 않은 지시 (TODO 107). 다음 초안이 이것을 맨 위에 문다. */}
+        {/* 지난 정리에서 받고 아직 답하지 않은 지시 (TODO 107). 다음 초안이 이것을 맨 위에 문다. */}
         {(project.open_feedback?.length ?? 0) > 0 && (
           <div className="feedback-band" data-testid="open-feedback">
             <b>답하지 않은 지시 {project.open_feedback!.length}건</b>
@@ -324,12 +324,12 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-entries")} title="진행일지로 내려가기">{project.entry_count}건</button></dd>
           </div>
           <div>
-            <dt>미보고</dt>
+            <dt>미정리</dt>
             <dd className={(project.unreported_entries ?? 0) > 0 ? "accent" : undefined}>
               {(project.unreported_entries ?? 0) > 0 ? (
                 <button
                   className={`linkish${onlyUnreported ? " on" : ""}`}
-                  title={onlyUnreported ? "모든 기록 보기" : "미보고 기록만 보기"}
+                  title={onlyUnreported ? "모든 기록 보기" : "미정리 기록만 보기"}
                   onClick={() => setOnlyUnreported((value) => !value)}
                 >
                   {project.unreported_entries}건
@@ -340,11 +340,11 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             </dd>
           </div>
           <div>
-            <dt>보고 이력</dt>
-            <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-reports")} title="보고 이력으로 내려가기">{project.report_count ?? 0}건</button></dd>
+            <dt>정리 이력</dt>
+            <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-reports")} title="정리 이력으로 내려가기">{project.report_count ?? 0}건</button></dd>
           </div>
           <div>
-            <dt>마지막 보고</dt>
+            <dt>마지막 정리</dt>
             <dd>
               {project.last_reported_at ? (
                 <>

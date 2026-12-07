@@ -9,7 +9,7 @@ import type { Project, YearFix } from "../types";
  * **번호 앞 네 자리**라, 그 과제는 홈·대시보드·목록에서 전부 올해 것으로 세인다.
  * 만들 때는 이제 시작일을 보지만, **시작일을 나중에 채우거나 고치는 일**이 남는다.
  *
- * 그때 번호를 소리 없이 따라 움직이게 하지 않는다 — 번호는 이미 보고 자리에서 불린
+ * 그때 번호를 소리 없이 따라 움직이게 하지 않는다 — 번호는 이미 정리 자리에서 불린
  * 이름이다. 어긋났다는 사실만 알리고, 옮기는 것은 사용자가 누를 때만 한다.
  */
 export function YearFixNote({ project, onMoved }: { project: Project; onMoved: (newId: string) => void }) {
@@ -46,8 +46,8 @@ export function YearFixNote({ project, onMoved }: { project: Project; onMoved: (
         onClick={async () => {
           const ok = window.confirm(
             `과제 번호를 ${plan.id} → ${plan.new_id} 로 옮깁니다.\n\n` +
-              "과제 폴더 이름도 함께 바뀝니다. 진행일지·보고·첨부는 폴더째 따라옵니다.\n" +
-              "다만 이미 보고 문서에 적어 둔 옛 번호는 그대로 남습니다.\n\n계속할까요?",
+              "과제 폴더 이름도 함께 바뀝니다. 진행일지·정리·첨부는 폴더째 따라옵니다.\n" +
+              "다만 이미 정리 문서에 적어 둔 옛 번호는 그대로 남습니다.\n\n계속할까요?",
           );
           if (!ok) return;
           setBusy(true);

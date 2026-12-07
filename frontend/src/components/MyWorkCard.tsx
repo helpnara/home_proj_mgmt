@@ -53,9 +53,9 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
 
       <p className="hint">
         <b>내 진행 과제 {work.projects.length}건</b> — 지금 담당인 끝나지 않은 과제. 진행중인데 일지가 {work.stale_days}일 넘게 없으면 알려 드립니다.
-        {/* 337 — 팀장이 보고 초안을 쓰기 전에 일지를 채울 수 있게 */}
+        {/* 337 — 팀장이 정리 초안을 쓰기 전에 일지를 채울 수 있게 */}
         {work.next_report_date && (
-          <> 다음 보고일은 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 보고할 내용을 일지에 남겨 주세요.</>
+          <> 다음 정리일은 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 정리할 내용을 일지에 남겨 주세요.</>
         )}
       </p>
       {work.projects.length === 0 ? (
@@ -117,7 +117,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {(work.feedback_open?.total ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답하지 않은 지시사항 {work.feedback_open!.total}건</b> — 내 과제 보고에 받은 지시입니다. 다음 일지 · 보고에 반영해 주세요.
+            <b>답하지 않은 지시사항 {work.feedback_open!.total}건</b> — 내 과제 정리에 받은 지시입니다. 다음 일지 · 정리에 반영해 주세요.
           </p>
           <ul className="home-stale my-feedback" data-testid="my-feedback">
             {work.feedback_open!.items.map((item) => (
@@ -181,11 +181,11 @@ function nextReportText(date: string): string {
   return same ? `오늘 ${text}` : text;
 }
 
-/** 337 — 과제 줄의 보고 상태 한 마디 */
+/** 337 — 과제 줄의 정리 상태 한 마디 */
 function reportStateText(report: MyWorkProject["report"]): string {
-  if (report === null) return "보고 불필요";
+  if (report === null) return "정리 불필요";
   if (!report) return "";
-  const after = report.unreported_entries > 0 ? ` · 보고 뒤 일지 ${report.unreported_entries}건` : " · 보고 뒤 일지 없음";
-  if (report.never_reported) return `아직 보고 안 함${after}`;
-  return `마지막 보고 ${report.days_since_report ?? "?"}일 전${after}`;
+  const after = report.unreported_entries > 0 ? ` · 정리 뒤 일지 ${report.unreported_entries}건` : " · 정리 뒤 일지 없음";
+  if (report.never_reported) return `아직 정리 안 함${after}`;
+  return `마지막 정리 ${report.days_since_report ?? "?"}일 전${after}`;
 }

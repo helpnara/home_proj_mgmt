@@ -1,4 +1,4 @@
-"""진행일지·보고 서식(설정)과 삭제 보관함.
+"""진행일지·정리 서식(설정)과 삭제 보관함.
 
 보관함의 핵심은 "되돌릴 수 있는가" 하나다. 옮기는 것만으로는 부족하고,
 어디서 왔는지를 남겨야 되돌리기가 성립한다.
@@ -42,7 +42,7 @@ def test_clearing_a_template_returns_to_the_default(client):
     assert client.get(f"/api/projects/{project['id']}").json()["entry_template"].startswith("## 내용")
 
 
-# ── 보고 초안 서식 ────────────────────────────────────
+# ── 정리 초안 서식 ────────────────────────────────────
 
 def test_report_template_from_settings(client):
     client.put("/api/settings", json={"report_template": "# 주간\n\n{summary}\n\n## 협조 요청"})
@@ -64,7 +64,7 @@ def test_report_template_without_summary_is_ignored(client):
     )
 
     draft = client.post(f"/api/projects/{project['id']}/reports/draft", json={}).json()
-    assert "## 보고 요약" in draft["body"]  # 기본 서식으로 돌아간다
+    assert "## 정리 요약" in draft["body"]  # 기본 서식으로 돌아간다
     assert "빠지면 안 되는 진행 내용" in draft["body"]
 
 
@@ -177,7 +177,7 @@ def test_unknown_trash_item_is_a_clear_error(client):
     assert "찾을 수 없습니다" in response.json()["detail"]
 
 
-# ── 보고 시점 마커 ────────────────────────────────────
+# ── 정리 시점 마커 ────────────────────────────────────
 
 def test_entry_knows_which_frozen_report_covered_it(client):
     project = make(client, title="마커 과제")
@@ -186,13 +186,13 @@ def test_entry_knows_which_frozen_report_covered_it(client):
     ).json()
     report = client.post(f"/api/projects/{project['id']}/reports/draft", json={}).json()
 
-    # 확정 전에는 아직 보고한 것이 아니다.
+    # 확정 전에는 아직 정리한 것이 아니다.
     assert client.get(f"/api/entries/{old['id']}").json()["reported_on"] is None
 
     client.post(f"/api/reports/{report['id']}/freeze")
     assert client.get(f"/api/entries/{old['id']}").json()["reported_on"] == report["report_date"]
 
-    # 보고 뒤에 쓴 기록은 아직 미보고다.
+    # 정리 뒤에 쓴 기록은 아직 미정리다.
     fresh = client.post(
         f"/api/projects/{project['id']}/entries", json={"date": "2026-09-02", "body": "이후"}
     ).json()

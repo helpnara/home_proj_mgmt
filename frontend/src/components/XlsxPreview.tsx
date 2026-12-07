@@ -4,7 +4,7 @@ import { api } from "../api";
 import type { Attachment } from "../upload";
 import type { SpreadsheetPreview } from "../types";
 
-/** 보고에 쓴 엑셀을 그 자리에서 훑어본다. 서식은 재현하지 않는다. */
+/** 정리에 쓴 엑셀을 그 자리에서 훑어본다. 서식은 재현하지 않는다. */
 export default function XlsxPreview({
   attachment,
   onClose,

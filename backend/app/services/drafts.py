@@ -10,7 +10,7 @@
 
 열쇠 모양 — 화면이 쓰는 이름 그대로:
   entry:new-<과제>   새 진행일지        entry:<번호>    기존 진행일지 고치기
-  overview:<과제>    과제 개요          report:<번호>   보고 초안
+  overview:<과제>    과제 개요          report:<번호>   정리 초안
   intake:<접수>      접수 요청 내용
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ MAX_BYTES = 2_000_000  # 쓰다 만 글 하나로는 넉넉하다. 이보다 크
 # 지우는 사이 목록(GET)이 모든 파일을 열면 윈도우가 `WinError 5 액세스 거부` 를 냈다. 쓰기 줄 세우기(get_db)에는
 # 넣지 않는다 — 자주 오고 다른 쓰기와 엮이지 않는다. 이 모듈 하나의 잠금이면 충분하다.
 _lock = threading.RLock()
-# 지우려 했지만 윈도우가 끝내 거부한 열쇠 — 지운 것으로 보고(열기 · 목록에서 숨김) 다음 목록 · 쓰기 · 지우기 때 다시 지운다.
+# 지우려 했지만 윈도우가 끝내 거부한 열쇠 — 지운 것으로 정리(열기 · 목록에서 숨김) 다음 목록 · 쓰기 · 지우기 때 다시 지운다.
 # 파일 경로로 적는다 — 데이터 폴더가 바뀌어도(시험 · --vault) 다른 폴더의 같은 열쇠를 숨기지 않게.
 _pending: set[Path] = set()
 
@@ -177,7 +177,7 @@ def _describe(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
             "SELECT r.project_id, r.report_date, p.title AS ptitle FROM report r JOIN project p ON p.id = r.project_id WHERE r.id = ?",
             (int(ident),),
         ).fetchone()
-        out.update(label=f"보고 초안 {row['report_date']}" if row else "보고 초안",
+        out.update(label=f"정리 초안 {row['report_date']}" if row else "정리 초안",
                    where=f"{row['project_id']} {row['ptitle']}" if row else "",
                    link=f"#/projects/{row['project_id']}?report={ident}" if row else None, missing=row is None)
     elif kind == "intake":

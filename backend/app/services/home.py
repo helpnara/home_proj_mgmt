@@ -10,11 +10,11 @@
 | 과제 수 · 상태 | **수행기간이 그 해와 겹치는 과제**(TODO 181, `period`) — 다년도 과제는 해마다 하나씩 | 대시보드·목록과 같은 기준이어야 수가 어긋나지 않는다 (DESIGN 5.8) |
 | 금액 | **끝나는 해**(완료년도, 아니면 마감년도) — 기대 · 실증을 같은 해에 | 해마다 겹쳐 세지 않게. 계획 대비 실적을 그 해에 맞춰 본다 (181) |
 | 신규 | **과제 번호 앞 네 자리**(착수년도) | 그 해에 새로 시작한 과제 (181) |
-| 보고 횟수 | **보고일(`report_date`)의 연도** | "올해 몇 번 보고했나"는 보고한 날로 세는 것이 자연스럽다 |
+| 정리 횟수 | **정리일(`report_date`)의 연도** | "올해 몇 번 정리했나"는 정리한 날로 세는 것이 자연스럽다 |
 
 둘을 억지로 하나로 맞추면 어느 한쪽이 이상해진다. 대신 **화면이 이 사실을 글자로 밝힌다.**
 
-**보고 횟수는 확정된 보고만 센다.** 초안은 아직 보고한 것이 아니다.
+**정리 횟수는 확정된 정리만 센다.** 초안은 아직 정리한 것이 아니다.
 
 **담당자별 수의 합은 팀 합계보다 클 수 있다.** 한 과제에 담당자가 여럿이면 양쪽에 잡힌다.
 금액에서 특히 위험해서(사람별로 더하면 팀 합계를 넘는다) 팀 합계는 **과제 기준**으로
@@ -142,8 +142,8 @@ def _done_in_year(conn: sqlite3.Connection, year: str | None, period: str | None
 
 # ── 기간 (TODO 110) ────────────────────────────────────────────────────────
 #
-# 분기 실적·상반기 보고는 연도로 안 된다. 다만 **자를 수 있는 것만 자른다** — 보고 횟수
-# (보고일)·끝낸 과제(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 과제 수·금액은
+# 분기 실적·상반기 정리는 연도로 안 된다. 다만 **자를 수 있는 것만 자른다** — 정리 횟수
+# (정리일)·끝낸 과제(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 과제 수·금액은
 # 번호의 연도에 매여 있어 분기로 나눌 수 없고, 화면이 그 사실을 적는다.
 
 PERIODS = {
@@ -176,7 +176,7 @@ def _date_clause(column: str, year: str | None, period: str | None) -> tuple[str
 def _report_count(
     conn: sqlite3.Connection, year: str | None, owner: str | None = None, period: str | None = None
 ) -> int:
-    """확정된 보고의 수. 연도는 **보고일** 기준이다. 기간을 주면 그 안만 (TODO 110)."""
+    """확정된 정리의 수. 연도는 **정리일** 기준이다. 기간을 주면 그 안만 (TODO 110)."""
     sql = "SELECT COUNT(*) AS n FROM report r WHERE r.frozen_at IS NOT NULL"
     clause, params = _date_clause("r.report_date", year, period)
     sql += clause
@@ -187,7 +187,7 @@ def _report_count(
 
 
 def _members(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> list[dict]:
-    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 금액 · 보고 횟수."""
+    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 금액 · 정리 횟수."""
     source, params = period_service.scope(year)
     rows = conn.execute(
         "SELECT po.name AS name, COUNT(*) AS total,"
@@ -227,7 +227,7 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
                 "effect_expected": round(row["effect_expected"] or 0, 2),
                 "effect_verified": round(row["effect_verified"] or 0, 2),
                 "reports": _report_count(conn, year, owner=row["name"], period=period),
-                # 마지막 보고는 연도를 걸지 않는다 — "이 사람이 마지막으로 보고한 때"가
+                # 마지막 정리는 연도를 걸지 않는다 — "이 사람이 마지막으로 정리한 때"가
                 # 궁금한 것이지 "올해 안에서 마지막"이 궁금한 것이 아니다.
                 "last_reported_at": last,
             }
@@ -237,7 +237,7 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
 
 
 def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """속성별 과제 수와 금액. 상부 보고에서 자주 요구되는 절단면이다."""
+    """속성별 과제 수와 금액. 상부 정리에서 자주 요구되는 절단면이다."""
     source, params = period_service.scope(year)
     rows = {
         (row["type"] or ""): row
@@ -434,7 +434,7 @@ def _classified_outside(conn: sqlite3.Connection, year: str | None) -> dict[str,
 
 def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict], int]:
     cycle = settings_service.report_cycle_days()
-    """오래 방치된 과제와 **자르기 전 수**. 보고 대상과 겹쳐 보이지만 뜻이 다르다 —
+    """오래 방치된 과제와 **자르기 전 수**. 정리 대상과 겹쳐 보이지만 뜻이 다르다 —
     저쪽은 *이번 주에 할 일*, 이쪽은 *이미 새어 나간 것*.
 
     앞의 몇 건만 세우되 전체 수를 함께 준다 (TODO 103-B). 세 건만 세워 놓고 잘렸다고
@@ -443,7 +443,7 @@ def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict]
     items = [
         item
         for item in candidates  # summary 가 한 번 센 것을 받는다 — 두 번 세지 않는다 (TODO 190)
-        # 369 — 보고 기준 주기(설정, 기본 7일)를 넘긴 것만. 예전에는 하루만 지나도 섰다
+        # 369 — 정리 기준 주기(설정, 기본 7일)를 넘긴 것만. 예전에는 하루만 지나도 섰다
         if not item["not_started"] and (item["days_since_report"] or 0) > cycle
     ]
     return items[:limit], len(items)
@@ -478,7 +478,7 @@ def _owner_gaps(conn: sqlite3.Connection) -> tuple[list[dict], int]:
     """떠난 담당자가 그대로 남아 있는 **끝나지 않은** 과제 (TODO 122).
 
     연도를 따르지 않는다 — 지난해 과제라도 아직 안 끝났으면 오늘 정해야 할 일이다
-    (쓰다 만 보고와 같은 규칙, TODO 101).
+    (쓰다 만 정리와 같은 규칙, TODO 101).
     """
     left = {person["name"]: person for person in settings_service.left_people()}
     if not left:
@@ -569,8 +569,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
     ).fetchone()["n"]
 
     candidates = reports_service.candidates(conn)
-    # 쓰다 만 보고는 보고일이 지나도 사라지지 않고 조용히 쌓인다 (TODO 101).
-    # 배너(TODO 91)는 보고하는 날에만 뜨므로, 지난주에 쓰다 만 것은 다음 보고일까지
+    # 쓰다 만 정리는 정리일이 지나도 사라지지 않고 조용히 쌓인다 (TODO 101).
+    # 배너(TODO 91)는 정리하는 날에만 뜨므로, 지난주에 쓰다 만 것은 다음 정리일까지
     # 아무 데도 보이지 않았다. [이번 주 할 일]이 그것을 계속 들고 있는다.
     drafts = reports_service.unfinished_drafts(conn)
     stale, stale_total = _stale(candidates)
@@ -588,7 +588,7 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "overdue": overdue,
             "stale": stale,
             "stale_total": stale_total,
-            # 아직 확정하지 않은 보고 — 날짜를 가리지 않는다.
+            # 아직 확정하지 않은 정리 — 날짜를 가리지 않는다.
             # 건수는 자르기 전 수고, 목록은 앞의 몇 건이다 (TODO 82 와 같은 규칙).
             "drafts": drafts["total"],
             "drafts_overdue": drafts["overdue"],
@@ -599,7 +599,7 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             # 떠난 담당자가 남아 있는 끝나지 않은 과제 (TODO 122). 건수는 **과제 수**다.
             "owner_gaps": owner_gaps,
             "owner_gaps_total": owner_gaps_total,
-            # 334 — 답하지 않은 지시사항(보고이력에서 거르기를 켜야만 보이던 것)
+            # 334 — 답하지 않은 지시사항(정리 이력에서 거르기를 켜야만 보이던 것)
             "feedback_open": reports_service.open_feedback_list(conn),
             # 345 — 일지 속 남은 할 일(끝나지 않은 과제)
             "open_tasks": _open_tasks(conn),

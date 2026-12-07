@@ -1,7 +1,7 @@
-"""보고 뒤에 받은 지시사항 (TODO 107).
+"""정리 뒤에 받은 지시사항 (TODO 107).
 
-보고를 하면 지시나 질문이 돌아오는데, 확정된 보고는 잠겨 있어 적을 자리가 없었다.
-그리고 다음 보고 때 그 지시에 답했는지는 팀장 머릿속에만 있었다.
+정리를 하면 지시나 질문이 돌아오는데, 확정된 정리는 잠겨 있어 적을 자리가 없었다.
+그리고 다음 정리 때 그 지시에 답했는지는 팀장 머릿속에만 있었다.
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ def test_feedback_can_be_written_on_a_frozen_report(client):
     # 본문은 잠겨 있다.
     assert client.patch(f"/api/reports/{rid}", json={"body": "고침"}).status_code == 409
     # 지시사항은 쓸 수 있다.
-    saved = client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 보고"}).json()
-    assert saved["feedback"] == "원가 다시 보고"
+    saved = client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 정리"}).json()
+    assert saved["feedback"] == "원가 다시 정리"
     assert saved["feedback_done"] is None
     assert saved["frozen"] is True
 
@@ -44,35 +44,35 @@ def test_the_project_lists_unanswered_feedback(client):
     project = make(client, "과제")
     rid = frozen_report(client, project["id"])
     assert client.get(f"/api/projects/{project['id']}").json()["open_feedback"] == []
-    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 보고"})
+    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 정리"})
     pending = client.get(f"/api/projects/{project['id']}").json()["open_feedback"]
-    assert [item["feedback"] for item in pending] == ["원가 다시 보고"]
+    assert [item["feedback"] for item in pending] == ["원가 다시 정리"]
     assert pending[0]["id"] == rid
 
 
 def test_the_next_draft_starts_with_the_open_feedback(client):
     project = make(client, "과제")
     rid = frozen_report(client, project["id"], "2026-08-25")
-    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 보고"})
+    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 정리"})
 
     nxt = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-01"}).json()
     body = client.get(f"/api/reports/{nxt['id']}").json()["body"]
-    assert body.startswith("## 지난 보고 지시사항")
-    assert "2026-08-25" in body and "원가 다시 보고" in body
+    assert body.startswith("## 지난 정리 지시사항")
+    assert "2026-08-25" in body and "원가 다시 정리" in body
     # 그 뒤에 여느 초안과 같은 뼈대가 이어진다.
-    assert "## 보고 요약" in body
+    assert "## 정리 요약" in body
 
 
 def test_marking_done_takes_it_out_of_the_next_draft(client):
     project = make(client, "과제")
     rid = frozen_report(client, project["id"], "2026-08-25")
-    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 보고"})
+    client.patch(f"/api/reports/{rid}", json={"feedback": "원가 다시 정리"})
     done = client.post(f"/api/reports/{rid}/feedback-done", json={"done": True}).json()
     assert done["feedback_done"] == clock.today().isoformat()
     assert client.get(f"/api/projects/{project['id']}").json()["open_feedback"] == []
 
     nxt = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-01"}).json()
-    assert "지난 보고 지시사항" not in client.get(f"/api/reports/{nxt['id']}").json()["body"]
+    assert "지난 정리 지시사항" not in client.get(f"/api/reports/{nxt['id']}").json()["body"]
 
     # 되돌릴 수 있다 — 답한 줄 알았는데 아니었을 때.
     back = client.post(f"/api/reports/{rid}/feedback-done", json={"done": False}).json()
@@ -93,7 +93,7 @@ def test_history_can_filter_to_unanswered_feedback(client):
 
 
 def test_a_draft_with_feedback_text_is_not_an_open_instruction(client):
-    # 초안에 적어 둔 것은 아직 보고한 것이 아니다 — 확정된 보고의 지시만 센다.
+    # 초안에 적어 둔 것은 아직 정리한 것이 아니다 — 확정된 정리의 지시만 센다.
     project = make(client, "과제")
     draft = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-08-25"}).json()
     client.patch(f"/api/reports/{draft['id']}", json={"feedback": "아직 초안"})

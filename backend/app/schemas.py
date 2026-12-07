@@ -40,7 +40,7 @@ class ProjectCreate(BaseModel):
     # 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼
     outcome: str | None = None
     need_skills: list[str] | str | None = None  # 필요 역량 (TODO 292 D)
-    # 별도 보고가 필요 없는 과제 (단순 현황 관리). 보고 대상 후보에서만 빠진다.
+    # 별도 정리가 필요 없는 과제 (단순 현황 관리). 정리 대상 후보에서만 빠진다.
     no_report: bool = False
     # 금액으로 관리하지 않는 과제 (TODO 125)
     no_effect: bool = False
@@ -144,15 +144,15 @@ FIELD_LABELS: dict[str, str] = {
     "effect_verified": "쓴 돈",
     "effect_request": "요청 예산",
     "effect": "금액",
-    "no_report": "보고 제외",
+    "no_report": "정리 제외",
     "no_effect": "예산 관리 안 함",
     "tags": "태그",
     "body": "본문",
     "predecessors": "선행 과제",
     "date": "날짜",
     "entry_title": "진행일지 제목",
-    "report_date": "보고일",
-    "audience": "피보고자",
+    "report_date": "정리일",
+    "audience": "받는 사람",
     "created_by": "등록자",
     "end_date": "종료일",
     "next_date": "다음 면담일",
@@ -169,7 +169,7 @@ FIELD_LABELS: dict[str, str] = {
     "kind": "구분",
     "summary": "한 줄 요약",
     "followups": "하기로 한 것",
-    "report_weekday": "보고 요일",
+    "report_weekday": "정리 요일",
     "project_types": "과제 속성",
     "types": "과제 속성",
     "key": "열쇠",
@@ -181,7 +181,7 @@ FIELD_LABELS: dict[str, str] = {
     "backup_every_hours": "백업 주기(시간)",
     "backup_skip_assets": "백업에서 첨부 빼기",
     "attach_max_mb": "첨부 최대 크기(MB)",
-    "report_cycle_days": "보고 기준 주기",
+    "report_cycle_days": "정리 기준 주기",
     "classifications": "분류 목록",
     "entry_templates": "진행일지 서식",
     "project_code": "팀 코드",

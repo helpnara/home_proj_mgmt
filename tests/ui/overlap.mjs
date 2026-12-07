@@ -39,10 +39,10 @@ for (let i = 0; i < 22; i++) {
   if (r && r.id) ids.push(r.id);
 }
 for (let d = 1; d <= 6; d++) await call("POST", `/api/projects/${ids[0]}/entries`, { date: `2026-10-0${d}`, title: `${d}차 진행 — 설비 조건 변경 시험 결과 정리`, body: "## 내용\n\n" + "조건을 바꿔 가며 시험했다. ".repeat(12) + "\n\n## 계획\n\n다음 주 2차 시험\n" });
-const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-03", audience: "전사 주요업무 보고" });
+const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-03", audience: "전사 주요업무 정리" });
 if (draft && draft.id) await call("POST", `/api/reports/${draft.id}/freeze`);
 const draft2 = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-10", audience: "팀 주간회의" });
-// 홈 [할 일] 의 [나머지 n건 ▾] 를 열려면 한 목록이 3줄을 넘어야 한다 — 가정용 TODO 2 로 접수가 빠진 뒤로는 안 끝낸 보고 초안으로 채운다
+// 홈 [할 일] 의 [나머지 n건 ▾] 를 열려면 한 목록이 3줄을 넘어야 한다 — 가정용 TODO 2 로 접수가 빠진 뒤로는 안 끝낸 정리 초안으로 채운다
 for (let i = 1; i <= 3; i++) await call("POST", `/api/projects/${ids[i]}/reports/draft`, { report_date: "2026-11-10", audience: "팀 주간회의" });
 await call("PUT", `/api/projects/${ids[0]}/contributions/${encodeURIComponent(names[0])}`, { role: "주관", part: "판정 기준 정리 — 고온 고압 설비의 장시간 운전 조건 비교", did: "- 불량 유형 재분류\n- 두 단계 판정 설계", result: "재검 월 30건 → 12건", skills: ["이미지 판정", "Python"] });
 const routes = [

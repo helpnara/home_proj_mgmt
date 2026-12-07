@@ -27,7 +27,7 @@ export default function ProjectFilesCard({ v }: { v: DetailView }) {
                 data-write
                 className="ghost small orphan-cleanup"
                 disabled={cleaning}
-                title="본문 어디에서도 쓰지 않는 첨부를 삭제 보관함으로 옮깁니다. 보고 자료는 옮기지 않습니다."
+                title="본문 어디에서도 쓰지 않는 첨부를 삭제 보관함으로 옮깁니다. 정리 자료는 옮기지 않습니다."
                 onClick={async () => {
                   if (!window.confirm(`본문에서 쓰지 않는 파일 ${files.orphan_count}건을 삭제 보관함으로 옮길까요?`)) return;
                   setCleaning(true);

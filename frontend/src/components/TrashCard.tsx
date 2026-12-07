@@ -60,7 +60,7 @@ export default function TrashCard() {
         )}
       </div>
       <CardIntro id="trash">
-        지운 과제·진행일지·보고·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
+        지운 과제·진행일지·정리·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
       </CardIntro>
       {notice && <p className="hint notice">{notice}</p>}
       {items.length === 0 && <p className="hint">보관함이 비어 있습니다.</p>}

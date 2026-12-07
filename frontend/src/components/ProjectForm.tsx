@@ -163,7 +163,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
 
   // 비우면 null 로 보낸다 — "아직 안 정했다"와 "0원"은 다른 뜻이다.
   const effect = (value: string): number | null => (value.trim() === "" ? null : Number(value));
-  // 단순 현황 관리를 과제로 세운 경우. 보고 대상 후보에서만 빠진다 (TODO 80).
+  // 단순 현황 관리를 과제로 세운 경우. 정리 대상 후보에서만 빠진다 (TODO 80).
   const [noReport, setNoReport] = useState(Boolean(initial?.no_report));
   // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
   // "완료했는데 쓴 돈 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
@@ -761,10 +761,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onChange={(event) => setNoReport(event.target.checked)}
           />
           <span>
-            <b>별도 보고 불필요</b>
+            <b>별도 정리 불필요</b>
             <span className="hint">
-              단순 현황 관리처럼 주간보고에 올리지 않는 과제입니다. 체크하면{" "}
-              <b>보고 대상 후보에서 빠집니다</b> — 필요할 때 손으로 보고를 남기는 길은 그대로입니다.
+              단순 현황 관리처럼 가족 주간 정리에 올리지 않는 과제입니다. 체크하면{" "}
+              <b>정리 대상 후보에서 빠집니다</b> — 필요할 때 손으로 정리를 남기는 길은 그대로입니다.
             </span>
           </span>
         </label>

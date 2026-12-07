@@ -11,7 +11,7 @@ function itemsOf(results: SearchResults): Item[] {
   const out: Item[] = [
     ...results.projects.slice(0, 3).map((p) => ({ key: `p${p.id}`, href: projectLink(p.id), kind: "과제", title: p.title, sub: p.id })),
     ...results.entries.slice(0, 2).map((e) => ({ key: `e${e.id}`, href: projectLink(e.project_id, { entry: e.id }), kind: "일지", title: e.title, sub: `${e.date} · ${e.project_title}` })),
-    ...results.reports.slice(0, 1).map((r) => ({ key: `r${r.id}`, href: projectLink(r.project_id, { report: r.id }), kind: "보고", title: r.audience || r.title || "보고", sub: `${r.report_date} · ${r.project_title}` })),
+    ...results.reports.slice(0, 1).map((r) => ({ key: `r${r.id}`, href: projectLink(r.project_id, { report: r.id }), kind: "정리", title: r.audience || r.title || "정리", sub: `${r.report_date} · ${r.project_title}` })),
     ...(results.contributions ?? []).slice(0, 1).map((c) => ({ key: `c${c.project_id}${c.name}`, href: projectLink(c.project_id), kind: "역할", title: c.name, sub: c.project_title })),
   ];
   return out.slice(0, 6);

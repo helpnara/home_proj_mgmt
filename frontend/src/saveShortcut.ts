@@ -1,7 +1,7 @@
 /**
  * Ctrl+S(맥은 ⌘S) — 어느 편집기에서나 저장 (TODO 385).
  *
- * 진행일지 · 보고 · 개요 · 접수 편집기(162 · 211)만 Ctrl+S 를 받았고, 나머지(설정 카드 · 명부 · 경험 · 면담 · 담당과 역할 ·
+ * 진행일지 · 정리 · 개요 · 접수 편집기(162 · 211)만 Ctrl+S 를 받았고, 나머지(설정 카드 · 명부 · 경험 · 면담 · 담당과 역할 ·
  * 팀역량 목표 · 연말 카드 …)에서 누르면 브라우저의 "다른 이름으로 페이지 저장" 창이 떴다. 편집기마다 따로 달지 않고
  * 한 곳에서 받는다:
  *
@@ -82,7 +82,7 @@ function fromFocus(start: Element): boolean | "many" {
 
 export function handleSaveShortcut(event: KeyboardEvent): void {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
-  if (event.defaultPrevented) return; // 편집기가 스스로 받았다(진행일지 · 보고 · 개요 · 접수)
+  if (event.defaultPrevented) return; // 편집기가 스스로 받았다(진행일지 · 정리 · 개요 · 접수)
   event.preventDefault(); // 브라우저의 "페이지 저장" 창은 언제나 막는다
   if (isReadonly()) return;
   const active = document.activeElement;

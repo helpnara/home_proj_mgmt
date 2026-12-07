@@ -11,7 +11,7 @@ import ProjectFilesCard from "./ProjectFilesCard";
 import ProjectTimeline from "./ProjectTimeline";
 
 /**
- * 과제 상세 (381 — 본체를 나눴다: 상태 · 동작은 `ProjectDetailState`, 화면은 머리 · 개요 · 보고 · 첨부 · 진행일지 조각).
+ * 과제 상세 (381 — 본체를 나눴다: 상태 · 동작은 `ProjectDetailState`, 화면은 머리 · 개요 · 정리 · 첨부 · 진행일지 조각).
  */
 export default function ProjectDetail(props: Props) {
   const d = useProjectDetail(props);

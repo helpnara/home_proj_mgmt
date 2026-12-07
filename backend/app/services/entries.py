@@ -186,7 +186,7 @@ def _rename_to_match_meta(
 
     old_rel = path.relative_to(directory).as_posix()
     new_rel = target.relative_to(directory).as_posix()
-    # 인덱스가 '새 파일 + 사라진 파일'로 보고 id를 새로 발급하지 않도록 먼저 경로를 옮겨 둔다.
+    # 인덱스가 '새 파일 + 사라진 파일'로 정리 id를 새로 발급하지 않도록 먼저 경로를 옮겨 둔다.
     # 그래야 화면이 잡고 있던 기록을 이름을 바꾼 뒤에도 그대로 연다.
     conn.execute("UPDATE entry SET rel_path = ? WHERE id = ?", (new_rel, row["id"]))
     _repoint_reports(conn, row["project_id"], directory, old_rel, new_rel)
@@ -196,10 +196,10 @@ def _rename_to_match_meta(
 def _repoint_reports(
     conn: sqlite3.Connection, project_id: str, directory: Path, old_rel: str, new_rel: str
 ) -> None:
-    """보고 문서가 가리키는 진행일지 경로를 새 파일명으로 고쳐 준다.
+    """정리 문서가 가리키는 진행일지 경로를 새 파일명으로 고쳐 준다.
 
-    확정된 보고의 '내용'은 그대로 두고 가리키는 대상만 따라가게 한다.
-    이것을 하지 않으면 이미 보고한 진행일지가 미보고로 되살아난다.
+    확정된 정리의 '내용'은 그대로 두고 가리키는 대상만 따라가게 한다.
+    이것을 하지 않으면 이미 정리한 진행일지가 미정리로 되살아난다.
     """
     for report in conn.execute(
         "SELECT rel_path FROM report WHERE project_id = ?", (project_id,)
@@ -259,8 +259,8 @@ def _owned_attachments(conn: sqlite3.Connection, row: sqlite3.Row) -> list[sqlit
     """기록을 지울 때 함께 옮길 첨부 — 이 기록의 것이고 **다른 곳에서 쓰지 않는** 것 (TODO 218).
 
     이 기록의 것: 이 기록에 올린 첨부(`entry_id`)이거나 이 기록 본문이 링크하는 `assets/` 파일.
-    다른 기록 · 과제 개요 · 보고 본문이 같은 파일을 링크하면 남긴다 — 옮기면 그쪽 링크가 끊긴다.
-    보고 자료(`report_id`)는 보고의 것이라 건드리지 않는다.
+    다른 기록 · 과제 개요 · 정리 본문이 같은 파일을 링크하면 남긴다 — 옮기면 그쪽 링크가 끊긴다.
+    정리 자료(`report_id`)는 정리의 것이라 건드리지 않는다.
     """
     from .attachments import ENTRY_DOC_DIR, PROJECT_DOC_DIR, referenced_paths
 

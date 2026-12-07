@@ -7,7 +7,7 @@
 원칙 셋:
 
 1. **연도와 일련번호는 지킨다.** `2026-001` → `2026-선강DX개발팀-001`.
-   번호는 이미 보고 자리에서 불린 이름이다. 바꿔야 할 것은 가운데 코드뿐이다.
+   번호는 이미 정리 자리에서 불린 이름이다. 바꿔야 할 것은 가운데 코드뿐이다.
 2. **파일이 원본이다.** front matter 의 id 와 폴더 이름을 고치고, 색인은 다시 만든다.
    DB 의 id 를 직접 손대면 파일과 어긋난 채로 남을 수 있다.
 3. **먼저 보여 주고 나서 바꾼다.** 미리보기로 무엇이 어떻게 바뀌는지 전부 확인한 뒤
@@ -181,7 +181,7 @@ def plan(conn: sqlite3.Connection, code: str) -> dict[str, Any]:
                 "new_id": new_id,
                 "dir_name": row["dir_name"],
                 "new_dir_name": paths.project_dir_name(new_id, row["title"]),
-                # 일련번호까지 바뀐 건은 눈에 띄어야 한다. 보고에 이미 적힌 번호일 수 있다.
+                # 일련번호까지 바뀐 건은 눈에 띄어야 한다. 정리에 이미 적힌 번호일 수 있다.
                 "renumbered": moved,
                 "folder_only": False,
                 "skip": None,
@@ -307,7 +307,7 @@ def apply(conn: sqlite3.Connection, code: str) -> dict[str, Any]:
 #
 # 번호의 연도는 **착수년도**다. 만들 때는 시작일에서 뽑아 쓰지만(`projects.project_year`),
 # 시작일을 나중에 채우거나 고치는 일이 있다. 그때 번호를 **자동으로 바꾸지는 않는다** —
-# 번호는 이미 보고 자리에서 불린 이름이라, 사용자가 알고 누를 때만 옮긴다.
+# 번호는 이미 정리 자리에서 불린 이름이라, 사용자가 알고 누를 때만 옮긴다.
 #
 # 위쪽 일괄 변경과 다른 점은 **가운데 코드가 아니라 앞의 연도**를 바꾼다는 것,
 # 그리고 **한 과제만** 옮긴다는 것뿐이다. 그 외의 원칙(파일이 원본, 먼저 보여 주고
@@ -381,7 +381,7 @@ def year_plan(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
         "start_date": start,
         "from_year": year,
         "to_year": wanted_year,
-        # 일련번호까지 바뀌는지. 옛 번호를 이미 보고에 적었다면 알아야 할 사실이다.
+        # 일련번호까지 바뀌는지. 옛 번호를 이미 정리에 적었다면 알아야 할 사실이다.
         "renumbered": new_id.rsplit("-", 1)[-1] != seq,
         "reason": None,
     }

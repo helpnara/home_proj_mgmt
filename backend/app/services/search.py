@@ -32,7 +32,7 @@ def _fts_query(text: str) -> str:
 
 
 def make_snippet(body: str, query: str) -> str:
-    """검색어 둘레의 한 줄. **서식 기호는 뺀다** (TODO 103-C) — 보고 이력의 발췌와 같은 눈으로."""
+    """검색어 둘레의 한 줄. **서식 기호는 뺀다** (TODO 103-C) — 정리 이력의 발췌와 같은 눈으로."""
     from .reports import readable_text
 
     body = readable_text(body)
@@ -96,7 +96,7 @@ def _refs_for(
 # 여러 낱말 = 모두 들어간 것 · "따옴표" = 한 구절 · -낱말 = 빼기 · 칸:값 = 칸 지정
 FIELD_NAMES = {"담당": "owner", "담당자": "owner", "사람": "owner", "태그": "tag", "상태": "status",
                "연도": "year", "해": "year", "종류": "kind"}
-KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "첨부": "attachments",
+KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "정리": "reports", "첨부": "attachments",
               "회고": "contributions", "역할": "contributions", "담당과역할": "contributions"}
 GROUPS = ("projects", "entries", "reports", "attachments", "contributions")
 _TOKEN = re.compile(r'(-?)(?:([^\s"]+?)[:：])?"([^"]*)"|(\S+)')
@@ -305,7 +305,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
                 "snippet": "" if overview_is_blank(row["body"]) else make_snippet(row["body"], first),
             })
 
-    # 진행일지 · 보고 — 낱말이 있을 때만(칸만으로 찾으면 너무 많다)
+    # 진행일지 · 정리 — 낱말이 있을 때만(칸만으로 찾으면 너무 많다)
     entries = []
     if "entries" in wanted and words:
         refs = _matching(conn, "entry", words, excludes, groups)
@@ -322,7 +322,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
         entries = [{"id": r["id"], "project_id": r["project_id"], "project_title": r["project_title"], "date": r["date"],
                     "title": r["title"], "snippet": make_snippet(r["body"], first)} for r in rows[: caps["entry"]]]
 
-    # 보고 문서. "그 회의체에 뭘 보고했더라" 를 상단 검색 하나로 답한다 (TODO 53).
+    # 정리 문서. "그 회의체에 뭘 정리했더라" 를 상단 검색 하나로 답한다 (TODO 53).
     reports = []
     if "reports" in wanted and words:
         refs = _matching(conn, "report", words, excludes, groups)
@@ -390,7 +390,7 @@ def _contributions(conn, words, excludes, fields, facts, cap, groups=None) -> tu
 
 
 def project_ids_matching(conn: sqlite3.Connection, query: str) -> list[str]:
-    """검색어에 걸리는 과제 id 목록 (본문·진행일지·보고·첨부 파일명 모두 대상)."""
+    """검색어에 걸리는 과제 id 목록 (본문·진행일지·정리·첨부 파일명 모두 대상)."""
     result = search(conn, query, limit=500)
     ids = {item["id"] for item in result["projects"]}
     ids.update(item["project_id"] for item in result["entries"])

@@ -81,23 +81,23 @@ def test_zip_export_keeps_relative_links_working(client):
 
 
 def test_export_bundles_the_file_used_for_reporting(client):
-    """보고에 쓴 엑셀은 본문에 링크하지 않아도 함께 담겨야 한다."""
+    """정리에 쓴 엑셀은 본문에 링크하지 않아도 함께 담겨야 한다."""
     project = build_project(client)
     report = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
     ).json()
     client.post(
         f"/api/reports/{report['id']}/attachments",
-        files={"file": ("주간보고.xlsx", b"PK\x03\x04", "application/octet-stream")},
+        files={"file": ("가족 주간 정리.xlsx", b"PK\x03\x04", "application/octet-stream")},
     )
     client.post(f"/api/reports/{report['id']}/freeze")
 
     response = client.get(f"/api/projects/{project['id']}/export", params={"format": "zip"})
     archive = zipfile.ZipFile(io.BytesIO(response.content))
-    assert "reports/2026-09-08/assets/001-주간보고.xlsx" in archive.namelist()
+    assert "reports/2026-09-08/assets/001-가족 주간 정리.xlsx" in archive.namelist()
 
     md_name = next(name for name in archive.namelist() if name.endswith(".md"))
-    assert "보고 자료: 주간보고.xlsx" in archive.read(md_name).decode("utf-8")
+    assert "정리 자료: 가족 주간 정리.xlsx" in archive.read(md_name).decode("utf-8")
 
 
 def test_report_title_is_not_duplicated_with_its_date(client):
@@ -109,7 +109,7 @@ def test_report_title_is_not_duplicated_with_its_date(client):
 
     text = client.get(f"/api/projects/{project['id']}/export", params={"format": "md"}).text
     assert "2026-09-08 2026-09-08" not in text
-    assert "**2026-09-08** 보고" in text
+    assert "**2026-09-08** 정리" in text
 
 
 def test_export_includes_report_history(client):
@@ -117,19 +117,19 @@ def test_export_includes_report_history(client):
     report = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
     ).json()
-    client.patch(f"/api/reports/{report['id']}", json={"body": "## 보고 요약\n\n- B안 유지율 98.2%"})
+    client.patch(f"/api/reports/{report['id']}", json={"body": "## 정리 요약\n\n- B안 유지율 98.2%"})
     client.post(f"/api/reports/{report['id']}/freeze")
 
     text = client.get(f"/api/projects/{project['id']}/export", params={"format": "md"}).text
-    assert "# 보고 이력" in text
+    assert "# 정리 이력" in text
     assert "2026-09-08" in text and "확정" in text
-    assert "[보고] 2026-09-08" not in text  # 기본은 요약만
+    assert "[정리] 2026-09-08" not in text  # 기본은 요약만
 
     full = client.get(
         f"/api/projects/{project['id']}/export",
         params={"format": "md", "include_reports_full": True},
     ).text
-    assert "[보고] 2026-09-08" in full
+    assert "[정리] 2026-09-08" in full
     assert "B안 유지율 98.2%" in full
 
 
@@ -188,14 +188,14 @@ def test_project_detail_carries_summary_numbers(client):
 
 
 def test_projects_can_be_sorted_by_time_since_last_report(client):
-    """마지막 보고가 오래된 과제부터. 보고한 적 없는 과제가 맨 앞."""
-    reported = client.post("/api/projects", json={"title": "보고한 과제"}).json()
+    """마지막 정리가 오래된 과제부터. 정리한 적 없는 과제가 맨 앞."""
+    reported = client.post("/api/projects", json={"title": "정리한 과제"}).json()
     client.post(f"/api/projects/{reported['id']}/entries", json={"title": "기록"})
     report = client.post(
         f"/api/projects/{reported['id']}/reports/draft", json={"report_date": "2026-09-08"}
     ).json()
     client.post(f"/api/reports/{report['id']}/freeze")
-    never = client.post("/api/projects", json={"title": "보고한 적 없는 과제"}).json()
+    never = client.post("/api/projects", json={"title": "정리한 적 없는 과제"}).json()
 
     order = [item["id"] for item in client.get("/api/projects", params={"sort": "reported"}).json()]
     assert order.index(never["id"]) < order.index(reported["id"])

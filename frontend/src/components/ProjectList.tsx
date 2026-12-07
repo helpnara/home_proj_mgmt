@@ -23,7 +23,7 @@ import StageBand from "./StageBand";
 interface Props {
   meta: Meta;
   onMetaChange: () => void;
-  /** 주소에 실려 온 거른 조건. 과제를 보고 돌아왔을 때 그대로 살아난다. */
+  /** 주소에 실려 온 거른 조건. 과제를 정리 돌아왔을 때 그대로 살아난다. */
   query: string;
 }
 
@@ -98,8 +98,8 @@ const COLUMN_SORTS: Record<string, { key: string; first?: "asc" | "desc" }> = {
   예산: { key: "effect", first: "desc" },
   기록: { key: "entries", first: "desc" },
   "최근 업데이트": { key: "updated", first: "desc" },
-  // 338 — "보고 경과일순" 일 때만 서는 칸
-  "마지막 보고": { key: "reported" },
+  // 338 — "정리 경과일순" 일 때만 서는 칸
+  "마지막 정리": { key: "reported" },
 };
 
 /** 316 — 과제목록은 100줄씩 그린다(1000개면 85 화면이 됐다) */
@@ -122,7 +122,7 @@ function readFilters(params: URLSearchParams): typeof DEFAULT_FILTERS {
 export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 처음에는 null — 받기 전에 "과제가 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
   const [projects, setProjects] = useState<Project[] | null>(null);
-  // 조건은 주소에서 시작한다. 처음 열 때든, 과제를 보고 돌아왔을 때든 같은 길이다.
+  // 조건은 주소에서 시작한다. 처음 열 때든, 과제를 정리 돌아왔을 때든 같은 길이다.
   const [filters, setFilters] = useState(() => readFilters(new URLSearchParams(query)));
   const showClasses =
     filters.type === meta.classified_type || meta.classifications.some((info) => Boolean(filters[info.key]));
@@ -192,7 +192,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   const canBulk = isManager() && !isReadonly();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   useEffect(() => setPicked(new Set()), [filters]);
-  // 338 — 보고 경과일순일 때 "마지막 보고" 칸
+  // 338 — 정리 경과일순일 때 "마지막 정리" 칸
   const reportedSort = filters.sort === "reported";
   const setFilter = (key: string, value: string) =>
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -388,7 +388,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           >
             <option value="updated">최근 업데이트순</option>
             <option value="due">마감일순</option>
-            <option value="reported">보고 경과일순</option>
+            <option value="reported">정리 경과일순</option>
             <option value="effect">예산 큰 순</option>
             <option value="created">생성순</option>
             <option value="title">이름순</option>
@@ -416,7 +416,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </div>
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "유관부서", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미보고"]}
+            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "유관부서", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
             rows={() =>
               rows.map((project) => [
                 project.id,
@@ -527,8 +527,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               </span>
             </SortHeader>
             <SortHeader {...header("기록", "one-line num")}>기록</SortHeader>
-            {/* 338 — 보고 경과일순이면 그 기준(마지막 보고 · 경과)을 표에 보인다. 예전에는 왜 그 순서인지 보이지 않았다 */}
-            {reportedSort && <SortHeader {...header("마지막 보고", "one-line")}>마지막 보고</SortHeader>}
+            {/* 338 — 정리 경과일순이면 그 기준(마지막 정리 · 경과)을 표에 보인다. 예전에는 왜 그 순서인지 보이지 않았다 */}
+            {reportedSort && <SortHeader {...header("마지막 정리", "one-line")}>마지막 정리</SortHeader>}
             <SortHeader {...header("최근 업데이트", "one-line")}>최근 업데이트</SortHeader>
           </tr>
         </thead>
@@ -704,18 +704,18 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   );
 }
 
-/** 338 — "2026-10-02 · D+45" · 한 번도 안 했으면 "미보고 · 시작 D+N" */
+/** 338 — "2026-10-02 · D+45" · 한 번도 안 했으면 "미정리 · 시작 D+N" */
 function lastReportCell(project: Project) {
   const base = project.last_reported_at ?? project.start_date ?? null;
   const days = base ? Math.max(0, -(daysUntil(base) ?? 0)) : null;
   if (project.last_reported_at) {
     return <span title={`D+${days}`}>{project.last_reported_at.slice(0, 10)} · {sinceText(days)}</span>;
   }
-  return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>미보고{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
+  return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>미정리{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
 }
 
 /**
- * 353 — 고른 과제를 한꺼번에: 상태 · 그룹 · 태그 더하기/빼기 · 보고 불필요 · 삭제 보관함. 과제마다 보통의 저장 길로
+ * 353 — 고른 과제를 한꺼번에: 상태 · 그룹 · 태그 더하기/빼기 · 정리 불필요 · 삭제 보관함. 과제마다 보통의 저장 길로
  * (상태를 바꾸면 과제마다 진행일지에 줄이 남는다). 실패한 과제는 이유와 함께 알림에.
  */
 function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; onDone: () => void; onClear: () => void }) {
@@ -761,7 +761,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         <option value="group">그룹 정하기</option>
         <option value="add_tags">태그 더하기</option>
         <option value="remove_tags">태그 빼기</option>
-        <option value="no_report">보고 불필요</option>
+        <option value="no_report">정리 불필요</option>
         <option value="archive">삭제 보관함으로</option>
       </select>
       {action === "status" && (
@@ -775,8 +775,8 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
           placeholder={action === "group" ? "그룹 이름(비우면 그룹을 뺌)" : "태그(쉼표로 여럿)"} list={action === "group" ? "bulk-groups" : "bulk-tags"} />
       )}
       {action === "no_report" && (
-        <select value={value || "on"} aria-label="보고 불필요" onChange={(event) => setValue(event.target.value)}>
-          <option value="on">켜기(보고 대상에서 뺌)</option>
+        <select value={value || "on"} aria-label="정리 불필요" onChange={(event) => setValue(event.target.value)}>
+          <option value="on">켜기(정리 대상에서 뺌)</option>
           <option value="off">끄기</option>
         </select>
       )}

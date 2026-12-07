@@ -49,7 +49,7 @@ def beat(target: str, client: str, name: str, idle: float = 0.0) -> list[dict[st
 
 def holder(target: str, client: str = "") -> dict[str, Any] | None:
     """318 — 이 글을 먼저 연 사람(잠금을 쥔 창). 내 창 · 10분 넘게 입력이 없는 창은 잠금을 쥐지 않는다.
-    부드러운 잠금이다 — 나중 사람은 읽기 모드로 보고, [그래도 고치기]로 열 수 있다(저장 겹침은 409 가 받친다)."""
+    부드러운 잠금이다 — 나중 사람은 읽기 모드로 정리, [그래도 고치기]로 열 수 있다(저장 겹침은 409 가 받친다)."""
     now = time.time()
     with _lock:
         _clean(now)
@@ -77,7 +77,7 @@ def _others(target: str, client: str, now: float) -> list[dict[str, Any]]:
 
 
 def listing(prefix: str = "", client: str = "") -> list[dict[str, Any]]:
-    """대상 이름에 `prefix` 가 든 것 — 과제 화면이 그 과제의 일지 · 개요 · 보고를 한 번에 본다. 내 창은 뺀다."""
+    """대상 이름에 `prefix` 가 든 것 — 과제 화면이 그 과제의 일지 · 개요 · 정리를 한 번에 본다. 내 창은 뺀다."""
     now = time.time()
     with _lock:
         _clean(now)

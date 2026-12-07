@@ -30,7 +30,7 @@ def test_draft_collects_unreported_entries(client, vault_dir):
     assert report["frozen"] is False
     assert report["covers_from"] == "2026-08-25"
     assert report["covers_to"] == "2026-09-03"
-    # 초안에는 미보고 진행일지의 제목과 본문이 함께 담긴다.
+    # 초안에는 미정리 진행일지의 제목과 본문이 함께 담긴다.
     assert "셀 조립" in report["body"] and "유지율 98.2%" in report["body"]
 
     path = vault_dir / "projects" / f"{project['id']}-리튬전지-수명평가" / "reports" / "2026-09-08" / "report.md"
@@ -44,7 +44,7 @@ def test_freeze_makes_report_readonly_and_resets_backlog(client):
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
     ).json()
 
-    client.patch(f"/api/reports/{report['id']}", json={"body": "정리한 보고 내용"})
+    client.patch(f"/api/reports/{report['id']}", json={"body": "정리한 정리 내용"})
     frozen = client.post(f"/api/reports/{report['id']}/freeze").json()
     assert frozen["frozen"] is True
     assert frozen["entry_count"] == 1
@@ -52,9 +52,9 @@ def test_freeze_makes_report_readonly_and_resets_backlog(client):
     # 확정 뒤에는 수정이 막힌다.
     blocked = client.patch(f"/api/reports/{report['id']}", json={"body": "몰래 수정"})
     assert blocked.status_code == 409
-    assert client.get(f"/api/reports/{report['id']}").json()["body"] == "정리한 보고 내용"
+    assert client.get(f"/api/reports/{report['id']}").json()["body"] == "정리한 정리 내용"
 
-    # 확정된 보고에 담긴 진행일지는 미보고 분량에서 빠진다.
+    # 확정된 정리에 담긴 진행일지는 미정리 분량에서 빠진다.
     candidate = next(
         item for item in client.get("/api/report-candidates").json()["items"]
         if item["id"] == project["id"]
@@ -64,7 +64,7 @@ def test_freeze_makes_report_readonly_and_resets_backlog(client):
 
 
 def test_frozen_report_keeps_its_snapshot_when_entries_change(client):
-    """보고 뒤 진행일지를 고쳐도 보고 문서는 그대로여야 한다."""
+    """정리 뒤 진행일지를 고쳐도 정리 문서는 그대로여야 한다."""
     project = make_project(client)
     entry = add_entry(client, project["id"], "2026-08-25", "셀 조립", "초기 결과")
     report = client.post(
@@ -110,7 +110,7 @@ def test_unfreeze_allows_correction_and_records_it(client, vault_dir):
 
 
 def test_several_reports_can_share_one_date(client, vault_dir):
-    """중간 보고와 완료 보고를 같은 날 각각 남길 수 있어야 한다."""
+    """중간 정리와 완료 정리를 같은 날 각각 남길 수 있어야 한다."""
     project = make_project(client)
     add_entry(client, project["id"], "2026-09-01", "기록")
 
@@ -137,7 +137,7 @@ def test_several_reports_can_share_one_date(client, vault_dir):
 
 
 def test_audience_can_be_fixed_after_freezing_but_body_cannot(client):
-    """피보고자를 잘못 적었다고 확정을 풀 이유는 없다. 본문은 그대로 잠근다."""
+    """받는 사람를 잘못 적었다고 확정을 풀 이유는 없다. 본문은 그대로 잠근다."""
     project = make_project(client)
     add_entry(client, project["id"], "2026-09-01", "기록")
     report = client.post(
@@ -169,7 +169,7 @@ def test_candidates_rank_by_elapsed_time_and_backlog(client):
     for day in ("2026-08-01", "2026-08-10", "2026-08-20"):
         add_entry(client, stale["id"], day, f"{day} 기록")
 
-    fresh = make_project(client, title="최근 보고한 과제", start_date="2026-08-25")
+    fresh = make_project(client, title="최근 정리한 과제", start_date="2026-08-25")
     add_entry(client, fresh["id"], "2026-08-26", "기록")
     report = client.post(
         f"/api/projects/{fresh['id']}/reports/draft", json={"report_date": clock.today().isoformat()}
@@ -179,7 +179,7 @@ def test_candidates_rank_by_elapsed_time_and_backlog(client):
     items = client.get("/api/report-candidates").json()["items"]
     assert items[0]["id"] == stale["id"]
     assert items[0]["unreported_entries"] == 3
-    # 보고한 적 없는 과제가 앞, 방금 보고한 과제가 뒤.
+    # 정리한 적 없는 과제가 앞, 방금 정리한 과제가 뒤.
     assert items[0]["never_reported"] is True
     assert items[-1]["id"] == fresh["id"]
 
@@ -208,7 +208,7 @@ def test_report_attachment_link_is_relative_to_the_report_folder(client, vault_d
     assert saved["markdown"] == "[주간보고.xlsx](assets/001-주간보고.xlsx)"
     assert (vault_dir / "projects" / f"{project['id']}-리튬전지-수명평가" / saved["rel_path"]).exists()
 
-    # 보고 문서만 봐도 어떤 자료로 보고했는지 알 수 있어야 한다.
+    # 정리 문서만 봐도 어떤 자료로 정리했는지 알 수 있어야 한다.
     report_md = (
         vault_dir / "projects" / f"{project['id']}-리튬전지-수명평가"
         / "reports" / "2026-09-08" / "report.md"
@@ -271,7 +271,7 @@ def test_a_project_that_has_not_started_says_so_instead_of_a_negative_day_count(
 def test_a_project_that_has_not_started_goes_to_the_bottom(client):
     """시작도 안 한 과제가 '가장 오래 방치된 과제' 자리를 차지하면 목록의 뜻이 흐려진다.
 
-    둘 다 보고 이력이 없지만, 착수 전 과제는 이미 진행 중인 과제보다 뒤에 서야 한다.
+    둘 다 정리 이력이 없지만, 착수 전 과제는 이미 진행 중인 과제보다 뒤에 서야 한다.
     """
     later = (clock.today() + timedelta(days=30)).isoformat()
     coming = make_project(client, title="다음 달 착수", status="planned", start_date=later)
@@ -282,16 +282,16 @@ def test_a_project_that_has_not_started_goes_to_the_bottom(client):
     assert order.index(running["id"]) < order.index(coming["id"])
 
 
-# ── 보고일 바꾸기 ─────────────────────────────────────
+# ── 정리일 바꾸기 ─────────────────────────────────────
 
-def _project(client, title="보고일 과제"):
+def _project(client, title="정리일 과제"):
     return client.post("/api/projects", json={"title": title}).json()
 
 
 def test_draft_uses_the_given_date_not_only_the_default(client):
     """초안을 만들 때 날짜를 직접 정할 수 있어야 한다.
 
-    기본값(다음 화요일)만 쓸 수 있으면 지난 보고를 뒤늦게 기록할 수 없다.
+    기본값(다음 화요일)만 쓸 수 있으면 지난 정리를 뒤늦게 기록할 수 없다.
     """
     project = _project(client)
     draft = client.post(
@@ -301,7 +301,7 @@ def test_draft_uses_the_given_date_not_only_the_default(client):
 
 
 def test_changing_the_date_moves_the_folder(client, vault_dir):
-    """보고 문서는 reports/<보고일>/ 에 있다. 날짜만 고치면 폴더와 내용이 어긋난다."""
+    """정리 문서는 reports/<정리일>/ 에 있다. 날짜만 고치면 폴더와 내용이 어긋난다."""
     project = _project(client, "폴더 이동")
     draft = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
@@ -314,7 +314,7 @@ def test_changing_the_date_moves_the_folder(client, vault_dir):
     assert (directory / "2026-09-15" / "report.md").exists()
     assert not (directory / "2026-09-08").exists()
     # 기본 제목이었다면 날짜를 따라간다.
-    assert updated["title"] == "2026-09-15 보고"
+    assert updated["title"] == "2026-09-15 정리"
 
 
 def test_changing_the_date_carries_attachments_along(client, vault_dir):
@@ -324,14 +324,14 @@ def test_changing_the_date_carries_attachments_along(client, vault_dir):
     ).json()
     client.post(
         f"/api/reports/{draft['id']}/attachments",
-        files={"file": ("보고자료.xlsx", b"x", "application/vnd.ms-excel")},
+        files={"file": ("정리자료.xlsx", b"x", "application/vnd.ms-excel")},
     )
     client.patch(f"/api/reports/{draft['id']}", json={"report_date": "2026-09-15"})
 
     directory = vault_dir / "projects" / f"{project['id']}-첨부-이동" / "reports"
-    assert (directory / "2026-09-15" / "assets" / "001-보고자료.xlsx").exists()
+    assert (directory / "2026-09-15" / "assets" / "001-정리자료.xlsx").exists()
     names = [a["orig_name"] for a in client.get(f"/api/reports/{draft['id']}/attachments").json()]
-    assert names == ["보고자료.xlsx"]
+    assert names == ["정리자료.xlsx"]
 
 
 def test_a_title_the_user_wrote_is_left_alone(client):
@@ -339,13 +339,13 @@ def test_a_title_the_user_wrote_is_left_alone(client):
     draft = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
     ).json()
-    client.patch(f"/api/reports/{draft['id']}", json={"title": "전사 주요업무 보고"})
+    client.patch(f"/api/reports/{draft['id']}", json={"title": "전사 주요업무 정리"})
     updated = client.patch(f"/api/reports/{draft['id']}", json={"report_date": "2026-09-15"}).json()
-    assert updated["title"] == "전사 주요업무 보고"
+    assert updated["title"] == "전사 주요업무 정리"
 
 
 def test_frozen_report_keeps_its_date(client):
-    """확정된 보고의 날짜는 '언제 보고했는가'라는 사실이다. 풀어야 고칠 수 있다."""
+    """확정된 정리의 날짜는 '언제 정리했는가'라는 사실이다. 풀어야 고칠 수 있다."""
     project = _project(client, "확정 날짜")
     draft = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-08"}
@@ -372,7 +372,7 @@ def test_invalid_date_is_rejected(client):
 
 
 def test_moving_onto_an_existing_date_does_not_overwrite(client, vault_dir):
-    """같은 날짜에 이미 보고가 있으면 덮어쓰지 않고 옆에 놓는다."""
+    """같은 날짜에 이미 정리가 있으면 덮어쓰지 않고 옆에 놓는다."""
     project = _project(client, "같은 날 이동")
     first = client.post(
         f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-15"}

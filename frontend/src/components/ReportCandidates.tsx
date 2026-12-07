@@ -6,7 +6,7 @@ import { notifyError } from "../notify";
 import { storageGetJson, storageRemove, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 
-/** 316 — 보고대상 후보는 위 30줄부터 */
+/** 316 — 주간 정리 후보는 위 30줄부터 */
 const CANDIDATE_ROWS = 30;
 import { backTarget, projectLink, useAddressBar } from "../nav";
 import SortHeader, { type SortState } from "./SortHeader";
@@ -19,9 +19,9 @@ import { REPORT_DRAFT_DAYS, addDays, reportDateProblem, today } from "../inputRu
 import { withLeftMark } from "../people";
 
 const PICKS_KEY = "md-mgmt:report-picks";
-/** 이만큼 지나면 붉게 — 주간 보고 기준으로 두 주를 넘긴 것. */
+/** 이만큼 지나면 붉게 — 가족 주간 정리 기준으로 두 주를 넘긴 것. */
 
-/** 이번 주 보고 묶음. 월요일에 고른 과제를 화요일 보고까지 들고 간다. */
+/** 이번 주 정리 묶음. 월요일에 고른 과제를 화요일 정리까지 들고 간다. */
 function loadPicks(): string[] {
   // 막힌 PC · 깨진 값이어도 넘어지지 않게 (TODO 212)
   const picks = storageGetJson<unknown>(PICKS_KEY, []);
@@ -29,7 +29,7 @@ function loadPicks(): string[] {
 }
 
 /**
- * "보고 경과" 정렬 (TODO 212) — 예전에는 "마지막 보고" 와 **같은 열쇠**(last_reported_at)라 둘 중 무엇을 눌러도
+ * "정리 경과" 정렬 (TODO 212) — 예전에는 "마지막 정리" 와 **같은 열쇠**(last_reported_at)라 둘 중 무엇을 눌러도
  * 두 머리글이 함께 눌린 것처럼 보였다. 경과는 화면에서 따로 센다: 서버의 정렬 열쇠가 아니므로 기본 순서로 받아
  * 여기서 일수로 줄 세운다. 착수 전 · 일수 없음은 방향과 무관하게 맨 뒤.
  */
@@ -46,12 +46,12 @@ function sortByElapsed(items: ReportCandidate[], order: string): ReportCandidate
 
 interface Props {
   meta: Meta;
-  /** 주소에 실려 온 조건 (보고 예정일 · 보류·완료 포함 여부). */
+  /** 주소에 실려 온 조건 (정리 예정일 · 보류·완료 포함 여부). */
   query: string;
 }
 
 export default function ReportCandidates({ meta, query }: Props) {
-  // 369 — 마지막 보고 D+ 색: 기준 주기(설정)를 넘기면 노랑, 두 배를 넘기면 빨강(예전엔 14일로 굳어 있었다)
+  // 369 — 마지막 정리 D+ 색: 기준 주기(설정)를 넘기면 노랑, 두 배를 넘기면 빨강(예전엔 14일로 굳어 있었다)
   const cycle = meta.report_cycle_days || 7;
   // 읽기 전용 공유 (TODO 208) — [담기] · [묶음 비우기] 는 이 브라우저 안의 일이라 뺀다
   const readonly = isReadonly();
@@ -59,21 +59,21 @@ export default function ReportCandidates({ meta, query }: Props) {
   // 어디서 왔는지 (TODO 128). 거르는 조건이 아니라 **돌아갈 곳**이라 서버로 보내지 않고,
   // 조건을 바꿔도 주소에 남아 있어야 한다.
   const [back] = useState(() => initial.get("back") ?? "");
-  // 처음에는 null — 받기 전에 "보고 후보가 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
+  // 처음에는 null — 받기 전에 "정리 후보가 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
   const [loaded, setLoaded] = useState<ReportCandidate[] | null>(null);
   // 확정을 기다리는 초안 (TODO 91). 후보를 고르는 일보다 **먼저 끝내야 하는 일**이라
   // 화면 맨 위에 세운다. 배너에서 "초안 N건 확정하기" 로 오면 여기에 닿는다.
   const [drafts, setDrafts] = useState<OpenDraft[]>([]);
-  /** 서버가 정한 다음 보고일. 주소에 날짜가 없을 때 되돌아갈 값이다. */
+  /** 서버가 정한 다음 정리일. 주소에 날짜가 없을 때 되돌아갈 값이다. */
   const [defaultDate, setDefaultDate] = useState("");
   const [reportDate, setReportDate] = useState(() => initial.get("date") ?? "");
   const [includeInactive, setIncludeInactive] = useState(() => initial.get("all") === "1");
   // 거르기 (TODO 49). 과제 화면의 일곱 개를 다 세우지 않는다 — 이 화면의 물음은
-  // "이번 주에 무엇을 보고할까" 하나라, 상태·속성·담당이면 충분하다.
+  // "이번 주에 무엇을 정리할까" 하나라, 상태·속성·담당이면 충분하다.
   const [status, setStatus] = useState(() => initial.get("status") ?? "");
   const [type, setType] = useState(() => initial.get("type") ?? "");
   const [owner, setOwner] = useState(() => initial.get("owner") ?? "");
-  // 정렬 (TODO 57). 비어 있으면 기본 순서 — 보고 이력 없음 먼저, 그다음 오래된 순.
+  // 정렬 (TODO 57). 비어 있으면 기본 순서 — 정리 이력 없음 먼저, 그다음 오래된 순.
   const [sort, setSort] = useState(() => initial.get("sort") ?? "");
   const [order, setOrder] = useState(() => initial.get("order") ?? "");
   const [picks, setPicks] = useState<string[]>(loadPicks);
@@ -108,12 +108,12 @@ export default function ReportCandidates({ meta, query }: Props) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, CANDIDATE_ROWS);
 
-  // 고른 조건과 주소를 맞춘다. 과제를 열어 보고 돌아와도 그대로다.
+  // 고른 조건과 주소를 맞춘다. 과제를 열어 정리 돌아와도 그대로다.
   useAddressBar(
     "reports",
     { date: reportDate, all: includeInactive ? "1" : "", status, type, owner, sort, order, back },
     (params) => {
-      // 주소에 날짜가 없으면 빈칸이 아니라 기본 보고일이다 (TODO 103-D). `?date=` 가 붙은
+      // 주소에 날짜가 없으면 빈칸이 아니라 기본 정리일이다 (TODO 103-D). `?date=` 가 붙은
       // 채로 즐겨찾기의 `#/reports` 를 다시 열면 칸이 비어 보이던 것.
       setReportDate(params.get("date") || defaultDate);
       setIncludeInactive(params.get("all") === "1");
@@ -153,7 +153,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       window.location.hash = projectLink(projectId, { report: report.id });
     } catch (err) {
       // 동작 실패는 아래 알림으로 — "내용을 불러오지 못했습니다" 로 목록 자리를 덮지 않는다 (TODO 209 ③)
-      notifyError(`보고 초안을 만들지 못했습니다 — ${(err as Error).message}`);
+      notifyError(`정리 초안을 만들지 못했습니다 — ${(err as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -172,15 +172,15 @@ export default function ReportCandidates({ meta, query }: Props) {
       )}
       <div className="card-head page-head">
         <div>
-          <h1>보고대상</h1>
+          <h1>주간 정리</h1>
           <p className="hint page-desc">
-            보고 대상 후보 — 한 번도 보고하지 않은 과제가 맨 위, 그다음은 마지막 보고가 오래된 것부터입니다.
+            정리 대상 후보 — 한 번도 정리하지 않은 과제가 맨 위, 그다음은 마지막 정리가 오래된 것부터입니다.
             열 이름을 누르면 그 열로 정렬합니다.
           </p>
         </div>
         <div className="candidate-controls">
           <label>
-            보고 예정일
+            정리 예정일
             <input
               type="date"
               value={reportDate}
@@ -244,9 +244,9 @@ export default function ReportCandidates({ meta, query }: Props) {
           )}
         </div>
         <div className="toolbar-actions sort-reset">
-          {/* 이번 주 보고 대상 표를 회의 안건으로 (TODO 108) */}
+          {/* 이번 주 정리 대상 표를 회의 안건으로 (TODO 108) */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "담당자", "마지막 보고", "피보고자", "경과일", "미보고 기록", "최근 기록"]}
+            headers={["번호", "과제", "상태", "담당자", "마지막 정리", "받는 사람", "경과일", "미정리 기록", "최근 기록"]}
             rows={() =>
               items.map((item) => [
                 item.id,
@@ -273,7 +273,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               기본 순서로
             </button>
           ) : (
-            <span className="sort-note">기본 순서 · 보고 이력 없음 → 오래된 보고 순</span>
+            <span className="sort-note">기본 순서 · 정리 이력 없음 → 오래된 정리 순</span>
           )}
         </div>
       </div>
@@ -293,7 +293,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           <ul className="picked-list draft-rows">
             {drafts.map((draft) => (
               <li key={draft.id}>
-                {/* 줄 전체가 초안으로 가는 링크다 (TODO 130). 보고 편집기는 과제 상세 화면
+                {/* 줄 전체가 초안으로 가는 링크다 (TODO 130). 정리 편집기는 과제 상세 화면
                     *안에서* 열리므로, 과제를 훑어보는 길도 이 한 줄이 함께 데려간다.
                     `<li onClick>` 이 아니라 `<a>` 를 줄만큼 넓힌다 — 키보드로 닿고,
                     가운데 단추로 새 탭에 열리고, 주소가 미리 보인다.
@@ -314,18 +314,18 @@ export default function ReportCandidates({ meta, query }: Props) {
           </ul>
           <p className="hint">
             {/* 날짜를 가리지 않는다 (TODO 103-A) — 지난주에 쓰다 만 것도 여기 선다. */}
-            오래된 것부터 서며 날짜를 가리지 않습니다. 정리를 마치고 <b>[보고 확정]</b>을 누르면
-            그 시점 문서가 그대로 굳고, 그 과제의 미보고 분량이 0으로 돌아갑니다.
+            오래된 것부터 서며 날짜를 가리지 않습니다. 정리를 마치고 <b>[정리 확정]</b>을 누르면
+            그 시점 문서가 그대로 굳고, 그 과제의 미정리 분량이 0으로 돌아갑니다.
           </p>
         </div>
       )}
 
-      {/* ── 이번 주 보고 묶음 ────────────────────────────────────────
+      {/* ── 이번 주 정리 묶음 ────────────────────────────────────────
           **비어 있을 때도 세운다** (TODO 91). 담긴 것이 없으면 카드가 통째로 사라져,
           무엇을 해야 하는지 알려 줄 자리도 함께 사라졌다. 빈 상태가 곧 안내다. */}
       <div className="card picked">
         <div className="card-head">
-          <h2>이번 주 보고 묶음 ({picked.length})</h2>
+          <h2>이번 주 정리 묶음 ({picked.length})</h2>
           {/* 묶음은 이 브라우저의 localStorage 뿐이다 — 읽기 전용 공유에서 담아 봐야 팀장 PC 에는 없다. 헷갈리지 않게 뺀다 (TODO 208) */}
           {picks.length > 0 && !readonly && (
             <button
@@ -341,8 +341,8 @@ export default function ReportCandidates({ meta, query }: Props) {
         </div>
         {picked.length === 0 ? (
           <p className="hint">
-            이번 주 보고할 대상을 아래 목록에서 골라 <b>[담기]</b>에 체크해 주세요.
-            담아 두면 보고하는 날 이 자리에서 <b>초안을 바로 만들 수 있습니다.</b>
+            이번 주 정리할 대상을 아래 목록에서 골라 <b>[담기]</b>에 체크해 주세요.
+            담아 두면 정리하는 날 이 자리에서 <b>초안을 바로 만들 수 있습니다.</b>
           </p>
         ) : (
           <ul className="picked-list">
@@ -350,7 +350,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               <li key={item.id}>
                 <a href={projectLink(item.id)}>{item.title}</a>
                 <button className="ghost small report" disabled={busy} onClick={() => makeDraft(item.id)}>
-                  보고 초안 만들기
+                  정리 초안 만들기
                 </button>
               </li>
             ))}
@@ -370,15 +370,15 @@ export default function ReportCandidates({ meta, query }: Props) {
             <SortHeader sortKey="title" current={sortState} onSort={onSort} className="fill-col">과제</SortHeader>
             <SortHeader sortKey="status" current={sortState} onSort={onSort}>상태</SortHeader>
             <SortHeader sortKey="last_reported_at" current={sortState} onSort={onSort}>
-              마지막 보고
+              마지막 정리
             </SortHeader>
-            <SortHeader sortKey="audience" current={sortState} onSort={onSort}>보고처</SortHeader>
-            {/* "마지막 보고" 와 다른 열쇠 — 오래 지난 것부터 (TODO 212) */}
+            <SortHeader sortKey="audience" current={sortState} onSort={onSort}>정리처</SortHeader>
+            {/* "마지막 정리" 와 다른 열쇠 — 오래 지난 것부터 (TODO 212) */}
             <SortHeader sortKey={ELAPSED_SORT} current={sortState} onSort={onSort} first="desc">
-              보고 경과
+              정리 경과
             </SortHeader>
             <SortHeader sortKey="unreported" current={sortState} onSort={onSort} first="desc">
-              미보고
+              미정리
             </SortHeader>
             <th></th>
           </tr>
@@ -408,20 +408,20 @@ export default function ReportCandidates({ meta, query }: Props) {
               </td>
               <td>
                 {item.never_reported ? (
-                  <span className="never">보고 이력 없음</span>
+                  <span className="never">정리 이력 없음</span>
                 ) : (
                   item.last_reported_at ? formatDate(item.last_reported_at) : DASH
                 )}
               </td>
               <td>
-                {/* 같은 날짜라도 팀 주간회의와 전사 보고는 수준이 다르다.
-                    누른 곳에서 그때 무엇을 보고했는지 바로 열어 볼 수 있게 한다. */}
+                {/* 같은 날짜라도 팀 주간회의와 전사 정리는 수준이 다르다.
+                    누른 곳에서 그때 무엇을 정리했는지 바로 열어 볼 수 있게 한다. */}
                 {item.last_report_audience ? (
                   item.last_report_id ? (
                     <a
                       className="plain-link audience-link"
                       href={projectLink(item.id, { report: item.last_report_id })}
-                      title="그때 보고한 내용 열기"
+                      title="그때 정리한 내용 열기"
                     >
                       {item.last_report_audience}
                     </a>
@@ -431,7 +431,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                 ) : item.never_reported ? (
                   <span className="muted">{DASH}</span>
                 ) : (
-                  <span className="muted" title="보고 문서에 피보고자가 적혀 있지 않습니다.">
+                  <span className="muted" title="정리 문서에 받는 사람이 적혀 있지 않습니다.">
                     미기재
                   </span>
                 )}
@@ -453,7 +453,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               <td>{cellCount(item.unreported_entries, "건")}</td>
               <td>
                 <button data-write className="ghost small report" disabled={busy} onClick={() => makeDraft(item.id)}>
-                  보고 초안
+                  정리 초안
                 </button>
               </td>
             </tr>
@@ -461,7 +461,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           {items.length === 0 && (
             <tr>
               <td colSpan={readonly ? 7 : 8} className="empty">
-                보고 후보가 없습니다.
+                정리 후보가 없습니다.
               </td>
             </tr>
           )}
@@ -474,7 +474,7 @@ export default function ReportCandidates({ meta, query }: Props) {
             </tr>
           )}
         </tbody>
-        {/* 미보고 분량만 더한다 — 이번 주에 정리할 기록이 모두 몇 건인가 (TODO 157) */}
+        {/* 미정리 분량만 더한다 — 이번 주에 정리할 기록이 모두 몇 건인가 (TODO 157) */}
         {items.length > 0 && (
           <TotalRow
             label={`합계 (${items.length}건)`}

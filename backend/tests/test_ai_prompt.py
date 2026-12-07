@@ -12,7 +12,7 @@ def _project(client, title="고강도 열연강판 소재 개발"):
     return client.post("/api/projects", json={"title": title, "status": "in_progress"}).json()
 
 
-def _report(client, project_id, date="2026-09-08", audience="전사 주요업무 보고"):
+def _report(client, project_id, date="2026-09-08", audience="전사 주요업무 정리"):
     return client.post(
         f"/api/projects/{project_id}/reports/draft",
         json={"report_date": date, "audience": audience},
@@ -31,8 +31,8 @@ def test_prompt_carries_the_facts_and_the_body(client):
 
     assert "고강도 열연강판 소재 개발" in text
     assert project["id"] in text
-    assert "보고일: 2026-09-08" in text
-    assert "피보고자: 전사 주요업무 보고" in text
+    assert "정리일: 2026-09-08" in text
+    assert "받는 사람: 전사 주요업무 정리" in text
     # 진행 내용이 통째로 실려야 요약할 거리가 있다.
     assert "인장강도 780MPa 확보" in text
     assert "--- 진행 내용 ---" in text
@@ -50,12 +50,12 @@ def test_the_user_prompt_wins_and_sits_front_and_back(client):
     """사용자가 쓰던 프롬프트를 그대로 넣을 자리다. 위·아래 둘 다."""
     client.put(
         "/api/settings",
-        json={"ai_prompt_prefix": "우리 팀 보고 서식대로 요약해줘.", "ai_prompt_suffix": "표로 만들어줘."},
+        json={"ai_prompt_prefix": "우리 팀 정리 서식대로 요약해줘.", "ai_prompt_suffix": "표로 만들어줘."},
     )
     report = _report(client, _project(client)["id"])
     text = client.get(f"/api/reports/{report['id']}/ai-prompt").json()["text"]
 
-    assert text.startswith("우리 팀 보고 서식대로 요약해줘.")
+    assert text.startswith("우리 팀 정리 서식대로 요약해줘.")
     assert text.rstrip().endswith("표로 만들어줘.")
     # 기본 지시문은 밀려난다 — 둘이 겹쳐 나오면 AI 가 무엇을 따를지 알 수 없다.
     assert "3~5줄로 요약해 주세요" not in text

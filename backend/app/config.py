@@ -9,7 +9,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # 진행 상태 — 오직 '얼마나 진행됐는가'만 담는다.
-# (키, 화면 라벨, 보고 후보에 기본 포함할지)
+# (키, 화면 라벨, 정리 후보에 기본 포함할지)
 STATUSES: list[tuple[str, str, bool]] = [
     ("planned", "예정", True),
     ("reviewing", "검토중", True),
@@ -143,7 +143,7 @@ class Settings:
     # 295 — 체험 자료(demo) · 내 자료(mine). `--vault` 로 켜면 내 자료로 고정(fixed)
     mode: str = "mine"
     mode_fixed: bool = True
-    report_cycle_days: int = 7  # 보고 후보 점수의 기준 주기
+    report_cycle_days: int = 7  # 정리 후보 점수의 기준 주기
     version_keep_days: int = 365  # 이전 버전 보관 기간 (2026-09-02 사용자 확정)
 
     @property

@@ -119,7 +119,7 @@ export const api = {
     const query = params.toString();
     return request<Home>(`/api/home${query ? `?${query}` : ""}`);
   },
-  /** 과제 × 월 보고 표 (보고 이력 화면) */
+  /** 과제 × 월 정리 표 (정리 이력 화면) */
   monthGrid: (year: string) => request<MonthGrid>(`/api/report-month-grid?year=${year}`),
   listProjects: (params: Record<string, string>) => {
     // `year=all` 은 **주소의 말**이다(연도 전체). 서버는 네 자리 연도나 빈 값만 받는다 —
@@ -155,7 +155,7 @@ export const api = {
     return projectOptionsCache;
   },
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),
-  /** 353 — 여러 과제 한꺼번에(상태 · 그룹 · 태그 · 보고 불필요 · 보관) */
+  /** 353 — 여러 과제 한꺼번에(상태 · 그룹 · 태그 · 정리 불필요 · 보관) */
   bulkProjects: (payload: Record<string, unknown>) =>
     invalidating(request<{ done: string[]; failed: { id: string; error: string }[] }>("/api/projects/bulk", { method: "POST", body: JSON.stringify(payload) })),
   /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
@@ -263,7 +263,7 @@ export const api = {
     }>(
       "/api/settings/defaults",
     ),
-  /** 이 보고를 AI 에게 넘길 글. **서버가 AI 를 부르지는 않는다** (TODO 71). */
+  /** 이 정리를 AI 에게 넘길 글. **서버가 AI 를 부르지는 않는다** (TODO 71). */
   aiPrompt: (reportId: number) => request<{ text: string }>(`/api/reports/${reportId}/ai-prompt`),
   people: () => request<{ people: Person[]; unregistered: { name: string; used: number }[] }>("/api/people"),
   // 오늘 바깥에서 접속한 주소 (TODO 233)
@@ -356,7 +356,7 @@ export const api = {
     request<Report>(`/api/reports/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   freezeReport: (id: number) => request<Report>(`/api/reports/${id}/freeze`, { method: "POST" }),
   unfreezeReport: (id: number) => request<Report>(`/api/reports/${id}/unfreeze`, { method: "POST" }),
-  /** 보고 지시사항에 답했다/아직 (TODO 107). */
+  /** 정리 지시사항에 답했다/아직 (TODO 107). */
   feedbackDone: (id: number, done = true) =>
     request<Report>(`/api/reports/${id}/feedback-done`, {
       method: "POST",
@@ -364,9 +364,9 @@ export const api = {
     }),
   deleteReport: (id: number) => request<void>(`/api/reports/${id}`, { method: "DELETE" }),
   listReportAttachments: (id: number) => request<Attachment[]>(`/api/reports/${id}/attachments`),
-  /** 지난 보고 대비 변경분 (T11). */
+  /** 지난 정리 대비 변경분 (T11). */
   reportDiff: (id: number) => request<ReportDiff>(`/api/reports/${id}/diff`),
-  /** 과제를 가로질러 보고를 찾는다 (T13). */
+  /** 과제를 가로질러 정리를 찾는다 (T13). */
   searchReports: (filters: {
     audience?: string;
     from?: string;
@@ -382,7 +382,7 @@ export const api = {
     const query = params.toString();
     return request<ReportHistoryItem[]>(`/api/reports${query ? `?${query}` : ""}`);
   },
-  /** 330 — 보고이력 화면: 최근 `limit` 건과 조건에 맞는 전체 수 */
+  /** 330 — 정리 이력 화면: 최근 `limit` 건과 조건에 맞는 전체 수 */
   searchReportsPage: (filters: Record<string, string>, limit: number) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {

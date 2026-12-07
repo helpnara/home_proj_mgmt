@@ -7,9 +7,9 @@
   · 상태별 과제 수      — 눌러서 그 상태로 거른다
   · 속성별 과제 수      — 눌러서 그 속성으로 거른다
   · 담당자별 과제 수    — 지금 누가 몇 개를 들고 있나
-  · 이번 주 보고 대상   — 상위 몇 건. 누르면 그 과제 상세로 간다
+  · 이번 주 정리 대상   — 상위 몇 건. 누르면 그 과제 상세로 간다
   · 마감 임박 / 기한 초과 — 작게. 있을 때만 눈에 띈다
-  · 보고 리마인더       — 선정일·보고일에만. 매일 뜨면 곧 안 보게 된다
+  · 정리 리마인더       — 선정일·정리일에만. 매일 뜨면 곧 안 보게 된다
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from . import settings as settings_service
 from . import reports as reports_service
 from . import period as period_service
 
-# 대시보드에 세우는 보고 대상 후보 수. 주간 회의에서 훑을 만큼만 보여 준다.
+# 대시보드에 세우는 정리 대상 후보 수. 주간 회의에서 훑을 만큼만 보여 준다.
 CANDIDATE_LIMIT = 5
 # "마감 임박"으로 볼 잔여 일수
 DUE_SOON_DAYS = 7
@@ -94,7 +94,7 @@ def summary(conn: sqlite3.Connection, limit: int = CANDIDATE_LIMIT, year: str | 
     ).fetchone()["n"]
 
     # 화면에는 상위 몇 건만 세우지만, **몇 건 중의 몇 건인지**는 함께 보낸다 (TODO 82).
-    # 자른 길이를 그대로 "보고 대상 N건" 이라 적으면 눌렀을 때 다른 수가 나온다 (5.8).
+    # 자른 길이를 그대로 "정리 대상 N건" 이라 적으면 눌렀을 때 다른 수가 나온다 (5.8).
     all_candidates = reports_service.candidates(conn)
     candidates = all_candidates[:limit]
 
@@ -124,7 +124,7 @@ def summary(conn: sqlite3.Connection, limit: int = CANDIDATE_LIMIT, year: str | 
         "due_soon_days": DUE_SOON_DAYS,
         "overdue": overdue,
         "report_date": reports_service.default_report_date(),
-        # 오늘이 선정일도 보고일도 아니면 None 이다. 화면은 그때 배너를 접는다.
+        # 오늘이 선정일도 정리일도 아니면 None 이다. 화면은 그때 배너를 접는다.
         "reminder": reports_service.reminder(conn),
         "candidates": candidates,
         "candidate_total": len(all_candidates),

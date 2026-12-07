@@ -443,7 +443,7 @@ async def external_change(request: Request, exc: ExternalChangeError):
 
 @app.exception_handler(PermissionError)
 async def permission_denied(request: Request, exc: PermissionError):
-    # 서비스가 한글로 적어 보낸 PermissionError(확정된 보고 …)는 그 말을 그대로, OS 가 낸 것은 잠김 안내로.
+    # 서비스가 한글로 적어 보낸 PermissionError(확정된 정리 …)는 그 말을 그대로, OS 가 낸 것은 잠김 안내로.
     text = str(exc)
     detail = text if any("가" <= ch <= "힣" for ch in text) else FILE_IN_USE_DETAIL
     return _file_error_response(request, 423, detail, exc)

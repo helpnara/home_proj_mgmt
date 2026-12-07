@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/drafts", tags=["drafts"])
 
 
 class DraftIn(BaseModel):
-    # 편집기마다 모양이 다르다 — 개요 · 보고 · 접수는 글 하나, 진행일지는 {date, title, body, tags}
+    # 편집기마다 모양이 다르다 — 개요 · 정리 · 접수는 글 하나, 진행일지는 {date, title, body, tags}
     content: Any
 
 

@@ -88,7 +88,7 @@ def save(path: Path, doc: MarkdownDoc) -> None:
     """원자적 저장. 쓰다가 중단돼도 기존 파일이 깨지지 않는다.
 
     덮어쓰기 전에 지금 내용을 한 벌 남긴다 (versions.py). 문서를 쓰는 길이
-    이 함수 하나로 모이므로, 여기에 걸어 두면 진행일지·개요·보고가 모두 지켜진다.
+    이 함수 하나로 모이므로, 여기에 걸어 두면 진행일지·개요·정리가 모두 지켜진다.
     """
     from . import versions
     from .paths import FileInUseError

@@ -29,7 +29,7 @@ const PORT = Number(process.env.UI_TEST_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}`;
 
 // ── 오늘을 고정한다 (TODO 219) ──────────────────────────────────────────────
-// 보고 날짜 ±365일 · 확정은 1주 앞까지 같은 규칙이 '오늘' 에 기댄다. 실제 오늘을 쓰면 시험에 적은 2026년 날짜가
+// 정리 날짜 ±365일 · 확정은 1주 앞까지 같은 규칙이 '오늘' 에 기댄다. 실제 오늘을 쓰면 시험에 적은 2026년 날짜가
 // 해가 갈수록 규칙 밖으로 밀려 멀쩡한 시험이 깨진다. 서버(MD_MGMT_TODAY) · 브라우저 · 이 파일의 `Date` 가
 // 모두 같은 날을 오늘로 본다. 시각은 그날 09:00 에서 실제로 흐른 만큼 흐른다 — 기다림 · 타이머는 그대로.
 const FIXED_TODAY = process.env.UI_TODAY || "2026-10-20";
@@ -222,18 +222,18 @@ async function seed() {
   }
 
   const first = await api.post(`/api/projects/${a.id}/reports/draft`, {
-    report_date: "2026-08-25", audience: "전사 주요업무 보고",
+    report_date: "2026-08-25", audience: "전사 주요업무 정리",
   });
   await api.patch(`/api/reports/${first.id}`, {
-    body: "## 보고 요약\n\n- 시제품 1차 제작 완료\n- 협력사 미팅\n\n## 다음 계획\n\n2차 착수\n",
+    body: "## 정리 요약\n\n- 시제품 1차 제작 완료\n- 협력사 미팅\n\n## 다음 계획\n\n2차 착수\n",
   });
   await api.post(`/api/reports/${first.id}/freeze`);
 
   const second = await api.post(`/api/projects/${a.id}/reports/draft`, {
-    report_date: "2026-09-08", audience: "전사 주요업무 보고",
+    report_date: "2026-09-08", audience: "전사 주요업무 정리",
   });
   await api.patch(`/api/reports/${second.id}`, {
-    body: "## 보고 요약\n\n- 시제품 2차 제작 완료\n- 협력사 미팅\n\n## 다음 계획\n\n양산성 검토\n",
+    body: "## 정리 요약\n\n- 시제품 2차 제작 완료\n- 협력사 미팅\n\n## 다음 계획\n\n양산성 검토\n",
   });
   await api.post(`/api/projects/${b.id}/reports/draft`, {
     report_date: "2026-09-01", audience: "팀 주간회의",
@@ -352,8 +352,8 @@ async function main() {
     ["홈", "#/", ".home"],
     ["과제 목록", "#/projects", ".grid"],
     ["과제 상세", `#/projects/${seeded.projectA}`, ".project-detail, .detail-columns"],
-    ["보고 대상", "#/reports", ".candidates .grid"],
-    ["보고 이력", "#/history", ".history-list"],
+    ["정리 대상", "#/reports", ".candidates .grid"],
+    ["정리 이력", "#/history", ".history-list"],
     ["설정", "#/settings", ".card"],
     ["검색 결과", "#/search?q=시제품", ".search-results, .card"],
   ];
@@ -389,7 +389,7 @@ async function main() {
     }
   });
 
-  await check("보고 이력을 피보고자로 거른다", async () => {
+  await check("정리 이력을 받는 사람로 거른다", async () => {
     await go("#/history");
     const all = await page.locator(".history-list li").count();
     await page.fill(".history-filters input[list]", "주간");
@@ -398,9 +398,9 @@ async function main() {
     expect(some > 0 && some < all, `거르기가 듣지 않았습니다 (전체 ${all}, 거른 뒤 ${some})`);
   });
 
-  await check("보고 문서에서 지난 보고 대비 변경분이 나온다", async () => {
+  await check("정리 문서에서 지난 정리 대비 변경분이 나온다", async () => {
     await go(`#/projects/${seeded.projectA}?report=${seeded.draft}`);
-    await page.getByRole("button", { name: "지난 보고 대비" }).click();
+    await page.getByRole("button", { name: "지난 정리 대비" }).click();
     await page.waitForTimeout(600);
     expect(await page.locator(".diff-add").count() > 0, "추가된 줄이 없습니다");
     expect(await page.locator(".diff-del").count() > 0, "삭제된 줄이 없습니다");
@@ -459,30 +459,30 @@ async function main() {
     expect(text.includes("담당 중복 포함"), "담당 중복을 밝히는 문구가 없습니다");
   });
 
-  await check("과제별 보고 표에서 칸을 누르면 그 보고가 열린다", async () => {
-    // 홈에 있던 표를 보고 이력으로 옮겼다 — 팀이 크면 줄이 과제 수만큼 늘어난다 (TODO 79).
+  await check("과제별 정리 표에서 칸을 누르면 그 정리가 열린다", async () => {
+    // 홈에 있던 표를 정리 이력으로 옮겼다 — 팀이 크면 줄이 과제 수만큼 늘어난다 (TODO 79).
     await go("#/history");
     const hit = page.locator(".month-grid .month-hit").first();
-    expect(await hit.count() > 0, "보고가 찍힌 칸이 없습니다");
+    expect(await hit.count() > 0, "정리가 찍힌 칸이 없습니다");
     const label = (await hit.innerText()).trim();
     await hit.click();
     await page.waitForTimeout(900);
-    expect(page.url().includes("report="), `보고를 열지 않았습니다: ${page.url()}`);
-    expect(await page.locator(".report-editor, .snapshot").count() > 0, `보고가 안 열렸습니다 (${label})`);
+    expect(page.url().includes("report="), `정리를 열지 않았습니다: ${page.url()}`);
+    expect(await page.locator(".report-editor, .snapshot").count() > 0, `정리가 안 열렸습니다 (${label})`);
   });
 
-  await check("보고가 한 번도 없는 과제 — 기본은 숨기고 수를 알리며, [보고 있는 과제만]을 끄면 줄로 선다 (316)", async () => {
-    // 한 줄이 통째로 비면 "올해 한 번도 보고하지 않은 과제" 다. 그 사실이 보여야 한다 — 기본은 수(n건 숨김)로, 끄면 줄로.
+  await check("정리가 한 번도 없는 과제 — 기본은 숨기고 수를 알리며, [보고 있는 과제만]을 끄면 줄로 선다 (316)", async () => {
+    // 한 줄이 통째로 비면 "올해 한 번도 정리하지 않은 과제" 다. 그 사실이 보여야 한다 — 기본은 수(n건 숨김)로, 끄면 줄로.
     await go("#/history");
     await page.locator(".month-grid").waitFor({ timeout: 8000 });
     equal(await page.locator(".month-grid tbody tr.quiet-row").count(), 0, "기본은 보고 있는 과제만");
-    expect((await page.locator("[data-testid=month-quiet-count]").innerText()).includes("보고 없는 과제"), "숨긴 수를 알린다");
+    expect((await page.locator("[data-testid=month-quiet-count]").innerText()).includes("정리 없는 과제"), "숨긴 수를 알린다");
     await page.locator("[data-testid=month-only-reported]").uncheck();
     const rows = await page.locator(".month-grid tbody tr").count();
     const projects = (await api.get("/api/projects")).filter((p) => !p.no_report).length;
     expect(rows >= projects, `줄이 모자랍니다 (줄 ${rows}, 올해 과제 ${projects})`);
     expect(await page.locator(".month-grid tbody tr.quiet-row").count() > 0,
-      "보고 없는 과제 줄이 없습니다");
+      "정리 없는 과제 줄이 없습니다");
     await page.locator("[data-testid=month-only-reported]").check();
   });
 
@@ -518,9 +518,9 @@ async function main() {
     await page.setViewportSize({ width: 1500, height: 900 });
   });
 
-  await check("별도 보고 불필요 과제는 보고 대상 후보에서 빠진다", async () => {
+  await check("별도 정리 불필요 과제는 정리 대상 후보에서 빠진다", async () => {
     // 단순 현황 관리를 과제로 세운 경우. 매주 눈으로 걸러 내지 않아도 되게 한다 (TODO 80).
-    // 새 과제를 만들지 않는다 — 과제 수와 보고 대상 순서를 보는 다른 시험이 흔들린다.
+    // 새 과제를 만들지 않는다 — 과제 수와 정리 대상 순서를 보는 다른 시험이 흔들린다.
     await go("#/reports");
     expect((await page.locator(".grid tbody").innerText()).includes("공정 자동화"),
       "시험 자료 문제 — 공정 자동화가 후보에 없습니다");
@@ -537,13 +537,13 @@ async function main() {
       "체크를 풀었는데 후보로 안 돌아옵니다");
   });
 
-  await check("과제 정보 화면에서 별도 보고 불필요를 켠다", async () => {
+  await check("과제 정보 화면에서 별도 정리 불필요를 켠다", async () => {
     await go(`#/projects/${seeded.projectB}`);
     await page.getByRole("button", { name: "과제 정보 수정" }).click();
     await page.waitForTimeout(500);
-    // 체크 칸이 둘이 됐다(예산 관리 안 함 · 별도 보고 불필요, TODO 125) — 이름으로 집는다.
+    // 체크 칸이 둘이 됐다(예산 관리 안 함 · 별도 정리 불필요, TODO 125) — 이름으로 집는다.
     const box = page
-      .locator("label.check-label", { hasText: "별도 보고 불필요" })
+      .locator("label.check-label", { hasText: "별도 정리 불필요" })
       .locator("input[type=checkbox]");
     equal(await box.count(), 1, "체크 칸이 없습니다");
     await box.check();
@@ -637,24 +637,24 @@ async function main() {
   /** 상세 화면의 뒤로 가기 문구. */
   const backLabel = () => page.locator(".back").first().innerText();
 
-  await check("보고 대상에서 연 과제는 보고 대상으로 돌아간다", async () => {
+  await check("정리 대상에서 연 과제는 정리 대상으로 돌아간다", async () => {
     await go("#/reports");
     await page.locator(".grid tbody tr .plain-link").first().click();
     await page.waitForTimeout(700);
-    equal((await backLabel()).trim(), "← 보고대상", "뒤로 가기 문구");
+    equal((await backLabel()).trim(), "← 주간 정리", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `보고 대상으로 안 갔습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `정리 대상으로 안 갔습니다: ${page.url()}`);
   });
 
-  await check("보고 이력에서 연 보고는 보고 이력으로 돌아간다", async () => {
+  await check("정리 이력에서 연 정리는 정리 이력으로 돌아간다", async () => {
     await go("#/history");
     await page.locator(".history-list a").first().click();
     await page.waitForTimeout(900);
-    equal((await backLabel()).trim(), "← 보고이력", "뒤로 가기 문구");
+    equal((await backLabel()).trim(), "← 정리 이력", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/history"), `보고 이력으로 안 갔습니다: ${page.url()}`);
+    expect(page.url().includes("#/history"), `정리 이력으로 안 갔습니다: ${page.url()}`);
   });
 
   await check("검색 결과에서 연 과제는 검색 결과로 돌아간다", async () => {
@@ -681,12 +681,12 @@ async function main() {
     const filtered = await page.locator(".history-list li").count();
     expect(page.url().includes("audience="), `조건이 주소에 없습니다: ${page.url()}`);
 
-    // 보고를 열었다가 뒤로 가기 — 조건이 살아 있어야 한다
+    // 정리를 열었다가 뒤로 가기 — 조건이 살아 있어야 한다
     await page.locator(".history-list a").first().click();
     await page.waitForTimeout(900);
     await page.locator(".back").first().click();
     await page.waitForTimeout(900);
-    equal(await page.locator(".history-filters input[list]").inputValue(), "주간", "되돌아온 뒤 피보고자 조건");
+    equal(await page.locator(".history-filters input[list]").inputValue(), "주간", "되돌아온 뒤 받는 사람 조건");
     equal(await page.locator(".history-list li").count(), filtered, "되돌아온 뒤 걸러진 건수");
   });
 
@@ -712,28 +712,28 @@ async function main() {
     equal(await page.locator(".filters select").first().inputValue(), "", "메뉴를 누른 뒤 상태 조건");
   });
 
-  await check("상세 안에서 보고를 열고 닫아도 온 곳을 잃지 않는다", async () => {
+  await check("상세 안에서 정리를 열고 닫아도 온 곳을 잃지 않는다", async () => {
     await go("#/reports");
     await page.locator(".grid tbody tr .plain-link").first().click();
     await page.waitForTimeout(700);
 
     const report = page.locator(".report-open").first();
-    expect(await report.count() > 0, "상세에 열어 볼 보고가 없습니다 (시험 자료 문제)");
+    expect(await report.count() > 0, "상세에 열어 볼 정리가 없습니다 (시험 자료 문제)");
     await report.click();
     await page.waitForTimeout(800);
-    expect(await page.locator(".report-editor").count() > 0, "보고가 열리지 않았습니다");
+    expect(await page.locator(".report-editor").count() > 0, "정리가 열리지 않았습니다");
 
-    equal((await backLabel()).trim(), "← 보고대상", "보고를 연 뒤 뒤로 가기");
+    equal((await backLabel()).trim(), "← 주간 정리", "정리를 연 뒤 뒤로 가기");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `보고 대상으로 안 갔습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `정리 대상으로 안 갔습니다: ${page.url()}`);
   });
 
   console.log("\n[2-3] 이번에 넣은 것 (TODO 50·51·54·55)");
 
-  await check("주간 보고 요일을 바꾸면 보고 예정일이 따라온다", async () => {
+  await check("가족 주간 정리 요일을 바꾸면 정리 예정일이 따라온다", async () => {
     await go("#/settings?tab=report");
-    const card = page.locator(".card").filter({ hasText: "주간 보고 요일" });
+    const card = page.locator(".card").filter({ hasText: "가족 주간 정리 요일" });
     expect(await card.count() > 0, "요일 설정 칸이 없습니다");
     await card.locator("select").selectOption("4"); // 금요일
     await card.getByRole("button", { name: /저장/ }).click();
@@ -741,14 +741,14 @@ async function main() {
 
     const meta = await api.get("/api/meta");
     equal(meta.report_weekday, 4, "설정에 저장된 요일");
-    // 보고 대상 화면의 기본 보고 예정일이 금요일이어야 한다.
+    // 정리 대상 화면의 기본 정리 예정일이 금요일이어야 한다.
     const candidates = await api.get("/api/report-candidates");
     const day = new Date(candidates.default_report_date + "T00:00:00").getDay();
-    equal(day, 5, `보고 예정일의 요일 (${candidates.default_report_date})`);
+    equal(day, 5, `정리 예정일의 요일 (${candidates.default_report_date})`);
 
     await go("#/settings?tab=report");
-    await page.locator(".card").filter({ hasText: "주간 보고 요일" }).locator("select").selectOption("1");
-    await page.locator(".card").filter({ hasText: "주간 보고 요일" }).getByRole("button", { name: /저장/ }).click();
+    await page.locator(".card").filter({ hasText: "가족 주간 정리 요일" }).locator("select").selectOption("1");
+    await page.locator(".card").filter({ hasText: "가족 주간 정리 요일" }).getByRole("button", { name: /저장/ }).click();
     await page.waitForTimeout(700);
   });
 
@@ -784,17 +784,17 @@ async function main() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("보고 편집기에서 쓰던 피보고자를 눌러 넣는다", async () => {
+  await check("정리 편집기에서 쓰던 받는 사람을 눌러 넣는다", async () => {
     await go(`#/projects/${seeded.projectA}?report=${seeded.draft}`);
     const chip = page.locator(".audience-suggest .tag-pick").first();
-    expect(await chip.count() > 0, "쓰던 피보고자 칩이 없습니다");
+    expect(await chip.count() > 0, "쓰던 받는 사람 칩이 없습니다");
     const name = (await chip.innerText()).trim();
     await chip.click();
     await page.waitForTimeout(300);
-    equal(await page.locator(".report-meta input[list]").inputValue(), name, "눌러서 들어간 피보고자");
+    equal(await page.locator(".report-meta input[list]").inputValue(), name, "눌러서 들어간 받는 사람");
   });
 
-  await check("보고 초안을 만든 자리에서 바로 지운다", async () => {
+  await check("정리 초안을 만든 자리에서 바로 지운다", async () => {
     const draft = await api.post(`/api/projects/${seeded.projectB}/reports/draft`, {
       report_date: "2026-10-06", audience: "지울 것",
     });
@@ -803,17 +803,17 @@ async function main() {
     await page.waitForTimeout(1200);
 
     const left = await api.get("/api/reports");
-    expect(!left.some((row) => row.id === draft.id), "보고가 지워지지 않았습니다");
+    expect(!left.some((row) => row.id === draft.id), "정리가 지워지지 않았습니다");
   });
 
-  await check("확정된 보고에는 삭제가 없다", async () => {
+  await check("확정된 정리에는 삭제가 없다", async () => {
     const rows = await api.get("/api/reports?state=frozen");
-    expect(rows.length > 0, "확정된 보고가 없습니다 (시험 자료 문제)");
+    expect(rows.length > 0, "확정된 정리가 없습니다 (시험 자료 문제)");
     await go(`#/projects/${rows[0].project_id}?report=${rows[0].id}`);
     equal(
       await page.locator(".report-editor").getByRole("button", { name: "삭제" }).count(),
       0,
-      "확정된 보고 편집기의 삭제 단추 수",
+      "확정된 정리 편집기의 삭제 단추 수",
     );
   });
 
@@ -828,19 +828,19 @@ async function main() {
     equal(await page.evaluate(() => Math.round(window.scrollY)), 0, "과제를 연 뒤 스크롤 위치");
   });
 
-  await check("보고를 지정해 열면 그 자리로 데려간다 (맨 위로 덮어쓰지 않는다)", async () => {
+  await check("정리를 지정해 열면 그 자리로 데려간다 (맨 위로 덮어쓰지 않는다)", async () => {
     await go("#/history");
     await page.locator(".history-list a").first().click();
     await page.waitForTimeout(1200);
-    expect(await page.locator(".report-editor").count() > 0, "보고가 열리지 않았습니다");
+    expect(await page.locator(".report-editor").count() > 0, "정리가 열리지 않았습니다");
     // 문서 자리로 데려가는 동작이 살아 있어야 한다 — 맨 위로 올려 버리면 안 된다.
     const box = await page.locator(".report-editor").boundingBox();
-    expect(box.y < 400, `보고가 화면 안에 들어오지 않았습니다 (y=${Math.round(box.y)})`);
+    expect(box.y < 400, `정리가 화면 안에 들어오지 않았습니다 (y=${Math.round(box.y)})`);
   });
 
   await check("맨 위로 단추가 내렸을 때만 나타난다", async () => {
     await go(`#/projects/${seeded.projectA}`);
-    // 앞선 시험이 보고를 열어 놓았을 수 있다. 맨 위에서 시작하는지부터 맞춰 둔다.
+    // 앞선 시험이 정리를 열어 놓았을 수 있다. 맨 위에서 시작하는지부터 맞춰 둔다.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     equal(await page.locator(".scroll-top").count(), 0, "맨 위에서의 단추 수");
@@ -857,16 +857,16 @@ async function main() {
 
   console.log("\n[2-4] 거르기·정렬·검색 (TODO 49·52·53·57)");
 
-  await check("보고 대상이 기본 순서로 선다 (보고 이력 없음 먼저)", async () => {
+  await check("정리 대상이 기본 순서로 선다 (정리 이력 없음 먼저)", async () => {
     await go("#/reports");
     const first = await page.locator(".grid tbody tr").first().innerText();
-    expect(first.includes("보고 이력 없음"), `맨 위가 보고 이력 없음이 아닙니다: ${first}`);
+    expect(first.includes("정리 이력 없음"), `맨 위가 정리 이력 없음이 아닙니다: ${first}`);
     expect(await page.locator(".sort-note").count() > 0, "기본 순서 표시가 없습니다");
     // 점수 열은 없앴다 — 기본 순서가 더는 점수순이 아니라 쓰이지 않는 숫자가 된다.
     expect(!(await page.locator(".grid thead").innerText()).includes("점수"), "점수 열이 남아 있습니다");
   });
 
-  await check("보고 대상을 담당자로 거른다", async () => {
+  await check("정리 대상을 담당자로 거른다", async () => {
     await go("#/reports");
     const all = await page.locator(".grid tbody tr").count();
     await page.selectOption(".candidates .filters select:nth-of-type(3)", "김현우");
@@ -936,15 +936,15 @@ async function main() {
     equal(await page.locator(".filters select").last().inputValue(), "due", "정렬 상자의 값");
   });
 
-  await check("상단 검색으로 보고를 찾는다 (피보고자)", async () => {
+  await check("상단 검색으로 정리를 찾는다 (받는 사람)", async () => {
     await go("#/search?q=" + encodeURIComponent("주요업무"));
     const cards = await page.locator(".search-results .card h2").allInnerTexts();
-    expect(cards.some((text) => text.startsWith("보고")), `보고 갈래가 없습니다: ${cards}`);
-    // 눌러서 그 보고 문서로 바로 갈 수 있어야 한다.
-    const link = page.locator(".search-results .card", { hasText: "보고 " }).locator("a").first();
+    expect(cards.some((text) => text.startsWith("정리")), `정리 갈래가 없습니다: ${cards}`);
+    // 눌러서 그 정리 문서로 바로 갈 수 있어야 한다.
+    const link = page.locator(".search-results .card", { hasText: "정리 " }).locator("a").first();
     await link.click();
     await page.waitForTimeout(1200);
-    expect(await page.locator(".report-editor").count() > 0, "보고 문서가 열리지 않았습니다");
+    expect(await page.locator(".report-editor").count() > 0, "정리 문서가 열리지 않았습니다");
   });
 
   await check("상단 검색으로 담당자와 태그도 찾는다", async () => {
@@ -954,14 +954,14 @@ async function main() {
     expect(text.includes("공정 자동화"), `담당 과제가 안 나옵니다: ${text.slice(0, 200)}`);
   });
 
-  await check("대시보드는 보고 대상 목록 대신 길만 열어 둔다", async () => {
+  await check("대시보드는 정리 대상 목록 대신 길만 열어 둔다", async () => {
     await go("#/projects");
-    equal(await page.locator(".dash-list").count(), 0, "대시보드에 남은 보고 대상 목록");
+    equal(await page.locator(".dash-list").count(), 0, "대시보드에 남은 정리 대상 목록");
     const link = page.locator(".dash-mini.go");
-    expect(await link.count() > 0, "보고 대상으로 가는 길이 없습니다");
+    expect(await link.count() > 0, "정리 대상으로 가는 길이 없습니다");
     await link.click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `보고 대상으로 가지 않았습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `정리 대상으로 가지 않았습니다: ${page.url()}`);
   });
 
   console.log("\n[2-5] 안전망과 안내 (TODO 37-1·62·63)");
@@ -1085,10 +1085,10 @@ async function main() {
     expect(await page.locator(".grid").count() > 0, "과제 목록으로 가지 않았습니다");
   });
 
-  console.log("\n[2-6] 보고 마커 (TODO 35)");
+  console.log("\n[2-6] 정리 마커 (TODO 35)");
 
-  await check("보고 뒤에 지난 날짜로 쓴 기록도 미보고로 보인다", async () => {
-    // 선만으로는 표현할 수 없던 경우다 — 날짜순으로는 선 아래에 놓이는데 실제로는 미보고다.
+  await check("정리 뒤에 지난 날짜로 쓴 기록도 미정리로 보인다", async () => {
+    // 선만으로는 표현할 수 없던 경우다 — 날짜순으로는 선 아래에 놓이는데 실제로는 미정리다.
     const project = seeded.projectA;
     await api.post(`/api/projects/${project}/entries`, {
       date: "2026-08-21", title: "뒤늦게 쓴 시험", body: "## 내용\n\n깜빡했던 기록\n",
@@ -1097,19 +1097,19 @@ async function main() {
 
     const row = page.locator(".timeline .entry").filter({ hasText: "뒤늦게 쓴 시험" });
     expect(await row.count() > 0, "뒤늦게 쓴 기록이 안 보입니다");
-    expect((await row.innerText()).includes("미보고"), "미보고 딱지가 없습니다");
+    expect((await row.innerText()).includes("미정리"), "미정리 딱지가 없습니다");
   });
 
-  await check("이미 보고한 기록에는 미보고 딱지가 없다", async () => {
+  await check("이미 정리한 기록에는 미정리 딱지가 없다", async () => {
     await go(`#/projects/${seeded.projectA}`);
     const reported = page.locator(".timeline .entry").filter({ hasText: "1차 시제품" });
     if (await reported.count() > 0) {
-      expect(!(await reported.innerText()).includes("미보고"), "보고한 기록에 딱지가 붙었습니다");
+      expect(!(await reported.innerText()).includes("미정리"), "정리한 기록에 딱지가 붙었습니다");
     }
   });
 
-  await check("보고가 여러 건이어도 선은 하나만 긋는다", async () => {
-    // 보고마다 그으면 이력이 쌓일수록 선이 늘어 정작 경계가 안 보인다.
+  await check("정리가 여러 건이어도 선은 하나만 긋는다", async () => {
+    // 정리마다 그으면 이력이 쌓일수록 선이 늘어 정작 경계가 안 보인다.
     await go(`#/projects/${seeded.projectA}`);
     const markers = await page.locator(".timeline .report-marker").count();
     expect(markers <= 1, `선이 ${markers}개 그어졌습니다`);
@@ -1217,7 +1217,7 @@ async function main() {
     }
   });
 
-  await check("보고 리마인더 배너의 글자가 읽힌다", async () => {
+  await check("정리 리마인더 배너의 글자가 읽힌다", async () => {
     await go("#/projects");
     // 배너는 월·화에만 뜬다. 요일에 따라 시험이 되었다 말았다 하면 안 되므로
     // 같은 클래스로 만든 요소를 넣어 색만 잰다.
@@ -1226,9 +1226,9 @@ async function main() {
         const box = document.createElement("div");
         box.className = `report-reminder ${phase} probe-${phase}`;
         box.innerHTML =
-          '<span class="reminder-mark">오늘 보고</span>' +
-          '<span class="reminder-text">보고할 진행이 쌓인 과제 3건</span>' +
-          '<a class="reminder-go" href="#/reports">보고 대상 보기</a>';
+          '<span class="reminder-mark">오늘 정리</span>' +
+          '<span class="reminder-text">정리할 진행이 쌓인 과제 3건</span>' +
+          '<a class="reminder-go" href="#/reports">정리 대상 보기</a>';
         document.querySelector("main").prepend(box);
       }
     });
@@ -1246,7 +1246,7 @@ async function main() {
 
   await check("변경분의 추가·삭제 줄이 읽힌다", async () => {
     await go(`#/projects/${seeded.projectA}?report=${seeded.draft}`);
-    await page.getByRole("button", { name: "지난 보고 대비" }).click();
+    await page.getByRole("button", { name: "지난 정리 대비" }).click();
     await page.waitForTimeout(600);
     for (const [label, selector] of [["추가", ".diff-add"], ["삭제", ".diff-del"], ["같음", ".diff-same"]]) {
       const value = await contrastOf(`${selector} .diff-text`);
@@ -1254,16 +1254,16 @@ async function main() {
     }
   });
 
-  await check("보고 이력·오류 기록의 글자가 읽힌다", async () => {
+  await check("정리 이력·오류 기록의 글자가 읽힌다", async () => {
     await go("#/history");
     for (const [label, selector] of [
       ["날짜", ".history-date"],
       ["과제", ".history-project"],
       ["발췌", ".history-excerpt"],
-      ["보고처", ".history-audience"],
+      ["정리처", ".history-audience"],
     ]) {
       const value = await contrastOf(selector);
-      expect(value >= AA, `보고 이력 ${label} ${value} < ${AA}`);
+      expect(value >= AA, `정리 이력 ${label} ${value} < ${AA}`);
     }
     await go("#/settings?tab=check");
     for (const [label, selector] of [
@@ -1278,10 +1278,10 @@ async function main() {
 
   await check("이번에 새로 생긴 안내 글자도 읽힌다", async () => {
     await go("#/projects");
-    // 대시보드에서 보고 대상으로 가는 길 — 연한 파랑 위의 파란 글씨라 위험한 조합이다.
+    // 대시보드에서 정리 대상으로 가는 길 — 연한 파랑 위의 파란 글씨라 위험한 조합이다.
     if (await page.locator(".dash-mini.go").count()) {
       const value = await contrastOf(".dash-mini.go");
-      expect(value >= AA, `[보고 대상 보기] ${value} < ${AA}`);
+      expect(value >= AA, `[정리 대상 보기] ${value} < ${AA}`);
     }
     // 연도로 걸러 숨은 과제 안내 — 화면에 없을 수 있으므로 같은 모양을 만들어 잰다.
     await page.evaluate(() => {
@@ -1344,8 +1344,8 @@ async function main() {
   await check("표의 흐린 글자도 최소 기준은 넘는다", async () => {
     await go("#/reports");
     for (const [label, selector] of [
-      ["보고처 링크", ".audience-link"],
-      ["보고 경과", ".due"],
+      ["정리처 링크", ".audience-link"],
+      ["정리 경과", ".due"],
       ["과제 번호", ".project-id"],
     ]) {
       const value = await contrastOf(selector);
@@ -1355,14 +1355,14 @@ async function main() {
 
   console.log("\n[5] 사용자 관점 점검에서 고친 것 (TODO 81~90)");
 
-  await check("대시보드가 적은 보고 대상 수와 누른 뒤 나오는 수가 같다", async () => {
+  await check("대시보드가 적은 정리 대상 수와 누른 뒤 나오는 수가 같다", async () => {
     // 화면에 세우는 줄은 상위 몇 건으로 잘리지만, 글자로 적는 수는 전체여야 한다 (TODO 82).
     await go("#/projects");
     const label = await page.locator(".dash-candidates .dash-mini").first().innerText();
     const said = Number(label.match(/(\d+)건/)[1]);
     await go("#/reports");
     const listed = await page.locator(".grid tbody tr").count();
-    equal(said, listed, "대시보드가 적은 수와 보고 대상 목록의 줄 수");
+    equal(said, listed, "대시보드가 적은 수와 정리 대상 목록의 줄 수");
   });
 
 
@@ -1425,7 +1425,7 @@ async function main() {
 
   console.log("\n[6] 배너가 말한 곳으로 데려가는가 (TODO 91)");
 
-  // 오늘을 보고일로 만들어 배너를 띄운다. (JS 는 일=0, 파이썬은 월=0)
+  // 오늘을 정리일로 만들어 배너를 띄운다. (JS 는 일=0, 파이썬은 월=0)
   await api.put("/api/settings", { report_weekday: (new Date().getDay() + 6) % 7 });
 
   /** 그날의 열린 초안을 모두 치운다 — 시드가 만들어 둔 것이 섞이면 건수 갈래를 못 본다. */
@@ -1458,8 +1458,8 @@ async function main() {
       expect((await link.innerText()).includes("공정 자동화"), "어느 과제인지 이름이 없다");
       await link.click();
       await page.waitForTimeout(900);
-      // 보고 편집기가 열려 있어야 한다 — 후보 목록이 아니다.
-      equal(await page.locator(".report-editor").count(), 1, "열린 보고 편집기");
+      // 정리 편집기가 열려 있어야 한다 — 후보 목록이 아니다.
+      equal(await page.locator(".report-editor").count(), 1, "열린 정리 편집기");
     });
   });
 
@@ -1477,7 +1477,7 @@ async function main() {
     });
   });
 
-  await check("초안이 없으면 보고 대상으로 보내고 무엇을 할지 알려 준다", async () => {
+  await check("초안이 없으면 정리 대상으로 보내고 무엇을 할지 알려 준다", async () => {
     await clearDrafts();
     await go("#/projects");
     const link = page.locator(".report-reminder .reminder-go");
@@ -1489,7 +1489,7 @@ async function main() {
     expect(picked.includes("담기"), `안내가 없다: ${picked}`);
   });
 
-  await check("확정을 기다리는 초안이 보고 대상 화면 맨 위에 선다", async () => {
+  await check("확정을 기다리는 초안이 정리 대상 화면 맨 위에 선다", async () => {
     await withDrafts([seeded.projectA, seeded.projectB], async () => {
       await go("#/reports");
       const card = page.locator(".drafts-waiting");
@@ -1579,9 +1579,9 @@ async function main() {
     equal(groups.length, 2, "부서·담당자 두 묶음");
   });
 
-  console.log("\n[8] 기간에 든 보고를 표에서 알아본다 (TODO 93)");
+  console.log("\n[8] 기간에 든 정리를 표에서 알아본다 (TODO 93)");
 
-  /** 그 날짜에 **확정된** 보고를 하나 만든다 — 과제별 보고 표는 확정된 것만 센다. */
+  /** 그 날짜에 **확정된** 정리를 하나 만든다 — 과제별 정리 표는 확정된 것만 센다. */
   async function frozenReport(project, date) {
     const draft = await api.post(`/api/projects/${project}/reports/draft`, { report_date: date });
     await api.post(`/api/reports/${draft.id}/freeze`);
@@ -1601,21 +1601,21 @@ async function main() {
     await frozenReport(seeded.projectA, date);
   }
 
-  await check("기간에 든 보고만 다른 색으로 선다", async () => {
+  await check("기간에 든 정리만 다른 색으로 선다", async () => {
     await go("#/history?from=2026-06-19&to=2026-06-19");
     await openGrid();
     const marked = page.locator(".month-grid .month-hit.marked");
     equal(await marked.count(), 1, "표시된 칸 수");
-    expect((await marked.innerText()).includes("06-19"), "표시된 것이 그날의 보고가 아니다");
+    expect((await marked.innerText()).includes("06-19"), "표시된 것이 그날의 정리가 아니다");
     // 표를 펼치기 전에도 몇 건이 걸렸는지 알 수 있어야 한다.
     equal((await page.locator(".month-marked-count").innerText()).trim(),
-      "기간에 든 보고 1건", "머리글 옆 건수");
+      "기간에 든 정리 1건", "머리글 옆 건수");
     // 나머지는 그대로 파랗다 — 다 붉으면 표시가 아니다.
     expect(await page.locator(".month-grid .month-hit:not(.marked)").count() > 0,
       "견줄 파란 칸이 없습니다 (시험 자료 문제)");
   });
 
-  await check("한 달에 세 번 넘게 보고해도 칸에 모두 선다 — +N 으로 접지 않는다 (326)", async () => {
+  await check("한 달에 세 번 넘게 정리해도 칸에 모두 선다 — +N 으로 접지 않는다 (326)", async () => {
     await go("#/history?from=2026-06-19&to=2026-06-19");
     await openGrid();
     const cell = page.locator(".month-grid td.month-cell.marked").first();
@@ -1647,10 +1647,10 @@ async function main() {
       "표시된 칸과 보통 칸의 색이 같습니다");
   });
 
-  await check("오늘 보고한 건도 같은 길로 찾아진다", async () => {
-    // 배너의 [오늘 보고한 N건 보기] 는 결국 from=to=오늘인 기간 조건이다 (TODO 93).
+  await check("오늘 정리한 건도 같은 길로 찾아진다", async () => {
+    // 배너의 [오늘 정리한 N건 보기] 는 결국 from=to=오늘인 기간 조건이다 (TODO 93).
     const date = await clearDrafts();
-    // projectB 는 앞 시험에서 [별도 보고 불필요] 가 되어 이 표에서 빠진다.
+    // projectB 는 앞 시험에서 [별도 정리 불필요] 가 되어 이 표에서 빠진다.
     await frozenReport(seeded.projectA, date);
     await go("#/projects");
     const link = page.locator(".report-reminder .reminder-go");
@@ -1660,7 +1660,7 @@ async function main() {
     await link.click();
     await page.waitForTimeout(900);
     await openGrid();
-    expect(await page.locator(".month-hit.marked").count() >= 1, "오늘 보고한 건이 표시되지 않았습니다");
+    expect(await page.locator(".month-hit.marked").count() >= 1, "오늘 정리한 건이 표시되지 않았습니다");
   });
 
   await check("가로로 밀어도 과제명 열은 왼쪽에 남는다", async () => {
@@ -1685,7 +1685,7 @@ async function main() {
 
   await check("표시한 칸이 화면 밖이면 가로로 밀어 준다", async () => {
     // 12월 것을 붉게 칠해 놓아도 그 열이 오른쪽 밖이면 여전히 찾아야 한다.
-    // 확정은 보고일이 1주 넘게 남으면 안 된다 (TODO 214 D5) — 가장 가까운 **지난** 12월 8일을 쓴다(오늘에서 1년 안)
+    // 확정은 정리일이 1주 넘게 남으면 안 된다 (TODO 214 D5) — 가장 가까운 **지난** 12월 8일을 쓴다(오늘에서 1년 안)
     const now = new Date();
     const decYear = now.getMonth() === 11 && now.getDate() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
     const decDay = `${decYear}-12-08`;
@@ -1759,7 +1759,7 @@ async function main() {
 
     await api.patch(`/api/projects/${late.id}`, { start_date: "2025-02-02" });
     await go(`#/projects/${late.id}`);
-    // 번호는 그대로다 — 이미 보고 자리에서 불린 이름을 소리 없이 바꾸지 않는다.
+    // 번호는 그대로다 — 이미 정리 자리에서 불린 이름을 소리 없이 바꾸지 않는다.
     equal((await api.get(`/api/projects/${late.id}`)).id, late.id, "고친 뒤의 번호");
 
     const note = page.locator(".year-fix");
@@ -2065,9 +2065,9 @@ async function main() {
     equal(options[2], moved, "거르기 상자의 첫 속성");
   });
 
-  console.log("\n[15] 쓰다 만 보고를 홈이 들고 있는다 (TODO 101)");
+  console.log("\n[15] 쓰다 만 정리를 홈이 들고 있는다 (TODO 101)");
 
-  /** 확정하지 않은 보고를 **전부** 치운다 — 앞 시험이 남긴 것이 섞이면 건수를 못 본다. */
+  /** 확정하지 않은 정리를 **전부** 치운다 — 앞 시험이 남긴 것이 섞이면 건수를 못 본다. */
   async function clearAllDrafts() {
     for (const item of await api.get("/api/reports?state=draft")) {
       await api.delete(`/api/reports/${item.id}`);
@@ -2081,16 +2081,16 @@ async function main() {
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
 
-  await check("확정 안 한 보고가 이번 주 할 일에 선다", async () => {
+  await check("확정 안 한 정리가 이번 주 할 일에 선다", async () => {
     await clearAllDrafts();
     const made = await api.post(`/api/projects/${seeded.projectA}/reports/draft`, {
-      report_date: dayFromToday(2), audience: "전사 주요업무 보고",
+      report_date: dayFromToday(2), audience: "전사 주요업무 정리",
     });
     try {
       await go("#/");
       const card = page.locator(".home-week");
-      const tile = card.locator(".home-stat").filter({ hasText: "작성 중인 보고" });
-      equal(await tile.count(), 1, "작성 중인 보고 칸");
+      const tile = card.locator(".home-stat").filter({ hasText: "작성 중인 정리" });
+      equal(await tile.count(), 1, "작성 중인 정리 칸");
       expect((await tile.innerText()).includes("1건"), `건수가 다릅니다: ${await tile.innerText()}`);
 
       // 개수만 적어 놓으면 그 한 건을 다시 찾아야 한다 — 이름과 갈 곳을 함께 준다.
@@ -2100,13 +2100,13 @@ async function main() {
       expect(href.includes(`report=${made.id}`), `그 초안으로 가지 않습니다: ${href}`);
       await rows.first().locator("a").click();
       await page.waitForTimeout(1000);
-      equal(await page.locator(".report-editor").count(), 1, "열린 보고 편집기");
+      equal(await page.locator(".report-editor").count(), 1, "열린 정리 편집기");
     } finally {
       await api.delete(`/api/reports/${made.id}`);
     }
   });
 
-  await check("여러 건이면 여러 줄로 서고, 지난 보고일은 붉게 센다", async () => {
+  await check("여러 건이면 여러 줄로 서고, 지난 정리일은 붉게 센다", async () => {
     await clearAllDrafts();
     const made = [];
     for (const [project, offset] of [
@@ -2119,14 +2119,14 @@ async function main() {
     try {
       await go("#/");
       const card = page.locator(".home-week");
-      expect((await card.locator(".home-stat").filter({ hasText: "작성 중인 보고" }).innerText())
+      expect((await card.locator(".home-stat").filter({ hasText: "작성 중인 정리" }).innerText())
         .includes("3건"), "건수가 3건이 아닙니다");
       equal(await card.locator(".home-drafts li").count(), 3, "세운 줄 수");
 
-      // 보고일이 지난 것만 붉다 — 아직 안 온 것은 지금 하는 일이지 밀린 일이 아니다.
+      // 정리일이 지난 것만 붉다 — 아직 안 온 것은 지금 하는 일이지 밀린 일이 아니다.
       equal(await card.locator(".home-drafts .due-danger").count(), 2, "붉게 선 줄 수");
       const text = await card.innerText();
-      expect(text.includes("2건은 보고일이 이미 지났습니다"), `안내가 없습니다: ${text}`);
+      expect(text.includes("2건은 정리일이 이미 지났습니다"), `안내가 없습니다: ${text}`);
 
       // 오래된 것이 맨 앞이다.
       const first = await card.locator(".home-drafts li").first().innerText();
@@ -2149,7 +2149,7 @@ async function main() {
     equal(await page.locator(".home-week .home-drafts").count(), 0, "빈 목록은 세우지 않는다");
   });
 
-  await check("연도를 바꿔도 쓰다 만 보고는 그대로 보인다", async () => {
+  await check("연도를 바꿔도 쓰다 만 정리는 그대로 보인다", async () => {
     // 연도는 과제를 가르는 조건이지, 지금 손에 쥔 일을 가리는 조건이 아니다.
     await clearAllDrafts();
     const made = await api.post(`/api/projects/${seeded.projectA}/reports/draft`, {
@@ -2177,7 +2177,7 @@ async function main() {
     equal(await page.locator(".nav a.active").innerText(), "도움말", "활성 메뉴");
   });
 
-  await check("확정된 보고에만 [보고 결과 · 지시사항] 칸이 있다 (TODO 107)", async () => {
+  await check("확정된 정리에만 [정리 결과 · 지시사항] 칸이 있다 (TODO 107)", async () => {
     const reports = await api.get(`/api/projects/${seeded.projectA}/reports`);
     const frozen = reports.find((item) => item.frozen);
     // [15] 가 초안을 모두 치웠으므로 하나 만들어 본다.
@@ -2191,7 +2191,7 @@ async function main() {
       await api.delete(`/api/reports/${draft.id}`);
     }
     await go(`#/projects/${seeded.projectA}?report=${frozen.id}`);
-    equal(await page.locator('[data-testid="report-feedback"]').count(), 1, "확정 보고에는 있다");
+    equal(await page.locator('[data-testid="report-feedback"]').count(), 1, "확정 정리에는 있다");
     await page.locator(".feedback-text").fill("원가 근거 자료를 다음 주까지 보완할 것");
     await page.getByRole("button", { name: "지시사항 저장" }).click();
     await page.waitForTimeout(600);
@@ -2200,7 +2200,7 @@ async function main() {
     expect((await page.locator(".feedback-state.open").count()) === 1, "답하지 않음 표시");
   });
 
-  await check("답하지 않은 지시가 과제 위쪽 띠와 보고이력 필터에 선다", async () => {
+  await check("답하지 않은 지시가 과제 위쪽 띠와 정리 이력 필터에 선다", async () => {
     await go(`#/projects/${seeded.projectA}`);
     equal(await page.locator('[data-testid="open-feedback"]').count(), 1, "과제 위쪽 띠");
     expect((await page.locator('[data-testid="open-feedback"]').innerText()).includes("1건"), "건수");
@@ -2215,7 +2215,7 @@ async function main() {
       report_date: dayFromToday(1),
     });
     try {
-      expect(made.body.startsWith("## 지난 보고 지시사항"), `초안 머리: ${made.body.slice(0, 40)}`);
+      expect(made.body.startsWith("## 지난 정리 지시사항"), `초안 머리: ${made.body.slice(0, 40)}`);
       expect(made.body.includes("원가 근거 자료"), "지시 본문");
     } finally {
       await api.delete(`/api/reports/${made.id}`);
@@ -2262,7 +2262,7 @@ async function main() {
     await fetch(`${BASE}/api/projects/${newId}/archive`, { method: "POST" });
   });
 
-  await check("[표 복사]가 과제목록·보고대상·홈 표에 있다 (TODO 108)", async () => {
+  await check("[표 복사]가 과제목록·주간 정리·홈 표에 있다 (TODO 108)", async () => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
     await go("#/projects");
     equal(await page.locator(".toolbar .copy-table").count(), 1, "과제목록");
@@ -2274,7 +2274,7 @@ async function main() {
     equal(lines.length - 1, await page.locator("table.grid tbody tr").count(), "줄 수가 표와 같다");
     equal(await page.locator(".toolbar .copy-table").innerText(), "복사됨 ✓", "눌린 표시");
     await go("#/reports");
-    equal(await page.locator(".toolbar .copy-table").count(), 1, "보고대상");
+    equal(await page.locator(".toolbar .copy-table").count(), 1, "주간 정리");
     await go("#/?tab=status");
     expect((await page.locator(".home .copy-table").count()) >= 2, "홈 표들");
   });
@@ -2294,7 +2294,7 @@ async function main() {
   await check("진행일지의 ## 계획이 과제 위쪽과 홈의 다음 할 일에 선다 (TODO 112)", async () => {
     const entry = await api.post(`/api/projects/${seeded.projectB}/entries`, {
       date: dayFromToday(0), title: "설비 점검",
-      body: "## 내용\n\n점검 완료\n\n## 계획\n\n- 다음 주 2차 점검\n- 보고서 초안 작성\n",
+      body: "## 내용\n\n점검 완료\n\n## 계획\n\n- 다음 주 2차 점검\n- 정리 글 초안 작성\n",
     });
     try {
       await go(`#/projects/${seeded.projectB}`);
@@ -2782,7 +2782,7 @@ async function main() {
 
 
 
-  await check("보고이력에서 조건을 바꿔도 돌아갈 길이 남는다", async () => {
+  await check("정리 이력에서 조건을 바꿔도 돌아갈 길이 남는다", async () => {
     await go("#/?tab=status");
     const link = page.locator('.home-team a[href^="#/history"]').first();
     if ((await link.count()) === 0) return;
@@ -2794,7 +2794,7 @@ async function main() {
     equal(await page.locator(".report-history a.back").count(), 1, "뒤로 가기 줄");
   });
 
-  await check("보고 초안의 첨부를 지울 수 있다 (TODO 129)", async () => {
+  await check("정리 초안의 첨부를 지울 수 있다 (TODO 129)", async () => {
     const made = await api.post(`/api/projects/${seeded.projectA}/reports/draft`, {
       report_date: dayFromToday(3),
     });
@@ -2825,13 +2825,13 @@ async function main() {
     }
   });
 
-  await check("확정된 보고에는 삭제 단추가 없다", async () => {
+  await check("확정된 정리에는 삭제 단추가 없다", async () => {
     const reports = await api.get(`/api/projects/${seeded.projectA}/reports`);
     const frozen = reports.find((item) => item.frozen);
     await go(`#/projects/${seeded.projectA}?report=${frozen.id}`);
     const rows = page.locator(".report-editor .attachments li");
     if ((await rows.count()) === 0) return; // 첨부가 없으면 볼 것이 없다
-    equal(await rows.first().getByRole("button", { name: "삭제" }).count(), 0, "확정 보고의 삭제 단추");
+    equal(await rows.first().getByRole("button", { name: "삭제" }).count(), 0, "확정 정리의 삭제 단추");
   });
 
   console.log("\n[23] 이름과 나이테 표시 (TODO 132)");
@@ -3039,7 +3039,7 @@ async function main() {
     expect(!cells.some((text) => /^(0|0건|0\.0)$/.test(text.trim())), "과제목록에 0 이 남았습니다");
     await go("#/reports");
     const unreported = await page.locator("table.grid tbody td").allInnerTexts();
-    expect(!unreported.some((text) => text.trim() === "0건"), "보고대상에 0건이 남았습니다");
+    expect(!unreported.some((text) => text.trim() === "0건"), "주간 정리에 0건이 남았습니다");
   });
 
   await check("과제목록에 성격 칸 — 속성 바로 옆, 없으면 - (159)", async () => {
@@ -3408,7 +3408,7 @@ async function main() {
     for (const item of [right, left, root]) await fetch(`${BASE}/api/projects/${item.id}/archive`, { method: "POST" });
   });
 
-  await check("다년도 과제의 이름 뒤에 단계 띠가 선다 — 과제목록 · 상세 · 보고대상 · 검색 (175)", async () => {
+  await check("다년도 과제의 이름 뒤에 단계 띠가 선다 — 과제목록 · 상세 · 주간 정리 · 검색 (175)", async () => {
     const one = await api.post("/api/projects", { title: "띠확인 앞단계" });
     const two = await api.post("/api/projects", { title: "띠확인 뒷단계", predecessors: [one.id] });
     await go("#/projects");
@@ -3418,7 +3418,7 @@ async function main() {
     await go(`#/projects/${two.id}`);
     equal((await page.locator("h1 .stage-band").innerText()).trim(), "2단계", "상세 제목");
     await go("#/reports");
-    equal((await page.locator("tr", { hasText: "띠확인 앞단계" }).locator(".stage-band").innerText()).trim(), "1단계", "보고대상");
+    equal((await page.locator("tr", { hasText: "띠확인 앞단계" }).locator(".stage-band").innerText()).trim(), "1단계", "주간 정리");
     await go(`#/search?q=${encodeURIComponent("띠확인")}`);
     await page.waitForTimeout(500);
     expect((await page.locator(".result-list .stage-band").count()) >= 2, "검색");
@@ -3491,7 +3491,7 @@ async function main() {
 
 
 
-  console.log("\n[37] 단추 색은 목적별로 — 파랑 만들기 · 보라 보고 · 갈색 확정 · 빨강 삭제 · 연한 선택 (TODO 189)");
+  console.log("\n[37] 단추 색은 목적별로 — 파랑 만들기 · 보라 정리 · 갈색 확정 · 빨강 삭제 · 연한 선택 (TODO 189)");
 
   const bgOf = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
   const readable = async (locator, label) => {
@@ -3500,28 +3500,28 @@ async function main() {
     expect(value >= AA, `${label} 글자 대비 ${value} < ${AA}`);
   };
 
-  await check("보고는 어느 화면에서나 보라, 확정은 갈색, 그 자리의 저장은 흰 단추 (189)", async () => {
+  await check("정리는 어느 화면에서나 보라, 확정은 갈색, 그 자리의 저장은 흰 단추 (189)", async () => {
     await go(`#/projects/${seeded.projectA}`);
-    const make = page.getByRole("button", { name: "보고 초안 만들기", exact: true }).first();
-    equal(await bgOf(make), "rgb(70, 41, 186)", "과제 상세의 [보고 초안 만들기] 는 보라");
-    await readable(make, "[보고 초안 만들기]");
+    const make = page.getByRole("button", { name: "정리 초안 만들기", exact: true }).first();
+    equal(await bgOf(make), "rgb(70, 41, 186)", "과제 상세의 [정리 초안 만들기] 는 보라");
+    await readable(make, "[정리 초안 만들기]");
     await go("#/reports");
-    const row = page.locator("button.report.ghost", { hasText: "보고 초안" }).first();
-    equal(await row.count(), 1, "보고대상 줄의 [보고 초안] 도 보고 갈래");
+    const row = page.locator("button.report.ghost", { hasText: "정리 초안" }).first();
+    equal(await row.count(), 1, "주간 정리 줄의 [정리 초안] 도 정리 갈래");
     equal(await bgOf(row), "rgb(246, 243, 254)", "줄마다는 연보라");
-    await readable(row, "줄의 [보고 초안]");
+    await readable(row, "줄의 [정리 초안]");
     // 앞선 시험이 씨앗의 초안을 확정했을 수 있다 — 새 초안을 하나 만들어 연다
     const fresh = await api.post(`/api/projects/${seeded.projectB}/reports/draft`, { report_date: null, audience: null });
     await go(`#/projects/${seeded.projectB}?report=${fresh.id}`);
-    const freeze = page.getByRole("button", { name: "보고 확정", exact: true }).first();
-    equal(await bgOf(freeze), "rgb(111, 67, 30)", "[보고 확정] 은 갈색");
-    await readable(freeze, "[보고 확정]");
-    // 이름이 꼭 [저장] 인 단추만 — "피보고자만 저장"(확정 보고 · 바꾼 것 없으면 꺼져 회색)까지 잡으면 색이 엇갈린다
+    const freeze = page.getByRole("button", { name: "정리 확정", exact: true }).first();
+    equal(await bgOf(freeze), "rgb(111, 67, 30)", "[정리 확정] 은 갈색");
+    await readable(freeze, "[정리 확정]");
+    // 이름이 꼭 [저장] 인 단추만 — "받는 사람만 저장"(확정 정리 · 바꾼 것 없으면 꺼져 회색)까지 잡으면 색이 엇갈린다
     const save = page.locator(".report-editor").getByRole("button", { name: "저장", exact: true }).first();
-    // 바꾼 것이 없으면 [저장] 은 꺼져 회색 — 켜져 있으면 흰 단추. 어느 쪽이든 보고 갈래(보라)가 아니다
+    // 바꾼 것이 없으면 [저장] 은 꺼져 회색 — 켜져 있으면 흰 단추. 어느 쪽이든 정리 갈래(보라)가 아니다
     if (await save.count()) {
       const wanted = (await save.isDisabled()) ? "rgb(231, 231, 231)" : "rgb(255, 255, 255)";
-      equal(await bgOf(save), wanted, "보고 편집기의 [저장] 은 흰 단추(꺼지면 회색) 그대로");
+      equal(await bgOf(save), wanted, "정리 편집기의 [저장] 은 흰 단추(꺼지면 회색) 그대로");
     }
   });
 
@@ -3531,9 +3531,9 @@ async function main() {
   console.log("\n[39] 읽기 전용 공유 — 바깥에서는 읽기만, 서버 PC 에서는 그대로 (TODO 191 · 192)");
 
 
-  console.log("\n[40] 과제를 바꿔도 편집 상태가 안 샌다 · 읽기 전용 공유의 보고 편집기 · 복사 · 숨길 것과 보일 것 (TODO 207 · 208)");
+  console.log("\n[40] 과제를 바꿔도 편집 상태가 안 샌다 · 읽기 전용 공유의 정리 편집기 · 복사 · 숨길 것과 보일 것 (TODO 207 · 208)");
 
-  // 접수 없이 만든 스마트과제 — [접수로 되돌리기] 가 서는 과제. 초안 보고 하나와 엑셀 첨부를 단다.
+  // 접수 없이 만든 스마트과제 — [접수로 되돌리기] 가 서는 과제. 초안 정리 하나와 엑셀 첨부를 단다.
   const shareMeta = await api.get("/api/meta");
   const shareProject = await api.post("/api/projects", {
     title: "공유 확인 과제", type: shareMeta.classified_type, body: "## 과제 개요\n\n공유 화면 확인용\n",
@@ -3568,7 +3568,7 @@ async function main() {
 
   await fetch(`${BASE}/api/projects/${shareProject.id}/archive`, { method: "POST" });
 
-  console.log("\n[41] 닫으면 아무것도 바뀌지 않는다 — 편집기 안에서 먼저 서버에 쓴 것 · 보고 편집기 [닫기] (TODO 213 · 211 · 210 ⑥)");
+  console.log("\n[41] 닫으면 아무것도 바뀌지 않는다 — 편집기 안에서 먼저 서버에 쓴 것 · 정리 편집기 [닫기] (TODO 213 · 211 · 210 ⑥)");
   // 앞 묶음에서 걸어 둔 "다음 확인 창 하나" 가 쓰이지 않고 남으면 이 묶음의 확인 창을 엉뚱하게 받는다 — 전역 handler(accept)로 되돌린다
   page.removeAllListeners("dialog");
   page.on("dialog", (dialog) => dialog.accept());
@@ -3683,13 +3683,13 @@ async function main() {
       equal((await api.get(`/api/entries/${kept.id}/attachments`)).length, 0, "[저장] 했는데 첨부가 남았다");
     });
 
-    await check("보고 편집기 [닫기] · 다른 보고 누르기 — 고친 것이 있으면 묻고, 닫으면 주소의 ?report= 도 뗀다 (211 ④ · 210 ⑥)", async () => {
+    await check("정리 편집기 [닫기] · 다른 정리 누르기 — 고친 것이 있으면 묻고, 닫으면 주소의 ?report= 도 뗀다 (211 ④ · 210 ⑥)", async () => {
       const first = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(3), audience: "팀장" });
       const second = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(10), audience: "팀장" });
       await go(`#/projects/${f1Project.id}?report=${first.id}`);
       await page.waitForTimeout(600);
       const editor = page.locator(".report-editor");
-      equal(await editor.count(), 1, "보고 편집기");
+      equal(await editor.count(), 1, "정리 편집기");
       // 아무것도 안 고쳤으면 묻지 않고 닫힌다
       let dialogs = 0;
       const countDialog = () => { dialogs += 1; };
@@ -3700,7 +3700,7 @@ async function main() {
       equal(dialogs, 0, "고친 것이 없는데 물었다");
       equal(await page.locator(".report-editor").count(), 0, "닫힌다");
       expect(!page.url().includes("report="), `닫았는데 주소에 report 가 남았다: ${page.url()}`);
-      // 다시 열고 고친 뒤 [닫기] → [취소] 하면 그대로, 다른 보고를 눌러도 묻는다
+      // 다시 열고 고친 뒤 [닫기] → [취소] 하면 그대로, 다른 정리를 눌러도 묻는다
       await page.locator(".report-open").filter({ hasText: first.report_date }).click();
       await page.waitForTimeout(800);
       expect(page.url().includes(`report=${first.id}`), `열었는데 주소에 report 가 없다: ${page.url()}`);
@@ -3709,12 +3709,12 @@ async function main() {
       let asked = askNext(false);
       await page.locator(".report-editor").getByRole("button", { name: "닫기", exact: true }).click();
       await page.waitForTimeout(500);
-      expect(asked.message?.includes("저장하지 않은 보고를 버릴까요?"), `묻는 말: ${asked.message}`);
+      expect(asked.message?.includes("저장하지 않은 정리를 버릴까요?"), `묻는 말: ${asked.message}`);
       equal(await page.locator(".report-editor").count(), 1, "[취소] 했는데 닫혔다");
       asked = askNext(false);
       await page.locator(".report-open").filter({ hasText: second.report_date }).click();
       await page.waitForTimeout(600);
-      expect(asked.message?.includes("버릴까요?"), `다른 보고를 누를 때 묻는다: ${asked.message}`);
+      expect(asked.message?.includes("버릴까요?"), `다른 정리를 누를 때 묻는다: ${asked.message}`);
       expect((await page.locator(".report-editor textarea").first().inputValue()).includes("고친 글"), "[취소] 했는데 고친 글이 사라졌다");
       // [확인] 하면 닫히고, 서버의 본문은 그대로
       asked = askNext(true);
@@ -4419,7 +4419,7 @@ async function main() {
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
     const longDid = ["- 설비 로그 8종을 매일 모으는 집계 스크립트를 설계하고 작성함", "- 현장 담당자 12명에게 사용법 교육을 두 차례 진행함",
-      "- 집계 오류 알림과 점검 절차를 만들어 운영 문서로 정리함", "- 월말 보고 서식을 표준화해 공용 폴더에 올림",
+      "- 집계 오류 알림과 점검 절차를 만들어 운영 문서로 정리함", "- 월말 정리 서식을 표준화해 공용 폴더에 올림",
       "- 다른 두 팀에 같은 방식을 소개함", "- 석 달 동안 운영하며 지적 사항 9건을 고침"].join("\n");
     await check("양식의 두 칸은 위아래 · 글에 맞춰 자라고 · 공백 포함 글자 수 (240 ① ② ③)", async () => {
       await go(`#/projects/${made.id}`);
@@ -4453,13 +4453,13 @@ async function main() {
       equal(await result.inputValue(), "결과\n\n- 주 4시간 → 30분으로 줄임\n- 오류 0건\n\n다른 팀도 씀", "정리된 글");
       await row.getByRole("button", { name: "되돌리기" }).click();
       equal(await result.inputValue(), pasted, "되돌린 글");
-      await result.fill("- 주 4시간 → 30분으로 줄임\n- 오류 0건\n- 다른 두 팀도 같은 방식\n- 보고 준비 절반\n- 만족도 4.6점\n- 압연 공정으로 넓힘");
+      await result.fill("- 주 4시간 → 30분으로 줄임\n- 오류 0건\n- 다른 두 팀도 같은 방식\n- 정리 준비 절반\n- 만족도 4.6점\n- 압연 공정으로 넓힘");
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(900);
     });
   }
 
-  console.log("\n[60] 팀장의 인정 한 줄 · 이력 채움 · 보고 횟수 (TODO 242)");
+  console.log("\n[60] 팀장의 인정 한 줄 · 이력 채움 · 정리 횟수 (TODO 242)");
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
     await check("팀장 양식에 인정 한 줄 — 명부의 팀장 자신의 줄에는 없다 · 저장하면 줄에 보인다 (242 A2)", async () => {
@@ -5328,7 +5328,7 @@ async function main() {
     }
   });
 
-  await check("2번 묶음 (335 · 338 · 339 · 340 · 341 · 342) — 첨부 최대 크기 · 마지막 보고 칸 · 번호 · 이름 찾기 · 머리 숫자 · 그룹 태그 정리 · 빠른 기간", async () => {
+  await check("2번 묶음 (335 · 338 · 339 · 340 · 341 · 342) — 첨부 최대 크기 · 마지막 정리 칸 · 번호 · 이름 찾기 · 머리 숫자 · 그룹 태그 정리 · 빠른 기간", async () => {
     // 339 — 번호 · 이름 찾기
     await go("#/projects?year=all");
     await page.locator(".project-table tbody tr").first().waitFor({ timeout: 8000 });
@@ -5339,11 +5339,11 @@ async function main() {
     expect(page.url().includes("find="), "주소에 남는다");
     await page.locator("[data-testid=list-find]").fill("");
     await page.waitForTimeout(700);
-    // 338 — 보고 경과일순이면 "마지막 보고" 칸
+    // 338 — 정리 경과일순이면 "마지막 정리" 칸
     equal(await page.locator("[data-testid=last-report-cell]").count(), 0, "다른 정렬에는 없다");
     await page.locator(".filters select").filter({ has: page.locator("option[value=reported]") }).selectOption("reported");
     await page.locator("[data-testid=last-report-cell]").first().waitFor({ timeout: 8000 });
-    expect(/D\+|미보고|년 넘음/.test(await page.locator("[data-testid=last-report-cell]").first().innerText()), "마지막 보고 칸의 내용");
+    expect(/D\+|미정리|년 넘음/.test(await page.locator("[data-testid=last-report-cell]").first().innerText()), "마지막 정리 칸의 내용");
     // 340 — 머리 숫자를 누르면 그 부분으로
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline").waitFor({ timeout: 8000 });
@@ -5351,7 +5351,7 @@ async function main() {
     await page.locator(".summary-bar").getByRole("button", { name: /건$/ }).first().click();
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => window.scrollY) > 50, "눌러서 내려감");
-    // 342 — 보고이력 [이번 달]
+    // 342 — 정리 이력 [이번 달]
     await go("#/history");
     await page.locator(".history-quick").getByRole("button", { name: "이번 달" }).click();
     await page.waitForTimeout(500);
@@ -5537,18 +5537,18 @@ async function main() {
     expect(await page.locator(".home-week .wk-col-title").count() >= 1, "단 이름");
   });
 
-  await check("382 · 383 — 인쇄 때 보고 본문을 펼친다 · 메모 줄마다 [수정] · [삭제]", async () => {
-    // 382 — 보고 본문은 화면에서는 숨고, 인쇄 때만 보인다
+  await check("382 · 383 — 인쇄 때 정리 본문을 펼친다 · 메모 줄마다 [수정] · [삭제]", async () => {
+    // 382 — 정리 본문은 화면에서는 숨고, 인쇄 때만 보인다
     const report = (await api.get("/api/reports?state=frozen"))[0];
     const full = await api.get(`/api/reports/${report.id}`);
     await go(`#/projects/${report.project_id}`);
     const printBody = page.locator(".report-list .report-print-body").first();
     await page.locator(".report-list li").first().waitFor({ timeout: 8000 });
-    expect(!(await printBody.isVisible()), "화면에서는 보고 본문이 숨어 있다");
+    expect(!(await printBody.isVisible()), "화면에서는 정리 본문이 숨어 있다");
     await page.emulateMedia({ media: "print" });
-    expect(await printBody.isVisible(), "인쇄 때 보고 본문이 보인다");
+    expect(await printBody.isVisible(), "인쇄 때 정리 본문이 보인다");
     const firstLine = (full.body || "").split("\n").map((l) => l.replace(/^[#>*\-\s]+/, "").trim()).find((l) => l.length > 3) || "";
-    expect(!firstLine || (await page.locator(".report-list .report-print-body").allInnerTexts()).join(" ").includes(firstLine.slice(0, 8)), `보고 본문: ${firstLine}`);
+    expect(!firstLine || (await page.locator(".report-list .report-print-body").allInnerTexts()).join(" ").includes(firstLine.slice(0, 8)), `정리 본문: ${firstLine}`);
     await page.emulateMedia({ media: "screen" });
     // 383 — 메모 고치기 · 지우기
     const made = await api.post("/api/projects", { title: "메모 고침 시험", status: "in_progress" });
@@ -5696,12 +5696,12 @@ async function main() {
     }
   });
 
-  await check("395 — 확정 보고는 2단 그대로 왼쪽 단(반쪽 폭)에서 읽고, 쓰는 초안만 넓게", async () => {
+  await check("395 — 확정 정리는 2단 그대로 왼쪽 단(반쪽 폭)에서 읽고, 쓰는 초안만 넓게", async () => {
     const frozen = (await api.get("/api/reports?state=frozen"))[0];
     await go(`#/projects/${frozen.project_id}?report=${frozen.id}`);
     await page.locator(".report-editor.frozen").waitFor({ timeout: 8000 });
     const cols = page.locator(".detail-columns");
-    expect(!(await cols.getAttribute("class")).includes("editing"), "확정 보고는 2단 유지");
+    expect(!(await cols.getAttribute("class")).includes("editing"), "확정 정리는 2단 유지");
     const box = await page.locator(".report-editor").boundingBox();
     const whole = await cols.boundingBox();
     expect(box.width < whole.width * 0.7, `반쪽 폭: ${Math.round(box.width)} / ${Math.round(whole.width)}`);

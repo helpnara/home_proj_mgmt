@@ -43,8 +43,8 @@ type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
   { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 담당자 명부 · 과제 속성 · 번호 체계 · 금액" },
   { key: "class", label: "분류", title: "과제의 성격 · 분류 · 수행 방식 · 비용구분 목록 · 그룹 · 태그 이름 정리" },
-  { key: "report", label: "보고", title: "언제 보고하는가 · 무엇을 후보로 올리는가" },
-  { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 보고 초안 · AI 프롬프트" },
+  { key: "report", label: "정리", title: "언제 정리하는가 · 무엇을 후보로 올리는가" },
+  { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 정리 초안 · AI 프롬프트" },
   { key: "backup", label: "보관과 백업", title: "어디에 쌓이는가 · 잘못됐을 때 어디서 되찾는가" },
   { key: "check", label: "점검", title: "뭔가 안 됐을 때 볼 자리 — 실행 중인 배포본 · 최근 오류 · 첨부 링크 · 붙여넣기" },
   // 375 — 서버 PC(관리자)만 보이는 탭
@@ -193,7 +193,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
       <div className="page-head">
         <h1>설정</h1>
-        <p className="hint page-desc">작성자·담당자 명부·과제 속성과 분류·보고 요일·서식·백업과 보관·점검을 정합니다.</p>
+        <p className="hint page-desc">작성자·담당자 명부·과제 속성과 분류·정리 요일·서식·백업과 보관·점검을 정합니다.</p>
       </div>
       {loadError && <LoadError message={loadError} onRetry={load} />}
       {unreadable.length > 0 && (
@@ -214,7 +214,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       */}
       <div className="settings-find" data-testid="settings-find">
         <input type="search" value={find} onChange={(event) => setFind(event.target.value)}
-          placeholder="설정 찾기 — 예: 백업, 보고 요일, 프롬프트" aria-label="설정 찾기" />
+          placeholder="설정 찾기 — 예: 백업, 정리 요일, 프롬프트" aria-label="설정 찾기" />
         {searching && <span className="hint">모든 묶음에서 {found}개 카드 {found === 0 && "— 다른 말로 찾아 보세요"}</span>}
       </div>
       <ViewTabs label="설정 묶음" className="settings-tabs" value={tab} onChange={(key) => { setFind(""); setTab(key as SettingsTab); }} tabs={visibleTabs()} />
@@ -226,7 +226,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           <div className="card author-card settings-wide" onKeyDown={enterToSave(() => void save(), canSaveAuthor)}>
             <IconTitle icon={UserPen}>작성자</IconTitle>
             <CardIntro id="author">
-              진행일지와 보고 문서에 <strong>누가 작성했는지</strong>를 함께 남깁니다. 이 PC(서버 PC)에서 쓴 기록에 붙는 이름입니다.
+              진행일지와 정리 문서에 <strong>누가 작성했는지</strong>를 함께 남깁니다. 이 PC(서버 PC)에서 쓴 기록에 붙는 이름입니다.
               팀원 PC 에서 쓴 기록에는 그 팀원의 이름이 붙습니다.
             </CardIntro>
             {leader ? (
@@ -297,8 +297,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
 
       {(tab === "report" || searching) && (
-        <div className="settings-grid" data-group-label="보고">
-          {/* 368 — 첫 줄 두 칸: 보고 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 팀 성과 정리 */}
+        <div className="settings-grid" data-group-label="정리">
+          {/* 368 — 첫 줄 두 칸: 정리 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 팀 성과 정리 */}
           <ReportDayCard onSaved={onSaved} />
           <ReportCycleCard current={meta.report_cycle_days} onSaved={onSaved} />
         </div>

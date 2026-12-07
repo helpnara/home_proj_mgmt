@@ -61,7 +61,7 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 산출물
 
-> 과제가 끝났을 때 남기는 결과물 — 예: 평가 보고서, 시제품, 측정 데이터, 특허 초안
+> 과제가 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
 
 ## 정성적 효과
 
@@ -71,7 +71,7 @@ LEGACY_INDEX_TEMPLATES = (
 ## 효과 산출 근거
 
 > 위 기대효과 금액이 어떤 계산에서 나왔는지 — 단가 × 물량 × 개선율, 가정, 출처
-> 근거 없는 숫자는 보고 자리에서 방어하지 못한다
+> 근거 없는 숫자는 정리 자리에서 방어하지 못한다
 
 ## 활용 방안 및 향후 계획
 
@@ -91,7 +91,7 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 산출물
 
-> 과제가 끝났을 때 남기는 결과물 — 예: 평가 보고서, 시제품, 측정 데이터, 특허 초안
+> 과제가 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
 
 ## 정성적 효과
 
@@ -101,7 +101,7 @@ LEGACY_INDEX_TEMPLATES = (
 ## 효과 산출 근거
 
 > 위 기대효과 금액이 어떤 계산에서 나왔는지 — 단가 × 물량 × 개선율, 가정, 출처
-> 근거 없는 숫자는 보고 자리에서 방어하지 못한다
+> 근거 없는 숫자는 정리 자리에서 방어하지 못한다
 
 ## 관련 링크
 
@@ -405,8 +405,8 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         # 접수에서 승격된 과제면 그 접수 번호 (TODO 136)
         "intake_id": (str(data.get("intake_id") or "").strip() or None),
         "predecessors": predecessors,
-        # 단순 현황 관리를 과제로 세운 경우가 있다. 그런 과제는 보고 대상 후보에서 뺀다
-        # — 매주 "이건 보고 안 해도 되는데" 를 눈으로 걸러 내지 않아도 되게 (TODO 80).
+        # 단순 현황 관리를 과제로 세운 경우가 있다. 그런 과제는 정리 대상 후보에서 뺀다
+        # — 매주 "이건 정리 안 해도 되는데" 를 눈으로 걸러 내지 않아도 되게 (TODO 80).
         "no_report": bool(data.get("no_report")),
         # 금액으로 관리하지 않는 과제 (TODO 125)
         "no_effect": no_effect,
@@ -543,7 +543,7 @@ def _log_status_change(directory: Path, old: str, new: str, reason: str = "", re
 
 def log_system_line(directory: Path, title: str, body: str) -> None:
     """도구가 남기는 진행일지 한 줄 — 상태 변경(105)·접수 연결(145). 사람이 쓴 기록과 같은 자리·같은
-    형식이고, `상태변경` 태그라 타임라인에서 흐리게 서며 미보고 분량에 세지 않는다.
+    형식이고, `상태변경` 태그라 타임라인에서 흐리게 서며 미정리 분량에 세지 않는다.
     **실패해도 본 작업을 막지 않는다.**
     """
     from . import entries as entries_service
@@ -919,7 +919,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     md.save(index_md, md.MarkdownDoc(meta, body if body is not None else doc.body))
 
     # ── 상태 변경 이력 (TODO 105) ── 진행일지에 한 줄 남긴다. 파일이 원본이라는 원칙에
-    # 맞고, 타임라인에 그대로 보이며, 다음 보고 초안에 "이 기간에 보류됐음" 이 저절로 든다.
+    # 맞고, 타임라인에 그대로 보이며, 다음 정리 초안에 "이 기간에 보류됐음" 이 저절로 든다.
     if new_status != old_status and old_status:
         _log_status_change(directory, old_status, new_status,
                            reason=str(changes.get("hold_reason") or "") if new_status in ("on_hold", "dropped") else "",
@@ -1001,7 +1001,7 @@ def contribution_rev(row: dict[str, Any] | None) -> str:
 
 
 def done_summary(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | None:
-    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 보고 · 담당 · 중간 성과 · 그 밖의 성과 · 실증 예산."""
+    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 정리 · 담당 · 중간 성과 · 그 밖의 성과 · 실증 예산."""
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["status"] != DONE_STATUS:
         return None
@@ -1098,7 +1098,7 @@ def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
 
     해마다 도는 과제("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·유관부서가
     같다. 지금까지는 처음부터 다시 쳤다. **가져오는 것**은 그 정보와 개요 본문이고,
-    **가져오지 않는 것**은 진행일지·보고·첨부·금액·날짜다 — 새 과제의 이력은 비어
+    **가져오지 않는 것**은 진행일지·정리·첨부·금액·날짜다 — 새 과제의 이력은 비어
     있어야 하고, 예산과 기간은 새로 정할 일이다. 원래 과제를 **선행 과제**로 이어(172) 두 과제가
     한 줄기임이 파일과 상세 위쪽에 보이게 한다.
 

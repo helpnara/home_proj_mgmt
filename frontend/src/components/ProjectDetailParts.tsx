@@ -32,7 +32,7 @@ export function ReportEditorLoader({
   const [error, setError] = useState<string | null>(null);
   const shown = useRef(false);
 
-  // 못 읽으면 말한다 (TODO 209 ②) — 전에는 삼켜서 보고를 눌러도 아무 일도 안 일어났다.
+  // 못 읽으면 말한다 (TODO 209 ②) — 전에는 삼켜서 정리를 눌러도 아무 일도 안 일어났다.
   // 처음 열 때는 그 자리에 사유와 [다시 시도], 열린 뒤 다시 읽다 실패하면 알림만(편집 중인 글은 그대로).
   const reload = useCallback(() => {
     setError(null);
@@ -50,10 +50,10 @@ export function ReportEditorLoader({
 
   useEffect(reload, [reload]);
 
-  if (!report) return error ? <LoadError message={`보고를 열지 못했습니다 — ${error}`} onRetry={reload} /> : null;
+  if (!report) return error ? <LoadError message={`정리를 열지 못했습니다 — ${error}`} onRetry={reload} /> : null;
   return (
     <ReportEditor
-      // 보고마다 새로 세운다 — 앞 보고의 장부 · 저장 표시가 다음 보고로 새지 않게 (TODO 213)
+      // 정리마다 새로 세운다 — 앞 정리의 장부 · 저장 표시가 다음 정리로 새지 않게 (TODO 213)
       key={report.id}
       registerCloseGuard={registerCloseGuard}
       report={report}
@@ -72,7 +72,7 @@ export function ReportEditorLoader({
 
 /**
  * 본문에서 쓰지 않는 첨부를 보관함으로 (TODO 204 · 197). api.ts 에 아직 없어 같은 규칙(오류 문구 · 연결 실패)으로 여기서 부른다.
- * 404 — 없는 과제, 423 — 다른 프로그램이 파일을 쓰는 중. 보고 자료는 서버가 옮기지 않는다.
+ * 404 — 없는 과제, 423 — 다른 프로그램이 파일을 쓰는 중. 정리 자료는 서버가 옮기지 않는다.
  */
 export async function cleanupOrphans(projectId: string): Promise<{ moved: number; names: string[] }> {
   let response: Response;

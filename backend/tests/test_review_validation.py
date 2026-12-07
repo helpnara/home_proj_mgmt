@@ -296,7 +296,7 @@ def test_422_messages_are_korean_and_name_the_field(client):
         assert expected in msgs, (payload, msgs)
 
     weekday = client.put("/api/settings", json={"report_weekday": "월"}).json()
-    assert weekday["detail"][0]["msg"] == "보고 요일: 정수로 적어 주세요"
+    assert weekday["detail"][0]["msg"] == "정리 요일: 정수로 적어 주세요"
     raw = client.patch("/api/projects/2026-001", content="x", headers={"Content-Type": "application/json"}).json()
     assert all(_is_korean(item["msg"]) for item in raw["detail"])
 

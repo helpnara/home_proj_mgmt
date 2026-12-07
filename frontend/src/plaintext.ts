@@ -2,7 +2,7 @@ import { copyRich, copyText } from "./clipboard";
 
 /**
  * 마크다운을 엑셀 셀에 붙여넣기 좋은 평문으로 바꾼다.
- * 보고서는 셀 한 칸에 여러 줄로 넣으므로 줄바꿈을 살리는 것이 핵심이다.
+ * 정리 글는 셀 한 칸에 여러 줄로 넣으므로 줄바꿈을 살리는 것이 핵심이다.
  */
 export function toPlainText(markdown: string): string {
   const lines: string[] = [];

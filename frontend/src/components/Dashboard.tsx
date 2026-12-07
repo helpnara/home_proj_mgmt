@@ -15,7 +15,7 @@ const OWNER_CHIPS = 8;
  * 배너에 초안 **이름**을 세우는 것은 몇 건까지인가 (TODO 91).
  *
  * 실제 운영은 주 2~3건이라 평소에는 늘 이름이 보인다. 그 위는 배너가 두세 줄로
- * 자라기 시작하므로 목록 화면(보고 대상)에 맡긴다.
+ * 자라기 시작하므로 목록 화면(정리 대상)에 맡긴다.
  */
 const DRAFT_CHIPS = 3;
 
@@ -35,9 +35,9 @@ interface Filters {
  * |---|---|
  * | 초안 1건 | **그 초안 편집기로 직행** |
  * | 초안 2~3건 | 과제명을 칩으로 세우고, 각 칩이 그 초안으로 |
- * | 초안 4건 이상 | 보고 대상 화면 — 맨 위에 확정 대기 목록이 있다 |
- * | 오늘 보고를 마침 | 보고 이력(그날) |
- * | 초안 0건 | 보고 대상 후보 — 거기서 이번 주 묶음을 고른다 |
+ * | 초안 4건 이상 | 정리 대상 화면 — 맨 위에 확정 대기 목록이 있다 |
+ * | 오늘 정리를 마침 | 정리 이력(그날) |
+ * | 초안 0건 | 정리 대상 후보 — 거기서 이번 주 묶음을 고른다 |
  */
 function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminder"]> }) {
   // 개수는 reminder.drafts 가 맞고, 목록은 앞의 몇 건만 온다 — 이름을 세울 때만 쓴다.
@@ -72,20 +72,20 @@ function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminde
       );
     }
     if (reminder.done > 0) {
-      // 오늘 할 일은 끝났다. 여기서 볼 것은 후보가 아니라 **오늘 보고한 것**이다.
+      // 오늘 할 일은 끝났다. 여기서 볼 것은 후보가 아니라 **오늘 정리한 것**이다.
       return (
         <a
           className="reminder-go"
           href={`#/history?from=${reminder.report_date}&to=${reminder.report_date}`}
         >
-          오늘 보고한 {reminder.done}건 보기 →
+          오늘 정리한 {reminder.done}건 보기 →
         </a>
       );
     }
   }
   return (
     <a className="reminder-go" href="#/reports">
-      보고대상 고르러 가기 →
+      주간 정리 고르러 가기 →
     </a>
   );
 }
@@ -158,29 +158,29 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
   const shownOwners = allOwners ? data.owners : data.owners.slice(0, OWNER_CHIPS);
   const hiddenOwners = data.owners.length - shownOwners.length;
 
-  // 오늘이 선정일·보고일이 아니면 reminder 는 null 이라 배너 자체가 없다.
+  // 오늘이 선정일·정리일이 아니면 reminder 는 null 이라 배너 자체가 없다.
   const reminder = data.reminder && reminderClosed !== today() ? data.reminder : null;
 
   return (
     <section className={`dashboard${open ? "" : " closed"}`}>
       {reminder && (
         <div className={`report-reminder ${reminder.phase}`}>
-          <span className="reminder-mark">{reminder.phase === "report" ? "오늘 보고" : "오늘 선정"}</span>
+          <span className="reminder-mark">{reminder.phase === "report" ? "오늘 정리" : "오늘 선정"}</span>
           <span className="reminder-text">
             {reminder.phase === "report" ? (
               <>
-                <b>{reminder.report_date} 보고하는 날</b>입니다.
+                <b>{reminder.report_date} 정리하는 날</b>입니다.
                 {reminder.drafts > 0
                   ? ` 초안 ${reminder.drafts}건이 확정을 기다리고 있습니다.`
                   : reminder.done > 0
-                    ? ` ${reminder.done}건을 보고했습니다.`
+                    ? ` ${reminder.done}건을 정리했습니다.`
                     : " 아직 만든 초안이 없습니다."}
               </>
             ) : (
               <>
-                <b>내일({reminder.report_date}) 보고</b>입니다. 오늘 보고 대상을 고르세요.
+                <b>내일({reminder.report_date}) 정리</b>입니다. 오늘 정리 대상을 고르세요.
                 {reminder.pending > 0
-                  ? ` 보고할 진행이 쌓인 과제 ${reminder.pending}건.`
+                  ? ` 정리할 진행이 쌓인 과제 ${reminder.pending}건.`
                   : " 아직 새로 쌓인 진행일지가 없습니다."}
               </>
             )}
@@ -301,14 +301,14 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           )}
 
           {data.candidates.length > 0 && (
-            /* 목록 자체는 [보고 대상] 화면에 있다. 같은 자료를 두 곳에 세우면
+            /* 목록 자체는 [정리 대상] 화면에 있다. 같은 자료를 두 곳에 세우면
                한쪽만 고쳐져 어긋나기 쉽다. 여기서는 길만 열어 둔다 (TODO 52). */
             <div className="dash-row dash-candidates">
-              <span className="dash-label">{data.report_date} 보고</span>
+              <span className="dash-label">{data.report_date} 정리</span>
               <a className="dash-mini go" href="#/reports">
                 {/* 세는 수와 누른 뒤 나오는 수가 같아야 한다 (DESIGN 5.8, TODO 82).
                     화면에 세운 상위 몇 건의 길이가 아니라 **전체 후보 수**를 적는다. */}
-                보고 대상 {data.candidate_total ?? data.candidates.length}건 보기 →
+                정리 대상 {data.candidate_total ?? data.candidates.length}건 보기 →
               </a>
             </div>
           )}

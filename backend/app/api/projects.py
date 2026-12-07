@@ -67,7 +67,7 @@ def _split_terms(clause: str) -> list[str]:
 
 SORTS = {
     "updated": "p.updated_at DESC",
-    # 마지막 보고가 오래된 과제부터. 보고한 적 없는 과제가 맨 앞에 온다.
+    # 마지막 정리가 오래된 과제부터. 정리한 적 없는 과제가 맨 앞에 온다.
     "reported": "CASE WHEN p.last_reported_at IS NULL THEN 0 ELSE 1 END, p.last_reported_at ASC",
     "due": "CASE WHEN p.due_date IS NULL THEN 1 ELSE 0 END, p.due_date ASC",
     "title": "p.title ASC",
@@ -218,7 +218,7 @@ def _serialize(
         # 필요 역량 (TODO 292 D)
         "need_skills": rules.split_list(row["need_skills"]) if "need_skills" in row.keys() else [],
         "completed_at": row["completed_at"],
-        # 별도 보고가 필요 없는 과제 — 보고 대상 후보에서만 빠진다 (TODO 80).
+        # 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80).
         "no_report": bool(row["no_report"]),
         "no_effect": bool(row["no_effect"]),
         # 과제를 등록한 사람 (담당자와 다르다). 로그인이 생기면 자동으로 채워진다.
@@ -609,7 +609,7 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     from ..services.reports import unreported_entries
 
     data["unreported_entries"] = len(unreported_entries(conn, project_id))
-    # 지난 보고에서 받고 아직 답하지 않은 지시 (TODO 107) — 상세 위쪽에 세운다.
+    # 지난 정리에서 받고 아직 답하지 않은 지시 (TODO 107) — 상세 위쪽에 세운다.
     from ..services.reports import open_feedback
 
     data["open_feedback"] = [
@@ -760,7 +760,7 @@ def update_project(
 
 # ── 과제 번호의 연도를 착수년도에 맞추기 (TODO 95) ──────────────────────────
 #
-# **자동으로 바꾸지 않는다.** 번호는 이미 보고 자리에서 불린 이름이라, 시작일을 고쳤다고
+# **자동으로 바꾸지 않는다.** 번호는 이미 정리 자리에서 불린 이름이라, 시작일을 고쳤다고
 # 소리 없이 따라 움직이면 그 편이 더 위험하다. 화면이 어긋난 사실을 알리고,
 # 사용자가 눌렀을 때만 옮긴다. 미리보기와 실행을 나눈 것도 같은 이유다.
 

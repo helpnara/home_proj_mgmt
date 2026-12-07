@@ -17,11 +17,11 @@ class SettingsUpdate(BaseModel):
     author: str | None = None
     # 과제 속성별 진행일지 서식. "" 키가 공통 서식이다.
     entry_templates: dict[str, str] | None = None
-    # 보고 초안 서식. {summary} 자리에 미보고 진행일지가 들어간다.
+    # 정리 초안 서식. {summary} 자리에 미정리 진행일지가 들어간다.
     report_template: str | None = None
     # 과제 번호의 팀·부문 코드. 비우면 2026-001, "소재" 면 2026-소재-001.
     project_code: str | None = None
-    # 주간 보고를 하는 요일 (0=월 … 6=일). 보고 예정일과 리마인더가 함께 따라간다.
+    # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 정리 예정일과 리마인더가 함께 따라간다.
     report_weekday: int | None = None
     # 자동 백업 (바깥쪽 안전망). 폴더를 비우면 꺼진다.
     backup_dir: str | None = None
@@ -37,7 +37,7 @@ class SettingsUpdate(BaseModel):
     # 과제 분류 넷의 목록 (TODO 136)
     classifications: dict[str, list[str] | str] | None = None
     attach_max_mb: int | None = None   # 335
-    report_cycle_days: int | None = None  # 369 — 보고 기준 주기(일)
+    report_cycle_days: int | None = None  # 369 — 정리 기준 주기(일)
     # 백업에 첨부를 넣지 않는다 (TODO 202) — 참/거짓만
     backup_skip_assets: StrictBool | None = None
     # 금액 단위 확인 기준선 (TODO 214 D4) — 만원, 0 이면 묻지 않음

@@ -7,9 +7,9 @@ import { useLatest } from "../util";
 import { storageGet, storageSet } from "../storage";
 
 /**
- * 과제 × 월 보고 표 (TODO 77).
+ * 과제 × 월 정리 표 (TODO 77).
  *
- * 처음에는 홈에 있었는데 **보고 이력 화면으로 옮겼다** (TODO 79).
+ * 처음에는 홈에 있었는데 **정리 이력 화면으로 옮겼다** (TODO 79).
  * 줄이 과제 수만큼 늘어나므로, 팀이 크면 홈의 "한눈에" 성격과 어긋난다 —
  * 50명 팀이면 과제가 수백 건이다. 여기서는 이 표가 주인공이라 길어도 괜찮다.
  *
@@ -17,15 +17,15 @@ import { storageGet, storageSet } from "../storage";
  * 어느 쪽이 이기는지 매번 헷갈린다.
  */
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-// 326 — 한 칸에 **모두** 세운다. 예전에는 두 건까지만 세우고 +N 으로 접었는데, +N 은 아래 보고 이력 목록의 기간만
-// 그 달로 바꿔(다른 과제 보고까지 섞여) 눌러도 그 과제의 나머지가 그 자리에 보이지 않았다. 한 과제를 한 달에
-// 세 번 넘게 보고하는 일은 드물어, 그 줄만 조금 높아지는 편이 낫다.
+// 326 — 한 칸에 **모두** 세운다. 예전에는 두 건까지만 세우고 +N 으로 접었는데, +N 은 아래 정리 이력 목록의 기간만
+// 그 달로 바꿔(다른 과제 정리까지 섞여) 눌러도 그 과제의 나머지가 그 자리에 보이지 않았다. 한 과제를 한 달에
+// 세 번 넘게 정리하는 일은 드물어, 그 줄만 조금 높아지는 편이 낫다.
 const OPEN_KEY = "md-mgmt:month-grid";
 const ONLY_KEY = "md-mgmt:month-grid-only-reported";   // 316
 
 interface Props {
   year: string;
-  /** 위쪽 기간 조건. 여기 든 보고는 표에서 **붉게** 세운다 (TODO 93). */
+  /** 위쪽 기간 조건. 여기 든 정리는 표에서 **붉게** 세운다 (TODO 93). */
   from?: string;
   to?: string;
 }
@@ -33,7 +33,7 @@ interface Props {
 export default function MonthGrid({ year, from = "", to = "" }: Props) {
   const [grid, setGrid] = useState<GridData | null>(null);
   const [gridOpen, setGridOpen] = useState(() => storageGet(OPEN_KEY) !== "off");
-  // 316 — 기본은 그 해 보고가 있는 과제만(과제가 많으면 600줄이 넘었다). 보고 없는 과제 수는 머리에 남긴다
+  // 316 — 기본은 그 해 정리가 있는 과제만(과제가 많으면 600줄이 넘었다). 정리 없는 과제 수는 머리에 남긴다
   const [onlyReported, setOnlyReported] = useState(() => storageGet(ONLY_KEY) !== "off");
   useEffect(() => { storageSet(ONLY_KEY, onlyReported ? "on" : "off"); }, [onlyReported]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
   }, [from, to, grid, gridOpen]);
 
   /**
-   * 위쪽 기간 조건에 든 보고인가 (TODO 93).
+   * 위쪽 기간 조건에 든 정리인가 (TODO 93).
    *
    * 기간을 안 걸었으면 아무것도 표시하지 않는다 — 온통 붉으면 표시가 아니다.
    * 한쪽만 걸어도 (그날 이후 / 그날까지) 그대로 통한다.
@@ -98,7 +98,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
   if (error)
     return (
       <p className="inline-load-error month-grid-error" role="alert">
-        월별 보고 표를 불러오지 못했습니다 — {error}{" "}
+        월별 정리 표를 불러오지 못했습니다 — {error}{" "}
         <button className="ghost small" onClick={load}>
           다시 시도
         </button>
@@ -106,7 +106,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
     );
   if (!grid || grid.projects.length === 0) return null;
 
-  // 과제 → 달 → 그 달의 보고들. 열두 칸으로 나누는 일은 화면 몫이다 (서버는 목록만 준다).
+  // 과제 → 달 → 그 달의 정리들. 열두 칸으로 나누는 일은 화면 몫이다 (서버는 목록만 준다).
   type Report = GridData["reports"][number];
   type Months = Map<number, Report[]>;
   const noReports: Months = new Map();
@@ -129,20 +129,20 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
     <div className="card month-card wide">
         <div className="card-head">
           <h2>
-            과제별 보고 — {year}년
-            <span className="hint"> · 확정된 보고 {grid.reports.length}건</span>
+            과제별 정리 — {year}년
+            <span className="hint"> · 확정된 정리 {grid.reports.length}건</span>
             {(from || to) && (
               <span className="month-marked-count">
-                기간에 든 보고 {marked}건
+                기간에 든 정리 {marked}건
               </span>
             )}
           </h2>
           <span className="month-grid-tools">
-            <label className="check-label" title="끄면 그 해에 걸친 과제를 모두 — 보고가 한 번도 없는 과제도 줄로 섭니다">
+            <label className="check-label" title="끄면 그 해에 걸친 과제를 모두 — 정리가 한 번도 없는 과제도 줄로 섭니다">
               <input type="checkbox" checked={onlyReported} onChange={(e) => setOnlyReported(e.target.checked)} data-testid="month-only-reported" />
               보고 있는 과제만
             </label>
-            {onlyReported && quietCount > 0 && <span className="hint" data-testid="month-quiet-count">· 보고 없는 과제 {quietCount}건 숨김</span>}
+            {onlyReported && quietCount > 0 && <span className="hint" data-testid="month-quiet-count">· 정리 없는 과제 {quietCount}건 숨김</span>}
             <button className="ghost small" onClick={() => setGridOpen((prev) => !prev)}>
               {gridOpen ? "접기" : "펼치기"}
             </button>
@@ -163,7 +163,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                 <tbody>
                   {shownProjects.length === 0 && (
                     <tr>
-                      <td colSpan={13} className="empty">{year}년에 확정한 보고가 아직 없습니다 — [보고 있는 과제만]을 끄면 그 해의 과제를 모두 봅니다.</td>
+                      <td colSpan={13} className="empty">{year}년에 확정한 정리가 아직 없습니다 — [보고 있는 과제만]을 끄면 그 해의 과제를 모두 봅니다.</td>
                     </tr>
                   )}
                   {shownProjects.map((project) => {
@@ -171,7 +171,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                     return (
                       <tr key={project.id} className={mine.size ? undefined : "quiet-row"}>
                         <td className="month-name">
-                          {/* 번호는 제목 **위** — 과제목록·보고대상과 같은 순서 (TODO 147) */}
+                          {/* 번호는 제목 **위** — 과제목록·주간 정리와 같은 순서 (TODO 147) */}
                           <span className="project-id">{project.id}</span>
                           <a href={projectLink(project.id)} title={project.title}>
                             {project.title}
@@ -196,7 +196,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                                     key={report.id}
                                     className={hit ? "month-hit marked" : "month-hit"}
                                     href={projectLink(project.id, { report: report.id })}
-                                    title={`${report.date}${report.audience ? ` · ${report.audience}` : ""} — 그때 보고한 내용 열기${hit ? " (지금 거른 기간에 든 보고입니다)" : ""}`}
+                                    title={`${report.date}${report.audience ? ` · ${report.audience}` : ""} — 그때 정리한 내용 열기${hit ? " (지금 거른 기간에 든 정리입니다)" : ""}`}
                                   >
                                     <span className="month-date">
                                       {/* 색만으로 알리지 않는다 — 흑백으로 뽑아도 표가 남는다 */}
@@ -216,28 +216,28 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                     );
                   })}
                 </tbody>
-                {/* 달마다 보고 수 — 전에는 머리에 작게 붙어 있던 것을 다른 표처럼 맨 아래 합계 줄로 (TODO 157) */}
+                {/* 달마다 정리 수 — 전에는 머리에 작게 붙어 있던 것을 다른 표처럼 맨 아래 합계 줄로 (TODO 157) */}
                 <TotalRow
-                  label={`합계 (보고 ${grid.reports.length}건)`}
+                  label={`합계 (정리 ${grid.reports.length}건)`}
                   labelClass="month-name"
                   cells={MONTHS.map((month) => (monthTotals[month] ? `${monthTotals[month]}건` : null))}
                 />
               </table>
             </div>
             <p className="hint">
-              <b>확정된 보고만</b> 셉니다 — 초안은 아직 보고한 것이 아닙니다. 칸을 누르면 그 과제의
-              그 보고가 열립니다. 줄은 <b>{year}년 번호의 과제</b>와 <b>{year}년에 보고가 있었던 과제</b>를
-              합친 것이라, 지난해 번호 과제라도 그해 보고했다면 함께 섭니다.
-              한 줄이 통째로 비어 있으면 <b>그해 한 번도 보고하지 않은 과제</b>입니다.
+              <b>확정된 정리만</b> 셉니다 — 초안은 아직 정리한 것이 아닙니다. 칸을 누르면 그 과제의
+              그 정리가 열립니다. 줄은 <b>{year}년 번호의 과제</b>와 <b>{year}년에 정리가 있었던 과제</b>를
+              합친 것이라, 지난해 번호 과제라도 그해 정리했다면 함께 섭니다.
+              한 줄이 통째로 비어 있으면 <b>그해 한 번도 정리하지 않은 과제</b>입니다.
               {(from || to) && (
                 <>
-                  {" "}위에서 거른 <b>기간에 든 보고</b>는 <span className="month-legend">●&nbsp;붉게</span>{" "}
-                  칠하고 칸 맨 앞으로 당겨 두었습니다 — 나머지 파란 칸은 같은 해의 다른 보고입니다.
+                  {" "}위에서 거른 <b>기간에 든 정리</b>는 <span className="month-legend">●&nbsp;붉게</span>{" "}
+                  칠하고 칸 맨 앞으로 당겨 두었습니다 — 나머지 파란 칸은 같은 해의 다른 정리입니다.
                 </>
               )}
               {grid.skipped > 0 && (
                 <>
-                  {" "}<b>별도 보고 불필요</b>로 표시한 과제 {grid.skipped}건은 이 표에서 빠져 있습니다 —
+                  {" "}<b>별도 정리 불필요</b>로 표시한 과제 {grid.skipped}건은 이 표에서 빠져 있습니다 —
                   빈 줄로 세우면 관리 공백처럼 읽히기 때문입니다.
                 </>
               )}

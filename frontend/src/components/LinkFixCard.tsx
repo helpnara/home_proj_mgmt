@@ -8,13 +8,13 @@ import RunningLine from "./RunningLine";
 import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
 
-const KIND_LABEL = { overview: "개요", entry: "진행일지", report: "보고" } as const;
+const KIND_LABEL = { overview: "개요", entry: "진행일지", report: "정리" } as const;
 
 /**
  * 깨진 첨부 링크 정리 (TODO 116).
  *
  * 114 이전에 넣은 `![이름](../assets/…/001-측정 결과.png)` 은 공백에서 끊겨 그림이 안 뜬다.
- * **먼저 세어 보여 주고**, 사용자가 누르면 한 번에 고친다. 확정된 보고는 기본으로 빼고,
+ * **먼저 세어 보여 주고**, 사용자가 누르면 한 번에 고친다. 확정된 정리는 기본으로 빼고,
  * 포함하겠다고 체크하면 함께 고친다. 저장 전 내용은 이전 버전에 남는다.
  */
 export default function LinkFixCard() {
@@ -39,7 +39,7 @@ export default function LinkFixCard() {
   async function apply() {
     if (!report || report.document_count === 0) return;
     const what = `문서 ${report.document_count}건의 링크 ${report.link_count}개를 고칩니다.${
-      includeFrozen ? " 확정된 보고도 포함됩니다." : ""
+      includeFrozen ? " 확정된 정리도 포함됩니다." : ""
     }\n저장 전 내용은 이전 버전에 남습니다. 진행할까요?`;
     if (!window.confirm(what)) return;
     setBusy(true);
@@ -88,8 +88,8 @@ export default function LinkFixCard() {
             if (report) void scan(event.target.checked);
           }}
         />
-        확정된 보고도 포함
-        <span className="hint">확정된 보고는 "그때 무엇을 보고했는가"라 기본으로 두지 않습니다.</span>
+        확정된 정리도 포함
+        <span className="hint">확정된 정리는 "그때 무엇을 정리했는가"라 기본으로 두지 않습니다.</span>
       </label>
 
       {/* 과제가 많으면 오래 — 과제 n / N (TODO 268) */}
@@ -105,12 +105,12 @@ export default function LinkFixCard() {
           ) : report.document_count === 0 ? (
             <p className="hint">
               고칠 링크가 없습니다.
-              {report.skipped_frozen > 0 && ` (확정된 보고 ${report.skipped_frozen}건은 제외했습니다)`}
+              {report.skipped_frozen > 0 && ` (확정된 정리 ${report.skipped_frozen}건은 제외했습니다)`}
             </p>
           ) : (
             <p className="hint">
               <b>문서 {report.document_count}건 · 링크 {report.link_count}개</b>가 고쳐질 대상입니다.
-              {report.skipped_frozen > 0 && ` 확정된 보고 ${report.skipped_frozen}건은 제외했습니다.`}
+              {report.skipped_frozen > 0 && ` 확정된 정리 ${report.skipped_frozen}건은 제외했습니다.`}
             </p>
           )}
           {report.documents.length > 0 && (

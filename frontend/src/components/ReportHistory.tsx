@@ -7,21 +7,21 @@ import MonthGrid from "./MonthGrid";
 import { useLatest } from "../util";
 import { DATE_MAX, DATE_MIN, orderProblem } from "../inputRules";
 
-/** 330 — 한 번에 보이는 보고 수. 넘으면 [더 보기]로 200건씩 */
+/** 330 — 한 번에 보이는 정리 수. 넘으면 [더 보기]로 200건씩 */
 const HISTORY_PAGE = 200;
 
 /**
- * 보고 이력 찾기.
+ * 정리 이력 찾기.
  *
- * 보고 문서는 과제 폴더마다 흩어져 쌓인다. 그래서 "그 회의체에 마지막으로 뭘 보고했더라"를
+ * 정리 문서는 과제 폴더마다 흩어져 쌓인다. 그래서 "그 회의체에 마지막으로 뭘 정리했더라"를
  * 확인하려면 과제를 하나씩 열어 봐야 했다. 여기서는 과제를 가로질러 한 번에 훑는다.
  *
- * 거르는 기준은 실제로 찾을 때 쓰는 셋뿐이다 — **피보고자·기간·검색어**.
+ * 거르는 기준은 실제로 찾을 때 쓰는 셋뿐이다 — **받는 사람·기간·검색어**.
  * 기준을 늘리면 화면만 복잡해지고, 정작 쓰는 것은 이 셋이다.
  */
 interface Props {
   meta: Meta;
-  /** 주소에 실려 온 거른 조건. 보고를 열어 보고 돌아와도 그대로 살아 있다. */
+  /** 주소에 실려 온 거른 조건. 정리를 열어 정리 돌아와도 그대로 살아 있다. */
   query: string;
 }
 
@@ -32,13 +32,13 @@ export default function ReportHistory({ meta, query }: Props) {
   const [to, setTo] = useState(() => initial.get("to") ?? "");
   const [q, setQ] = useState(() => initial.get("q") ?? "");
   const [state, setState] = useState(() => initial.get("state") ?? "");
-  // 답하지 않은 지시가 적힌 보고만 (TODO 107). 주소에는 feedback=open 으로 실린다.
+  // 답하지 않은 지시가 적힌 정리만 (TODO 107). 주소에는 feedback=open 으로 실린다.
   const [feedback, setFeedback] = useState(() => initial.get("feedback") ?? "");
   // 어디서 왔는지 (TODO 128). 거르는 조건이 아니라 **돌아갈 곳**이라 서버로 보내지 않고,
   // 조건을 바꿔도 주소에 남아 있어야 한다.
   const [back] = useState(() => initial.get("back") ?? "");
   const [items, setItems] = useState<ReportHistoryItem[] | null>(null);
-  // 330 — 최근 몇 건까지 보이나 · 조건에 맞는 전체 수. 예전에는 200건에서 말없이 잘려 "보고 200건" 이 전체처럼 보였다
+  // 330 — 최근 몇 건까지 보이나 · 조건에 맞는 전체 수. 예전에는 200건에서 말없이 잘려 "정리 200건" 이 전체처럼 보였다
   const [limit, setLimit] = useState(HISTORY_PAGE);
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,8 +93,8 @@ export default function ReportHistory({ meta, query }: Props) {
         </a>
       )}
       <div className="page-head">
-        <h1>보고이력</h1>
-        <p className="hint page-desc">과제를 가로질러 지난 보고를 찾습니다 — 피보고자·기간·검색어. 과제 × 월 표에서 기간에 든 보고가 붉게 섭니다.</p>
+        <h1>정리 이력</h1>
+        <p className="hint page-desc">과제를 가로질러 지난 정리를 찾습니다 — 받는 사람·기간·검색어. 과제 × 월 표에서 기간에 든 정리가 붉게 섭니다.</p>
       </div>
       <div className="card">
         <div className="card-head">
@@ -102,15 +102,15 @@ export default function ReportHistory({ meta, query }: Props) {
           {items && (
             <span className="hint">
               {total !== null && total > items.length
-                ? `${filtered ? "조건에 맞는 보고" : "보고"} 전체 ${total}건 중 최근 ${items.length}건`
-                : filtered ? `조건에 맞는 보고 ${items.length}건` : `보고 ${items.length}건`}
+                ? `${filtered ? "조건에 맞는 정리" : "정리"} 전체 ${total}건 중 최근 ${items.length}건`
+                : filtered ? `조건에 맞는 정리 ${items.length}건` : `정리 ${items.length}건`}
             </span>
           )}
         </div>
 
         <div className="history-filters">
           <label>
-            피보고자 · 회의체
+            받는 사람 · 회의체
             <input
               list="history-audiences"
               value={audience}
@@ -167,7 +167,7 @@ export default function ReportHistory({ meta, query }: Props) {
             상태
             <select value={state} onChange={(event) => setState(event.target.value)}>
               <option value="">전체</option>
-              {/* 342 — 줄 표시와 같은 한 쌍의 말(전: 거르기 "확정된 보고 / 작성 중인 초안" ↔ 줄 "보고 완료 / 작성 중") */}
+              {/* 342 — 줄 표시와 같은 한 쌍의 말(전: 거르기 "확정된 정리 / 작성 중인 초안" ↔ 줄 "정리 완료 / 작성 중") */}
               <option value="frozen">확정</option>
               <option value="draft">작성 중</option>
             </select>
@@ -198,8 +198,8 @@ export default function ReportHistory({ meta, query }: Props) {
         </div>
       </div>
 
-      {/* 기간을 걸었으면 표에서도 그 보고들을 붉게 세운다 (TODO 93) — 배너의
-          "오늘 보고한 N건 보기"도 결국 from=to=오늘인 기간 조건이라 같은 길로 풀린다. */}
+      {/* 기간을 걸었으면 표에서도 그 정리들을 붉게 세운다 (TODO 93) — 배너의
+          "오늘 정리한 N건 보기"도 결국 from=to=오늘인 기간 조건이라 같은 길로 풀린다. */}
       <MonthGrid year={gridYear} from={from} to={to} />
 
       {error && <LoadError message={error} onRetry={load} />}
@@ -209,15 +209,15 @@ export default function ReportHistory({ meta, query }: Props) {
           {periodProblem
             ? "기간이 거꾸로라 찾을 수 없습니다 — 위의 기간 끝을 고쳐 주세요."
             : filtered
-              ? "조건에 맞는 보고가 없습니다."
-              : "아직 만든 보고가 없습니다."}
+              ? "조건에 맞는 정리가 없습니다."
+              : "아직 만든 정리가 없습니다."}
         </p>
       )}
 
       <ol className="history-list">
         {items?.map((item) => (
           <li key={item.id} className={item.frozen ? "frozen" : "draft"}>
-            {/* 보고 문서를 바로 열어 준다 — 찾는 이유가 대개 "그때 뭐라고 썼더라" 이기 때문 */}
+            {/* 정리 문서를 바로 열어 준다 — 찾는 이유가 대개 "그때 뭐라고 썼더라" 이기 때문 */}
             <a href={projectLink(item.project_id, { report: item.id })}>
               <span className="history-date">{item.report_date}</span>
               <span className="history-main">
@@ -237,7 +237,7 @@ export default function ReportHistory({ meta, query }: Props) {
           </li>
         ))}
       </ol>
-      {/* 330 — 남은 보고. 더 보면 200건씩(조건이 바뀌면 처음으로) */}
+      {/* 330 — 남은 정리. 더 보면 200건씩(조건이 바뀌면 처음으로) */}
       {items && total !== null && total > items.length && (
         <p className="history-more" data-testid="history-more">
           <span className="muted">최근 {items.length}건을 보이고 있습니다 — 남은 {total - items.length}건</span>{" "}

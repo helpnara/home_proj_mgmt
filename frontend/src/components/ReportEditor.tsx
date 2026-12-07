@@ -37,7 +37,7 @@ interface UploadState {
 interface Props {
   report: Report;
   dirName?: string;
-  /** 피보고자 자동완성 목록 */
+  /** 받는 사람 자동완성 목록 */
   audiences: string[];
   onChanged: () => void;
   onClose: () => void;
@@ -46,7 +46,7 @@ interface Props {
   /** 이 문서의 vault 기준 경로. 있으면 [이전 버전]을 열 수 있다 (TODO 37-1). */
   docPath?: string;
   /**
-   * 바깥(과제 상세의 보고 목록)이 이 편집기를 닫기 전에 물어볼 길 (TODO 211 ④ · 213 ⑥) — 다른 보고를 누르거나
+   * 바깥(과제 상세의 정리 목록)이 이 편집기를 닫기 전에 물어볼 길 (TODO 211 ④ · 213 ⑥) — 다른 정리를 누르거나
    * 새 초안을 만들 때. 받은 함수는 [닫기] 와 같이 묻고(버리면 이번에 올린 첨부를 지우고) 닫아도 되는지 돌려준다.
    */
   registerCloseGuard?: (guard: (() => Promise<boolean>) | null) => void;
@@ -59,18 +59,18 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [previewing, setPreviewing] = useState<Attachment | null>(null);
-  // 보고일. 초안일 때만 고칠 수 있다 — 확정된 보고의 날짜는 "언제 보고했는가"라는 사실이다.
+  // 정리일. 초안일 때만 고칠 수 있다 — 확정된 정리의 날짜는 "언제 정리했는가"라는 사실이다.
   const [reportDate, setReportDate] = useState(report.report_date);
-  // 보고 자리에서 받은 지시 (TODO 107). 확정된 보고에만 적고, 본문과 따로 저장한다.
+  // 정리 자리에서 받은 지시 (TODO 107). 확정된 정리에만 적고, 본문과 따로 저장한다.
   const [feedback, setFeedback] = useState(report.feedback ?? "");
   const [feedbackDirty, setFeedbackDirty] = useState(false);
   const [preview, togglePreview] = usePreview();
-  // "지난주와 뭐가 달라졌나" — 보고 자리에서 가장 많이 받는 질문이다.
+  // "지난주와 뭐가 달라졌나" — 정리 자리에서 가장 많이 받는 질문이다.
   const [showDiff, setShowDiff] = useState(false);
   // AI 에게 넘길 글. 곧바로 복사하지 않고 **먼저 보여 준다** (TODO 71).
   const [showPrompt, setShowPrompt] = useState(false);
   const [dirty, setDirty] = useState(false);
-  // 편집 한 번의 장부 (TODO 213 ⑥) — 이번에 올린 보고 자료 · 지우기로 한 보고 자료(첨부 번호)
+  // 편집 한 번의 장부 (TODO 213 ⑥) — 이번에 올린 정리 자료 · 지우기로 한 정리 자료(첨부 번호)
   const ledger = useEditLedger<number>();
   // 이 편집에서 마지막으로 저장한 때 — 버릴 때 "마지막 저장 이후" 로 묻는다
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const [pasteOffer, setPasteOffer] = useState<PasteOffer | null>(null);
   const closeOffer = useCallback(() => setPasteOffer(null), []);
 
-  // 보고 문서를 열면 좌측 칸이 맨 위로 올라온다. 문서가 있는 자리로 데려간다.
+  // 정리 문서를 열면 좌측 칸이 맨 위로 올라온다. 문서가 있는 자리로 데려간다.
   useEffect(() => scrollEditorIntoView(rootRef.current), []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -93,18 +93,18 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   // Ctrl+S 도 아무 일도 하지 않는다. 복사 단추는 남는다 — 공유의 쓸모가 그것이다.
   const readonly = isReadonly();
   const editable = !frozen && !readonly;
-  // 보고일 검사 (TODO 214 D5 · U10) — 바꾼 날짜만 본다(예전 보고의 날짜는 그대로 둔다). 비우면 원래 날짜로 남는다
+  // 정리일 검사 (TODO 214 D5 · U10) — 바꾼 날짜만 본다(예전 정리의 날짜는 그대로 둔다). 비우면 원래 날짜로 남는다
   const todayDay = today();
   const dateError = editable && reportDate && reportDate !== report.report_date ? reportDateProblem(reportDate) : null;
-  // 확정은 보고일이 오늘보다 1주 넘게 뒤면 막는다 — 미래 날짜로 확정하면 그 과제가 보고 대상에서 영영 빠졌다
+  // 확정은 정리일이 오늘보다 1주 넘게 뒤면 막는다 — 미래 날짜로 확정하면 그 과제가 정리 대상에서 영영 빠졌다
   const effectiveDate = reportDate || report.report_date;
   const freezeLimit = addDays(todayDay, REPORT_FREEZE_AHEAD_DAYS);
   const freezeBlocked =
     effectiveDate > freezeLimit
-      ? `보고일(${effectiveDate})이 오늘보다 ${REPORT_FREEZE_AHEAD_DAYS}일 넘게 뒤라 아직 확정할 수 없습니다 — 보고한 뒤 확정합니다.`
+      ? `정리일(${effectiveDate})이 오늘보다 ${REPORT_FREEZE_AHEAD_DAYS}일 넘게 뒤라 아직 확정할 수 없습니다 — 정리한 뒤 확정합니다.`
       : null;
 
-  // 333 — 못 불러오면 "보고 자료 0건"으로 보이지 않게
+  // 333 — 못 불러오면 "정리 자료 0건"으로 보이지 않게
   const [attachError, setAttachError] = useState<string | null>(null);
   const refresh = useCallback(() => {
     api.listReportAttachments(report.id).then((rows) => { setAttachments(rows); setAttachError(null); })
@@ -113,7 +113,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
 
   useEffect(refresh, [refresh]);
   // 서버 본문으로 맞추기 (TODO 211 ⑤) — 전에는 저장 뒤 다시 읽은 본문이 오면 무조건 덮어써,
-  // Ctrl+S 직후 계속 친 글자가 왕복 사이에 조용히 사라졌다. 이제는 **다른 보고로 바뀌었거나, 고친 것이 없을 때**만 맞춘다.
+  // Ctrl+S 직후 계속 친 글자가 왕복 사이에 조용히 사라졌다. 이제는 **다른 정리로 바뀌었거나, 고친 것이 없을 때**만 맞춘다.
   // [이전 버전] 으로 되돌린 때는 되돌린 글이 보여야 하므로 forceSync 로 덮어쓴다.
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -130,12 +130,12 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       if (switched) setDirty(false);
     }
   }, [report.id, report.body]);
-  // 쓰던 보고 — 떠날 때 묻고, 임시 보관한다 (TODO 162). 확정된 보고는 본문을 고칠 수 없으니 빼고.
+  // 쓰던 정리 — 떠날 때 묻고, 임시 보관한다 (TODO 162). 확정된 정리는 본문을 고칠 수 없으니 빼고.
   const draftKey = `report:${report.id}`;
   const [restored, setRestored] = useState(false);
-  // 지시사항 칸은 **확정된 보고에만** 있다 — 떠남 경고를 `!frozen` 에 묶어 두니 절대 안 떴다 (TODO 207).
+  // 지시사항 칸은 **확정된 정리에만** 있다 — 떠남 경고를 `!frozen` 에 묶어 두니 절대 안 떴다 (TODO 207).
   // 읽기 전용 공유에서는 고칠 칸이 없으니 묻지 않는다 (208).
-  // 올린 · 지우기로 한 보고 자료가 있어도 묻는다 — 떠날 때는 지우지 않는다(임시 보관이 그 첨부를 가리킨다, TODO 213)
+  // 올린 · 지우기로 한 정리 자료가 있어도 묻는다 — 떠날 때는 지우지 않는다(임시 보관이 그 첨부를 가리킨다, TODO 213)
   useUnsaved(draftKey, !readonly && (frozen ? feedbackDirty : dirty || !ledger.empty));
   useDraftKeeper(editable ? draftKey : null, body, body === (report.body ?? ""));
   useEffect(() => {
@@ -154,8 +154,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     // 문서를 바꿔 열 때만 — 저장해서 본문이 바뀐 것은 되살릴 일이 아니다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report.id]);
-  // 지시사항도 임시 보관한다 (TODO 207) — 회의 직후 받은 지시를 적다 다른 보고를 눌러도 남는다.
-  // 서버가 받는 열쇠 모양은 `report:<번호>` 뿐이고, 확정된 보고에서는 본문 보관이 꺼져 있어 그 열쇠가 비어 있다.
+  // 지시사항도 임시 보관한다 (TODO 207) — 회의 직후 받은 지시를 적다 다른 정리를 눌러도 남는다.
+  // 서버가 받는 열쇠 모양은 `report:<번호>` 뿐이고, 확정된 정리에서는 본문 보관이 꺼져 있어 그 열쇠가 비어 있다.
   // 본문(글 하나)과 섞이지 않게 `{ feedback }` 묶음으로 둔다 — 확정을 풀어 본문 보관이 되살아나도 글이 아니면 무시한다.
   const [feedbackRestored, setFeedbackRestored] = useState(false);
   const feedbackOriginal = report.feedback ?? "";
@@ -188,14 +188,14 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   async function save(): Promise<void> {
     // 보낸 글을 잡아 둔다 — 왕복 사이에 더 쳤으면 "저장 안 됨" 이 그대로 남아야 한다 (TODO 211 ⑤)
     const sent = bodyRef.current;
-    // 보고일은 초안일 때만 보낸다. 바뀌면 서버가 문서 폴더도 함께 옮긴다.
+    // 정리일은 초안일 때만 보낸다. 바뀌면 서버가 문서 폴더도 함께 옮긴다.
     await api.updateReport(report.id, {
       body: sent,
       audience,
       ...(frozen ? {} : { report_date: reportDate }),
     });
     if (bodyRef.current === sent) setDirty(false);
-    // 지우기로 한 보고 자료는 저장할 때 지운다. 이번에 올린 것은 이제 저장된 것이다 (TODO 213 ③)
+    // 지우기로 한 정리 자료는 저장할 때 지운다. 이번에 올린 것은 이제 저장된 것이다 (TODO 213 ③)
     await ledger.commit((id) => api.deleteAttachment(id));
     setLastSavedAt(clockNow());
     refresh();
@@ -224,7 +224,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   }
 
   /**
-   * 닫아도 되나 — [닫기] · 다른 보고 열기 · 새 초안 (TODO 211 ④ · 213 ⑥). 진행일지 편집기와 같은 규칙:
+   * 닫아도 되나 — [닫기] · 다른 정리 열기 · 새 초안 (TODO 211 ④ · 213 ⑥). 진행일지 편집기와 같은 규칙:
    * 고친 것이나 이 편집에서 먼저 서버에 쓴 것(첨부)이 있으면 사실대로 묻고, 버리면 이번에 올린 첨부를 지운다.
    * 지우기로 한 첨부는 그대로 둔다. 메뉴 이동으로 떠날 때는 묻기만 하고 지우지 않는다(임시 보관이 남는다).
    */
@@ -239,7 +239,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     if (
       !window.confirm(
         discardQuestion({
-          what: "보고를",
+          what: "정리를",
           savedAt: lastSavedAt,
           uploaded: ledger.uploaded.length,
           doomed: ledger.doomedExisting.length,
@@ -260,7 +260,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     return () => registerCloseGuard(null);
   }, [registerCloseGuard]);
 
-  /** 초안에 딸려 온 "진행 내용"만 지우고 보고서 뼈대는 남긴다. */
+  /** 초안에 딸려 온 "진행 내용"만 지우고 정리 글 뼈대는 남긴다. */
   function clearProgressSection() {
     if (!window.confirm("초안에 붙어 온 '진행 내용'을 지울까요? 요약·특이사항·다음 계획은 남습니다.")) {
       return;
@@ -342,7 +342,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       <EditingNow target={editable || (frozen && !readonly) ? draftKey : null} />
       <div className="card-head">
         <h2>
-          {report.report_date} 보고
+          {report.report_date} 정리
           {frozen ? (
             <span className="frozen-tag">확정됨 · 읽기 전용</span>
           ) : (
@@ -356,19 +356,19 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               진행 내용 지우기
             </button>
           )}
-          {/* 359 (C11) — 이 보고만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
-          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${report.report_date} 보고`, renderMarkdown(body, base))}>
-            이 보고 인쇄
+          {/* 359 (C11) — 이 정리만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
+          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${report.report_date} 정리`, renderMarkdown(body, base))}>
+            이 정리 인쇄
           </button>
           <button
             className={showDiff ? "ghost on" : "ghost"}
             onClick={() => setShowDiff((prev) => !prev)}
-            title="직전에 확정한 보고와 비교합니다."
+            title="직전에 확정한 정리와 비교합니다."
           >
-            지난 보고 대비
+            지난 정리 대비
           </button>
           {/* 프롬프트는 **저장된 본문**으로 만든다(서버가 만든다). 고치던 중이면 먼저 저장해
-              화면에 보이는 글과 복사되는 글이 어긋나지 않게 한다. [지난 보고 대비]와 같은 방식이다. */}
+              화면에 보이는 글과 복사되는 글이 어긋나지 않게 한다. [지난 정리 대비]와 같은 방식이다. */}
           <button
             className={showPrompt ? "ghost on" : "ghost"}
             title="AI 에게 넘길 글을 만들어 보여 줍니다. 이 도구가 AI 를 부르지는 않습니다."
@@ -400,7 +400,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             <button data-write
               className={showVersions ? "ghost on" : "ghost"}
               onClick={() => setShowVersions((prev) => !prev)}
-              title="이 보고 문서의 이전 내용으로 되돌립니다."
+              title="이 정리 문서의 이전 내용으로 되돌립니다."
             >
               이전 버전
             </button>
@@ -419,14 +419,14 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
 
       <div className="report-meta">
         <label className="report-date-field">
-          보고일
+          정리일
           <input
             type="date"
             value={reportDate}
             disabled={!editable}
             min={editable ? addDays(todayDay, -REPORT_DRAFT_DAYS) : undefined}
             max={editable ? addDays(todayDay, REPORT_DRAFT_DAYS) : undefined}
-            title={frozen ? "확정된 보고의 날짜는 바꿀 수 없습니다. 확정을 풀면 고칠 수 있습니다." : undefined}
+            title={frozen ? "확정된 정리의 날짜는 바꿀 수 없습니다. 확정을 풀면 고칠 수 있습니다." : undefined}
             onChange={(event) => {
               setReportDate(event.target.value);
               setDirty(true);
@@ -437,7 +437,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           {dateError && <span className="form-warn date-warn">{dateError}</span>}
         </label>
         <label>
-          피보고자 · 회의체
+          받는 사람 · 회의체
           {readonly ? (
             // 읽기 전용 공유 — 고칠 수 없는 칸은 글자로 (TODO 208)
             <span className="audience-text">{audience || "—"}</span>
@@ -470,14 +470,14 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               onChanged();
             }}
           >
-            피보고자만 저장
+            받는 사람만 저장
           </button>
         )}
         {/* 자동완성 목록은 칸을 눌러야 뜨고 브라우저마다 모양이 달라, 있는 줄 모르고
             매번 손으로 치게 된다. 쓰던 것을 눌러서 넣게 한다 (진행일지 태그와 같은 방식). */}
         {editable && audiences.length > 0 && (
           <div className="tag-suggest audience-suggest">
-            <span className="muted">쓰던 피보고자</span>
+            <span className="muted">쓰던 받는 사람</span>
             {audiences
               .filter((name) => name !== audience)
               .slice(0, 8)
@@ -523,13 +523,13 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       {frozen || readonly ? (
         <>
           <div className="markdown snapshot" dangerouslySetInnerHTML={{ __html: renderMarkdown(body, base) }} />
-          {/* 보고 결과 · 지시사항 (TODO 107). 본문은 굳었지만 "그 자리에서 무슨 말을 들었는가"는
-              보고가 끝난 뒤에야 적을 수 있다. 다음 초안이 이 칸을 맨 위에 물고 나온다.
+          {/* 정리 결과 · 지시사항 (TODO 107). 본문은 굳었지만 "그 자리에서 무슨 말을 들었는가"는
+              정리가 끝난 뒤에야 적을 수 있다. 다음 초안이 이 칸을 맨 위에 물고 나온다.
               읽기 전용 공유에서는 적힌 것만 보인다 — 칸도 단추도 없다 (TODO 208). */}
           {frozen && readonly && (
             <section className="feedback-box" data-testid="report-feedback">
               <div className="feedback-head">
-                <b>보고 결과 · 지시사항</b>
+                <b>정리 결과 · 지시사항</b>
                 {report.feedback?.trim() ? (
                   report.feedback_done ? (
                     <span className="feedback-state done">답변함 · {report.feedback_done}</span>
@@ -546,7 +546,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           {frozen && !readonly && (
           <section className="feedback-box" data-testid="report-feedback">
             <div className="feedback-head">
-              <b>보고 결과 · 지시사항</b>
+              <b>정리 결과 · 지시사항</b>
               {report.feedback?.trim() ? (
                 report.feedback_done ? (
                   <span className="feedback-state done">답변함 · {report.feedback_done}</span>
@@ -561,13 +561,13 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               className="feedback-text"
               rows={3}
               value={feedback}
-              placeholder="보고 자리에서 받은 지시·질문·결정 사항"
+              placeholder="정리 자리에서 받은 지시·질문·결정 사항"
               onChange={(event) => {
                 setFeedback(event.target.value);
                 setFeedbackDirty(true);
               }}
               onPaste={(event) => {
-                // 지시가 엑셀 표로 오기도 한다 — 표만 받는다(첨부는 보고 자료 칸의 일) (TODO 137)
+                // 지시가 엑셀 표로 오기도 한다 — 표만 받는다(첨부는 정리 자료 칸의 일) (TODO 137)
                 const area = event.currentTarget;
                 handleEditorPaste(event, {
                   onInsert: (text) => {
@@ -651,7 +651,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               setDirty(true);
             }}
             onPaste={(event) =>
-              // 보고 문서야말로 엑셀 표를 그대로 옮겨 오는 일이 잦다 — 표가 그림보다 먼저다 (TODO 137)
+              // 정리 문서야말로 엑셀 표를 그대로 옮겨 오는 일이 잦다 — 표가 그림보다 먼저다 (TODO 137)
               handleEditorPaste(event, {
                 onInsert: (text) => {
                   insertAtCursor(text);
@@ -659,7 +659,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 },
                 onFiles: (files) => void handleFiles(files),
                 onOffer: setPasteOffer,
-                // 섞인 붙여넣기의 그림은 그 자리에 — 보고 자료로 올리고 본문에 링크 (TODO 225)
+                // 섞인 붙여넣기의 그림은 그 자리에 — 정리 자료로 올리고 본문에 링크 (TODO 225)
                 onImages: (jobs, spare) =>
                   void placeImages(
                     jobs,
@@ -729,9 +729,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       )}
 
       <div className="attachment-panel">
-        {attachError && <InlineRetry what="보고 자료 목록" message={attachError} onRetry={refresh} />}
+        {attachError && <InlineRetry what="정리 자료 목록" message={attachError} onRetry={refresh} />}
         <div className="card-head">
-          <h3>보고 자료 ({attachError ? "?" : attachments.length})</h3>
+          <h3>정리 자료 ({attachError ? "?" : attachments.length})</h3>
           {editable && (
             <div className="attach-actions">
               <span className="hint">엑셀·이미지를 끌어다 놓아도 됩니다.</span>
@@ -751,7 +751,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             </div>
           )}
         </div>
-        {/* 확정된 보고의 첨부는 지우지 않는다 — 그 문서는 "그때 무엇을 보고했는가" 다
+        {/* 확정된 정리의 첨부는 지우지 않는다 — 그 문서는 "그때 무엇을 정리했는가" 다
             (본문·삭제를 막는 것과 같은 이유, TODO 103-F). 확정을 풀면 지울 수 있다. */}
         {/* 편집기 안의 [삭제] 는 "지울 예정" 으로만 — [저장] 할 때 지우고, 버리면 아무 일도 없다 (TODO 213 ③ ⑥) */}
         <AttachmentList
@@ -779,7 +779,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           }
         />
         {editable && ledger.doomed.length > 0 && (
-          <p className="hint pending-note">지울 예정인 보고 자료 {ledger.doomed.length}건은 [저장] 할 때 삭제 보관함으로 옮깁니다.</p>
+          <p className="hint pending-note">지울 예정인 정리 자료 {ledger.doomed.length}건은 [저장] 할 때 삭제 보관함으로 옮깁니다.</p>
         )}
       </div>
 
@@ -823,18 +823,18 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               {/* 확정이 꺼진 까닭은 단추 줄에 (TODO 214 U2) */}
               {(freezeBlocked || dateError) && <span className="form-warn freeze-why">{freezeBlocked ?? dateError}</span>}
               {/* 초안을 잘못 만들었을 때 만든 자리에서 바로 지운다. 지금까지는 편집기를 닫고
-                  과제 상세의 보고 이력 목록까지 가야 했다. 확정된 보고에는 두지 않는다 —
-                  그 문서는 "언제 무엇을 보고했는가"라는 기록이라, 확정을 먼저 풀어야 한다. */}
+                  과제 상세의 정리 이력 목록까지 가야 했다. 확정된 정리에는 두지 않는다 —
+                  그 문서는 "언제 무엇을 정리했는가"라는 기록이라, 확정을 먼저 풀어야 한다. */}
               <button
                 className="ghost danger"
                 disabled={busy}
                 onClick={async () => {
-                  if (!window.confirm("이 보고 초안을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다."))
+                  if (!window.confirm("이 정리 초안을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다."))
                     return;
                   setBusy(true);
                   try {
                     await api.deleteReport(report.id);
-                    // onChanged 를 쓰면 안 된다 — 그쪽은 "바뀌었으니 이 보고를 다시 읽어라"
+                    // onChanged 를 쓰면 안 된다 — 그쪽은 "바뀌었으니 이 정리를 다시 읽어라"
                     // 라는 뜻이라, 방금 지운 문서를 다시 불러 404 가 난다.
                     onDeleted();
                   } catch (err) {
@@ -860,7 +860,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 disabled={busy || Boolean(freezeBlocked) || Boolean(dateError)}
                 title={freezeBlocked ?? dateError ?? undefined}
                 onClick={async () => {
-                  if (!window.confirm("보고를 확정하면 이 문서는 읽기 전용이 되고, 미보고 분량이 초기화됩니다.")) return;
+                  if (!window.confirm("정리를 확정하면 이 문서는 읽기 전용이 되고, 미정리 분량이 초기화됩니다.")) return;
                   setBusy(true);
                   try {
                     if (dirty || !ledger.empty) await save();
@@ -873,7 +873,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                   }
                 }}
               >
-                보고 확정
+                정리 확정
               </button>
             </>
           )}
@@ -886,7 +886,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   );
 }
 
-/** 359 — 보고 하나만 새 창에 그려 인쇄. 머리 · 메뉴 · 단추 없이 제목과 본문만(그림 주소는 이 서버 기준) */
+/** 359 — 정리 하나만 새 창에 그려 인쇄. 머리 · 메뉴 · 단추 없이 제목과 본문만(그림 주소는 이 서버 기준) */
 export function printReport(title: string, html: string): void {
   const win = window.open("", "_blank");
   if (!win) {

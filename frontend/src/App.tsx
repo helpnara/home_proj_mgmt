@@ -91,7 +91,7 @@ function readRoute(): Route {
 const ROLE_NAMES: Record<string, string> = { leader: "관리자", family: "구성원", viewer: "보기만" };
 const ROLE_TITLES: Record<string, string> = {
   leader: "로그인한 관리자 — 서버 운영(데이터 위치 · 업데이트 · 되살리기)만 빼고 모두",
-  family: "로그인한 구성원 — 과제 · 기록 · 보고를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
+  family: "로그인한 구성원 — 과제 · 기록 · 정리를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
   viewer: "로그인한 보기만 — 읽기만 합니다",
 };
 
@@ -159,7 +159,7 @@ export default function App() {
   // 해시 이동은 같은 문서 안에서 일어나 **스크롤이 그대로 남는다.** 그래서 목록을 한참
   // 내려보다 과제를 열면 상세가 중간부터 보였다. 옮긴 화면은 처음부터 보여야 한다.
   //
-  // 다만 보고·진행일지를 지정해 여는 경우(`?report=` `?entry=`)는 건드리지 않는다 —
+  // 다만 정리·진행일지를 지정해 여는 경우(`?report=` `?entry=`)는 건드리지 않는다 —
   // 그쪽은 해당 문서 자리로 데려가는 것이 목적이고(util.ts scrollEditorIntoView),
   // 여기서 맨 위로 올리면 그 동작을 덮어써 버린다.
   const screenKey =
@@ -346,10 +346,10 @@ export default function App() {
             로드맵
           </a>
           <a href="#/reports" className={route.name === "reports" ? "active" : undefined}>
-            보고대상
+            주간 정리
           </a>
           <a href="#/history" className={route.name === "history" ? "active" : undefined}>
-            보고이력
+            정리 이력
           </a>
           {!meta.readonly && canSettings(meInfo) && (
             <a href="#/settings" className={route.name === "settings" ? "active" : undefined}>
@@ -460,7 +460,7 @@ export default function App() {
         <div className="author-notice">
           <span>
             <strong>작성자가 아직 정해지지 않았습니다.</strong> 지금 정해 두면 앞으로 쓰는 진행일지와
-            보고에 작성자가 함께 기록됩니다.
+            정리에 작성자가 함께 기록됩니다.
           </span>
           <a href="#/settings">설정에서 지정</a>
           <button className="ghost small" onClick={() => setAuthorNoticeClosed(true)}>

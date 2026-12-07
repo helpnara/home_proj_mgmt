@@ -2,7 +2,7 @@
 
 * 내 진행 과제 — 지금 담당이고 끝나지 않은(완료 · 중단이 아닌) 과제. 마지막 일지(누가 썼든) 며칠 전 · 마감 D-N.
 * **일지 쓸 때가 됐어요**(C3) — 진행중 · 검토중인 과제에 마지막 일지가 `STALE_DAYS` 일을 넘었으면. 일지가 아직 없으면 시작일부터 센다.
-  팀장 화면의 "오래 방치"(마지막 *보고* 로부터)와 다른 규칙이다 — 날수는 접수 묵힘(`intake_stale_days`)과 같은 14일.
+  팀장 화면의 "오래 방치"(마지막 *정리* 로부터)와 다른 규칙이다 — 날수는 접수 묵힘(`intake_stale_days`)과 같은 14일.
 * 회고를 적을 과제(237) · 팀장의 인정 한 줄(242 A2, 새것 순 다섯).
 """
 from __future__ import annotations
@@ -87,14 +87,14 @@ def my_work(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
     task_counts = open_tasks.summary(conn, [item["id"] for item in projects], limit=0)["by_project"]
     for item in projects:
         item["open_tasks"] = task_counts.get(item["id"], 0)
-    # 337 — 다음 보고일 · 과제마다 마지막 보고 뒤 며칠 · 보고 뒤 쓴 일지 수. 팀장이 초안을 쓰기 전에 일지를 채우게
+    # 337 — 다음 정리일 · 과제마다 마지막 정리 뒤 며칠 · 정리 뒤 쓴 일지 수. 팀장이 초안을 쓰기 전에 일지를 채우게
     report_info = {row["id"]: row for row in reports_service.candidates(conn, include_inactive=True)}
     for item in projects:
         info = report_info.get(item["id"])
         item["report"] = None if info is None else {
             "last_reported_at": info["last_reported_at"], "days_since_report": info["days_since_report"],
             "unreported_entries": info["unreported_entries"], "never_reported": info["never_reported"],
-        }   # None 이면 "보고 불필요" 로 정한 과제
+        }   # None 이면 "정리 불필요" 로 정한 과제
     # 370 — 내 과제 일지에 팀장이 남긴, 아직 답하지 않은 메모
     from . import entry_memos
     from ..permissions import member_projects

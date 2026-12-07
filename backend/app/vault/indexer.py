@@ -1,6 +1,6 @@
 """vault 스캔 → SQLite 인덱스 갱신.
 
-파일이 진실의 원천이므로 인덱스는 항상 파일을 보고 다시 만든다.
+파일이 진실의 원천이므로 인덱스는 항상 파일을 정리 다시 만든다.
 외부 편집기(Obsidian 등)로 고친 내용도 이 경로로 반영된다.
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ LAST_PROBLEMS: list[IndexProblem] = []
 def _as_date(meta: dict, key: str, rel_path: str, problems: list[IndexProblem] | None) -> str | None:
     """날짜 칸. 읽을 수 없는 값이면 **그 값만** 비우고 알린다 (TODO 164).
 
-    전에는 `2026-02-30` 하나로 파일 전체를 못 읽어 과제가 목록 · 홈 · 보고대상에서 통째로 사라졌다.
+    전에는 `2026-02-30` 하나로 파일 전체를 못 읽어 과제가 목록 · 홈 · 주간 정리에서 통째로 사라졌다.
     파일은 그대로 둔다 — 사람이 고치면 다음 [다시 읽기] 에서 돌아온다.
     """
     value = meta.get(key)
@@ -467,7 +467,7 @@ def index_project(
 
     # TODO 199 — index.md 의 `id:` 를 손으로 고치면 같은 폴더의 옛 줄이 남아 `dir_name UNIQUE` 에 걸려
     # 재색인이 500, 재시작은 IntegrityError 로 안 켜졌다. 같은 폴더를 가리키는 다른 번호의 줄을 먼저 비운다
-    # (딸린 진행일지 · 보고 · 첨부 줄은 CASCADE 로 따라 지워지고 아래에서 새 번호로 다시 색인된다).
+    # (딸린 진행일지 · 정리 · 첨부 줄은 CASCADE 로 따라 지워지고 아래에서 새 번호로 다시 색인된다).
     conn.execute("DELETE FROM project WHERE dir_name = ? AND id <> ?", (project_dir.name, project_id))
 
     conn.execute(
@@ -580,7 +580,7 @@ def _index_reports(
             (
                 project_id,
                 report_date,
-                _as_str(doc.meta.get("title")) or f"{report_date} 보고",
+                _as_str(doc.meta.get("title")) or f"{report_date} 정리",
                 rel_path,
                 _as_str(doc.meta.get("covers_from")),
                 _as_str(doc.meta.get("covers_to")),
@@ -598,7 +598,7 @@ def _index_reports(
             "SELECT id FROM report WHERE project_id = ? AND rel_path = ?", (project_id, rel_path)
         ).fetchone()
 
-        # 보고가 담은 진행일지 연결 — '미보고 분량' 계산의 근거가 된다.
+        # 정리가 담은 진행일지 연결 — '미정리 분량' 계산의 근거가 된다.
         conn.execute("DELETE FROM report_entry WHERE report_id = ?", (report_row["id"],))
         for entry_rel in _as_list(doc.meta.get("covered_entries")):
             entry = conn.execute(
@@ -644,7 +644,7 @@ def _index_attachments(conn: sqlite3.Connection, project_id: str, project_dir: P
         for ref in referenced_paths([(entry["body"] or "", ENTRY_DOC_DIR)]):
             owner_of.setdefault(ref, entry["id"])
 
-    # 진행일지 첨부(assets/)와 보고 자료(reports/<날짜>/assets/)를 모두 훑는다.
+    # 진행일지 첨부(assets/)와 정리 자료(reports/<날짜>/assets/)를 모두 훑는다.
     candidates: list[Path] = []
     for directory in (project_dir / "assets", project_dir / "reports"):
         if directory.exists():
@@ -709,8 +709,8 @@ def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
     """검색 색인을 이 과제 몫만 다시 만든다.
 
     색인에 넣는 것은 **사람이 검색창에 칠 만한 것 전부**다 (TODO 53).
-    예전에는 과제와 진행일지의 제목·본문만 넣어서, "전사 주요업무 보고" 로 찾으면
-    아무것도 안 나왔다 — 보고 문서가 아예 색인 대상이 아니었기 때문이다.
+    예전에는 과제와 진행일지의 제목·본문만 넣어서, "전사 주요업무 정리" 로 찾으면
+    아무것도 안 나왔다 — 정리 문서가 아예 색인 대상이 아니었기 때문이다.
 
     태그·담당자는 과제의 본문 뒤에 덧붙인다. 따로 갈래를 만들 만큼 긴 글이 아니고,
     "권경락" 으로 찾으면 그 사람이 맡은 과제가 나오는 것이 자연스럽다.
@@ -743,7 +743,7 @@ def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
             "INSERT INTO search_fts(kind, ref_id, project_id, title, body) VALUES ('entry', ?, ?, ?, ?)",
             (str(row["id"]), project_id, row["title"], row["body"] or ""),
         )
-    # 보고 문서. 피보고자("전사 주요업무 보고")로 찾는 일이 잦아 제목 쪽에 함께 넣는다.
+    # 정리 문서. 받는 사람("전사 주요업무 정리")로 찾는 일이 잦아 제목 쪽에 함께 넣는다.
     for row in conn.execute(
         "SELECT id, title, body, audience, report_date FROM report WHERE project_id = ?", (project_id,)
     ):

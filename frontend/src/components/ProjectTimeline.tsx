@@ -98,15 +98,15 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       {entry.title}
                     </button>
                   </h3>
-                  {/* 보고 여부는 기록 자체에 붙인다 (TODO 35).
-                      선만으로는 "8/25 보고 뒤에 8/20 자로 쓴 기록"을 표현할 수 없다 —
-                      날짜순으로는 선 아래에 놓이는데 실제로는 미보고이기 때문이다. */}
+                  {/* 정리 여부는 기록 자체에 붙인다 (TODO 35).
+                      선만으로는 "8/25 정리 뒤에 8/20 자로 쓴 기록"을 표현할 수 없다 —
+                      날짜순으로는 선 아래에 놓이는데 실제로는 미정리이기 때문이다. */}
                   {changeOn && change?.new_entries.some((item) => item.id === entry.id) && (
                     <span className="tag edit-new-tag" data-testid="edit-new-tag">새로 들어옴</span>
                   )}
                   {!entry.reported_on && (
-                    <span className="tag unreported" title="아직 확정된 보고에 담기지 않았습니다.">
-                      미보고
+                    <span className="tag unreported" title="아직 확정된 정리에 담기지 않았습니다.">
+                      미정리
                     </span>
                   )}
                   {entry.tags.map((tag) => (
@@ -249,7 +249,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
           {needle && <span className="muted"> · 찾은 것 {visibleEntries.length}건</span>}
           {onlyUnreported && !needle && (
             <button className="linkish small" onClick={() => setOnlyUnreported(false)}>
-              · 미보고만 보는 중 — 모두 보기
+              · 미정리만 보는 중 — 모두 보기
             </button>
           )}
         </h2>
@@ -340,12 +340,12 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
       <ol className="timeline">
         {visibleEntries.map((entry, index) => (
           <Fragment key={entry.id}>
-            {/* 선은 **가장 최근 보고 하나만** 긋는다 (TODO 35).
-                보고마다 그으면 이력이 쌓일수록 선이 늘어 정작 경계가 안 보인다.
-                그 아래에서 개별 기록의 보고 여부는 각 기록의 [미보고] 딱지가 말해 준다. */}
+            {/* 선은 **가장 최근 정리 하나만** 긋는다 (TODO 35).
+                정리마다 그으면 이력이 쌓일수록 선이 늘어 정작 경계가 안 보인다.
+                그 아래에서 개별 기록의 정리 여부는 각 기록의 [미정리] 딱지가 말해 준다. */}
             {entry.id === latestReportBoundary && (
               <li className="report-marker" aria-hidden="true">
-                <span>여기까지 {entry.reported_on} 보고함</span>
+                <span>여기까지 {entry.reported_on} 정리함</span>
               </li>
             )}
             {renderEntry(entry, index)}

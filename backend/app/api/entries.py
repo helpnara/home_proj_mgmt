@@ -25,7 +25,7 @@ def _tags(conn: sqlite3.Connection, entry_id: int) -> list[str]:
 
 
 def _reported_on(conn: sqlite3.Connection, entry_id: int) -> str | None:
-    """이 진행일지가 담긴 확정 보고의 날짜. 여러 번 담겼으면 가장 이른 것."""
+    """이 진행일지가 담긴 확정 정리의 날짜. 여러 번 담겼으면 가장 이른 것."""
     row = conn.execute(
         """
         SELECT MIN(r.report_date) AS report_date
@@ -50,8 +50,8 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "tags": tags_of.get(row["id"], []) if tags_of is not None else _tags(conn, row["id"]),
-        # 이 기록이 어느 보고에 담겼는지. 타임라인에 "여기까지 보고함" 선을 긋는 데 쓴다.
-        # 확정된 보고만 센다 — 작성 중인 초안은 아직 보고한 것이 아니다.
+        # 이 기록이 어느 정리에 담겼는지. 타임라인에 "여기까지 정리함" 선을 긋는 데 쓴다.
+        # 확정된 정리만 센다 — 작성 중인 초안은 아직 정리한 것이 아니다.
         "reported_on": reported_of.get(row["id"]) if reported_of is not None else _reported_on(conn, row["id"]),
     }
     if with_body:
@@ -64,7 +64,7 @@ def list_entries(project_id: str, conn: sqlite3.Connection = Depends(get_db)) ->
     rows = conn.execute(
         "SELECT * FROM entry WHERE project_id = ? ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC", (project_id,)
     ).fetchall()
-    # 376 (E1) — 태그 · 보고된 날을 일지마다 따로 묻지 않고 과제 하나에 두 번으로(일지 200건이면 400 → 2)
+    # 376 (E1) — 태그 · 정리된 날을 일지마다 따로 묻지 않고 과제 하나에 두 번으로(일지 200건이면 400 → 2)
     tags_of: dict[int, list[str]] = {}
     for tag in conn.execute(
         "SELECT et.entry_id, t.name FROM tag t JOIN entry_tag et ON et.tag_id = t.id JOIN entry e ON e.id = et.entry_id"

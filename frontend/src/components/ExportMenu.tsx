@@ -92,7 +92,7 @@ export default function ExportMenu({ projectId }: Props) {
               checked={withReports}
               onChange={(event) => setWithReports(event.target.checked)}
             />
-            보고 문서 전문 포함
+            정리 문서 전문 포함
           </label>
           <ul>
             {OPTIONS.map((option) => (

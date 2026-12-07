@@ -28,7 +28,7 @@ export interface Props {
   projectId: string;
   meta: Meta;
   onMetaChange: () => void;
-  /** 보고 대상 화면에서 초안을 만들고 넘어온 경우 그 보고를 바로 연다. */
+  /** 정리 대상 화면에서 초안을 만들고 넘어온 경우 그 정리를 바로 연다. */
   openReportId?: number;
   /** 검색 결과에서 넘어온 경우 그 진행일지로 이동해 잠깐 강조한다. */
   openEntryId?: number;
@@ -59,7 +59,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     return () => { live = false; };
   }, [projectId, changed]);
   // 팀원 PC 에서 연 **담당 과제** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 팀장만 하는 단추([data-owner-only])와
-  // 보고 · 첨부 칸(.readonly-zone)은 그대로 숨긴다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.py)
+  // 정리 · 첨부 칸(.readonly-zone)은 그대로 숨긴다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.py)
   const memberEdit = isMember() && project !== null && canEditProject(project.id);
   useEffect(() => {
     if (!memberEdit) return;
@@ -116,13 +116,13 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [cleanNote, setCleanNote] = useState<string | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [openReport, setOpenReport] = useState<number | null>(openReportId ?? null);
-  // 보고 초안을 만들 때 쓸 날짜. 기본값은 다음 보고 예정일(주간 기준 화요일)이고
+  // 정리 초안을 만들 때 쓸 날짜. 기본값은 다음 정리 예정일(주간 기준 화요일)이고
   // 그대로 두면 지금까지와 같지만, 여기서 바꿔 만들 수 있다.
   const [draftDate, setDraftDate] = useState("");
   const setReportError = useNotifyError(); // 351
-  // [보고 초안 만들기] 요청 중 — 두 번 누르면 초안이 둘 생겼다 (TODO 209 ④)
+  // [정리 초안 만들기] 요청 중 — 두 번 누르면 초안이 둘 생겼다 (TODO 209 ④)
   const [creatingDraft, setCreatingDraft] = useState(false);
-  // 열린 보고 편집기에 "닫아도 되나" 를 묻는 길 — 다른 보고를 누르거나 새 초안을 만들 때 (TODO 211 ④ · 213 ⑥)
+  // 열린 정리 편집기에 "닫아도 되나" 를 묻는 길 — 다른 정리를 누르거나 새 초안을 만들 때 (TODO 211 ④ · 213 ⑥)
   const reportGuard = useRef<(() => Promise<boolean>) | null>(null);
   const registerReportGuard = useCallback((guard: (() => Promise<boolean>) | null) => {
     reportGuard.current = guard;
@@ -154,11 +154,11 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [openTasks, setOpenTasks] = useState<OpenTask[]>([]);
   const [showTasks, setShowTasks] = useState(false);
   const [entryFind, setEntryFind] = useState("");
-  // 요약 바의 [미보고 N건] 을 누르면 미보고 기록만 남는다 (TODO 106-D).
+  // 요약 바의 [미정리 N건] 을 누르면 미정리 기록만 남는다 (TODO 106-D).
   const [onlyUnreported, setOnlyUnreported] = useState(false);
   const [highlightEntryId, setHighlightEntryId] = useState<number | null>(null);
 
-  // 376 (E1) — 무엇이 바뀌었는지 알면 그것만 다시 읽는다. 예전에는 일지 하나를 고쳐도 과제 · 일지 전부(본문 포함) · 첨부 · 보고
+  // 376 (E1) — 무엇이 바뀌었는지 알면 그것만 다시 읽는다. 예전에는 일지 하나를 고쳐도 과제 · 일지 전부(본문 포함) · 첨부 · 정리
   // 넷을 통째로 다시 받았다. 과제 머리(건수 · 날짜)는 늘 함께 — 가볍고, 다른 셋의 결과가 거기 모인다. 모르면 넷 다.
   const load = useCallback((parts: LoadPart[] = ["project", "entries", "files", "reports"]) =>
     Promise.all([
@@ -179,7 +179,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => setOpenReport(openReportId ?? null), [openReportId]);
-  // 보고를 열고 닫고 바꾸면 주소의 `?report=` 도 맞춘다 (TODO 210 ⑥) — 전에는 닫아도 남아 F5 하면 닫은 보고가 다시 열렸다.
+  // 정리를 열고 닫고 바꾸면 주소의 `?report=` 도 맞춘다 (TODO 210 ⑥) — 전에는 닫아도 남아 F5 하면 닫은 정리가 다시 열렸다.
   // replaceState 라 history 가 쌓이지 않고 hashchange 도 나지 않는다. 온 곳(back) · 다른 조건은 그대로 둔다.
   useEffect(() => {
     const extra: Record<string, string> = {};
@@ -277,7 +277,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     setCloneDraft(null);
   }, [projectId, edit]);
 
-  // 다음 보고 예정일을 기본값으로 채워 둔다 (서버가 주간 주기로 계산한다).
+  // 다음 정리 예정일을 기본값으로 채워 둔다 (서버가 주간 주기로 계산한다).
   useEffect(() => {
     if (draftDate) return;
     api
@@ -406,8 +406,8 @@ export function deriveView(d: DetailState, project: ProjectRow) {
   const base = filesBase(project.dir_name);
   const entryBase = filesBase(project.dir_name, "logs");
   // 편집기를 연 동안에는 2단을 잠시 1단으로 돌려 전체 폭을 쓴다.
-  // 395 — 보고는 **쓰는 초안**만 넓게(편집 칸 + 미리보기). 확정된 보고 · 읽기 전용은 읽기라 2단 그대로 — 왼쪽 단 안에 펼치고
-  // 오른쪽 진행일지와 나란히 본다(전에는 확정 보고도 가로 전체로 늘어져 읽기 어려웠다)
+  // 395 — 정리는 **쓰는 초안**만 넓게(편집 칸 + 미리보기). 확정된 정리 · 읽기 전용은 읽기라 2단 그대로 — 왼쪽 단 안에 펼치고
+  // 오른쪽 진행일지와 나란히 본다(전에는 확정 정리도 가로 전체로 늘어져 읽기 어려웠다)
   const openReportRow = openReport !== null ? reports.find((report) => report.id === openReport) : undefined;
   const writingReport = openReportRow !== undefined && !openReportRow.frozen && !isReadonly();
   const editingSide: "left" | "right" | null =
@@ -416,7 +416,7 @@ export function deriveView(d: DetailState, project: ProjectRow) {
       : editingOverview || writingReport
         ? "left"
         : null;
-  // 마지막 보고로부터 며칠 지났는지 (요약 바에 표시)
+  // 마지막 정리로부터 며칠 지났는지 (요약 바에 표시)
   const sinceLastReport = project.last_reported_at
     ? Math.max(0, -(daysUntil(project.last_reported_at) ?? 0))
     : null;
@@ -432,7 +432,7 @@ export function deriveView(d: DetailState, project: ProjectRow) {
   const visibleEntries = (needle ? kept.filter(matches) : kept).filter(
     (entry) => !onlyUnreported || !entry.reported_on,
   );
-  // 가장 최근 확정 보고에 담긴 기록 중 목록에서 맨 위에 오는 것 — 그 위에 선을 긋는다.
+  // 가장 최근 확정 정리에 담긴 기록 중 목록에서 맨 위에 오는 것 — 그 위에 선을 긋는다.
   const latestReportBoundary = project.last_reported_at
     ? visibleEntries.find((entry) => entry.reported_on === project.last_reported_at)?.id ?? null
     : null;

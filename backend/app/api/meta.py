@@ -168,7 +168,7 @@ def _meta(conn: sqlite3.Connection) -> dict:
         "project_code": settings_service.project_code(),
         "vault": str(get_settings().vault_dir),
         "report_cycle_days": settings_service.report_cycle_days(),  # 369 — 설정에서 고친다
-        # 주간 보고 요일 (0=월 … 6=일). 화면이 안내 문구에 쓴다.
+        # 가족 주간 정리 요일 (0=월 … 6=일). 화면이 안내 문구에 쓴다.
         "report_weekday": settings_service.report_weekday(),
         # 과제 분류 넷 (TODO 136) — 입력 칸의 목록과 이름표. 분류 칸을 세우는 속성도 함께.
         "classifications": [

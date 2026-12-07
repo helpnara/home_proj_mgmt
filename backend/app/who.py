@@ -30,7 +30,7 @@ from . import share
 OWNER = "owner"
 LEADER = "leader"      # 가정용 — 로그인한 **관리자**
 MEMBER = "member"      # 기업용 팀원(담당 과제만). 가정용 로그인에서는 쓰지 않는다
-FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기록 · 보고를 모두 고친다, 설정 · 명부 · 백업 · 업데이트는 아니다
+FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기록 · 정리를 모두 고친다, 설정 · 명부 · 백업 · 업데이트는 아니다
 VIEWER = "viewer"      # 보기만
 GUEST = "guest"        # 가정용 — 바깥에서 왔는데 로그인하지 않았다: 로그인 화면만
 ROLE_OF = {"admin": LEADER, "member": FAMILY, "viewer": VIEWER}

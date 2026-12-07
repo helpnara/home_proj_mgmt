@@ -7,9 +7,9 @@ import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
 
 /**
- * 보고 초안 서식.
+ * 정리 초안 서식.
  *
- * 지금까지 `보고 요약 / 특이사항 및 이슈 / 다음 계획` 이 코드에 박혀 있어,
+ * 지금까지 `정리 요약 / 특이사항 및 이슈 / 다음 계획` 이 코드에 박혀 있어,
  * 회의체마다 양식이 다르면 매번 손으로 고쳐야 했다.
  */
 export default function ReportTemplateCard() {
@@ -33,7 +33,7 @@ export default function ReportTemplateCard() {
     api.settingsDefaults().then((d) => setFallback(d.report_template)).catch(() => undefined);
   }, []);
 
-  // {summary} 가 없으면 미보고 진행 내용이 통째로 사라진다. 저장 전에 막는다.
+  // {summary} 가 없으면 미정리 진행 내용이 통째로 사라진다. 저장 전에 막는다.
   const missingSummary = template.trim() !== "" && !template.includes("{summary}");
 
   async function save() {
@@ -54,10 +54,10 @@ export default function ReportTemplateCard() {
 
   return (
     <div className="card wide">
-      <IconTitle icon={FileText}>보고 초안 서식</IconTitle>
+      <IconTitle icon={FileText}>정리 초안 서식</IconTitle>
       <CardIntro id="report-template">
-        [보고 초안 만들기]로 만드는 문서의 뼈대입니다. <code>{"{summary}"}</code> 자리에{" "}
-        <b>마지막 보고 이후의 진행일지</b>가 들어갑니다. 비워 두면 기본 서식을 씁니다.
+        [정리 초안 만들기]로 만드는 문서의 뼈대입니다. <code>{"{summary}"}</code> 자리에{" "}
+        <b>마지막 정리 이후의 진행일지</b>가 들어갑니다. 비워 두면 기본 서식을 씁니다.
       </CardIntro>
       <textarea
         className="template-box"

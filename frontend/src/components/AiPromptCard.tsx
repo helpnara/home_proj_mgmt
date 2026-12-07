@@ -11,7 +11,7 @@ import { useNotifyError } from "../notify";
  *
  * **이 도구는 AI 를 부르지 않는다.** 인터넷이 차단된 사내 PC 에서 돌기도 하고,
  * 과제 내용을 어디로 보낼지는 사람이 정할 일이기도 하다. 여기서 정한 글은
- * 보고 편집 화면의 [AI 요약 프롬프트]가 만들어 주는 글의 맨 앞과 맨 뒤에 붙는다.
+ * 정리 편집 화면의 [AI 요약 프롬프트]가 만들어 주는 글의 맨 앞과 맨 뒤에 붙는다.
  */
 export default function AiPromptCard() {
   const [prefix, setPrefix] = useState("");
@@ -57,7 +57,7 @@ export default function AiPromptCard() {
     <div className="card wide ai-prompt-card">
       <IconTitle icon={Sparkles}>AI 요약 프롬프트</IconTitle>
       <CardIntro id="ai-prompt">
-        보고 편집 화면의 <b>[AI 요약 프롬프트]</b>가 만들어 주는 글의 <b>맨 앞과 맨 뒤</b>에 붙습니다.
+        정리 편집 화면의 <b>[AI 요약 프롬프트]</b>가 만들어 주는 글의 <b>맨 앞과 맨 뒤</b>에 붙습니다.
         쓰시던 프롬프트를 그대로 넣으면 됩니다. 위를 비우면 기본 지시문을 씁니다.
         <br />
         <b>이 도구는 AI 를 부르지 않습니다.</b> 붙여넣기 좋은 글을 만들어 줄 뿐이고, 어디에 넣을지는
@@ -87,7 +87,7 @@ export default function AiPromptCard() {
       </label>
 
       <p className="hint">
-        두 글 사이에는 <b>과제명·과제번호·보고일·포함 기간·피보고자</b>와 진행 내용이 자동으로 들어갑니다.
+        두 글 사이에는 <b>과제명·과제번호·정리일·포함 기간·받는 사람</b>와 진행 내용이 자동으로 들어갑니다.
       </p>
       {notice && <p className="hint notice">{notice}</p>}
       <div className="form-actions">

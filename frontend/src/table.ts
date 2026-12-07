@@ -124,7 +124,7 @@ function isTable(rows: string[][] | null): rows is string[][] {
 }
 
 /**
- * 클립보드의 표를 마크다운 표로. 표가 아니면 null. HTML 을 먼저 보고, 없으면 탭 글.
+ * 클립보드의 표를 마크다운 표로. 표가 아니면 null. HTML 을 먼저 정리, 없으면 탭 글.
  *
  * **표 하나뿐인 HTML(엑셀 · 구글 시트)만** 여기서 표로 받는다. 표 밖에 글 · 그림 · 다른 표가 있으면 null —
  * 그것은 `handleEditorPaste` 가 통째로 마크다운으로 바꾼다(TODO 222 — 예전에는 첫 표만 넣고 나머지를 버렸다).
@@ -160,7 +160,7 @@ export interface PasteOffer {
  * 편집기의 붙여넣기 — **모든 편집기가 이것 하나를 쓴다** (TODO 137).
  *
  * 윈도우 엑셀은 셀을 복사하면 클립보드에 **탭 글 · 표 HTML · 그 범위를 찍은 그림**을 함께 담는다.
- * 예전 편집기들은 파일(그림)부터 보고 거기서 끝나, 엑셀 표가 그림으로 들어갔다. 순서는
+ * 예전 편집기들은 파일(그림)부터 정리 거기서 끝나, 엑셀 표가 그림으로 들어갔다. 순서는
  *
  *   1. 표 → 마크다운 표. 그림도 함께 왔으면 [그림으로 바꾸기] 를 권한다(`onOffer`, 149)
  *   2. 표에서 온 글인데 표가 아니면(셀 하나) → 기본 붙여넣기(글자)
@@ -254,7 +254,7 @@ function mixedHtml(html: string, files: File[]): boolean {
   return true;
 }
 
-/** 예전 이름 — 표만 가로챈다. 파일을 받지 않는 칸(보고 지시사항 등)에서 쓴다. */
+/** 예전 이름 — 표만 가로챈다. 파일을 받지 않는 칸(정리 지시사항 등)에서 쓴다. */
 export function pasteAsTable(
   event: React.ClipboardEvent<HTMLTextAreaElement>,
   onInsert: (text: string) => void,

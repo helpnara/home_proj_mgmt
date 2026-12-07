@@ -6,7 +6,7 @@
  */
 import type { Meta, Person } from "./types";
 
-/** 날짜가 놓일 수 있는 해 (D5) — 9999 같은 값이 "최근 갱신" · 보고 대상을 망가뜨렸다 */
+/** 날짜가 놓일 수 있는 해 (D5) — 9999 같은 값이 "최근 갱신" · 정리 대상을 망가뜨렸다 */
 export const YEAR_MIN = 2000;
 export const YEAR_MAX = 2100;
 
@@ -342,17 +342,17 @@ export function daySpan(start: string, end: string | null | undefined): number {
   return Math.round((toUtc(end) - toUtc(start)) / 86400000) + 1;
 }
 
-// ── TODO 214 과제 · 기록 · 접수 입력 (F1) — 보고일 ─────────────────────────────
-/** 보고 초안 날짜는 오늘 ±1년 (TODO 214 D5) — 다음 주 화요일 보고처럼 미래도 받는다 */
+// ── TODO 214 과제 · 기록 · 접수 입력 (F1) — 정리일 ─────────────────────────────
+/** 정리 초안 날짜는 오늘 ±1년 (TODO 214 D5) — 다음 주 화요일 정리처럼 미래도 받는다 */
 export const REPORT_DRAFT_DAYS = 365;
-/** 보고일이 오늘보다 이만큼 넘게 뒤면 확정하지 않는다 (D5) */
+/** 정리일이 오늘보다 이만큼 넘게 뒤면 확정하지 않는다 (D5) */
 export const REPORT_FREEZE_AHEAD_DAYS = 7;
 export function reportDateProblem(day: string | null | undefined): string | null {
-  const basic = dateProblem(day, "보고일");
+  const basic = dateProblem(day, "정리일");
   if (basic || !day) return basic;
   const now = today();
   const min = addDays(now, -REPORT_DRAFT_DAYS);
   const max = addDays(now, REPORT_DRAFT_DAYS);
-  if (day < min || day > max) return `보고일은 오늘 앞뒤 1년(${min} ~ ${max}) 안에서 고릅니다.`;
+  if (day < min || day > max) return `정리일은 오늘 앞뒤 1년(${min} ~ ${max}) 안에서 고릅니다.`;
   return null;
 }

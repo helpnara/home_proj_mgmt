@@ -20,7 +20,7 @@ function Highlight({ text, query }: { text: string; query: string | string[] }) 
 /** 결과 갈래 — 칩의 이름과 순서(TODO 254 C) */
 const GROUPS: { key: string; label: string }[] = [
   { key: "projects", label: "과제" }, { key: "entries", label: "진행일지" },
-  { key: "reports", label: "보고" }, { key: "attachments", label: "첨부" }, { key: "contributions", label: "담당과 역할" },
+  { key: "reports", label: "정리" }, { key: "attachments", label: "첨부" }, { key: "contributions", label: "담당과 역할" },
 ];
 const FIELD_LABELS: Record<string, string> = { owner: "담당", tag: "태그", status: "상태", year: "연도" };
 
@@ -93,7 +93,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         /* 잘린 줄 모르면 "이게 전부" 라고 믿게 된다. 흔한 낱말일수록 그렇다. */
         <p className="hint search-cut">
           찾은 것이 많아 <b>일부만 보여 주고 있습니다.</b> 낱말을 더 붙이거나
-          <b> 보고이력</b>·<b>과제목록</b>의 조건으로 좁혀 보세요.
+          <b> 정리 이력</b>·<b>과제목록</b>의 조건으로 좁혀 보세요.
         </p>
       )}
 
@@ -120,7 +120,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         <div className="empty card">
           <p>일치하는 내용이 없습니다.</p>
           <p className="hint">찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
-            <code> 담당:이름</code> · <code>태그:품질</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 보고 · 첨부 · 역할)</p>
+            <code> 담당:이름</code> · <code>태그:품질</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 정리 · 첨부 · 역할)</p>
         </div>
       )}
 
@@ -172,18 +172,18 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {show("reports") && (
         <div className="card">
-          <h2>보고 {results.reports.length}건{results.truncated?.reports && " 이상"}</h2>
+          <h2>정리 {results.reports.length}건{results.truncated?.reports && " 이상"}</h2>
           <ul className="result-list">
             {results.reports.map((report) => (
               <li key={report.id}>
-                {/* 누르면 그 보고 문서가 바로 열린다 — 찾는 이유가 대개 "그때 뭐라고 썼더라"다. */}
+                {/* 누르면 그 정리 문서가 바로 열린다 — 찾는 이유가 대개 "그때 뭐라고 썼더라"다. */}
                 <a href={projectLink(report.project_id, { report: report.id })}>
                   <span className="project-id">
                     {report.report_date} · {report.project_title}
                     {!report.frozen && <span className="draft-tag"> 작성 중</span>}
                   </span>
                   <strong>
-                    <Highlight text={report.audience || report.title || "보고"} query={words} />
+                    <Highlight text={report.audience || report.title || "정리"} query={words} />
                   </strong>
                 </a>
                 <p className="snippet">

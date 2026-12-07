@@ -122,7 +122,7 @@ def save_attachment(
     # 같은 문서에 내용도 이름도 같은 파일이 이미 있으면 다시 저장하지 않는다.
     # 내용만 같고 이름이 다르면 별개 파일로 둔다 — 빈 파일이나 같은 템플릿에서
     # 파생된 서로 다른 자료가 한 파일로 합쳐지면 이름과 확장자가 어긋난다.
-    # **같은 문서(진행일지 · 보고 · 과제 개요)일 때만** 합친다 (TODO 204 ⑮) — 예전에는 과제 단위로 봐서,
+    # **같은 문서(진행일지 · 정리 · 과제 개요)일 때만** 합친다 (TODO 204 ⑮) — 예전에는 과제 단위로 봐서,
     # 다른 진행일지에 같은 파일을 올리면 201 `deduplicated` 인데 그 일지의 첨부 목록은 0건이었다.
     # 첨부 한 줄은 파일 하나(과제 · 경로가 열쇠)라, 다른 문서에 붙인 것은 그 문서의 폴더에 따로 둔다.
     existing = conn.execute(
@@ -174,7 +174,7 @@ def sync_doc_meta(
 ) -> None:
     """문서 front matter의 attachments 목록을 실제 첨부와 맞춘다.
 
-    본문에서 참조하지 않는 자료도 md 파일만 보고 알 수 있게 하기 위함이다.
+    본문에서 참조하지 않는 자료도 md 파일만 정리 알 수 있게 하기 위함이다.
     경로는 과제 폴더 기준으로 적어 어디서 읽어도 가리키는 대상이 분명하다.
     """
     from ..vault import markdown as md
@@ -240,7 +240,7 @@ def is_spreadsheet(mime: str | None) -> bool:
 def spreadsheet_preview(conn: sqlite3.Connection, attachment_id: int) -> dict:
     """엑셀 파일에서 표와 삽입 이미지를 뽑아낸다.
 
-    서식까지 재현하지는 않는다. "그때 무엇을 보고했는지" 확인이 목적이고,
+    서식까지 재현하지는 않는다. "그때 무엇을 정리했는지" 확인이 목적이고,
     원본이 필요하면 다운로드 링크를 쓰면 된다.
     """
     row, path = attachment_file(conn, attachment_id)
@@ -420,8 +420,8 @@ def list_attachments(conn: sqlite3.Connection, project_id: str) -> list[dict]:
     rows = conn.execute(
         "SELECT * FROM attachment WHERE project_id = ? ORDER BY rel_path", (project_id,)
     ).fetchall()
-    # 보고에 붙인 자료(그때 그 엑셀)는 본문에 링크가 없어도 고아가 아니다 (TODO 204) — 그 보고의 자료 목록에
-    # 있고, 확정된 보고는 자료를 빼지 못한다. [정리] 가 그것을 보관함으로 보내면 안 된다.
+    # 정리에 붙인 자료(그때 그 엑셀)는 본문에 링크가 없어도 고아가 아니다 (TODO 204) — 그 정리의 자료 목록에
+    # 있고, 확정된 정리는 자료를 빼지 못한다. [정리] 가 그것을 보관함으로 보내면 안 된다.
     return [
         dict(row) | {"orphan": row["report_id"] is None and row["rel_path"] not in referenced}
         for row in rows

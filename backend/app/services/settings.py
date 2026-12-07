@@ -33,8 +33,8 @@ DEFAULTS: dict[str, Any] = {
     # 과제 번호의 팀·부문 코드. 비우면 2026-001, "소재" 를 넣으면 2026-소재-001.
     # 여러 팀장이 함께 쓰게 될 때 번호가 겹치지 않게 하는 자리다.
     "project_code": "",
-    # 주간 보고를 하는 요일 (0=월 … 6=일). 팀마다 다르다.
-    # 이 값 하나가 보고 예정일·리마인더·초안 기본 날짜를 모두 정한다.
+    # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 팀마다 다르다.
+    # 이 값 하나가 정리 예정일·리마인더·초안 기본 날짜를 모두 정한다.
     "report_weekday": 1,
     # 자동 백업 (바깥쪽 안전망). 폴더를 비워 두면 꺼진다.
     "backup_dir": "",
@@ -56,7 +56,7 @@ DEFAULTS: dict[str, Any] = {
     "classifications": None,
     # 335 — 첨부 한 개의 최대 크기(MB). 넘으면 올리기 전에 거절한다 — 수 GB 파일 하나로 서버 PC 가 멈추지 않게
     "attach_max_mb": 2048,
-    # 369 — 보고 기준 주기(일). 마지막 보고에서 이 날수가 지나면 홈 "오래 보고되지 않은 과제" 에 서고, 보고대상의 D+ 가 노랗게(두 배면 빨갛게)
+    # 369 — 정리 기준 주기(일). 마지막 정리에서 이 날수가 지나면 홈 "오래 정리되지 않은 과제" 에 서고, 주간 정리의 D+ 가 노랗게(두 배면 빨갛게)
     "report_cycle_days": 7,
     # 백업에 첨부(assets)를 넣지 않는다 (TODO 202 · 197) — 첨부가 GB 단위면 백업이 조용히 실패했다.
     # 끄면(False, 기본) 지금처럼 전부 넣는다. 백업 서비스가 읽는다.
@@ -337,7 +337,7 @@ DEFAULT_MEETING_KINDS = ["정기", "목표 설정", "중간 점검", "수시", "
 
 
 def report_cycle_days() -> int:
-    """369 — 보고 기준 주기(일). 설정에 없거나 이상하면 기본 7."""
+    """369 — 정리 기준 주기(일). 설정에 없거나 이상하면 기본 7."""
     try:
         return max(1, int(load()["report_cycle_days"]))
     except (TypeError, ValueError, KeyError):
@@ -392,7 +392,7 @@ def entry_template(project_type: str | None) -> str:
 
 
 def report_template() -> str:
-    """보고 초안 서식. `{summary}` 자리에 미보고 진행일지가 들어간다."""
+    """정리 초안 서식. `{summary}` 자리에 미정리 진행일지가 들어간다."""
     from ..services.reports import DRAFT_TEMPLATE
 
     text = load()["report_template"].strip()
@@ -521,7 +521,7 @@ def normalize_people(value: object) -> list[dict[str, str]]:
 
 
 LEFT_REASONS = ("전배", "퇴사")
-# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(과제 · 기록 · 보고를 모두 고친다) · 보기만
+# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(과제 · 기록 · 정리를 모두 고친다) · 보기만
 ROLES = ("admin", "member", "viewer")
 ROLE_LABELS = {"admin": "관리자", "member": "구성원", "viewer": "보기만"}
 
@@ -675,13 +675,13 @@ def validate_project_code(code: str) -> str:
     return code
 
 
-# ── 주간 보고 요일 ────────────────────────────────────
+# ── 가족 주간 정리 요일 ────────────────────────────────────
 
 WEEKDAY_LABELS = ("월", "화", "수", "목", "금", "토", "일")
 
 
 def report_weekday() -> int:
-    """주간 보고를 하는 요일 (0=월 … 6=일). 값이 깨져 있으면 기본값으로 돌린다."""
+    """가족 주간 정리를 하는 요일 (0=월 … 6=일). 값이 깨져 있으면 기본값으로 돌린다."""
     try:
         return validate_report_weekday(load()["report_weekday"])
     except ValueError:
@@ -692,9 +692,9 @@ def validate_report_weekday(value: object) -> int:
     try:
         number = int(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError("보고 요일은 0(월)부터 6(일) 사이의 숫자여야 합니다.") from exc
+        raise ValueError("정리 요일은 0(월)부터 6(일) 사이의 숫자여야 합니다.") from exc
     if not 0 <= number <= 6:
-        raise ValueError("보고 요일은 0(월)부터 6(일) 사이여야 합니다.")
+        raise ValueError("정리 요일은 0(월)부터 6(일) 사이여야 합니다.")
     return number
 
 
@@ -705,7 +705,7 @@ LABELS = {
     "backup_keep_monthly": "달 단위로 남길 백업 수",
     "backup_every_hours": "백업 주기(시간)",
     "attach_max_mb": "첨부 최대 크기(MB)",
-    "report_cycle_days": "보고 기준 주기(일)",
+    "report_cycle_days": "정리 기준 주기(일)",
     "effect_confirm_over": "금액 확인 기준(만원)",
 }
 NUMBER_LIMIT = 999

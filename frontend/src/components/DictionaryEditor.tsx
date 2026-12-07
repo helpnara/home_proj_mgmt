@@ -111,7 +111,7 @@ export default function DictionaryEditor({
             </button>
             {fillable.length > 0 && (
               <button type="button" className="ghost small" data-testid="dict-fill-groups"
-                title="줄마다 첫 제안으로 채웁니다 — 고친 줄(●)을 보고 [저장]"
+                title="줄마다 첫 제안으로 채웁니다 — 고친 줄(●)을 정리 [저장]"
                 onClick={() => setRows(rows.map((row) => (noGroup(row) && suggestGroups!(row)[0] ? { ...row, group: suggestGroups!(row)[0] } : row)))}>
                 제안대로 채우기 ({fillable.length}개)
               </button>

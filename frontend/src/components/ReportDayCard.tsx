@@ -9,13 +9,13 @@ import { useNotifyError } from "../notify";
 const DAYS = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
 
 /**
- * 주간 보고 요일.
+ * 가족 주간 정리 요일.
  *
  * 지금까지는 화요일이 코드에 굳어 있었다. 팀마다 다른 값이라 설정으로 뺀다.
  *
- * 이 값 하나가 **네 곳을 함께 움직인다** — 보고 예정일, 보고 초안의 기본 날짜,
- * 대시보드 머리글, 그리고 리마인더. 따로 두면 "내일 보고입니다" 안내가
- * 실제 보고 예정일과 어긋난다.
+ * 이 값 하나가 **네 곳을 함께 움직인다** — 정리 예정일, 정리 초안의 기본 날짜,
+ * 대시보드 머리글, 그리고 리마인더. 따로 두면 "내일 정리입니다" 안내가
+ * 실제 정리 예정일과 어긋난다.
  */
 export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
   const [weekday, setWeekday] = useState(1);
@@ -34,7 +34,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
       .catch(() => undefined);
   }, []);
 
-  /** 고른 요일로 다음 보고일이 언제가 되는지 미리 보여 준다. */
+  /** 고른 요일로 다음 정리일이 언제가 되는지 미리 보여 준다. */
   const nextDate = (() => {
     const today = new Date();
     // getDay() 는 일=0 이라 월=0 기준으로 옮긴다.
@@ -51,7 +51,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
     try {
       await api.saveSettings({ report_weekday: weekday });
       setSaved(weekday);
-      setNotice("저장했습니다. 보고 예정일과 알림이 함께 바뀝니다.");
+      setNotice("저장했습니다. 정리 예정일과 알림이 함께 바뀝니다.");
       window.setTimeout(() => setNotice(null), 4000);
       onSaved();
     } catch (err) {
@@ -63,16 +63,16 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
 
   return (
     <div className="card">
-      <IconTitle icon={CalendarDays}>주간 보고 요일</IconTitle>
+      <IconTitle icon={CalendarDays}>가족 주간 정리 요일</IconTitle>
       <CardIntro id="report-day">
-        팀에서 <b>주간업무를 보고하는 요일</b>입니다. 보고 예정일, 보고 초안의 기본 날짜,
+        팀에서 <b>주간업무를 정리하는 요일</b>입니다. 정리 예정일, 정리 초안의 기본 날짜,
         그리고 알림이 모두 이 요일을 따라갑니다.
         <br />
-        보고 대상을 고르라는 알림은 <b>그 하루 전</b>에 뜹니다.
+        정리 대상을 고르라는 알림은 <b>그 하루 전</b>에 뜹니다.
       </CardIntro>
       <div className="form-row">
         <label>
-          보고 요일
+          정리 요일
           <select value={weekday} onChange={(event) => setWeekday(Number(event.target.value))}>
             {DAYS.map((label, index) => (
               <option key={label} value={index}>
@@ -82,14 +82,14 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
           </select>
         </label>
         <p className="hint effect-hint">
-          다음 보고 예정일 → <code>{nextDate}</code> ({DAYS[weekday]})
+          다음 정리 예정일 → <code>{nextDate}</code> ({DAYS[weekday]})
           <br />
-          보고 대상 선정 알림 → {DAYS[(weekday + 6) % 7]}
+          정리 대상 선정 알림 → {DAYS[(weekday + 6) % 7]}
         </p>
       </div>
       {notice && <p className="hint notice">{notice}</p>}
       <p className="hint">
-        <b>이미 만든 보고의 날짜는 바뀌지 않습니다</b> — 그 날짜는 &ldquo;언제 보고했는가&rdquo;라는
+        <b>이미 만든 정리의 날짜는 바뀌지 않습니다</b> — 그 날짜는 &ldquo;언제 정리했는가&rdquo;라는
         사실이기 때문입니다.
       </p>
       <div className="form-actions">
