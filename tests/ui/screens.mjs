@@ -7551,6 +7551,12 @@ async function main() {
     // [근거 보기] — 근거 자료를 펼쳐 그 자리로
     await box.locator("[data-testid=ts-q-strength] .ts-more").click();
     await box.locator("[data-testid=ts-skill-map]").waitFor({ timeout: 5000 });
+    // 413 — [역량 지도 →] 로 옮기면 제목이 머리 고정 줄 아래에 보인다(전에는 머리 밑에 숨었다)
+    await page.waitForFunction(() => {
+      const head = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+      const top = document.querySelector("[data-testid=ts-skill-map]")?.getBoundingClientRect().top ?? -1;
+      return top >= head - 1 && top < head + 60;
+    }, null, { timeout: 5000 });
     // 403 — 맵과 겹치는 네 상자 · 축마다 다섯 해는 뺐고, 중분류 지난해 ↔ 올해 표는 남는다
     expect((await box.locator("[data-testid=ts-change] .ts-change-table tbody tr").count()) >= 1, "근거 — 중분류 표");
     equal(await box.locator(".ts-change-box, [data-testid=ts-trend]").count(), 0, "근거 — 네 상자 · 다섯 해 없음");

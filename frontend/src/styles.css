@@ -574,9 +574,9 @@ button { white-space: nowrap; }
 /* 편집기를 열거나 닫으면 그 자리로 화면을 옮긴다(util.ts).
    헤더는 화면이 좁아지면 두세 줄로 접혀 67px에서 183px까지 자라므로,
    App.tsx 가 실제 높이를 --header-h 로 알려 준다. 그 아래에 세운다. */
-.entry-editor, .report-editor, .timeline .entry, .detail-left > .card {
-  scroll-margin-top: calc(var(--header-h, 67px) + 10px);
-}
+/* 413 — 어디로 옮기든(scrollIntoView · #주소) 늘 헤더 아래에 세운다 — 화면 전체에 한 번.
+   (전에는 편집기 · 일지 · 왼쪽 카드에만 scroll-margin 을 줘, [팀역량]의 [역량 지도 →] 같은 링크는 제목이 헤더 밑에 숨었다) */
+html { scroll-padding-top: calc(var(--header-h, 67px) + 10px); }
 
 /* ── 진행일지 접기 · 검색 강조 ───────────────────── */
 .timeline-actions { display: flex; gap: 8px; align-items: center; }
