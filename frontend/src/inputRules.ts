@@ -266,7 +266,9 @@ export const FORM_SHOWN_WARNING = /같은 이름|예산|선행 과제|구성원 
 // ── TODO 214 · 216 사람 · 면담 · 설정 화면이 쓰는 규칙 ─────────────────────────────
 
 /** 구성원 목록의 떠난 사유 — 서버(`settings.LEFT_REASONS`)와 같은 목록 (TODO 214 D8) */
-export const LEFT_REASONS = ["전배", "퇴사"] as const;
+export const LEFT_REASONS = ["독립", "이사", "기타"] as const;
+/** 기업용 판에서 적은 사유 — 서버는 그대로 받는다. 고르기에는 그 값이 적힌 줄에만 보인다 (가정용 TODO 8) */
+export const LEGACY_LEFT_REASONS = ["전배", "퇴사"] as const;
 
 /**
  * 사람 이름 한 칸의 문제 (TODO 214 D9 · D10 · F6) — 쉼표(여러 명이 한 사람으로 굳는다) · `/ \ ..`(파일 · 폴더 이름에 들어간다) ·

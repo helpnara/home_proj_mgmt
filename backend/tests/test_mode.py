@@ -79,5 +79,26 @@ def test_switch_has_no_gap_and_others_wait(home, monkeypatch):
     _wait(owner)
     assert seen and all(conn is not None for conn in seen)
     assert set(seen_status) == {503}
-    assert owner.get("/api/meta").status_code == 200 and len(owner.get("/api/projects").json()) == 20
+    assert owner.get("/api/meta").status_code == 200 and len(owner.get("/api/projects").json()) == 16   # 가정용 TODO 8 — 가족 예시 과제 16
     assert svc.switching() is False
+
+
+@pytest.mark.family_types
+def test_demo_is_a_family(home):
+    """가정용 TODO 8 — 체험 자료는 다섯 식구 · 가족용 속성 · 만원 금액 (새로 설치한 집 그대로)."""
+    owner = home["owner"]
+    owner.post("/api/mode", json={"mode": "demo"})
+    assert _wait(owner)["job"]["error"] == ""
+    projects = owner.get("/api/projects").json()
+    assert len(projects) == 16
+    assert {p["type"] for p in projects} == {"chores", "repair", "papers", "finance", "school", "travel"}
+    bath = next(p for p in projects if p["title"] == "욕실 타일 · 실리콘 보수")
+    assert bath["effect_expected"] == 120 and bath["effect_verified"] == 98
+    people = {p["name"]: p for p in owner.get("/api/people").json()["people"]}
+    assert people["이수진"]["role"] == "admin" and people["박영자"]["role"] == "viewer"
+    assert people["김민수"]["left_reason"] == "독립"
+    import json
+
+    from app.config import get_settings
+    stored = json.loads((get_settings().vault_dir / "settings.json").read_text(encoding="utf-8"))
+    assert stored["money_unit"] == "만원"   # 다시 켜도 금액을 곱하지 않는다

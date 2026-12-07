@@ -3,7 +3,7 @@ import { api } from "../api";
 import type { Person } from "../types";
 import { splitPeople } from "../people";
 import { useEditedUnsaved, fitWidth } from "../util";
-import { DATE_MAX, DATE_MIN, LEFT_REASONS, dateProblem, isDeparted, isFuture, personNameProblem } from "../inputRules";
+import { DATE_MAX, DATE_MIN, LEFT_REASONS, LEGACY_LEFT_REASONS, dateProblem, isDeparted, isFuture, personNameProblem } from "../inputRules";
 import NameDialog, { changeCounts } from "./NameDialog";
 import HandoverDialog from "./HandoverDialog";
 import { enterToSave } from "./enterSave";
@@ -415,7 +415,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                       max={DATE_MAX}
                       onChange={(e) => update(index, "left_on", e.target.value)}
                       disabled={!admin && Boolean(person.leader)}
-                      title="전배·퇴사한 날. 비워 두면 지금 있는 사람입니다. 앞날을 적으면 그날부터 떠난 사람으로 봅니다."
+                      title="독립 · 이사 등으로 떠난 날. 비워 두면 지금 있는 사람입니다. 앞날을 적으면 그날부터 떠난 사람으로 봅니다."
                       aria-invalid={rowProblems[index]?.left ? true : undefined}
                     />
                     {/* 떠난 날이 없으면 사유도 없다 — 꺼진 칸에 값이 남지 않게 빈 값으로 보인다 (D8) */}
@@ -425,7 +425,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                       onChange={(e) => update(index, "left_reason", e.target.value)}
                     >
                       <option value="">사유</option>
-                      {LEFT_REASONS.map((reason) => (
+                      {[...LEFT_REASONS, ...LEGACY_LEFT_REASONS.filter((old) => old === person.left_reason)].map((reason) => (
                         <option key={reason} value={reason}>
                           {reason}
                         </option>

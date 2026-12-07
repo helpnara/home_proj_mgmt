@@ -278,7 +278,7 @@ def check_people(value: Any) -> None:
             # 예전에는 `left_on: "x"` 가 **조용히 지워졌다** — 떠난 사람이 지금 있는 사람으로 돌아갔다
             raise ValueError(f"{name}: {exc}") from exc
         reason = rules.clean_text(item.get("left_reason"))
-        if reason and reason not in LEFT_REASONS:
+        if reason and reason not in ACCEPTED_LEFT_REASONS:
             # 예전에는 말없이 비웠다 (TODO 214)
             raise ValueError(f"{name}: 떠난 사유는 {' · '.join(LEFT_REASONS)} 중 하나입니다 (받은 값: {reason[:20]})")
         employee_id = rules.clean_text(item.get("employee_id"))
@@ -523,7 +523,10 @@ def normalize_people(value: object) -> list[dict[str, str]]:
     return people
 
 
-LEFT_REASONS = ("전배", "퇴사")
+# 가정용 TODO 8 — 가족의 떠난 사유. 기업용 판에서 적은 전배 · 퇴사도 그대로 읽고 받는다(화면은 가족 사유만 권한다)
+LEFT_REASONS = ("독립", "이사", "기타")
+LEGACY_LEFT_REASONS = ("전배", "퇴사")
+ACCEPTED_LEFT_REASONS = LEFT_REASONS + LEGACY_LEFT_REASONS
 # 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(과제 · 기록 · 정리를 모두 고친다) · 보기만
 ROLES = ("admin", "member", "viewer")
 ROLE_LABELS = {"admin": "관리자", "member": "구성원", "viewer": "보기만"}
@@ -566,7 +569,7 @@ def _left_on(value: object) -> str:
 
 def _left_reason(value: object) -> str:
     text = str(value or "").strip()
-    return text if text in LEFT_REASONS else ""
+    return text if text in ACCEPTED_LEFT_REASONS else ""
 
 
 def people() -> list[dict[str, Any]]:
