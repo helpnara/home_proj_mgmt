@@ -6690,7 +6690,8 @@ async function main() {
 
   await check("경험 상세에서 고쳐 저장하면 목록에 바뀐 제목, 지우면 보관함으로 (257)", async () => {
     const detail = page.locator(".experience-detail");
-    const save = detail.getByRole("button", { name: "저장", exact: true });
+    // 410 — [저장]이 위 단추 줄과 맨 아래 둘 — 위의 것으로(같은 동작)
+    const save = detail.locator("[data-testid=exp-save-top]");
     expect(await save.isDisabled(), "고친 것이 없으면 [저장] 꺼짐");
     await detail.locator(".exp-fields label", { hasText: "제목" }).locator("input").fill("시제품 설계와 조성 최적화");
     await save.click();
@@ -7523,7 +7524,7 @@ async function main() {
     await box.locator(".quant-guide-table").first().getByRole("button", { name: "표에 넣기" }).first().click();
     equal(await page.locator('.exp-quant-table input[aria-label="지표"]').last().inputValue(), "전극봉 원단위", "표에 들어감");
     nextDialog((d) => d.accept());
-    await page.locator(".experience-detail").getByRole("button", { name: "저장", exact: true }).click().catch(() => undefined);
+    await page.locator(".experience-detail [data-testid=exp-save-top]").click().catch(() => undefined);
     await page.waitForTimeout(600);
   });
 
