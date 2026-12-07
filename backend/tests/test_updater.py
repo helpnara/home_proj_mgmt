@@ -21,14 +21,15 @@ def _install(root: Path, name: str, files: dict[str, str]) -> None:
     (root / updater.MANIFEST).write_text("\n".join([*files, updater.INFO, updater.MANIFEST]) + "\n", encoding="utf-8")
 
 
-def _release(folder: Path, name: str, files: dict[str, str], sha: bool = True) -> Path:
+def _release(folder: Path, name: str, files: dict[str, str], sha: bool = True, branch: str = "가정용") -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{name}.zip"
     listing = [*files, updater.INFO, updater.MANIFEST]
     with zipfile.ZipFile(path, "w") as archive:
         for rel, text in files.items():
             archive.writestr(f"{updater.TOP}/{rel}", text)
-        archive.writestr(f"{updater.TOP}/{updater.INFO}", f"느린 나이테\n\n배포본 이름  {name}\n")
+        line = f"갈래        {branch}\n" if branch else ""
+        archive.writestr(f"{updater.TOP}/{updater.INFO}", f"느린 나이테\n\n배포본 이름  {name}\n{line}")
         archive.writestr(f"{updater.TOP}/{updater.MANIFEST}", "\n".join(listing) + "\n")
     if sha:
         (folder / f"{path.name}.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest() + f"  {path.name}\n", encoding="utf-8")
@@ -384,3 +385,48 @@ def test_failure_while_copying_rolls_back_to_the_old_version(install, monkeypatc
     assert not (install / "backend/new_only.py").exists()
     assert updater.current_version(install) == "느린나이테-20261110-v1"
     assert updater.latest_rollback(install) is None   # 반쪽 보관 폴더가 "되돌릴 판" 으로 남지 않는다
+
+
+# ── 가정용 갈래 (가정용 TODO 3 · docs/DESIGN.md 4) ───────────────────────────────────────────────────
+
+def test_enterprise_zip_is_refused_with_reason(install):
+    """기업용 배포본(갈래 줄 없음)은 이름 꼴이 같아도 받지 않는다 — 두 갈래가 섞이지 않게."""
+    updates = install / "updates"
+    enterprise = _release(updates, "느린나이테-20261208-v1", NEW, branch="")
+    home = _release(updates, "느린나이테-20261207-v101", NEW)
+    assert "기업용 배포본" in updater.verify(enterprise)
+    assert updater.verify(home) == ""
+    found = updater.candidates(install)
+    assert found["newest"] == "느린나이테-20261207-v101"          # 날짜가 뒤인 기업용 판은 건너뛴다
+
+
+def test_bridge_from_enterprise_install_keeps_data_and_rolls_back(tmp_path):
+    """집에 깔린 기업용 최신 판(20261207-v2)에 첫 가정용 판(같은 날 v101)을 올린다.
+
+    기업용 판의 업데이트는 갈래를 보지 않고 이 함수들(찾기 · 적용 · 되돌리기)과 같은 길로 간다 — 가정용이 더한 것은 검사의 갈래 줄뿐.
+    뺀 기능의 데이터(접수 · 사람 폴더)와 설정의 모르는 값은 그대로 남고, 되돌리면 기업용 판이 돌아온다."""
+    root = tmp_path / "느린나이테"
+    _install(root, "느린나이테-20261207-v2", OLD)
+    vault = root / "vault"
+    for rel, text in {
+        "projects/P2026-001-집수리/index.md": "---\nid: P2026-001\ntitle: 집수리\n---\n",
+        "intakes/R2026-001/request.md": "접수",
+        "people/권경락/activities/2026-01-01-교육.md": "역량",
+        "settings.json": '{"author": "권경락", "intake_stale_days": 30}',
+    }.items():
+        (vault / rel).parent.mkdir(parents=True, exist_ok=True)
+        (vault / rel).write_text(text, encoding="utf-8")
+    zip_path = _release(root / "updates", "느린나이테-20261207-v101", NEW)
+    found = updater.candidates(root)
+    assert found["current"] == "느린나이테-20261207-v2" and found["newest"] == "느린나이테-20261207-v101"
+    updater.request(root, zip_path, by="관리자")
+    result = updater.apply_pending(root, log=lambda *_: None)
+    assert result["ok"] and updater.current_version(root) == "느린나이테-20261207-v101"
+    assert (root / "run.py").read_text(encoding="utf-8") == "new run"
+    for rel in ("projects/P2026-001-집수리/index.md", "intakes/R2026-001/request.md", "people/권경락/activities/2026-01-01-교육.md"):
+        assert (vault / rel).is_file(), rel
+    assert "intake_stale_days" in (vault / "settings.json").read_text(encoding="utf-8")
+    updater.request_rollback(root, by="run.bat --rollback")
+    back = updater.apply_pending(root, log=lambda *_: None)
+    assert back["ok"] and updater.current_version(root) == "느린나이테-20261207-v2"
+    assert (root / "run.py").read_text(encoding="utf-8") == "old run" and (vault / "intakes/R2026-001/request.md").is_file()

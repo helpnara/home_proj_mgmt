@@ -34,8 +34,8 @@ def test_a_fresh_clone_continues_from_the_record(make_dist, tmp_path):
     out.mkdir()
     releases = write(tmp_path / "releases.txt", "느린나이테-20261002-v1", "느린나이테-20261002-v2")
     assert make_dist.next_version("20261002", out, releases) == 3
-    # 다른 날의 기록은 세지 않는다
-    assert make_dist.next_version("20261004", out, releases) == 1
+    # 다른 날의 기록은 세지 않는다 — 가정용 첫 번호는 101 (가정용 TODO 3)
+    assert make_dist.next_version("20261004", out, releases) == 101
 
 
 def test_local_zips_still_count(make_dist, tmp_path):
@@ -61,21 +61,42 @@ def test_a_chosen_version_that_is_taken_stops_before_any_work(make_dist, tmp_pat
     """--version 이 겹치면 wheel 을 모으기 전에 멈춘다. 아무것도 만들지 않는다."""
     out = tmp_path / "dist"
     out.mkdir()
-    releases = write(tmp_path / "releases.txt", "느린나이테-20261004-v1")
+    releases = write(tmp_path / "releases.txt", "느린나이테-20261004-v101")
     monkeypatch.setattr(make_dist, "OUT_DIR", out)
     monkeypatch.setattr(make_dist, "RELEASES", releases)
     monkeypatch.setattr(make_dist, "ROOT", tmp_path)
     monkeypatch.setattr(make_dist, "date", type("D", (), {"today": staticmethod(lambda: date(2026, 10, 4))}))
     called = []
     monkeypatch.setattr(make_dist, "export_tree", lambda *a: called.append("export"))
-    monkeypatch.setattr(sys, "argv", ["make_dist.py", "--version", "1"])
+    monkeypatch.setattr(sys, "argv", ["make_dist.py", "--version", "101"])
     assert make_dist.main() == 1
     assert "이미 쓴 이름" in capsys.readouterr().out
     assert called == [] and list(out.iterdir()) == []
 
 
 def test_the_repository_record_starts_empty_for_home(make_dist, tmp_path):
-    """가정용은 배포 기록을 비우고 시작했다(가정용 TODO 1) — 빈 dist/ 에서 첫 판은 v1."""
+    """가정용은 배포 기록을 비우고 시작했다(가정용 TODO 1) — 빈 dist/ 에서 첫 판은 v101 (가정용 TODO 3).
+
+    번호를 101 부터 매기는 까닭: 이름 꼴은 기업용과 같아야(집에 깔린 기업용 판이 알아본다) 하지만 같은 날 기업용 판(v1 ~ 몇)과
+    이름이 겹치면 안 되고, 같은 날짜라도 가정용 판이 늘 새 판이어야 한다."""
     empty = tmp_path / "dist"
     empty.mkdir()
-    assert make_dist.next_version("20261207", empty) == 1
+    assert make_dist.next_version("20261207", empty, tmp_path / "없는-기록.txt") == 101
+
+
+def test_a_version_below_the_home_range_is_refused(make_dist, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(make_dist, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(make_dist, "RELEASES", tmp_path / "releases.txt")
+    monkeypatch.setattr(sys, "argv", ["make_dist.py", "--version", "3"])
+    assert make_dist.main() == 1
+    assert "101 이상" in capsys.readouterr().out
+
+
+def test_build_info_says_home_branch(make_dist, tmp_path, monkeypatch):
+    """배포본-정보.txt 에 `갈래  가정용` — 가정용 업데이트는 이 줄이 있는 배포본만 받는다."""
+    monkeypatch.setattr(make_dist, "git", lambda *a: "abc")
+    make_dist.write_build_info(tmp_path, "느린나이테-20261207-v101", "3.14", "win_amd64", 0)
+    text = (tmp_path / "배포본-정보.txt").read_text(encoding="utf-8")
+    assert "배포본 이름  느린나이테-20261207-v101" in text
+    from app import updater
+    assert updater.branch_of(text) == "가정용"

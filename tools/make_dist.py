@@ -36,6 +36,11 @@ NAME = "느린나이테"
 # 만든 배포본 이름의 기록 (TODO 186). `dist/` 는 git 이 무시하므로 새 클론 · 웹 세션의 새 컨테이너에서는 비어 있다 —
 # 그것만 세면 이미 전달한 `v1` 과 같은 이름이 다시 붙는다. 이 파일은 **저장소에 커밋**되어 어디서 만들어도 번호가 이어진다.
 RELEASES = ROOT / "tools" / "releases.txt"
+# 가정용 갈래 (가정용 TODO 3 · docs/DESIGN.md 4). 이름 꼴은 기업용과 같게 두어(`느린나이테-날짜-vN`) 집에 깔린 기업용 판의
+# 업데이트도 첫 가정용 판을 알아보게 하고, **판 번호는 101 부터** 매겨 기업용 번호(하루 1 ~ 몇)와 겹치지 않게 한다 —
+# 같은 날 만든 기업용 판보다 늘 새 판이다. 가정용 판인지는 `배포본-정보.txt` 의 `갈래  가정용` 줄로 가린다.
+BRANCH = "가정용"
+FIRST_VERSION = 101
 
 
 def run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
@@ -118,7 +123,7 @@ def next_version(stamp: str, out_dir: Path | None = None, releases: Path | None 
 
     그다음에는 `dist/` 만 세어, 새 환경에서는 이미 전달한 번호를 다시 붙였다(TODO 186) — 기록도 함께 센다.
     """
-    return max(used_versions(stamp, out_dir, releases), default=0) + 1
+    return max(used_versions(stamp, out_dir, releases), default=FIRST_VERSION - 1) + 1
 
 
 def record_release(name: str, releases: Path | None = None) -> None:
@@ -142,9 +147,10 @@ def write_build_info(
     """
     (target / "배포본-정보.txt").write_text(
         "\n".join([
-            "느린 나이테 — 과제 이력 관리 도구 · 배포본",
+            "느린 나이테 — 가정용 · 배포본",
             "",
             f"배포본 이름  {name}",
+            f"갈래        {BRANCH}",
             f"만든 날      {date.today().isoformat()}",
             f"소스 버전    {git('rev-parse', '--short', 'HEAD')} ({git('rev-parse', '--abbrev-ref', 'HEAD')})",
             f"대상 파이썬  {python_version} ({platform})" if wheels else "대상 파이썬  제한 없음 (vendor 미포함)",
@@ -209,8 +215,8 @@ def main() -> int:
     stamp = date.today().strftime("%Y%m%d")
     used = used_versions(stamp)
     if args.version is not None:
-        if args.version < 1:
-            print("[오류] --version 은 1 이상이어야 합니다.")
+        if args.version < FIRST_VERSION:
+            print(f"[오류] 가정용 판 번호는 {FIRST_VERSION} 이상입니다 — 기업용 번호와 겹치지 않게.")
             return 1
         if args.version in used:
             print(f"[오류] {NAME}-{stamp}-v{args.version} 은 이미 쓴 이름입니다"
@@ -218,7 +224,7 @@ def main() -> int:
             return 1
         version = args.version
     else:
-        version = max(used, default=0) + 1
+        version = max(used, default=FIRST_VERSION - 1) + 1
 
     if subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                       capture_output=True, text=True).stdout.strip():

@@ -33,6 +33,8 @@ WORK_DIR = ".work"
 # 업데이트가 건드리지 않는 것(설치 폴더 맨 위 이름) — 데이터 · 모드 · 파이썬 환경 · 업데이트 폴더
 PROTECTED = {"vault", "demo-vault", "data-mode.json", ".venv", "venv", "updates", ".git", "node_modules"}
 NAME_RE = re.compile(r"^느린나이테-(\d{8})-v(\d+)")
+# 가정용 갈래 (가정용 TODO 3) — 배포본-정보.txt 에 이 줄이 있는 배포본만 받는다. 기업용 배포본은 이름 꼴이 같아도 막는다
+BRANCH = "가정용"
 KEEP_APPLIED = 3      # 302 — `적용됨` 에 남길 판 수(zip + .sha256 한 쌍씩)
 KEEP_ROLLBACK = 2     # 302 — `되돌리기` 에 남길 개수([이전 판으로]는 가장 최근 것을 쓴다)
 
@@ -47,6 +49,15 @@ def version_key(name: str) -> tuple[int, int] | None:
     """`느린나이테-20261116-v6(-no-vendor)` → (20261116, 6). 아니면 None."""
     found = NAME_RE.match(name)
     return (int(found.group(1)), int(found.group(2))) if found else None
+
+
+def branch_of(info_text: str) -> str:
+    """`배포본-정보.txt` 의 갈래 줄 값 — 없으면 "" (기업용 배포본)."""
+    for line in info_text.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0] == "갈래":
+            return parts[1].strip()
+    return ""
 
 
 def current_version(root: Path) -> str:
@@ -128,6 +139,13 @@ def verify(zip_path: Path) -> str:
         parts = PurePosixPath(name).parts
         if not parts or parts[0] != TOP or ".." in parts or name.startswith("/"):
             return f"배포본 밖을 가리키는 파일이 있습니다: {name}"
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            info = archive.read(f"{TOP}/{INFO}").decode("utf-8", errors="replace")
+    except (KeyError, zipfile.BadZipFile, OSError):
+        info = ""
+    if branch_of(info) != BRANCH:
+        return f"기업용 배포본입니다 — 이 판은 {BRANCH} 배포본만 받습니다(두 갈래가 섞이지 않게). 가정용 배포본을 넣어 주세요."
     return ""
 
 
