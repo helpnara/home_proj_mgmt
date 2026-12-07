@@ -9167,8 +9167,14 @@ async function main() {
       // 고친 그 기록의 줄을 id 로 짚는다(맨 위 줄로 짚으면 다른 줄을 읽을 수 있다)
       const stamp = async () => (await page.locator(`#entry-${top.id} .entry-stamp`).innerText()).trim();
       expect(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
-      await page.waitForTimeout(61000 - (Date.now() % 60000));   // 분이 바뀐 뒤 고친다(같은 분이면 수정은 생략)
-      await api.patch(`/api/entries/${top.id}`, { body: "고친 본문" });
+      // 분이 바뀐 뒤 고친다(같은 분이면 수정은 생략 — 의도). 서버가 적은 시각으로 확인하고, 같은 분이면 다음 분에 한 번 더
+      const minute = (iso) => String(iso ?? "").slice(0, 16);
+      for (let tries = 0; tries < 3; tries += 1) {
+        await page.waitForTimeout(61000 - (Date.now() % 60000));
+        await api.patch(`/api/entries/${top.id}`, { body: `고친 본문 ${tries}` });
+        const now = (await api.get(`/api/projects/${made.id}/entries`)).find((e) => e.id === top.id);
+        if (minute(now?.updated_at) !== minute(now?.created_at)) break;
+      }
       // 같은 주소라 go() 로는 다시 읽지 않는다 — 새로고침. 전체 시험 안에서는 첫 새로고침이 이전 값을 읽는 때가 있어 몇 번 다시
       for (let i = 0; i < 5; i += 1) {
         await page.reload();
