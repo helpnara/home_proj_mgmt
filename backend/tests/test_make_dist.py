@@ -100,3 +100,12 @@ def test_build_info_says_home_branch(make_dist, tmp_path, monkeypatch):
     assert "배포본 이름  느린나이테-20261207-v101" in text
     from app import updater
     assert updater.branch_of(text) == "가정용"
+
+
+def test_numbers_continue_across_the_rename(make_dist, tmp_path):
+    """이름을 느린가족으로 바꿔도 판 번호는 이어진다 — 옛 이름의 기록도 센다 (가정용 TODO 4)."""
+    out = tmp_path / "dist"
+    out.mkdir()
+    releases = write(tmp_path / "releases.txt", "느린나이테-20261207-v101", "느린나이테-20261207-v102")
+    assert make_dist.next_version("20261207", out, releases) == 103
+    assert make_dist.NAME == "느린가족" and make_dist.OLD_NAME == "느린나이테"

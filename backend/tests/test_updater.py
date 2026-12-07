@@ -436,3 +436,31 @@ def test_progress_answers_idle_when_the_app_server_is_up(client):
     """업데이트 중이 아니면 앱 서버가 `phase: idle` — 화면 덮개가 404 대신 이 답으로 '서버가 돌아왔다' 를 안다."""
     response = client.get("/api/update/progress")
     assert response.status_code == 200 and response.json() == {"phase": "idle"}
+
+
+# ── 이름 바꾸기 (가정용 TODO 4) — 옛 이름 · 새 이름 배포본을 모두 받는다 ─────────────────────────────
+
+def _release_top(folder: Path, name: str, top: str, files: dict[str, str]) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{name}.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        for rel, text in files.items():
+            archive.writestr(f"{top}/{rel}", text)
+        archive.writestr(f"{top}/{updater.INFO}", f"느린 가족\n\n배포본 이름  {name}\n갈래        가정용\n")
+        archive.writestr(f"{top}/{updater.MANIFEST}", "\n".join([*files, updater.INFO, updater.MANIFEST]) + "\n")
+    (folder / f"{path.name}.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest() + f"  {path.name}\n", encoding="utf-8")
+    return path
+
+
+def test_old_and_new_names_are_both_found_and_applied(install):
+    updates = install / "updates"
+    _release_top(updates, "느린나이테-20261208-v102", "느린나이테", NEW)
+    newer = _release_top(updates, "느린가족-20261209-v103", "느린가족", {**NEW, "run.py": "family run"})
+    found = updater.candidates(install)
+    assert [c["name"] for c in found["items"]] == ["느린가족-20261209-v103", "느린나이테-20261208-v102"]
+    assert all(c["problem"] == "" for c in found["items"]) and found["newest"] == "느린가족-20261209-v103"
+    updater.request(install, newer, by="관리자")
+    result = updater.apply_pending(install, log=lambda *_: None)
+    assert result["ok"] and (install / "run.py").read_text(encoding="utf-8") == "family run"
+    assert updater.current_version(install) == "느린가족-20261209-v103"
+    assert (install / "vault/projects/a.md").read_text(encoding="utf-8") == "내 자료"

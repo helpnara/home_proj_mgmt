@@ -22,7 +22,11 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-TOP = "느린나이테"
+TOP = "느린가족"
+# 가정용 TODO 4 — 이름을 "느린 가족" 으로 바꿨다. 옛 이름(느린나이테)의 배포본도 받는다: 집에 깔린 v101 은 옛 이름만 알아보므로
+# 이름을 바꾼 첫 판(다리 판 2)은 옛 이름으로 나가고, 그 뒤 판은 새 이름이다. zip 의 맨 위 폴더도 이름을 따른다.
+NAMES = ("느린가족", "느린나이테")
+TOPS = NAMES
 INFO = "배포본-정보.txt"
 MANIFEST = "배포본-파일목록.txt"
 PENDING = "pending.json"
@@ -32,7 +36,7 @@ ROLLBACK_DIR = "되돌리기"
 WORK_DIR = ".work"
 # 업데이트가 건드리지 않는 것(설치 폴더 맨 위 이름) — 데이터 · 모드 · 파이썬 환경 · 업데이트 폴더
 PROTECTED = {"vault", "demo-vault", "data-mode.json", ".venv", "venv", "updates", ".git", "node_modules"}
-NAME_RE = re.compile(r"^느린나이테-(\d{8})-v(\d+)")
+NAME_RE = re.compile(r"^(?:느린가족|느린나이테)-(\d{8})-v(\d+)")
 # 가정용 갈래 (가정용 TODO 3) — 배포본-정보.txt 에 이 줄이 있는 배포본만 받는다. 기업용 배포본은 이름 꼴이 같아도 막는다
 BRANCH = "가정용"
 KEEP_APPLIED = 3      # 302 — `적용됨` 에 남길 판 수(zip + .sha256 한 쌍씩)
@@ -89,7 +93,7 @@ def _sha_stem(name: str) -> str | None:
     text = _nfc(name)
     if ".sha256" not in text.lower():
         return None
-    found = re.match(r"^(느린나이테-\d{8}-v\d+(?:-no-vendor)?)\.zip", text)
+    found = re.match(r"^((?:느린가족|느린나이테)-\d{8}-v\d+(?:-no-vendor)?)\.zip", text)
     return found.group(1) if found else None
 
 
@@ -108,6 +112,22 @@ def _sha_file(zip_path: Path) -> Path:
         return exact
     found = _shas_for(zip_path)
     return found[0] if found else exact
+
+
+def top_of(names: set[str] | list[str]) -> str:
+    """zip 의 맨 위 폴더 이름 — 새 이름(느린가족)이 있으면 그것, 아니면 옛 이름(느린나이테)."""
+    for top in TOPS:
+        if any(name.startswith(top + "/") for name in names):
+            return top
+    return TOP
+
+
+def zips_in(folder: Path) -> list[Path]:
+    """폴더의 배포본 zip — 두 이름 모두."""
+    found: list[Path] = []
+    for name in NAMES:
+        found += folder.glob(f"{name}-*.zip")
+    return sorted(found)
 
 
 def verify(zip_path: Path) -> str:
@@ -132,16 +152,17 @@ def verify(zip_path: Path) -> str:
         return f"zip 을 열 수 없습니다 ({exc})."
     if bad:
         return f"zip 안의 파일이 깨졌습니다: {bad}"
+    top = top_of(names)
     for need in ("run.py", INFO, "backend/app/main.py"):
-        if f"{TOP}/{need}" not in names:
-            return f"느린 나이테 배포본이 아닙니다 — {TOP}/{need} 가 없습니다."
+        if f"{top}/{need}" not in names:
+            return f"느린 가족 배포본이 아닙니다 — {top}/{need} 가 없습니다."
     for name in names:
         parts = PurePosixPath(name).parts
-        if not parts or parts[0] != TOP or ".." in parts or name.startswith("/"):
+        if not parts or parts[0] != top or ".." in parts or name.startswith("/"):
             return f"배포본 밖을 가리키는 파일이 있습니다: {name}"
     try:
         with zipfile.ZipFile(zip_path) as archive:
-            info = archive.read(f"{TOP}/{INFO}").decode("utf-8", errors="replace")
+            info = archive.read(f"{top}/{INFO}").decode("utf-8", errors="replace")
     except (KeyError, zipfile.BadZipFile, OSError):
         info = ""
     if branch_of(info) != BRANCH:
@@ -156,7 +177,7 @@ def candidates(root: Path, configured: str = "") -> dict[str, Any]:
     now = version_key(current)
     out = []
     reachable = folder.is_dir()
-    for path in sorted(folder.glob("느린나이테-*.zip")) if reachable else []:
+    for path in zips_in(folder) if reachable else []:
         key = version_key(path.stem)
         if key is None:
             continue
@@ -383,7 +404,7 @@ def _size(path: Path) -> int:
 def usage(root: Path) -> dict[str, Any]:
     """업데이트 폴더가 쓰는 공간 — 카드의 한 줄."""
     updates = root / "updates"
-    applied = sorted((updates / APPLIED_DIR).glob("느린나이테-*.zip")) if (updates / APPLIED_DIR).is_dir() else []
+    applied = zips_in(updates / APPLIED_DIR) if (updates / APPLIED_DIR).is_dir() else []
     dirs = _rollback_dirs(root)
     return {"applied": len(applied), "applied_bytes": sum(_size(z) + sum(_size(x) for x in _shas_for(z)) for z in applied),
             "rollback": len(dirs), "rollback_bytes": sum(_size(d) for d in dirs),
@@ -429,8 +450,9 @@ def apply(root: Path, zip_path: Path, log=print, progress=_noop) -> dict[str, An
     work.mkdir(parents=True)
     progress("extract")
     with zipfile.ZipFile(zip_path) as archive:
+        top = top_of(archive.namelist())
         archive.extractall(work)
-    new_root = work / TOP
+    new_root = work / top
     new_files = _manifest(new_root) or sorted(str(p.relative_to(new_root)).replace("\\", "/") for p in new_root.rglob("*") if p.is_file())
     new_files = [rel for rel in new_files if not _protected(rel)]
     old_files = _program_files(root)

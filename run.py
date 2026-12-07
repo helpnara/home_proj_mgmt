@@ -116,7 +116,7 @@ RESTART_CODE = 3   # 앱이 "다시 켜 주세요" 로 끝날 때(업데이트 �
 # * 진짜 서버가 답하면(진행 창구의 표시 `X-Update` 가 없는 답) `location.reload()`. 몇 번째 묻는지 · 마지막 답을 보이고,
 #   [지금 다시 열기] 단추도 둔다 — 무엇이 어긋나도 갇히지 않게.
 _WAIT_PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
-<title>느린 나이테 — 업데이트 중</title></head><body style="font-family:sans-serif;padding:40px;color:#333;line-height:1.6">
+<title>느린 가족 — 업데이트 중</title></head><body style="font-family:sans-serif;padding:40px;color:#333;line-height:1.6">
 <h2>업데이트를 적용하고 있습니다</h2><p id="m">잠시 뒤 저절로 다시 열립니다.</p>
 <p style="color:#888;font-size:13px" id="s">서버에 묻는 중…</p>
 <p><button type="button" onclick="location.reload()" style="padding:6px 14px">지금 다시 열기</button></p>
@@ -290,7 +290,7 @@ def main() -> None:
         supervise()
         return
     _safe_console()
-    parser = argparse.ArgumentParser(description="느린 나이테 — 과제 이력 관리 도구")
+    parser = argparse.ArgumentParser(description="느린 가족 — 가족 일 관리 도구")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--vault", help="데이터 폴더 (기본: 이 폴더 아래 vault)")

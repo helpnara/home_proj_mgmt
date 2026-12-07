@@ -32,7 +32,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "dist"
-NAME = "느린나이테"
+NAME = "느린가족"
+# 가정용 TODO 4 — 옛 이름. 집에 깔린 v101 은 `느린나이테-…` 만 알아보므로 이름을 바꾼 첫 판은 `--old-name` 으로 옛 이름(파일 · zip 맨 위 폴더)을 쓴다.
+OLD_NAME = "느린나이테"
 # 만든 배포본 이름의 기록 (TODO 186). `dist/` 는 git 이 무시하므로 새 클론 · 웹 세션의 새 컨테이너에서는 비어 있다 —
 # 그것만 세면 이미 전달한 `v1` 과 같은 이름이 다시 붙는다. 이 파일은 **저장소에 커밋**되어 어디서 만들어도 번호가 이어진다.
 RELEASES = ROOT / "tools" / "releases.txt"
@@ -72,6 +74,8 @@ def place_icon(target: Path) -> None:
     source = ROOT / "frontend" / "public" / "favicon.ico"
     if source.is_file():
         shutil.copy2(source, target / f"{NAME}.ico")
+        # 가정용 TODO 4 — 집 PC 의 바탕화면 바로가기는 옛 이름의 아이콘을 가리킨다. 업데이트는 새 판에 없는 파일을 지우므로 함께 둔다
+        shutil.copy2(source, target / f"{OLD_NAME}.ico")
 
 
 def fetch_wheels(target: Path, python_version: str, platform: str) -> int:
@@ -102,15 +106,16 @@ def released_names(releases: Path | None = None) -> list[str]:
 
 def used_versions(stamp: str, out_dir: Path | None = None, releases: Path | None = None) -> set[int]:
     """그날 이미 쓴 판 번호 — **이 PC 의 `dist/`** 와 **저장소의 기록**(TODO 186) 둘 다에서."""
-    head = f"{NAME}-{stamp}-v"
-    names = [path.stem for path in (out_dir or OUT_DIR).glob(f"{head}*.zip")]
-    names += [name for name in released_names(releases) if name.startswith(head)]
     used: set[int] = set()
-    for name in names:
-        # `-v2` 도 `-v2-no-vendor` 도 같은 날의 판이다. 번호는 하나로 센다.
-        number = name[len(head):].split("-")[0]
-        if number.isdigit():
-            used.add(int(number))
+    for base in (NAME, OLD_NAME):          # 두 이름의 번호를 함께 센다 — 판 번호는 이름을 바꿔도 이어진다
+        head = f"{base}-{stamp}-v"
+        names = [path.stem for path in (out_dir or OUT_DIR).glob(f"{head}*.zip")]
+        names += [name for name in released_names(releases) if name.startswith(head)]
+        for name in names:
+            # `-v2` 도 `-v2-no-vendor` 도 같은 날의 판이다. 번호는 하나로 센다.
+            number = name[len(head):].split("-")[0]
+            if number.isdigit():
+                used.add(int(number))
     return used
 
 
@@ -147,7 +152,7 @@ def write_build_info(
     """
     (target / "배포본-정보.txt").write_text(
         "\n".join([
-            "느린 나이테 — 가정용 · 배포본",
+            "느린 가족 — 가정용 · 배포본",
             "",
             f"배포본 이름  {name}",
             f"갈래        {BRANCH}",
@@ -159,7 +164,7 @@ def write_build_info(
             "설치 방법",
             "  1. 이 폴더를 원하는 위치에 풀어 둔다",
             "  2. setup.bat 을 더블클릭한다",
-            "     (윈도우라면 바탕화면에 [느린 나이테] 바로가기가 생깁니다)",
+            "     (윈도우라면 바탕화면에 [느린 가족] 바로가기가 생깁니다)",
             "  3. run.bat 을 더블클릭한다",
             "",
             "주의",
@@ -208,9 +213,12 @@ def main() -> int:
     parser.add_argument("--python", default="3.14", help="사내 PC 의 파이썬 버전 (기본 3.14)")
     parser.add_argument("--platform", default="win_amd64")
     parser.add_argument("--no-vendor", action="store_true", help="wheel 을 담지 않는다")
+    parser.add_argument("--old-name", action="store_true",
+                        help=f"옛 이름({OLD_NAME})으로 — 집에 깔린 v101 이 받는 다리 판 (가정용 TODO 4)")
     parser.add_argument("--version", type=int, help="판 번호를 직접 정한다 — 그날 이미 쓴 번호면 멈춘다 (TODO 186)")
     args = parser.parse_args()
 
+    name = OLD_NAME if args.old_name else NAME
     # 이름부터 정한다 — wheel 을 한참 모은 뒤에 번호가 겹친다고 멈추면 시간만 버린다
     stamp = date.today().strftime("%Y%m%d")
     used = used_versions(stamp)
@@ -219,7 +227,7 @@ def main() -> int:
             print(f"[오류] 가정용 판 번호는 {FIRST_VERSION} 이상입니다 — 기업용 번호와 겹치지 않게.")
             return 1
         if args.version in used:
-            print(f"[오류] {NAME}-{stamp}-v{args.version} 은 이미 쓴 이름입니다"
+            print(f"[오류] {name}-{stamp}-v{args.version} 은 이미 쓴 이름입니다"
                   f" (dist/ 또는 {RELEASES.relative_to(ROOT)}). 다른 번호를 고르거나 --version 을 빼세요.")
             return 1
         version = args.version
@@ -238,7 +246,7 @@ def main() -> int:
     stage = OUT_DIR / "_stage"
     if stage.exists():
         shutil.rmtree(stage)
-    payload = stage / NAME
+    payload = stage / name
     export_tree(payload)
     place_icon(payload)
 
@@ -248,19 +256,19 @@ def main() -> int:
         wheels = fetch_wheels(payload / "vendor", args.python, args.platform)
         print(f"  wheel {wheels}개")
 
-    write_build_info(payload, f"{NAME}-{stamp}-v{version}", args.python, args.platform, wheels)
+    write_build_info(payload, f"{name}-{stamp}-v{version}", args.python, args.platform, wheels)
 
     # vendor 없는 배포본은 이름으로 구분되어야 한다 — 받는 쪽에서 열어 보기 전에는
     # 알 수 없고, 인터넷이 안 되는 PC 에서 설치가 막힌다.
     tail = "" if wheels else "-no-vendor"
-    zip_path = OUT_DIR / f"{NAME}-{stamp}-v{version}{tail}.zip"
+    zip_path = OUT_DIR / f"{name}-{stamp}-v{version}{tail}.zip"
     # 298 — 파일 목록(새 판에서 없어진 파일을 지우는 근거) · 검사값(.sha256 — 폴더에 둔 zip 이 깨지거나 바뀌지 않았나)
     write_manifest(payload)
-    make_zip(payload, zip_path, NAME)
+    make_zip(payload, zip_path, name)
     write_checksum(zip_path)
     shutil.rmtree(stage)
 
-    record_release(f"{NAME}-{stamp}-v{version}")
+    record_release(f"{name}-{stamp}-v{version}")
 
     size = zip_path.stat().st_size / 1024 / 1024
     print(f"\n만들었습니다: {zip_path.relative_to(ROOT)}  ({size:.1f} MB)")

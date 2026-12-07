@@ -147,7 +147,7 @@ def apply(payload: ApplyIn, request: Request, wait: bool = False) -> dict:
     _admin(request)
     root = program_home()
     folder = updater.update_dir(root, _configured())
-    zip_path = next((p for p in folder.glob("느린나이테-*.zip") if p.stem == payload.name), None)
+    zip_path = next((p for p in updater.zips_in(folder) if p.stem == payload.name), None)
     if zip_path is None:
         raise HTTPException(status_code=404, detail="업데이트 폴더에 그 배포본이 없습니다.")
     problem = updater.verify(zip_path)

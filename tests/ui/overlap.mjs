@@ -3,7 +3,7 @@
  * 글자 겹침 · 부품 겹침 · 잘린 글자 · 카드 밖으로 나간 글자 · 가로 스크롤을 센다.
  *
  * 보이는 부분만 본다(overflow 로 잘린 조상 · 접힌 설명은 뺀다). 창 · 펼침 메뉴 · 고정 머리줄처럼 위에 뜨는 겹은 일부러 덮으므로
- * 같은 겹끼리만 비교한다. 긴 과제 이름 · 긴 사람 이름 · 긴 접수 제목을 넣은 가상 데이터로 돈다.
+ * 같은 겹끼리만 비교한다. 긴 과제 이름 · 긴 사람 이름을 넣은 가상 데이터로 돈다.
  *
  * 실행:  node tests/ui/overlap.mjs [결과 폴더]     → 결과 폴더/audit.json, 화면에 갈래별 건수 ({} 이면 깨끗)
  * 화면 시험(screens.mjs)과 따로 둔다 — 한 번에 144 화면을 훑어 느리고, 디자인을 크게 바꾼 뒤에 돌리는 것이다.
@@ -41,20 +41,12 @@ for (let d = 1; d <= 6; d++) await call("POST", `/api/projects/${ids[0]}/entries
 const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-03", audience: "전사 주요업무 보고" });
 if (draft && draft.id) await call("POST", `/api/reports/${draft.id}/freeze`);
 const draft2 = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-10", audience: "팀 주간회의" });
-for (let i = 0; i < 5; i++) await call("POST", "/api/intakes", { title: i === 0 ? "접수 — 생산 라인 비전 검사 불량 오검출 개선 요청 (품질팀 · 2공장 · 긴급)" : `접수 ${i + 1}` });
-const intakes = await call("GET", "/api/intakes");
-for (let i = 0; i < 4; i++) await call("POST", "/api/activities", { person: names[(i + 2) % 8], kind: "education", title: `다가오는 교육 ${i} — 품질 데이터 분석 실무`, date: `2026-11-${String(20 + i).padStart(2, "0")}` });
-for (let i = 0; i < 16; i++) await call("POST", "/api/activities", { person: names[i % 8], kind: i % 3 ? "education" : "seminar", title: i % 4 ? `교육 ${i}` : "스마트 팩토리 데이터 분석 실무 과정 (심화 · 3일)", date: i < 3 ? `2026-11-${String(15 + i).padStart(2, "0")}` : `2026-${String(1 + (i % 10)).padStart(2, "0")}-1${i % 9}`, hours: i % 2 ? 8 : null, host: "한국생산성본부" });
 await call("PUT", `/api/projects/${ids[0]}/contributions/${encodeURIComponent(names[0])}`, { role: "주관", part: "판정 기준 정리 — 고온 고압 설비의 장시간 운전 조건 비교", did: "- 불량 유형 재분류\n- 두 단계 판정 설계", result: "재검 월 30건 → 12건", skills: ["이미지 판정", "Python"] });
-await call("POST", "/api/experiences/draft", { person: names[0], projects: [ids[0]] });
-await call("POST", "/api/meetings", { person: names[1], date: "2026-10-20", title: "3분기 목표 점검", followups: ["교육 신청서 내기", "멘토 정하기"] });
-const intakeId = Array.isArray(intakes) ? intakes[0]?.id : (intakes.items?.[0]?.id);
 const routes = [
-  ["home", "#/"], ["home-status", "#/?tab=status"], ["intakes", "#/intakes"], ["intake", `#/intakes/${intakeId}`],
+  ["home", "#/"], ["home-status", "#/?tab=status"],
   ["projects", "#/projects"], ["board", "#/projects?view=board"], ["detail", `#/projects/${ids[0]}`], ["detail-long", `#/projects/${ids[5]}`],
   ["report-editor", `#/projects/${ids[0]}?report=${draft2?.id}`], ["roadmap", "#/roadmap"], ["reports", "#/reports"], ["history", "#/history"],
-  ["skills", "#/skills"], ["skills-records", `#/skills?tab=records&person=${encodeURIComponent(names[1])}`], ["skills-meetings", `#/skills?tab=meetings&person=${encodeURIComponent(names[1])}`],
-  ["person", `#/person/${encodeURIComponent(names[0])}`], ["experience", "#/experience/E-001"], ["experience-import", `#/experience-import/${encodeURIComponent(names[0])}`], ["experience-export", `#/experience-export/${encodeURIComponent(names[0])}`], ["search", `#/search?q=${encodeURIComponent("과제")}`], ["help", "#/help"],
+  ["search", `#/search?q=${encodeURIComponent("과제")}`], ["help", "#/help"],
   ...["", "class", "report", "forms", "backup", "check"].map((t) => [`settings-${t || "basic"}`, `#/settings${t ? `?tab=${t}` : ""}`]),
 ];
 const AUDIT = () => {
@@ -133,8 +125,6 @@ const AUDIT = () => {
 const actions = [
   ["projects+과제 추가", "#/projects", "과제 추가"], ["detail+기록 추가", `#/projects/${ids[0]}`, "기록 추가"], ["detail+개요 수정", `#/projects/${ids[0]}`, "수정"],
   ["detail+내보내기", `#/projects/${ids[0]}`, "내보내기"], ["detail+과제 정보 수정", `#/projects/${ids[0]}`, "과제 정보 수정"],
-  ["skills+기록 추가", "#/skills", "기록 추가"], ["skills-meetings+면담 추가", `#/skills?tab=meetings&person=${encodeURIComponent(names[1])}`, "면담 추가"],
-  ["intakes+접수 등록", "#/intakes", "접수 등록"], ["intake+체크리스트", `#/intakes/${intakeId}`, "체크리스트"], ["intake+승격", `#/intakes/${intakeId}`, "승격"],
   ["settings+사람 추가", "#/settings", "사람 추가"], ["home+나머지", "#/", "나머지"],
 ];
 const browser = await chromium.launch();
@@ -155,15 +145,6 @@ for (const width of [900, 1100, 1440, 1920]) {
     await btn.click().catch(() => {}); await page.waitForTimeout(700);
     for (const f of await page.evaluate(AUDIT)) all.push({ width, route: name, ...f });
   }
-  // AI 로 정리 — 미리보기 · 칸 비교가 찬 상태 (TODO 258)
-  await page.goto(`${BASE}/#/experience-import/${encodeURIComponent(names[0])}`); await page.reload(); await page.waitForTimeout(1300);
-  await page.locator('textarea[aria-label="AI 응답"]').fill(await readFile(join(REPO, "backend/tests/fixtures/experience/continued.md"), "utf8"));
-  await page.getByRole("button", { name: "읽기", exact: true }).click(); await page.waitForTimeout(1200);
-  const first = page.locator(".import-block").first();
-  await first.getByRole("radio", { name: "기존 경험에 이어서" }).check().catch(() => {}); await page.waitForTimeout(300);
-  for (const button of await page.getByRole("button", { name: "펼치기" }).all()) await button.click().catch(() => {});
-  await page.waitForTimeout(300);
-  for (const f of await page.evaluate(AUDIT)) all.push({ width, route: "experience-import+미리보기", ...f });
   await page.close();
 }
 const key = (f) => `${f.kind}|${f.route}|${f.where}|${f.text ?? ""}`;

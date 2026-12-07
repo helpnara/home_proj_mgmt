@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ICON = "느린나이테.ico"
+ICON = "느린가족.ico"
 VENV = ROOT / ".venv"
 VENDOR = ROOT / "vendor"
 REQUIREMENTS = ROOT / "backend" / "requirements.txt"
@@ -49,7 +49,7 @@ def icon_path() -> Path | None:
 
 
 def make_shortcut() -> Path | None:
-    """바탕화면에 [느린 나이테] 바로가기를 만든다 (윈도우만).
+    """바탕화면에 [느린 가족] 바로가기를 만든다 (윈도우만).
 
     run.bat 을 가리키고 나이테 아이콘을 단다 — 매일 쓰는 도구는 폴더를 찾아 들어가는
     것보다 바탕화면에서 바로 열리는 편이 낫다. **실패해도 설치는 성공이다** — 사내 PC 는
@@ -61,7 +61,7 @@ def make_shortcut() -> Path | None:
     desktop = Path.home() / "Desktop"
     if not target.is_file() or icon is None or not desktop.is_dir():
         return None
-    link = desktop / "느린 나이테.lnk"
+    link = desktop / "느린 가족.lnk"
 
     def quoted(value: Path) -> str:
         return "'" + str(value).replace("'", "''") + "'"
@@ -71,7 +71,7 @@ def make_shortcut() -> Path | None:
         "$s.TargetPath=" + quoted(target) + ";"
         "$s.WorkingDirectory=" + quoted(ROOT) + ";"
         "$s.IconLocation=" + quoted(icon) + ";"
-        "$s.Description='느린 나이테 — 과제 이력 관리 도구';"
+        "$s.Description='느린 가족 — 가족 일 관리 도구';"
         "$s.Save()"
     )
     try:
@@ -86,7 +86,7 @@ def make_shortcut() -> Path | None:
 
 def main() -> int:
     line()
-    say("  느린 나이테 — 설치")
+    say("  느린 가족 — 설치")
     line()
     say()
 
