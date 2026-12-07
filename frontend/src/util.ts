@@ -90,19 +90,19 @@ export function scrollEditorIntoView(
   });
 }
 
-/** 과제 효과 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다 (backend/app/config.py 와 같은 값). */
-export const EFFECT_UNIT = "억원/년";
+/** 과제 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다 (backend/app/config.py 와 같은 값). */
+export const EFFECT_UNIT = "만원";
 
 /**
- * 효과 금액 한 줄 표기.
+ * 금액 한 줄 표기.
  *
- * 기대효과와 실증효과는 시점이 다른 별개의 값이다. 둘 다 있으면 `1.2 → 1.4` 로 나란히
+ * 예산과 쓴 돈은 시점이 다른 별개의 값이다. 둘 다 있으면 `1.2 → 1.4` 로 나란히
  * 보여 "예상은 얼마였고 실제로 얼마였나"가 한눈에 들어오게 한다.
  * 아무것도 안 적힌 과제는 null 을 돌려주고, 화면에서는 아예 그리지 않는다 —
- * "0"으로 적으면 실제로 효과가 0인 과제와 구분되지 않는다.
+ * "0"으로 적으면 실제로 예산이 0인 과제와 구분되지 않는다.
  */
 /**
- * 효과 금액 한 숫자를 글자로 — **어디서나 소수 첫째 자리, 끝의 0 도 적는다** (TODO 156).
+ * 금액 한 숫자를 글자로 — **어디서나 소수 첫째 자리, 끝의 0 도 적는다** (TODO 156).
  *
  * `3` → `3.0`, `1.2` → `1.2`, `1.25` → `1.3`.
  * 전에는 둘째 자리까지 적고 끝의 0 을 뗐다(`3` · `3.5` · `1.25`) — 한 표 안에서 줄마다 자릿수가 달라
@@ -128,7 +128,7 @@ export function cellCount(value: number | null | undefined, suffix = ""): string
   return value ? `${value}${suffix}` : DASH;
 }
 
-/** 표 칸의 효과 금액. 없거나 소수 첫째 자리에서 0 이면 `-` (TODO 156 · 158). */
+/** 표 칸의 금액. 없거나 소수 첫째 자리에서 0 이면 `-` (TODO 156 · 158). */
 export function cellEffect(value: number | null | undefined): string {
   if (value == null) return DASH;
   const text = effectNumber(value);

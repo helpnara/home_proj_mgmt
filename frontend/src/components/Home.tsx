@@ -47,13 +47,13 @@ function statusCells(meta: Meta, counts: Record<string, number>): number[] {
  *
  * 지키는 것 셋.
  *  1. **모든 수는 눌러서 그 조건의 목록으로 이어진다** (DESIGN 5.8). 이어지지 않는 수는 넣지 않는다.
- *  2. **기대효과와 실증효과를 절대 합치지 않는다.** 합쳐 놓으면 "그거 확정된 숫자입니까"에 답할 수 없다.
+ *  2. **예산과 쓴 돈을 절대 합치지 않는다.** 합쳐 놓으면 "그거 확정된 숫자입니까"에 답할 수 없다.
  *  3. **담당 중복을 숨기지 않는다.** 사람별로 더하면 팀 합계를 넘는다. 그 사실을 글자로 적는다.
  */
 
 const ALL_YEARS = "all";
 /**
- * 억원/년 — **표 밖**(팀 현황 카드). 목록·과제 상세와 같은 규칙으로 적는다 (util.ts effectNumber, TODO 156).
+ * 만원 — **표 밖**(팀 현황 카드). 목록·과제 상세와 같은 규칙으로 적는다 (util.ts effectNumber, TODO 156).
  * 표 안은 `cellEffect` 다 — 0 이 `-` 로 선다 (TODO 158).
  */
 function money(value: number): string {
@@ -195,8 +195,8 @@ function SliceTable({
   const showVerified = rows.some((item) => item.effect_verified);
   const hidden = [
     ...meta.statuses.filter((status) => !statuses.includes(status)).map((status) => status.label),
-    ...(showExpected ? [] : ["기대효과"]),
-    ...(showVerified ? [] : ["실증효과"]),
+    ...(showExpected ? [] : ["예산"]),
+    ...(showVerified ? [] : ["쓴 돈"]),
   ];
   const shown = all ? rows : rows.slice(0, SLICE_LIMIT);
   // 서버가 거르기 조건을 함께 주면 그것을 쓴다 (성격별·분류별의 *미지정* 줄은 조건이 둘이다 — TODO 136).
@@ -212,7 +212,7 @@ function SliceTable({
         icon={SLICE_ICONS[param]}
         actions={
         <CopyTableButton
-          headers={[column, "과제", ...meta.statuses.map((status) => status.label), "기대효과(억원/년)", "실증효과(억원/년)"]}
+          headers={[column, "과제", ...meta.statuses.map((status) => status.label), "예산(만원)", "쓴 돈(만원)"]}
           rows={() =>
             rows.map((item) => [
               item.label,
@@ -236,12 +236,12 @@ function SliceTable({
               <StatusHead statuses={statuses} />
               {showExpected && (
                 <th>
-                  기대효과<span className="th-unit">억원/년</span>
+                  예산<span className="th-unit">만원</span>
                 </th>
               )}
               {showVerified && (
                 <th>
-                  실증효과<span className="th-unit">억원/년</span>
+                  쓴 돈<span className="th-unit">만원</span>
                 </th>
               )}
             </tr>
@@ -497,8 +497,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   };
   const memberHidden = [
     ...meta.statuses.filter((status) => !memberStatuses.includes(status)).map((status) => status.label),
-    ...(memberCols.expected ? [] : ["기대효과"]),
-    ...(memberCols.verified ? [] : ["실증효과"]),
+    ...(memberCols.expected ? [] : ["예산"]),
+    ...(memberCols.verified ? [] : ["쓴 돈"]),
     ...(memberCols.reports ? [] : ["보고 횟수"]),
     ...(memberCols.last ? [] : ["마지막 보고"]),
   ];
@@ -933,32 +933,32 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <span className="home-stat-label">보고 횟수</span>
               <strong>{team.reports}회</strong>
             </a>
-            {/* 화살표만 놓으면 "42.9 중 10.5 달성 = 24%" 로 읽힌다. 실증은 끝난 과제에서만
+            {/* 화살표만 놓으면 "42.9 중 10.5 달성 = 24%" 로 읽힌다. 쓴 돈은 끝난 과제에서만
                 나오므로 그 비율은 성립하지 않는다. **몇 건에서 나온 값인지**를 함께 적어
                 분모를 드러낸다 (TODO 86). */}
             <div className="home-stat effect">
-              <span className="home-stat-label" title={yearParam ? "기대 · 실증 모두 과제가 끝나는 해(완료년도, 아니면 마감년도)에 셉니다" : undefined}>
-                효과 금액 (억원/년){yearParam ? " · 끝나는 해 기준" : ""}
+              <span className="home-stat-label" title={yearParam ? "예산 · 쓴 돈 모두 과제가 끝나는 해(완료년도, 아니면 마감년도)에 셉니다" : undefined}>
+                금액 (만원){yearParam ? " · 끝나는 해 기준" : ""}
               </span>
               <strong>
-                기대 {money(team.effect_expected)}
+                예산 {money(team.effect_expected)}
                 <span className="home-arrow"> → </span>
-                실증 {money(team.effect_verified)}
+                쓴 돈 {money(team.effect_verified)}
               </strong>
               {/* 분모도 **눌린다** (TODO 124). 홈의 다른 모든 수가 그렇듯, 여기만 글자였다. */}
               <span className="home-stat-note">
                 <a href={listLink({ effect: "expected", year: yearParam })}>
-                  기대 {team.effect_expected_projects ?? 0}건
+                  예산 {team.effect_expected_projects ?? 0}건
                 </a>{" "}
                 ·{" "}
                 <a href={listLink({ effect: "verified", year: yearParam })}>
-                  실증 {team.effect_verified_projects ?? 0}건
+                  쓴 돈 {team.effect_verified_projects ?? 0}건
                 </a>
                 에 입력됨{" "}
-                {/* 실증 합계에 진행중 과제의 중간 결산이 섞여 있으면 얼마인지 밝힌다 (TODO 217) */}
+                {/* 쓴 돈 합계에 진행중 과제의 중간 결산이 섞여 있으면 얼마인지 밝힌다 (TODO 217) */}
                 {(team.effect_verified_interim_projects ?? 0) > 0 && (
-                  <span className="interim-note" title="분기 · 반기 결산으로 진행중 과제에 적은 실증효과 — 과제가 끝나면 최종 값으로 바뀝니다">
-                    (실증 중 진행중 과제의 중간 결산 {money(team.effect_verified_interim ?? 0)} · {team.effect_verified_interim_projects}건){" "}
+                  <span className="interim-note" title="분기 · 반기 결산으로 진행중 과제에 적은 쓴 돈 — 과제가 끝나면 최종 값으로 바뀝니다">
+                    (쓴 돈 중 진행중 과제의 중간 결산 {money(team.effect_verified_interim ?? 0)} · {team.effect_verified_interim_projects}건){" "}
                   </span>
                 )}
                 {/* 비대상이 있으면 분모를 "전체" 라고 적을 수 없다 (TODO 125) */}
@@ -974,7 +974,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   <>(전체 {team.total}건)</>
                 )}
               </span>
-              {/* 기대효과를 비용구분으로 나눠 본다 (TODO 136) — 적힌 과제만 센다 */}
+              {/* 예산을 비용구분으로 나눠 본다 (TODO 136) — 적힌 과제만 센다 */}
               {data.effect_by_cost.length > 0 && (
                 <span className="home-stat-note cost-split">
                   {data.effect_by_cost.map((item, index) => (
@@ -987,13 +987,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   ))}
                 </span>
               )}
-              {/* 완료했는데 실증효과가 빈 과제 (TODO 106-C). 연말에 빈칸을 만나기 전에 여기서 본다. */}
+              {/* 완료했는데 쓴 돈이 빈 과제 (TODO 106-C). 연말에 빈칸을 만나기 전에 여기서 본다. */}
               {(team.done_unverified ?? 0) > 0 && (
                 <a
                   className="home-stat-note warn-text"
                   href={listLink({ verified: "none", year: yearParam || "all" })}
                 >
-                  완료했는데 실증효과 미입력 {team.done_unverified}건 →
+                  완료했는데 쓴 돈 미입력 {team.done_unverified}건 →
                 </a>
               )}
               {/* 346 — 기한 준수율: 처음 마감일까지 끝낸 비율(마감을 미뤘어도 처음 마감으로 센다) */}
@@ -1008,9 +1008,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             </div>
           </div>
           {/* 잘못 읽으면 숫자가 틀리게 보고되는 한 문장은 늘 보이게, 세는 규칙은 접는다 (TODO 232 ④) */}
-          <Explain id="home-team" lead={<b>실증효과는 끝난 과제에서만 나오므로 기대 대비 달성률이 아닙니다.</b>}>
+          <Explain id="home-team" lead={<b>쓴 돈은 끝난 과제에서만 나오므로 예산 대비 비율이 아닙니다.</b>}>
             과제 수는 <b>그 해에 수행한 과제</b>(여러 해에 걸친 과제는 해마다), 완료는 <b>그 해에 끝낸 과제</b>, 신규는{" "}
-            <b>그 해에 착수한 과제</b>, 효과 금액은 <b>끝나는 해</b>(기대 · 실증을 같은 해에), 보고 횟수는 <b>보고한 날의 연도</b>로 셉니다.
+            <b>그 해에 착수한 과제</b>, 금액은 <b>끝나는 해</b>(예산 · 쓴 돈을 같은 해에), 보고 횟수는 <b>보고한 날의 연도</b>로 셉니다.
             {" "}보고 횟수는 <b>확정된 보고</b>만 셉니다 — 초안은 아직 보고한 것이 아닙니다.
           </Explain>
         </div>
@@ -1021,7 +1021,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               icon={TrendingUp}
               actions={
                 <CopyTableButton
-                  headers={["연도", "과제", "완료", "보고 횟수", "기대효과(억원/년)", "실증효과(억원/년)"]}
+                  headers={["연도", "과제", "완료", "보고 횟수", "예산(만원)", "쓴 돈(만원)"]}
                   rows={() =>
                     data.compare.map((item) => [
                       item.year,
@@ -1080,7 +1080,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           actions={
             data.members.length > 0 && (
               <CopyTableButton
-                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "기대효과(억원/년)", "실증효과(억원/년)", "보고 횟수", "역량 이력", "마지막 보고"]}
+                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "예산(만원)", "쓴 돈(만원)", "보고 횟수", "역량 이력", "마지막 보고"]}
                 rows={() =>
                   data.members.map((member) => [
                     member.name,
@@ -1112,14 +1112,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                     <StatusHead statuses={memberStatuses} />
                     {memberCols.expected && (
                       <SortHeader {...memberSort.header("expected")}>
-                        기대효과
-                        <span className="th-unit">억원/년</span>
+                        예산
+                        <span className="th-unit">만원</span>
                       </SortHeader>
                     )}
                     {memberCols.verified && (
                       <SortHeader {...memberSort.header("verified")}>
-                        실증효과
-                        <span className="th-unit">억원/년</span>
+                        쓴 돈
+                        <span className="th-unit">만원</span>
                       </SortHeader>
                     )}
                     {memberCols.reports && <SortHeader {...memberSort.header("reports")}>보고 횟수</SortHeader>}
@@ -1186,7 +1186,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 </>
               }
             >
-              <b>효과 금액도 마찬가지로 중복 합산</b>되므로, 팀 합계는 위의 &ldquo;팀 현황&rdquo;에 있는
+              <b>금액도 마찬가지로 중복 합산</b>되므로, 팀 합계는 위의 &ldquo;팀 현황&rdquo;에 있는
               과제 기준 숫자를 쓰십시오.
             </Explain>
           </>

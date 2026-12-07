@@ -22,10 +22,10 @@ STATUS_KEYS: list[str] = [key for key, _, _ in STATUSES]
 STATUS_LABELS: dict[str, str] = {key: label for key, label, _ in STATUSES}
 DEFAULT_STATUS = "in_progress"
 
-# 과제 효과 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다.
+# 과제 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다.
 # 값은 이 단위의 숫자로만 저장하고(예: 1.2), 화면에서 단위를 붙여 보여 준다.
-EFFECT_UNIT = "억원/년"
-# 기대효과(착수 시 예상) / 실증효과(끝난 뒤 확인). 둘은 반드시 나눠 둔다 —
+EFFECT_UNIT = "만원"
+# 예산(착수 시 예상) / 쓴 돈(끝난 뒤 확인). 둘은 반드시 나눠 둔다 —
 # 한 칸에 담으면 "예상은 얼마였고 실제로 얼마였나"를 되짚을 수 없다.
 EFFECT_FIELDS = ("effect_expected", "effect_verified")
 
@@ -69,7 +69,7 @@ LEGACY_PROJECT_TYPES: list[tuple[str, str]] = [
 TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
 
 # 과제 분류 넷 (TODO 136). **속성과 다른 축**이다 — 속성은 과제의 종류(스마트과제·기획보고…)이고,
-# 이 넷은 주로 스마트과제 안에서 거르고 세는 축이다: 성격 · 기술 분류 · 수행 방식 · 효과의 비용 구분.
+# 이 넷은 주로 스마트과제 안에서 거르고 세는 축이다: 성격 · 기술 분류 · 수행 방식 · 예산의 비용 구분.
 # 값은 **글자 그대로** 파일에 적는다(키를 따로 두지 않는다). 목록은 설정에서 고치고,
 # 목록에서 빠진 값도 파일에서 지우지 않는다 — 명부에 없는 담당자 이름을 지우지 않는 것과 같다.
 CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [

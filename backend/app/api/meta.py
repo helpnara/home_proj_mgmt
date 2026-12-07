@@ -177,7 +177,7 @@ def _meta(conn: sqlite3.Connection) -> dict:
             for lists in [settings_service.classifications()]
         ],
         "classified_type": CLASSIFIED_TYPE,
-        # 효과 금액 단위 확인 기준선 (TODO 214 D4, 억원/년) — 한 칸이 이보다 크면 화면이 저장 전에 묻는다. 0 은 묻지 않음
+        # 금액 단위 확인 기준선 (TODO 214 D4, 만원) — 한 칸이 이보다 크면 화면이 저장 전에 묻는다. 0 은 묻지 않음
         "effect_confirm_over": settings_service.effect_confirm_over(),
         # 마지막으로 vault 를 훑었을 때 읽지 못한 파일 · 값 (TODO 164) — 홈 · 과제목록이 늘 띄운다
         "problems": [{"path": item.rel_path, "reason": item.reason} for item in indexer.LAST_PROBLEMS],

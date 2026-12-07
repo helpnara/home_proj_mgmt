@@ -22,8 +22,8 @@ export function applyServerLimits(limits: { title?: number; name?: number; group
   }
 }
 
-/** 효과 금액 확인 기준선의 기본값 (D4, 억원/년). 설정 `effect_confirm_over` 가 있으면 그것을 쓴다. 0 이면 묻지 않는다 */
-export const EFFECT_CONFIRM_DEFAULT = 100;
+/** 금액 확인 기준선의 기본값 (D4, 만원). 설정 `effect_confirm_over` 가 있으면 그것을 쓴다. 0 이면 묻지 않는다 */
+export const EFFECT_CONFIRM_DEFAULT = 10000;   // 가정용 TODO 6 — 만원(1억). 예전 기본값 100(억원/년)은 서버가 읽을 때 바꾼다
 
 /** 이 PC 의 오늘 (YYYY-MM-DD) */
 export function today(): string {
@@ -161,13 +161,13 @@ export async function confirmPeople(
   return true;
 }
 
-/** 효과 금액의 단위를 확인할 때인가 (D4). 기준선이 0 이면 묻지 않는다 */
+/** 금액의 단위를 확인할 때인가 (D4). 기준선이 0 이면 묻지 않는다 */
 export function effectThreshold(meta: Partial<Meta> & { effect_confirm_over?: number | null }): number {
   const value = meta.effect_confirm_over;
   return typeof value === "number" && value >= 0 ? value : EFFECT_CONFIRM_DEFAULT;
 }
 
-/** 저장 전에 큰 효과 금액을 확인한다 (D4) — 계속 저장해도 되면 true */
+/** 저장 전에 큰 금액을 확인한다 (D4) — 계속 저장해도 되면 true */
 export function confirmEffects(
   values: { label: string; value: number | null | undefined }[],
   meta: Partial<Meta> & { effect_confirm_over?: number | null },
@@ -176,19 +176,19 @@ export function confirmEffects(
   if (limit <= 0) return true;
   const big = values.filter((item) => typeof item.value === "number" && (item.value as number) > limit);
   if (big.length === 0) return true;
-  const lines = big.map((item) => `${item.label} ${item.value}억원/년`).join(", ");
-  return window.confirm(`${lines} — 한 과제에 ${limit}억원/년을 넘습니다.\n단위(억원/년)가 맞는지 확인해 주세요. 이대로 저장할까요?`);
+  const lines = big.map((item) => `${item.label} ${item.value}만원`).join(", ");
+  return window.confirm(`${lines} — 한 과제에 ${limit}만원을 넘습니다.\n단위(만원)가 맞는지 확인해 주세요. 이대로 저장할까요?`);
 }
 
 // ── TODO 214 과제 · 기록 · 접수 입력 (F1) ──────────────────────────────────────
 
-/** 효과 금액 한 칸의 문제 (U4) — `<form>` 밖 칸은 `min` · `step` 이 꾸밈뿐이라 직접 본다. 비면 문제 아님 */
+/** 금액 한 칸의 문제 (U4) — `<form>` 밖 칸은 `min` · `step` 이 꾸밈뿐이라 직접 본다. 비면 문제 아님 */
 export const EFFECT_MAX = 1_000_000;
-export function effectProblem(value: string, label = "기대효과"): string | null {
+export function effectProblem(value: string, label = "예산"): string | null {
   const text = value.trim();
   if (!text) return null;
   if (text.includes(",")) return `${label}는 쉼표 없이 숫자로 적어 주세요 (예: 1000).`;
-  if (!/^-?\d+(\.\d+)?$/.test(text)) return `${label}는 숫자로 적어 주세요 (억원/년, 예: 1.25).`;
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return `${label}는 숫자로 적어 주세요 (만원, 예: 1.25).`;
   const number = Number(text);
   if (number < 0) return `${label}는 0보다 작을 수 없습니다.`;
   if (number > EFFECT_MAX) return `${label}가 너무 큽니다 (최대 ${EFFECT_MAX.toLocaleString("ko-KR")}) — 단위를 확인하세요.`;
@@ -260,8 +260,8 @@ export function warningList(value: unknown, skip?: RegExp): string[] {
 
 /** 저장 전에 확인한 같은 이름 알림은 저장 뒤에 다시 띄우지 않는다 (D11) */
 export const SAME_TITLE_WARNING = /같은 이름/;
-/** 과제 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 효과 · 선행 과제 연도 · 명부 (D2 · D3 · D6 · D11 · D15) */
-export const FORM_SHOWN_WARNING = /같은 이름|효과|선행 과제|명부에 없는|떠난 사람/;
+/** 과제 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 예산 · 선행 과제 연도 · 명부 (D2 · D3 · D6 · D11 · D15) */
+export const FORM_SHOWN_WARNING = /같은 이름|예산|선행 과제|명부에 없는|떠난 사람/;
 
 // ── TODO 214 · 216 사람 · 면담 · 설정 화면이 쓰는 규칙 ─────────────────────────────
 

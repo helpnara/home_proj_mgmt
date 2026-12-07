@@ -72,8 +72,8 @@ SORTS = {
     "due": "CASE WHEN p.due_date IS NULL THEN 1 ELSE 0 END, p.due_date ASC",
     "title": "p.title ASC",
     "created": "p.created_at DESC",
-    # 효과가 큰 과제부터. 실증효과가 있으면 그것을, 없으면 기대효과를 기준으로 본다.
-    # 효과를 안 적은 과제는 맨 뒤로 보낸다 (0으로 취급하면 실제 0원 과제와 섞인다).
+    # 예산이 큰 과제부터. 쓴 돈이 있으면 그것을, 없으면 예산을 기준으로 본다.
+    # 예산을 안 적은 과제는 맨 뒤로 보낸다 (0으로 취급하면 실제 0원 과제와 섞인다).
     "effect": (
         "CASE WHEN COALESCE(p.effect_verified, p.effect_expected) IS NULL THEN 1 ELSE 0 END,"
         " COALESCE(p.effect_verified, p.effect_expected) DESC, p.title ASC"
@@ -210,7 +210,7 @@ def _serialize(
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "last_reported_at": row["last_reported_at"],
-        # 효과 금액 (억원/년). 실증효과는 과제가 끝나야 나오므로 대개 비어 있다.
+        # 금액 (만원). 쓴 돈은 과제가 끝나야 나오므로 대개 비어 있다.
         "effect_expected": row["effect_expected"],
         "effect_verified": row["effect_verified"],
         # 금액 아닌 성과 한 줄 (TODO 237 A4)
@@ -228,11 +228,11 @@ def _serialize(
         "intake_id": row["intake_id"],
         # 선행 과제들 (TODO 172)
         "predecessors": batch.predecessors.get(pid, []) if batch else svc._predecessors_of(conn, pid),
-        # 합계에 드는 효과 (TODO 214 D2 · D3) — 효과 관리 안 함은 0, 실증은 완료한 과제만, 연도를 고르면 그 해에 세는 것만.
+        # 합계에 드는 예산 (TODO 214 D2 · D3) — 예산 관리 안 함은 0, 실증은 완료한 과제만, 연도를 고르면 그 해에 세는 것만.
         # 홈 · 과제목록 합계 줄이 같은 값을 더해야 숫자가 같다(5.8). 목록에서만 온다.
         "effect_counted_expected": row["y_ee"] if "y_ee" in row.keys() else None,
         "effect_counted_verified": row["y_ev"] if "y_ev" in row.keys() else None,
-        # 효과 금액을 세는 해 — 끝나는 해 (TODO 181). 목록(연도 거르기)에서만 온다.
+        # 금액을 세는 해 — 끝나는 해 (TODO 181). 목록(연도 거르기)에서만 온다.
         "effect_year": row["y_effect_year"] if "y_effect_year" in row.keys() else None,
         # 그 해의 상태 (TODO 184) — 목록(연도 거르기)에서만 온다. 2025~2026 과제를 2025 에서 보면 진행중.
         # 세고 거르는 곳(홈 · 대시보드 · [진행중] 거르기)이 모두 이것을 쓰므로 상태 칸도 이것을 보여야
@@ -274,17 +274,17 @@ def list_projects(
     # 339 — 과제목록의 "과제 번호 · 이름" 칸: 번호 · 제목에만(본문까지 보는 q 와 다르다)
     find: str | None = Query(None, max_length=100),
     due: str | None = None,
-    # 연도 — 수행기간이 그 해와 겹치는 과제 (TODO 181). 비우면 전체. 상태 · 효과 거르기도 **그 해 기준**이 된다.
+    # 연도 — 수행기간이 그 해와 겹치는 과제 (TODO 181). 비우면 전체. 상태 · 예산 거르기도 **그 해 기준**이 된다.
     year: str | None = Query(None, pattern=r"^(\d{4})?$"),
     # 그 해에 새로 착수한 과제만 — 번호의 연도 (TODO 181). 홈의 "신규 N" 이 이리로 이어 준다.
     new: str | None = Query(None, pattern="^(1)?$"),
     # **완료일**의 연도 (TODO 104). 홈의 "올해 끝낸 과제" 가 이리로 이어 준다.
     done_year: str | None = Query(None, pattern=r"^(\d{4})?$"),
-    # 완료했는데 실증효과를 안 적은 과제만 (TODO 106-C). "none" 하나만 받는다.
+    # 완료했는데 쓴 돈을 안 적은 과제만 (TODO 106-C). "none" 하나만 받는다.
     verified: str | None = Query(None, pattern="^(none)?$"),
-    # 효과 금액이 적힌 과제만 (TODO 124). 홈의 "기대 N건 · 실증 N건에 입력됨" 이 이리로 온다.
+    # 금액이 적힌 과제만 (TODO 124). 홈의 "기대 N건 · 실증 N건에 입력됨" 이 이리로 온다.
     effect: str | None = Query(None, pattern="^(expected|verified)?$"),
-    # 효과성 관리 비대상만/빼고 (TODO 125). "none" 은 비대상만, "only" 는 대상만.
+    # 예산 관리 안 함만/빼고 (TODO 125). "none" 은 비대상만, "only" 는 대상만.
     no_effect: str | None = Query(None, pattern="^(none|only)?$"),
     # 떠난 담당자가 남아 있는 **끝나지 않은** 과제만 (TODO 122). 홈이 이리로 이어 준다.
     owner_left: str | None = Query(None, pattern="^(1)?$"),
@@ -300,7 +300,7 @@ def list_projects(
     order: str | None = Query(None, pattern="^(asc|desc)$"),
 ) -> list[dict]:
     where, params = [], []
-    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 효과 (TODO 181) — 홈 · 대시보드와 같은 모듈
+    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 예산 (TODO 181) — 홈 · 대시보드와 같은 모듈
     source, source_params = period_service.scope(year or None)
     if effect == "expected":
         # 홈의 분모(ee_n)와 **같은 조건**이어야 한다 — 세는 수와 거르는 수가 같아야 한다.
@@ -379,7 +379,7 @@ def list_projects(
         params.append(done_year)
     if verified == "none":
         # 홈의 done_unverified 와 같은 조건 — 그 해에 끝낸 과제 중 실증 미입력 (181: 그 해의 상태)
-        # 효과 관리 안 함은 뺀다 — 홈의 done_unverified 가 빼고 세므로 눌렀을 때 같은 수여야 한다 (TODO 214 · 5.8)
+        # 예산 관리 안 함은 뺀다 — 홈의 done_unverified 가 빼고 세므로 눌렀을 때 같은 수여야 한다 (TODO 214 · 5.8)
         where.append("p.y_status = 'done' AND p.no_effect = 0 AND (p.effect_verified IS NULL OR p.effect_verified <= 0)")
     if find and find.strip():
         where.append("(LOWER(p.id) LIKE '%' || LOWER(?) || '%' OR LOWER(p.title) LIKE '%' || LOWER(?) || '%')")

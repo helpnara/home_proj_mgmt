@@ -34,7 +34,7 @@ class ProjectCreate(BaseModel):
     due_date: str | None = None
     # 완료일 (TODO 104). 완료 상태로 만들면 오늘이 기본, 지난 과제면 손으로 적는다.
     completed_at: str | None = None
-    # 과제 효과 (억원/년). 기대효과는 착수 시, 실증효과는 끝난 뒤 채운다.
+    # 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다.
     effect_expected: float | None = None
     effect_verified: float | None = None
     # 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼
@@ -42,7 +42,7 @@ class ProjectCreate(BaseModel):
     need_skills: list[str] | str | None = None  # 필요 역량 (TODO 292 D)
     # 별도 보고가 필요 없는 과제 (단순 현황 관리). 보고 대상 후보에서만 빠진다.
     no_report: bool = False
-    # 효과 금액으로 관리하지 않는 과제 (TODO 125)
+    # 금액으로 관리하지 않는 과제 (TODO 125)
     no_effect: bool = False
     # 비우면 설정의 작성자를 쓴다 (로그인이 생기면 로그인 사용자).
     created_by: str | None = None
@@ -87,7 +87,7 @@ class ProjectUpdate(BaseModel):
     # 325 — 개요를 연 때의 **본문** 지문(`body_rev`). 보내면 시각 대신 이것으로 본다 — 같은 창에서 일지를 쓰거나
     # 담당과 역할을 저장해도(과제의 수정 시각이 바뀐다) 개요 글 자체가 그대로면 부딪힌 것이 아니다
     base_body_rev: str | None = None
-    # 346 — 마감일 · 기대효과를 바꾼 까닭(선택). 파일에 남기지 않고 진행일지 한 줄에만
+    # 346 — 마감일 · 예산을 바꾼 까닭(선택). 파일에 남기지 않고 진행일지 한 줄에만
     change_reason: str | None = None
     # 347 — 보류 · 중단 사유(선택) · 보류의 재검토일(선택)
     hold_reason: str | None = None
@@ -95,7 +95,7 @@ class ProjectUpdate(BaseModel):
 
     def changes(self) -> dict[str, Any]:
         # 보내지 않은 항목만 건너뛴다. 보낸 값이 null 이면 그 항목을 비우겠다는 뜻이다
-        # (효과 금액을 지우려면 이 구분이 반드시 필요하다).
+        # (금액을 지우려면 이 구분이 반드시 필요하다).
         return self.model_dump(exclude_unset=True, exclude={"base_updated_at", "base_body_rev"})
 
 
@@ -140,12 +140,12 @@ FIELD_LABELS: dict[str, str] = {
     "due_date": "마감일",
     "review_on": "재검토일",
     "completed_at": "완료일",
-    "effect_expected": "기대효과",
-    "effect_verified": "실증효과",
-    "effect_request": "요청 효과",
-    "effect": "효과 금액",
+    "effect_expected": "예산",
+    "effect_verified": "쓴 돈",
+    "effect_request": "요청 예산",
+    "effect": "금액",
     "no_report": "보고 제외",
-    "no_effect": "효과 관리 안 함",
+    "no_effect": "예산 관리 안 함",
     "tags": "태그",
     "body": "본문",
     "predecessors": "선행 과제",
@@ -320,7 +320,7 @@ def tag_key(value: object) -> str:
     return "".join(clean_tag(value).split()).casefold()
 
 
-# 효과 금액의 위쪽 한계 (억원/년). 100조 원/년 — 이보다 크면 단위를 잘못 적은 것이다. 합계가 무한대로
+# 금액의 위쪽 한계 (만원). 100조 원/년 — 이보다 크면 단위를 잘못 적은 것이다. 합계가 무한대로
 # 넘쳐 JSON 으로 못 적는 일(500)도 이 선에서 막힌다 (TODO 205 ㉞).
 NUMBER_MAX = 1_000_000.0
 

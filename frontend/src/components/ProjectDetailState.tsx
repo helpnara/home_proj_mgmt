@@ -80,7 +80,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [showOverviewVersions, setShowOverviewVersions] = useState(false);
   const [preview, togglePreview] = usePreview();
   const overviewRef = useRef<HTMLDivElement>(null);
-  // 개요에 직접 붙이는 첨부 — 효과 산출 근거(엑셀·PPT)를 위한 자리다.
+  // 개요에 직접 붙이는 첨부 — 예산 산출 근거(엑셀·PPT)를 위한 자리다.
   const overviewFileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const overviewMeter = useUploadMeter();

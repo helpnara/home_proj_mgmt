@@ -164,7 +164,7 @@ def test_done_unverified_count_matches_its_list(client):
 
 def test_effect_warnings_on_save(client):
     project = client.post("/api/projects", json={"title": "실증만", "effect_verified": 5}).json()
-    assert any("기대효과 없이" in text for text in project["warnings"])
+    assert any("예산 없이" in text for text in project["warnings"])
     # 진행중 과제의 실증은 중간 결산으로 센다 — "완료한 과제만" 경고는 없어졌다 (TODO 217)
     assert not any("완료한 과제만" in text for text in project["warnings"])
 

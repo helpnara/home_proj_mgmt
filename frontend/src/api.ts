@@ -30,7 +30,7 @@ export const OFFLINE_MESSAGE =
  * 가 됐다(140 의 병합 칸). 글이 아닌 500 은 `Internal Server Error` 대신 오류 기록 자리를 알려 준다.
  */
 export function errorText(status: number, body: unknown): string {
-  // 서버가 사람 말로 한 줄 정리해 주면 그것이 먼저 (TODO 205) — 422 의 `message` 는 "기대효과: 숫자로 적어 주세요" 처럼 항목 이름이 든다
+  // 서버가 사람 말로 한 줄 정리해 주면 그것이 먼저 (TODO 205) — 422 의 `message` 는 "예산: 숫자로 적어 주세요" 처럼 항목 이름이 든다
   const message = (body as { message?: unknown } | null)?.message;
   if (typeof message === "string" && message.trim()) return message;
   const detail = (body as { detail?: unknown } | null)?.detail;
@@ -136,8 +136,8 @@ export const api = {
   createProject: (payload: Partial<Project>) =>
     invalidating(request<Project>("/api/projects", { method: "POST", body: JSON.stringify(payload) })).then((created) => {
       for (const warning of Array.isArray(created?.warnings) ? created.warnings : []) {
-        // 같은 이름 · 효과 · 선행 과제 연도는 과제 폼이 저장 **전에** 보였다 — 두 번 알리지 않는다 (TODO 214 D11)
-        if (typeof warning === "string" && warning.trim() && !/같은 이름|효과|선행 과제/.test(warning))
+        // 같은 이름 · 예산 · 선행 과제 연도는 과제 폼이 저장 **전에** 보였다 — 두 번 알리지 않는다 (TODO 214 D11)
+        if (typeof warning === "string" && warning.trim() && !/같은 이름|예산|선행 과제/.test(warning))
           notifyError(`만들었습니다 — ${warning}`);
       }
       return created;

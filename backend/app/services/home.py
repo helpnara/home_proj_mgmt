@@ -8,7 +8,7 @@
 | 무엇 | 기준 | 왜 |
 |---|---|---|
 | 과제 수 · 상태 | **수행기간이 그 해와 겹치는 과제**(TODO 181, `period`) — 다년도 과제는 해마다 하나씩 | 대시보드·목록과 같은 기준이어야 수가 어긋나지 않는다 (DESIGN 5.8) |
-| 효과 금액 | **끝나는 해**(완료년도, 아니면 마감년도) — 기대 · 실증을 같은 해에 | 해마다 겹쳐 세지 않게. 계획 대비 실적을 그 해에 맞춰 본다 (181) |
+| 금액 | **끝나는 해**(완료년도, 아니면 마감년도) — 기대 · 실증을 같은 해에 | 해마다 겹쳐 세지 않게. 계획 대비 실적을 그 해에 맞춰 본다 (181) |
 | 신규 | **과제 번호 앞 네 자리**(착수년도) | 그 해에 새로 시작한 과제 (181) |
 | 보고 횟수 | **보고일(`report_date`)의 연도** | "올해 몇 번 보고했나"는 보고한 날로 세는 것이 자연스럽다 |
 
@@ -17,7 +17,7 @@
 **보고 횟수는 확정된 보고만 센다.** 초안은 아직 보고한 것이 아니다.
 
 **담당자별 수의 합은 팀 합계보다 클 수 있다.** 한 과제에 담당자가 여럿이면 양쪽에 잡힌다.
-효과 금액에서 특히 위험해서(사람별로 더하면 팀 합계를 넘는다) 팀 합계는 **과제 기준**으로
+금액에서 특히 위험해서(사람별로 더하면 팀 합계를 넘는다) 팀 합계는 **과제 기준**으로
 따로 내고, 화면은 사람별 표에 "담당 중복 포함" 이라고 적는다.
 """
 from __future__ import annotations
@@ -70,7 +70,7 @@ def years(conn: sqlite3.Connection) -> list[str]:
 
 
 def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> dict:
-    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 효과 금액 (TODO 181)
+    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 금액 (TODO 181)
     source, params = period_service.scope(year)
     row = conn.execute(
         "SELECT COUNT(*) AS total,"
@@ -84,12 +84,12 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         # 실증 합계 가운데 진행중 과제의 중간 결산 (TODO 217) — 완료 결산과 섞여도 얼마가 중간 값인지 읽히게
         f"       COALESCE(SUM(CASE WHEN y_status <> '{_DONE}' THEN y_ev END), 0) AS ev_interim,"
         f"       SUM(CASE WHEN y_status <> '{_DONE}' AND COALESCE(y_ev, 0) > 0 THEN 1 ELSE 0 END) AS ev_interim_n,"
-        # 완료했는데 실증효과를 안 적은 과제 (TODO 106-C). 홈이 세어 두어야 연말에 빈칸을 만난다.
-        # **효과성 관리 비대상은 뺀다** (TODO 125) — 금액으로 재지 않는 과제가 여기 계속
+        # 완료했는데 쓴 돈을 안 적은 과제 (TODO 106-C). 홈이 세어 두어야 연말에 빈칸을 만난다.
+        # **예산 관리 안 함은 뺀다** (TODO 125) — 금액으로 재지 않는 과제가 여기 계속
         # 남으면 숫자가 줄지 않고, 줄지 않는 경고는 곧 안 보게 된다.
         f"       SUM(CASE WHEN y_status = '{_DONE}' AND no_effect = 0"
         "             AND COALESCE(effect_verified, 0) <= 0 THEN 1 ELSE 0 END) AS done_unverified,"
-        # 효과 금액으로 관리하는 과제 수 — 분모를 "전체" 라고 적으면 비대상까지 센 것처럼 읽힌다.
+        # 금액으로 관리하는 과제 수 — 분모를 "전체" 라고 적으면 비대상까지 센 것처럼 읽힌다.
         "       SUM(CASE WHEN no_effect = 0 THEN 1 ELSE 0 END) AS managed_n"
         f" FROM {source}",
         params,
@@ -112,7 +112,7 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         "new": row["new_count"] or 0,
         "effect_expected": round(row["effect_expected"] or 0, 2),
         "effect_verified": round(row["effect_verified"] or 0, 2),
-        # 효과 금액에는 **분모를 함께 보낸다** (TODO 86). 기대와 실증을 화살표로 잇기만 하면
+        # 금액에는 **분모를 함께 보낸다** (TODO 86). 기대와 실증을 화살표로 잇기만 하면
         # "42.9 중 10.5 달성 = 24%" 로 읽히는데, 실증은 끝난 과제에서만 나오므로 그 비율은
         # 성립하지 않는다. 몇 건에서 나온 값인지 밝히면 오해가 생기지 않는다.
         "effect_expected_projects": row["ee_n"] or 0,
@@ -121,7 +121,7 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         "effect_verified_interim": round(row["ev_interim"] or 0, 2),
         "effect_verified_interim_projects": row["ev_interim_n"] or 0,
         "done_unverified": row["done_unverified"] or 0,
-        # 효과 금액으로 관리하는 과제 수 (TODO 125). total 과 같으면 비대상이 없다는 뜻이다.
+        # 금액으로 관리하는 과제 수 (TODO 125). total 과 같으면 비대상이 없다는 뜻이다.
         "effect_managed": row["managed_n"] or 0,
         "reports": _report_count(conn, year, period=period),
         # 완료일 기준 (TODO 104). 위의 done 은 **번호의 연도**로 세어, 지난해 시작해 올해
@@ -143,7 +143,7 @@ def _done_in_year(conn: sqlite3.Connection, year: str | None, period: str | None
 # ── 기간 (TODO 110) ────────────────────────────────────────────────────────
 #
 # 분기 실적·상반기 보고는 연도로 안 된다. 다만 **자를 수 있는 것만 자른다** — 보고 횟수
-# (보고일)·끝낸 과제(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 과제 수·효과 금액은
+# (보고일)·끝낸 과제(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 과제 수·금액은
 # 번호의 연도에 매여 있어 분기로 나눌 수 없고, 화면이 그 사실을 적는다.
 
 PERIODS = {
@@ -187,7 +187,7 @@ def _report_count(
 
 
 def _members(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> list[dict]:
-    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 효과 금액 · 보고 횟수."""
+    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 금액 · 보고 횟수."""
     source, params = period_service.scope(year)
     rows = conn.execute(
         "SELECT po.name AS name, COUNT(*) AS total,"
@@ -237,7 +237,7 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
 
 
 def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """속성별 과제 수와 효과 금액. 상부 보고에서 자주 요구되는 절단면이다."""
+    """속성별 과제 수와 금액. 상부 보고에서 자주 요구되는 절단면이다."""
     source, params = period_service.scope(year)
     rows = {
         (row["type"] or ""): row
@@ -282,7 +282,7 @@ def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
 
 
 def _groups(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """그룹별 과제 수와 효과 금액 (TODO 90).
+    """그룹별 과제 수와 금액 (TODO 90).
 
     속성(R&D·투자…)은 과제의 *성격*이고 그룹(차세대전지·소재…)은 *주제*다.
     목록에는 그룹 필터가 있는데 홈에만 이 축이 없어서, "올해 차세대전지 쪽이 어땠나"를
@@ -329,7 +329,7 @@ def _groups(conn: sqlite3.Connection, year: str | None) -> list[dict]:
 
 
 def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list[dict]:
-    """과제 분류(성격·분류)별 과제 수와 효과 금액 (TODO 136). 속성별 표와 같은 모양이다.
+    """과제 분류(성격·분류)별 과제 수와 금액 (TODO 136). 속성별 표와 같은 모양이다.
 
     **세는 곳과 거르는 곳이 같아야 한다** (DESIGN 5.8). 값이 있는 줄은 속성과 무관하게 그 값을
     가진 과제 전부를 세고, *미지정* 줄은 **분류를 쓰는 속성(스마트과제)인데 비어 있는 것**만 센다 —
@@ -383,7 +383,7 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
 
 
 def _effect_by_cost(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """기대효과를 비용구분(고정비·변동비·혼합)으로 나눠 본다 (TODO 136). 적힌 과제만."""
+    """예산을 비용구분(고정비·변동비·혼합)으로 나눠 본다 (TODO 136). 적힌 과제만."""
     source, params = period_service.scope(year)
     rows = conn.execute(
         "SELECT TRIM(cost_kind) AS k, COUNT(*) AS n,"
@@ -613,7 +613,7 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
         "members": _members(conn, year, period),
         "types": _types(conn, year),
         "groups": _groups(conn, year),
-        # 과제 분류 넷 중 표로 세우는 둘 · 기대효과의 비용구분 (TODO 136)
+        # 과제 분류 넷 중 표로 세우는 둘 · 예산의 비용구분 (TODO 136)
         "natures": _classified(conn, year, "nature"),
         "categories": _classified(conn, year, "category"),
         # 스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229)

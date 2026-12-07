@@ -41,7 +41,7 @@ import { useNotifyError } from "../notify";
 /** 설정 묶음 (TODO 249 ⑤) — "" = 기본. title 은 탭 아래 한 줄 설명이기도 하다 */
 type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
-  { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 담당자 명부 · 과제 속성 · 번호 체계 · 효과 금액" },
+  { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 담당자 명부 · 과제 속성 · 번호 체계 · 금액" },
   { key: "class", label: "분류", title: "과제의 성격 · 분류 · 수행 방식 · 비용구분 목록 · 그룹 · 태그 이름 정리" },
   { key: "report", label: "보고", title: "언제 보고하는가 · 무엇을 후보로 올리는가" },
   { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 보고 초안 · AI 프롬프트" },
@@ -282,7 +282,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           <PeopleCard onChanged={() => { onSaved(); load(); }} />
           <ProjectTypeCard onSaved={onSaved} />
           <ProjectCodeCard onSaved={onSaved} />
-          {/* 효과 금액 단위 확인 기준 (TODO 214 D4) — 과제 번호 곁에 */}
+          {/* 금액 단위 확인 기준 (TODO 214 D4) — 과제 번호 곁에 */}
           <EffectConfirmCard meta={meta} onSaved={onSaved} />
         </div>
       )}

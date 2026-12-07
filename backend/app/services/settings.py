@@ -61,9 +61,9 @@ DEFAULTS: dict[str, Any] = {
     # 백업에 첨부(assets)를 넣지 않는다 (TODO 202 · 197) — 첨부가 GB 단위면 백업이 조용히 실패했다.
     # 끄면(False, 기본) 지금처럼 전부 넣는다. 백업 서비스가 읽는다.
     "backup_skip_assets": False,
-    # 효과 금액 단위 확인 기준선 (TODO 214 D4) — 억원/년. 한 칸이 이보다 크면 화면이 저장 전에 "단위를 확인하세요" 를 묻는다.
+    # 금액 단위 확인 기준선 (TODO 214 D4) — 만원. 한 칸이 이보다 크면 화면이 저장 전에 "단위를 확인하세요" 를 묻는다.
     # 0 이면 묻지 않는다. 서버는 막지 않는다(상한은 schemas.NUMBER_MAX).
-    "effect_confirm_over": 100,
+    "effect_confirm_over": 10000,   # 가정용 TODO 6 — 만원(1억). 기업용 판의 기본값 100(억원/년)은 load 가 바꾼다
 }
 # 문자열로 다루는 항목. 나머지는 형태를 그대로 지킨다.
 # 팀 코드(project_code)는 여기서 빼 저장할 때도 검사한다 (TODO 214 D16).
@@ -81,6 +81,8 @@ _NULLABLE_SHAPES: dict[str, type] = {"project_types": list, "classifications": d
 _POSITIVE_KEYS = ("backup_keep", "backup_every_hours", "attach_max_mb", "report_cycle_days")
 _ZERO_OK_KEYS = ("backup_keep_weekly", "backup_keep_monthly")
 
+# 기업용 판의 금액 확인 기준 기본값(억원/년). 만원으로 바뀐 뒤 이 값이면 100만원마다 묻게 되므로 새 기본값으로 읽는다
+LEGACY_CONFIRM_OVER = 100
 # 마지막으로 읽을 때 기본값으로 바꾼 열쇠 — 설정 화면이 알린다.
 _unreadable: list[str] = []
 
@@ -136,6 +138,8 @@ def load() -> dict[str, Any]:
             continue
         if _shape_ok(key, stored[key]):
             out[key] = stored[key]
+            if key == "effect_confirm_over" and stored[key] == LEGACY_CONFIRM_OVER:
+                out[key] = DEFAULTS[key]   # 가정용 TODO 6 — 단위가 억원/년 → 만원으로 바뀌었다. 옛 기본값 그대로면 새 기본값으로
         else:
             _unreadable.append(key)
     return out
@@ -702,7 +706,7 @@ LABELS = {
     "backup_every_hours": "백업 주기(시간)",
     "attach_max_mb": "첨부 최대 크기(MB)",
     "report_cycle_days": "보고 기준 주기(일)",
-    "effect_confirm_over": "효과 금액 확인 기준(억원/년)",
+    "effect_confirm_over": "금액 확인 기준(만원)",
 }
 NUMBER_LIMIT = 999
 
@@ -764,7 +768,7 @@ def _confirm_over_ok(value: object) -> bool:
 
 
 def validate_effect_confirm_over(value: object) -> float | int:
-    """효과 금액 확인 기준 (TODO 214 D4) — 0 이상의 숫자(억원/년). 0 은 "묻지 않음"."""
+    """금액 확인 기준 (TODO 214 D4) — 0 이상의 숫자(만원). 0 은 "묻지 않음"."""
     label = _label("effect_confirm_over")
     if value is None or (isinstance(value, str) and not value.strip()):
         raise ValueError(f"{josa_of(label, '을를')} 비울 수 없습니다 — 묻지 않으려면 0 을 적어 주세요.")

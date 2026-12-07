@@ -22,7 +22,32 @@ from . import trash as trash_service
 # 각 항목이 무엇을 적는 자리인지 괄호로 안내하고, 사용자는 그 줄을 지우고 쓰면 된다.
 # 안내 문구는 인용문(>)으로 넣는다. 화면에서 흐리게 보여 실제 내용과 구분되고,
 # 사용자는 그 줄을 지우고 쓰면 된다.
-INDEX_TEMPLATE = """## 배경
+INDEX_TEMPLATE = """## 왜 하나
+
+> 왜 이 일을 하는지 — 불편한 점, 계기 (이 줄을 지우고 작성하세요)
+
+## 목표
+
+> 무엇이 되면 끝인지 — 예: 욕실 실리콘 다시 쏘기, 여권 갱신 접수
+
+## 할 일
+
+> 순서대로 — 알아볼 것 · 살 것 · 맡길 곳 · 누가 할지
+
+## 예산
+
+> 얼마쯤 들지, 어디서 나온 값인지 — 견적 · 비교한 가게 · 영수증은 아래 [파일 첨부]로
+
+## 메모
+
+> 연락처 · 참고 링크 · 관련 과제 번호
+"""
+
+# 예전 서식들 (TODO 136 에서 섹션 둘을 더하기 전). 그 서식 그대로인 개요도 **아직 작성 전**으로
+# 알아봐야 한다 — 서식을 바꿨다고 이미 만든 과제들이 갑자기 "작성됨" 이 되면 안 된다 (106-B).
+LEGACY_INDEX_TEMPLATES = (
+    # 가정용 TODO 6 — 기업용 판의 개요 서식(배경 · 목표 · 추진내용 …). 그대로인 개요는 아직 작성 전이다
+    """## 배경
 
 > 왜 이 과제를 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
 
@@ -55,11 +80,7 @@ INDEX_TEMPLATE = """## 배경
 ## 관련 링크
 
 > 참고할 사내 위키·공유 폴더 주소, 관련 과제 번호 등
-"""
-
-# 예전 서식들 (TODO 136 에서 섹션 둘을 더하기 전). 그 서식 그대로인 개요도 **아직 작성 전**으로
-# 알아봐야 한다 — 서식을 바꿨다고 이미 만든 과제들이 갑자기 "작성됨" 이 되면 안 된다 (106-B).
-LEGACY_INDEX_TEMPLATES = (
+""",
     """## 배경
 
 > 왜 이 과제를 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
@@ -112,15 +133,15 @@ META_ORDER = [
 DONE_STATUS = "done"
 
 
-# 효과 금액의 소수 자릿수. 단위가 **억원/년** 이므로 둘째 자리는 100만 원이다.
-# 한 자리(=천만 원)로는 1억 2,500만 원짜리 효과를 적을 수 없다 (TODO 76).
+# 금액의 소수 자릿수. 단위가 **만원** 이므로 둘째 자리는 100만 원이다.
+# 한 자리(=천만 원)로는 1억 2,500만 원짜리 예산을 적을 수 없다 (TODO 76).
 EFFECT_DECIMALS = 2
 
 
 def normalize_effect(value: object) -> float | None:
-    """효과 금액(억원/년)을 숫자로 맞춘다. 비우는 것은 정상이다.
+    """금액(만원)을 숫자로 맞춘다. 비우는 것은 정상이다.
 
-    실증효과는 과제가 끝나야 나오므로 진행 중에는 대부분 비어 있다.
+    쓴 돈은 과제가 끝나야 나오므로 진행 중에는 대부분 비어 있다.
 
     **여기서 소수 둘째 자리로 자른다.** 파일이 진실의 원천이므로, 화면이 두 자리로
     보여 준다면 파일에도 두 자리만 있어야 한다. 그러지 않으면 API 로 넣은 `1.234` 가
@@ -326,7 +347,7 @@ def project_dir(conn: sqlite3.Connection, project_id: str) -> Path:
 
 
 def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: list[str] | None = None) -> str:
-    """과제를 만든다. `warnings` 를 주면 막지는 않고 알릴 것(선행 연도 · 효과)을 거기 담는다 (TODO 214)."""
+    """과제를 만든다. `warnings` 를 주면 막지는 않고 알릴 것(선행 연도 · 예산)을 거기 담는다 (TODO 214)."""
     settings = get_settings()
     settings.ensure_dirs()
     title = rules.require_title(data.get("title"))
@@ -356,7 +377,7 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
     outcome = contrib.clean_outcome(data.get("outcome"))  # 금액 아닌 성과 한 줄 (TODO 237)
     created_by = settings_service.current_author(rules.clean_author(data.get("created_by"))) or None  # F13
 
-    # TODO 201 — **모든 검증을 폴더 만들기 앞에.** 효과 금액 · 완료일 · 담당자 · 유관부서 … 가 400 으로
+    # TODO 201 — **모든 검증을 폴더 만들기 앞에.** 금액 · 완료일 · 담당자 · 유관부서 … 가 400 으로
     # 거절돼도 `projects/2026-031-…/{logs,assets,reports}` 가 이미 만들어져 남고 번호가 소모됐다
     # (번호는 다시 쓰지 않는다 — 146). 머리 정보를 먼저 다 만들고, 번호와 폴더는 그 다음이다.
     stamp = now_iso()
@@ -387,7 +408,7 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         # 단순 현황 관리를 과제로 세운 경우가 있다. 그런 과제는 보고 대상 후보에서 뺀다
         # — 매주 "이건 보고 안 해도 되는데" 를 눈으로 걸러 내지 않아도 되게 (TODO 80).
         "no_report": bool(data.get("no_report")),
-        # 효과 금액으로 관리하지 않는 과제 (TODO 125)
+        # 금액으로 관리하지 않는 과제 (TODO 125)
         "no_effect": no_effect,
         # 담당자(누가 하는가)와 다른, "누가 등록했는가". 소급이 안 되므로 지금부터 남긴다.
         # 로그인이 생기면 이 자리에 로그인 사용자가 들어온다.
@@ -432,14 +453,14 @@ def settle_completed_at(status: str, completed_at: str | None, start_date: str |
 
 
 def effect_warnings(status: str, expected: float | None, verified: float | None, no_effect: bool) -> list[str]:
-    """효과 금액 — 막지 않고 알린다 (TODO 214 D2 · D3). 합계에서 빠지는 값이 왜 빠지는지 저장할 때 보이게."""
+    """금액 — 막지 않고 알린다 (TODO 214 D2 · D3). 합계에서 빠지는 값이 왜 빠지는지 저장할 때 보이게."""
     if no_effect:
         if expected or verified:
-            return ["효과 관리 안 함 과제라 적힌 효과 금액은 합계에 들지 않습니다."]
+            return ["예산 관리 안 함 과제라 적힌 금액은 합계에 들지 않습니다."]
         return []
     out = []
     if verified and not expected:
-        out.append("기대효과 없이 실증효과만 적혀 있습니다.")
+        out.append("예산 없이 쓴 돈만 적혀 있습니다.")
     return out
 
 
@@ -494,7 +515,7 @@ NOT_SYSTEM_ENTRY = ("NOT EXISTS (SELECT 1 FROM entry_tag et JOIN tag t ON t.id =
 
 
 def _log_field_change(directory: Path, label: str, old: str, new: str, reason: str = "") -> None:
-    """346 — 마감일 · 기대효과를 바꿀 때 진행일지에 한 줄(상태 변경과 같은 자리 · 모양). "몇 번 미뤘나" 에 답한다."""
+    """346 — 마감일 · 예산을 바꿀 때 진행일지에 한 줄(상태 변경과 같은 자리 · 모양). "몇 번 미뤘나" 에 답한다."""
     log_system_line(
         directory,
         f"({label}) {old} → {new}",
@@ -754,7 +775,7 @@ def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> i
 
 
 def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str, Any]) -> list[str]:
-    """과제를 고친다. 막지 않고 알릴 것(선행 연도 · 효과)을 돌려준다 (TODO 214)."""
+    """과제를 고친다. 막지 않고 알릴 것(선행 연도 · 예산)을 돌려준다 (TODO 214)."""
     directory = project_dir(conn, project_id)
     index_md = directory / "index.md"
     known = conn.execute("SELECT file_mtime FROM project WHERE id = ?", (project_id,)).fetchone()
@@ -882,7 +903,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
             _truthy(now("no_effect")),
         ))
 
-    # ── 346 — 마감일 · 기대효과를 바꾼 흔적 ── 처음 마감일은 한 번만 남는다(미뤄도 기한 준수율은 처음 마감으로)
+    # ── 346 — 마감일 · 예산을 바꾼 흔적 ── 처음 마감일은 한 번만 남는다(미뤄도 기한 준수율은 처음 마감으로)
     old_due = _day_or_none(doc.meta.get("due_date"))
     due_moved = "due_date" in changes and changes["due_date"] != old_due and old_due is not None
     if due_moved and not doc.meta.get("due_date_original"):
@@ -908,8 +929,8 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     if expected_moved:
         def money(value: Any) -> str:
             number = _number_or_none(value)
-            return "없음" if number is None else f"{number:g} 억원/년"
-        _log_field_change(directory, "기대효과", money(old_expected), money(changes["effect_expected"]), change_reason)
+            return "없음" if number is None else f"{number:g} 만원"
+        _log_field_change(directory, "예산", money(old_expected), money(changes["effect_expected"]), change_reason)
 
     new_title = meta.get("title")
     if new_title:
@@ -980,7 +1001,7 @@ def contribution_rev(row: dict[str, Any] | None) -> str:
 
 
 def done_summary(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | None:
-    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 보고 · 담당 · 중간 성과 · 그 밖의 성과 · 실증 효과."""
+    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 보고 · 담당 · 중간 성과 · 그 밖의 성과 · 실증 예산."""
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["status"] != DONE_STATUS:
         return None
@@ -1077,8 +1098,8 @@ def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
 
     해마다 도는 과제("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·유관부서가
     같다. 지금까지는 처음부터 다시 쳤다. **가져오는 것**은 그 정보와 개요 본문이고,
-    **가져오지 않는 것**은 진행일지·보고·첨부·효과 금액·날짜다 — 새 과제의 이력은 비어
-    있어야 하고, 효과와 기간은 새로 정할 일이다. 원래 과제를 **선행 과제**로 이어(172) 두 과제가
+    **가져오지 않는 것**은 진행일지·보고·첨부·금액·날짜다 — 새 과제의 이력은 비어
+    있어야 하고, 예산과 기간은 새로 정할 일이다. 원래 과제를 **선행 과제**로 이어(172) 두 과제가
     한 줄기임이 파일과 상세 위쪽에 보이게 한다.
 
     여기서는 **만들지 않는다**(173). 처음(109)에는 누르는 순간 만들고 수정 칸을 열었는데, 그 칸의

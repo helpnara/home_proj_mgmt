@@ -262,13 +262,13 @@ def test_a_bad_team_code_in_the_settings_file_is_read_as_empty(client, vault_dir
 
 
 def test_effect_confirm_over_in_meta_and_settings(client):
-    assert client.get("/api/meta").json()["effect_confirm_over"] == 100
+    assert client.get("/api/meta").json()["effect_confirm_over"] == 10000
     assert client.put("/api/settings", json={"effect_confirm_over": 250}).status_code == 200
     assert client.get("/api/meta").json()["effect_confirm_over"] == 250
     assert client.put("/api/settings", json={"effect_confirm_over": 0}).status_code == 200
     assert client.get("/api/meta").json()["effect_confirm_over"] == 0
     bad = client.put("/api/settings", json={"effect_confirm_over": -1})
-    assert bad.status_code == 400 and "효과 금액 확인 기준" in bad.json()["detail"]
+    assert bad.status_code == 400 and "금액 확인 기준" in bad.json()["detail"]
     assert client.put("/api/settings", json={"effect_confirm_over": "abc"}).status_code == 422
 
 

@@ -2,17 +2,17 @@ import type { ExperienceQuant } from "../types";
 
 type Example = { label: string; metric: string; value: string; baseline: string; kind: ExperienceQuant["baseline_kind"]; when: string; note?: string };
 
-/** 대표 예시 — 전극봉 원단위 절감 0.8억원/년: 물량과 금액을 두 줄로 (사용자 2026-11-12) */
+/** 대표 예시 — 전극봉 원단위 절감 80만원: 물량과 금액을 두 줄로 (사용자 2026-11-12) */
 export const LEAD_EXAMPLES: Example[] = [
   { label: "물량", metric: "전극봉 원단위", value: "2.10 → 1.85 kg/t-s (−0.25, −12%)", baseline: "개선 전 2024년 연평균", kind: "비교", when: "2025-07 ~ 2025-12 평균" },
-  { label: "금액", metric: "전극봉 비용 절감(연환산)", value: "0.8억원/년", baseline: "원단위 감소분 0.25 kg/t × 연 생산량 × 2025 단가", kind: "조건", when: "2025 하반기 실적 연환산" },
+  { label: "금액", metric: "전극봉 비용 절감(연환산)", value: "80만원", baseline: "원단위 감소분 0.25 kg/t × 연 생산량 × 2025 단가", kind: "조건", when: "2025 하반기 실적 연환산" },
 ];
 
 /** 여러 경우 — 종류(비교 · 집계 · 조건 · 미확인)가 고루 나오게 */
 export const MORE_EXAMPLES: Example[] = [
   { label: "품질", metric: "표면 결함 불량률", value: "1.8% → 0.9%", baseline: "적용 전 3개월 평균", kind: "비교", when: "2025-04 ~ 06" },
   { label: "원가(물량)", metric: "산소 원단위", value: "52 → 48 Nm³/t", baseline: "기존 조업 표준", kind: "비교", when: "2025 하반기" },
-  { label: "원가(금액)", metric: "부원료 비용 절감", value: "1.2억원/년", baseline: "절감량 × 2025 단가 × 연 생산량", kind: "조건", when: "2025 실적 연환산" },
+  { label: "원가(금액)", metric: "부원료 비용 절감", value: "120만원", baseline: "절감량 × 2025 단가 × 연 생산량", kind: "조건", when: "2025 실적 연환산" },
   { label: "에너지", metric: "가열로 연료 원단위", value: "1.32 → 1.25 Gcal/t", baseline: "전년 동기", kind: "비교", when: "2025-01 ~ 06" },
   { label: "생산성", metric: "시간당 처리량", value: "85 → 93 t/h", baseline: "개선 전 1개월 평균", kind: "비교", when: "2025-09" },
   { label: "설비", metric: "비계획 정지 시간", value: "월 14 → 5시간", baseline: "2024년 월평균", kind: "비교", when: "2025 월평균" },
@@ -68,9 +68,9 @@ export default function QuantGuide({ onPick }: { onPick?: (quant: ExperienceQuan
           <tr><th scope="row">시점</th><td>언제 값인가 — 측정 기간 · 해, <b>실적</b>인지 <b>계획(기대)</b>인지도</td></tr>
         </tbody>
       </table>
-      <p className="quant-guide-title"><b>대표 예시 — 전극봉 원단위 절감 0.8억원/년</b> · 물량과 금액은 <b>두 줄로</b> 나눕니다(금액은 단가 · 생산량을 가정한 환산이라 "조건")</p>
+      <p className="quant-guide-title"><b>대표 예시 — 전극봉 원단위 절감 80만원</b> · 물량과 금액은 <b>두 줄로</b> 나눕니다(금액은 단가 · 생산량을 가정한 환산이라 "조건")</p>
       <div className="table-scroll"><table className="grid quant-guide-table">{head}<tbody>{LEAD_EXAMPLES.map(row)}</tbody></table></div>
-      <p className="hint">팀 전체 효과라면 <b>역할</b> 칸에 본인 몫을 적어 두세요(예: "조업 조건 분석 · 시험 설계는 본인, 설비 개조는 설비팀") — 초안의 "본인이 기여한 몫은?" 질문이 그 자리입니다.</p>
+      <p className="hint">팀 전체 예산이라면 <b>역할</b> 칸에 본인 몫을 적어 두세요(예: "조업 조건 분석 · 시험 설계는 본인, 설비 개조는 설비팀") — 초안의 "본인이 기여한 몫은?" 질문이 그 자리입니다.</p>
       <details className="quant-guide-more">
         <summary>여러 경우 예시 {MORE_EXAMPLES.length}가지</summary>
         <div className="table-scroll"><table className="grid quant-guide-table">{head}<tbody>{MORE_EXAMPLES.map(row)}</tbody></table></div>
@@ -79,8 +79,8 @@ export default function QuantGuide({ onPick }: { onPick?: (quant: ExperienceQuan
       <ul className="quant-guide-mistakes">
         <li><b>단위가 빠진 값</b> — "12% 절감" 만으로는 무엇의 12%인지 모릅니다.</li>
         <li><b>기준 없이 "개선 · 단축"</b> — 기준이 없으면 "기준 없음 · 미확인" 으로 두고 확인 필요 질문으로.</li>
-        <li><b>한 줄에 두 지표</b> — "원단위 12% 절감, 0.8억원/년" 은 두 줄로.</li>
-        <li><b>실적과 기대효과 섞기</b> — 시점에 "실적" · "계획(기대)" 을 남깁니다.</li>
+        <li><b>한 줄에 두 지표</b> — "원단위 12% 절감, 80만원" 은 두 줄로.</li>
+        <li><b>실적과 예산 섞기</b> — 시점에 "실적" · "계획(기대)" 을 남깁니다.</li>
       </ul>
     </div>
   );

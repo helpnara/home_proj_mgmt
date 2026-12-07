@@ -239,7 +239,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <h2>새 과제 — {project.id} 를 바탕으로</h2>
             <p className="hint">
               과제명 · 담당자 · 유관부서 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 과제가 <b>선행 과제</b>로 이어집니다. 진행일지 ·
-              보고 · 첨부 · 효과 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
+              보고 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
               남지 않습니다.
             </p>
             <ProjectForm
@@ -357,14 +357,14 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             </dd>
           </div>
           <div>
-            <dt>효과 <span className="muted">{EFFECT_UNIT}</span></dt>
+            <dt>예산 <span className="muted">{EFFECT_UNIT}</span></dt>
             <dd>
               {(() => {
                 const effect = effectText(project.effect_expected, project.effect_verified);
                 // 비대상 과제 — 금액이 있어도 합계에서 빠진다(흐리게) (TODO 214 D2). 진행중 과제의 실증은 중간 결산으로 합계에 든다 (217)
                 if (project.no_effect)
                   return (
-                    <span className="effect-dim" title="효과성 관리 비대상 과제 — 적어 둔 금액은 합계에서 빠집니다">
+                    <span className="effect-dim" title="예산 관리 안 함 과제 — 적어 둔 금액은 합계에서 빠집니다">
                       {effect ? effect.text : "비대상"}
                       {effect && <span className="muted"> · 비대상, 합계에서 빠집니다</span>}
                     </span>
@@ -373,9 +373,9 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 return (
                   <span className={effect.verified ? "accent" : undefined}>
                     {effect.text}
-                    {!effect.verified && <span className="muted"> · 기대</span>}
+                    {!effect.verified && <span className="muted"> · 예산</span>}
                     {effect.verified && project.status !== "done" && (
-                      <span className="muted" title="진행중 과제의 실증효과 — 분기 · 반기 결산으로 적은 값이 홈 합계에 들어갑니다">
+                      <span className="muted" title="진행중 과제의 쓴 돈 — 분기 · 반기 결산으로 적은 값이 홈 합계에 들어갑니다">
                         {" "}· 중간 결산
                       </span>
                     )}
@@ -429,7 +429,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               // 완료로 **바뀌는** 순간 — 내가 담당이면 회고 양식을 연다 (TODO 237 A3). 비워 두고 닫아도 된다
               const opening = payload.status === "done" && project.status !== "done";
               if (opening) setJustCompleted(true);
-              // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 효과 · 선행 과제 연도)은 빼고 (TODO 214)
+              // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 예산 · 선행 과제 연도)은 빼고 (TODO 214)
               for (const warning of warningList(saved, FORM_SHOWN_WARNING)) notifyError(`저장했습니다 — ${warning}`);
               setEditingProject(false);
               // 325 — 완료로 **바뀌는** 순간 내 줄의 회고 양식을 연다(TODO 237 A3). 과제를 다시 읽은 **뒤에** 연다 —

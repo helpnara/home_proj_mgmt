@@ -93,12 +93,12 @@ export interface Project {
   created_at: string | null;
   updated_at: string | null;
   last_reported_at: string | null;
-  /** 과제 효과 (억원/년). 기대효과는 착수 시, 실증효과는 끝난 뒤 채운다. */
+  /** 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다. */
   effect_expected: number | null;
   effect_verified: number | null;
   /** 별도 보고가 필요 없는 과제 — 보고 대상 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
-  /** 효과 금액으로 관리하지 않는 과제 (TODO 125) */
+  /** 금액으로 관리하지 않는 과제 (TODO 125) */
   no_effect?: boolean;
   /** 과제를 등록한 사람. 담당자(누가 하는가)와 다르다. */
   created_by?: string | null;
@@ -113,7 +113,7 @@ export interface Project {
   predecessors?: string[];
   /** 다년도 과제의 단계 — 이어진 과제가 없으면 null (TODO 175) */
   stage?: number | null;
-  /** 효과 금액을 세는 해 — 끝나는 해 (TODO 181). 과제목록에서만 온다 */
+  /** 금액을 세는 해 — 끝나는 해 (TODO 181). 과제목록에서만 온다 */
   effect_year?: string | null;
   /** 그 해의 상태 — 그 해 뒤에 끝났으면 진행중 (TODO 184). 과제목록에서만 온다. `status` 는 지금 상태 */
   year_status?: string | null;
@@ -652,22 +652,22 @@ export interface HomeTeam {
   in_progress: number;
   /** 확정된 보고의 수. 연도는 **보고일** 기준이다. */
   reports: number;
-  /** 억원/년. 기대와 실증을 절대 합치지 않는다 — 합치면 확정 여부를 알 수 없다. */
+  /** 만원. 기대와 실증을 절대 합치지 않는다 — 합치면 확정 여부를 알 수 없다. */
   effect_expected: number;
   effect_verified: number;
   /** 그 금액이 **몇 건에서 나왔는지**. 없으면 화살표가 달성률로 읽힌다 (TODO 86) */
-  /** 효과 금액으로 관리하는 과제 수 — total 과 같으면 비대상이 없다 (TODO 125) */
+  /** 금액으로 관리하는 과제 수 — total 과 같으면 비대상이 없다 (TODO 125) */
   effect_managed?: number;
   effect_expected_projects?: number;
   effect_verified_projects?: number;
-  /** 실증 합계 가운데 진행중 과제의 중간 결산 — 금액 · 건수 (TODO 217) */
+  /** 쓴 돈 합계 가운데 진행중 과제의 중간 결산 — 금액 · 건수 (TODO 217) */
   effect_verified_interim?: number;
   effect_verified_interim_projects?: number;
   /** 완료일 기준으로 센 완료 수 (TODO 104). done 은 번호의 연도 기준이라 둘이 다르다. */
   done_in_year?: number;
   /** 그 해에 새로 착수한 과제 — 번호의 연도 (TODO 181) */
   new?: number;
-  /** 완료했는데 실증효과를 안 적은 과제 수 (TODO 106-C) */
+  /** 완료했는데 쓴 돈을 안 적은 과제 수 (TODO 106-C) */
   done_unverified?: number;
 }
 
@@ -756,7 +756,7 @@ export interface Home {
   /** 스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229) */
   classified_outside?: { nature: number; category: number };
   categories: HomeClassSlice[];
-  /** 기대효과를 비용구분으로 나눈 것 — 적힌 과제만 (TODO 136) */
+  /** 예산을 비용구분으로 나눈 것 — 적힌 과제만 (TODO 136) */
   effect_by_cost: { key: string; count: number; effect_expected: number; effect_verified: number }[];
 }
 
@@ -916,7 +916,7 @@ export interface Roadmap {
 
 // ── TODO 214 — 서버가 새로 주는 칸 (아직 안 올 수도 있다, 인터페이스 합치기) ─────────────
 export interface Meta {
-  /** 효과 금액 확인 기준선 (D4, 억원/년). 0 이면 묻지 않는다 · 없으면 100 */
+  /** 금액 확인 기준선 (D4, 만원). 0 이면 묻지 않는다 · 없으면 100 */
   effect_confirm_over?: number | null;
 }
 export interface Entry {
@@ -926,7 +926,7 @@ export interface Entry {
 
 // ── TODO 214 · 216 사람 · 면담 · 설정 (화면 2) — 서버가 새로 주는 칸, 아직 안 올 수도 있다 ─────────────
 export interface AppSettings {
-  /** 효과 금액 확인 기준선 (D4, 억원/년). 0 이면 묻지 않는다 · 없으면 100 */
+  /** 금액 확인 기준선 (D4, 만원). 0 이면 묻지 않는다 · 없으면 100 */
   effect_confirm_over?: number | null;
 }
 
@@ -946,7 +946,7 @@ export interface ErrorListing {
   inputs?: InputRejection[];
 }
 
-// TODO 214 D2 · 217 — 목록 줄이 실어 오는 "세는 금액"(효과 관리 안 함은 0, 진행중 과제의 중간 결산은 센다). 합계 줄이 홈과 같은 수를 더하게
+// TODO 214 D2 · 217 — 목록 줄이 실어 오는 "세는 금액"(예산 관리 안 함은 0, 진행중 과제의 중간 결산은 센다). 합계 줄이 홈과 같은 수를 더하게
 export interface Project {
   effect_counted_expected?: number | null;
   effect_counted_verified?: number | null;

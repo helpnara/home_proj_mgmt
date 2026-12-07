@@ -111,7 +111,7 @@ def _number(value: float | None) -> str | None:
 def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
     """과제 정보 표 (TODO 241) — 면담 · 팀원 역량 말고는 모두. 과제 상세의 머리 · [과제 정보 수정] 에 있는 칸들.
 
-    빈 칸은 줄째 뺀다. 효과 금액 · 완료일 · 분류 넷 · 유관부서 · 선행 · 후속 과제 · 접수 · 등록 · 보고 대상 여부.
+    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 유관부서 · 선행 · 후속 과제 · 접수 · 등록 · 보고 대상 여부.
     """
     from .projects import _predecessors_of, _successors_of
 
@@ -135,10 +135,10 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
             partners[row["team"]].append(row["person"])
     partner_text = " · ".join(f"{team} ({', '.join(people)})" if people else team for team, people in partners.items())
     if project["no_effect"]:
-        effect = "효과 금액으로 관리하지 않는 과제"
+        effect = "금액으로 관리하지 않는 과제"
     else:
         expected, verified = _number(project["effect_expected"]), _number(project["effect_verified"])
-        effect = " · ".join(filter(None, [f"기대 {expected}" if expected else None, f"실증 {verified}" if verified else None])) or None
+        effect = " · ".join(filter(None, [f"예산 {expected}" if expected else None, f"쓴 돈 {verified}" if verified else None])) or None
     created = " · ".join(filter(None, [project["created_by"], (project["created_at"] or "")[:10] or None])) or None
     rows = [
         ("과제 번호", project["id"]),
@@ -150,7 +150,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("태그", ", ".join(tags) or None),
         ("담당", project["owner"]),
         ("유관부서", partner_text or None),
-        ("효과 (억원/년)", effect),
+        ("예산 (만원)", effect),
         ("그 밖의 성과", project["outcome"]),
         ("선행 과제", titled(_predecessors_of(conn, project["id"])) or None),
         ("후속 과제", titled(_successors_of(conn, project["id"])) or None),

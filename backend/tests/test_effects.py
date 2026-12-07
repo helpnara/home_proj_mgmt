@@ -31,9 +31,8 @@ def test_effects_round_trip_through_the_markdown_file(client, vault_dir):
 def test_overview_template_asks_for_qualitative_effect_and_basis(client):
     project = make(client)
     body = client.get(f"/api/projects/{project['id']}").json()["body"]
-    assert "## 정성적 효과" in body
-    # 근거 없는 숫자는 보고 자리에서 방어하지 못한다.
-    assert "## 효과 산출 근거" in body
+    assert "## 예산" in body   # 가정용 TODO 6 — 가족용 개요 서식
+    assert "견적" in body   # 예산을 어떻게 잡았는지
 
 
 def test_verified_effect_is_filled_in_later(client):

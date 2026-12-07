@@ -34,13 +34,13 @@ const DEFAULT_FILTERS = {
   status: "", type: "", group: "", tag: "", owner: "", partner: "", due: "",
   year: THIS_YEAR, sort: "updated", order: "",
   // 홈에서만 거는 조건 — 상자는 없고 주소로만 온다. 완료일의 연도(TODO 104)와
-  // "완료했는데 실증효과를 안 적은 것"(TODO 106-C).
+  // "완료했는데 쓴 돈을 안 적은 것"(TODO 106-C).
   done_year: "", verified: "",
   // 그 해에 새로 착수한 과제만 — 번호의 연도 (TODO 181). 홈의 "신규 착수" 가 이리로 온다.
   new: "",
   // 떠난 담당자가 남아 있는 끝나지 않은 과제 (TODO 122). 홈이 이리로 데려온다.
   owner_left: "",
-  // 효과 금액이 적힌 과제 (TODO 124) · 효과성 관리 비대상 (TODO 125)
+  // 금액이 적힌 과제 (TODO 124) · 예산 관리 안 함 (TODO 125)
   effect: "", no_effect: "",
   // 과제 분류 넷 (TODO 136) · 접수에서 승격된 과제만/직접 만든 과제만
   nature: "", category: "", delivery: "", cost_kind: "", from_intake: "",
@@ -95,7 +95,7 @@ const COLUMN_SORTS: Record<string, { key: string; first?: "asc" | "desc" }> = {
   담당자: { key: "owner" },
   태그: { key: "tag" },
   마감: { key: "due" },
-  효과: { key: "effect", first: "desc" },
+  예산: { key: "effect", first: "desc" },
   기록: { key: "entries", first: "desc" },
   "최근 업데이트": { key: "updated", first: "desc" },
   // 338 — "보고 경과일순" 일 때만 서는 칸
@@ -105,7 +105,7 @@ const COLUMN_SORTS: Record<string, { key: string; first?: "asc" | "desc" }> = {
 /** 316 — 과제목록은 100줄씩 그린다(1000개면 85 화면이 됐다) */
 const PAGE_ROWS = 100;
 
-/** 효과 칸의 합계 — 줄과 같은 `기대 → 실증` 모양. 둘 다 0 이면 `-` 하나 (TODO 157 · 158) */
+/** 예산 칸의 합계 — 줄과 같은 `예산 → 쓴 돈` 모양. 둘 다 0 이면 `-` 하나 (TODO 157 · 158) */
 function effectTotal(expected: number, verified: number): string {
   const [left, right] = [cellEffect(expected), cellEffect(verified)];
   return left === DASH && right === DASH ? DASH : `${left} → ${right}`;
@@ -214,7 +214,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
     return { sortKey: column?.key, first: column?.first, current: sortState, onSort, className };
   };
 
-  // 합계 줄이 더하는 효과 — 연도를 골랐으면 **그 해에 세는 것만**(끝나는 해가 그 해). 홈의 금액과 같다 (TODO 181)
+  // 합계 줄이 더하는 예산 — 연도를 골랐으면 **그 해에 세는 것만**(끝나는 해가 그 해). 홈의 금액과 같다 (TODO 181)
   const rows = projects ?? [];
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
@@ -389,7 +389,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             <option value="updated">최근 업데이트순</option>
             <option value="due">마감일순</option>
             <option value="reported">보고 경과일순</option>
-            <option value="effect">효과 큰 순</option>
+            <option value="effect">예산 큰 순</option>
             <option value="created">생성순</option>
             <option value="title">이름순</option>
           </select>
@@ -416,7 +416,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </div>
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "유관부서", "태그", "시작", "마감", `기대효과(${EFFECT_UNIT})`, `실증효과(${EFFECT_UNIT})`, "기록", "미보고"]}
+            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "유관부서", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미보고"]}
             rows={() =>
               rows.map((project) => [
                 project.id,
@@ -521,9 +521,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             <SortHeader {...header("담당자", "col-owners")}>담당자</SortHeader>
             <SortHeader {...header("태그", "col-tags")}>태그</SortHeader>
             <SortHeader {...header("마감", "one-line")}>마감</SortHeader>
-            <SortHeader {...header("효과", "one-line num")}>
-              <span title={`기대효과 → 실증효과 (${EFFECT_UNIT})`}>
-                효과<span className="th-unit">{EFFECT_UNIT}</span>
+            <SortHeader {...header("예산", "one-line num")}>
+              <span title={`예산 → 쓴 돈 (${EFFECT_UNIT})`}>
+                예산<span className="th-unit">{EFFECT_UNIT}</span>
               </span>
             </SortHeader>
             <SortHeader {...header("기록", "one-line num")}>기록</SortHeader>
@@ -565,8 +565,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                   {project.type ? <TypeBadge type={project.type} meta={meta} /> : <span className="muted">{DASH}</span>}
                   {/* 금액으로 재지 않는 과제 (TODO 125) */}
                   {project.no_effect && (
-                    <span className="tag" title="효과성 관리 비대상 과제">
-                      효과 비대상
+                    <span className="tag" title="예산 관리 안 함 과제">
+                      예산 관리 안 함
                     </span>
                   )}
                 </td>
@@ -608,11 +608,11 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                 </td>
                 <td className="effect-col one-line num">
                   {(() => {
-                    // 기대 → 실증. 표 안이라 0·빈 값은 `-` (TODO 156 · 158)
+                    // 예산 → 쓴 돈. 표 안이라 0·빈 값은 `-` (TODO 156 · 158)
                     const expected = project.effect_expected;
                     const verified = project.effect_verified;
                     if (expected == null && verified == null) return <span className="muted">{DASH}</span>;
-                    // 연도를 골랐는데 효과를 다른 해(끝나는 해)에 세는 과제 — 흐리게, 합계에서 뺀다 (TODO 181)
+                    // 연도를 골랐는데 예산을 다른 해(끝나는 해)에 세는 과제 — 흐리게, 합계에서 뺀다 (TODO 181)
                     const elsewhere =
                       filters.year !== ALL_YEARS && project.effect_year && project.effect_year !== filters.year;
                     const text =
@@ -624,10 +624,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                         className={`effect${verified != null ? " verified" : ""}${elsewhere ? " elsewhere" : ""}`}
                         title={
                           elsewhere
-                            ? `효과는 끝나는 해(${project.effect_year}년)에 셉니다 — 이 해의 합계에는 들지 않습니다`
+                            ? `예산은 끝나는 해(${project.effect_year}년)에 셉니다 — 이 해의 합계에는 들지 않습니다`
                             : verified != null
-                              ? `실증효과 확인됨 (${EFFECT_UNIT})`
-                              : `기대효과 — 아직 실증 전 (${EFFECT_UNIT})`
+                              ? `쓴 돈 확인됨 (${EFFECT_UNIT})`
+                              : `예산 — 쓴 돈은 아직 (${EFFECT_UNIT})`
                         }
                       >
                         {text}
@@ -669,7 +669,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             </tr>
           )}
         </tbody>
-        {/* 지금 걸러진 과제만 더한다 (TODO 157). 효과는 기대·실증을 **따로** 더한다 — 합치지 않는다 */}
+        {/* 지금 걸러진 과제만 더한다 (TODO 157). 예산은 예산·쓴 돈을 **따로** 더한다 — 합치지 않는다 */}
         {rows.length > 0 && (
           <TotalRow
             label={`합계 (${rows.length}건)`}
@@ -683,14 +683,14 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               null,
               null,
               {
-                // 연도를 골랐으면 그 해에 세는 효과만 — 홈의 금액과 같게 (TODO 181)
+                // 연도를 골랐으면 그 해에 세는 예산만 — 홈의 금액과 같게 (TODO 181)
                 text: effectTotal(
-                  // 효과 관리 안 함은 세지 않는다 — 서버가 계산한 "세는 금액" 으로, 홈과 같은 수 (TODO 214 D2 · 217)
+                  // 예산 관리 안 함은 세지 않는다 — 서버가 계산한 "세는 금액" 으로, 홈과 같은 수 (TODO 214 D2 · 217)
                   sumBy(effectRows, (p) => p.effect_counted_expected ?? p.effect_expected),
                   sumBy(effectRows, (p) => p.effect_counted_verified ?? p.effect_verified),
                 ),
                 className: "num",
-                title: `기대효과 합계 → 실증효과 합계 (${EFFECT_UNIT})`,
+                title: `예산 합계 → 쓴 돈 합계 (${EFFECT_UNIT})`,
               },
               { text: cellCount(sumBy(rows, (p) => p.entry_count), "건"), className: "num" },
               null,

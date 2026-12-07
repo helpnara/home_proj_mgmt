@@ -13,7 +13,7 @@ import { withLeftMark } from "../people";
  * 과제 상세의 단계 줄기(172)는 과제 **하나에서** 앞뒤를 본다. 관리자에게 필요한 것은 반대다 — 팀이 끌고 가는
  * 다년도 과제가 **모두** 어디쯤 와 있고, 어느 줄기가 늦거나 끊겼고, 내년에 이어 세울 단계가 무엇인지.
  *
- * * 줄기(선행으로 이어진 과제 묶음) 하나가 한 덩어리 — 머리에 단계 수 · 기간 · 지금 단계 · 효과 합계.
+ * * 줄기(선행으로 이어진 과제 묶음) 하나가 한 덩어리 — 머리에 단계 수 · 기간 · 지금 단계 · 예산 합계.
  * * 줄마다 과제 하나, 단계 순 → 시작일 순. 막대는 시작일 ~ 마감일(끝났으면 끝낸 날), 색은 상태.
  * * 화살표는 선행 → 후속. 마감이 지났는데 안 끝난 과제는 마감 뒤로 **붉은 빗금**이 오늘까지 늘어난다.
  * * **살펴볼 것** — 늦은 과제 · 끊긴 선행 · 중단된 선행 위의 후속 · 다음 단계가 없는 올해의 마지막 단계.
@@ -249,7 +249,7 @@ export default function Roadmap({ meta, query }: Props) {
           )}
         </div>
         <CopyTableButton
-          headers={["줄기", "단계", "번호", "과제명", "상태", "시작일", "마감일", "완료일", "담당자", "기대효과", "살펴볼 것"]}
+          headers={["줄기", "단계", "번호", "과제명", "상태", "시작일", "마감일", "완료일", "담당자", "예산", "살펴볼 것"]}
           rows={() =>
             lineages.flatMap((lineage) =>
               lineage.projects
@@ -521,7 +521,7 @@ function LineageBlock({
         )}
         {effect > 0 && (
           <span className="muted">
-            {lineage.effect_verified > 0 ? "실증효과" : "기대효과"} 합 {effectNumber(effect)}억원/년
+            {lineage.effect_verified > 0 ? "쓴 돈" : "예산"} 합 {effectNumber(effect)}만원
           </span>
         )}
         {heavy > 0 && <span className="warn-text">늦음 · 끊김 {heavy}</span>}
@@ -665,7 +665,7 @@ function Bar({
     `${item.id} ${item.title}`,
     `${label} · ${item.start_date ?? "시작일 없음"} ~ ${item.end_date ?? "마감일 없음"}`,
     (item.owners ?? []).length ? `담당 ${(item.owners ?? []).join(", ")}` : "",
-    item.effect_expected != null ? `기대효과 ${effectNumber(item.effect_expected)}억원/년` : "",
+    item.effect_expected != null ? `예산 ${effectNumber(item.effect_expected)}만원` : "",
     item.predecessors.length ? `앞 과제 ${item.predecessors.join(", ")}` : "",
   ]
     .filter(Boolean)

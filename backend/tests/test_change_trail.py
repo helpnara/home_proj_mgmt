@@ -14,7 +14,7 @@ def test_due_and_effect_changes_leave_a_line_and_keep_the_first_due(client):
     client.patch(f"/api/projects/{p['id']}", json={"effect_expected": 2.0})
     titles = [e["title"] for e in _entries(client, p["id"])]
     assert "(마감) 2026-06-30 → 2026-09-30" in titles and "(마감) 2026-09-30 → 2026-12-31" in titles
-    assert "(기대효과) 1.5 억원/년 → 2 억원/년" in titles
+    assert "(예산) 1.5 만원 → 2 만원" in titles
     moved = next(e for e in _entries(client, p["id"]) if e["title"] == "(마감) 2026-06-30 → 2026-09-30")
     assert "설비 납기 지연" in moved["body"]
     project = client.get(f"/api/projects/{p['id']}").json()

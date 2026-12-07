@@ -10,7 +10,7 @@ export function DoneCard({ summary, fresh }: { summary: DoneSummary; fresh: bool
     summary.reports ? `보고 ${summary.reports}번` : null,
     `담당 ${summary.people}명`,
     summary.milestones ? `중간 성과 ${summary.milestones}건` : null,
-    summary.effect_verified ? `실증 효과 ${effectNumber(summary.effect_verified)}억원/년` : null,
+    summary.effect_verified ? `쓴 돈 ${effectNumber(summary.effect_verified)}만원` : null,
   ].filter(Boolean);
   return (
     <div className={fresh ? "done-card fresh" : "done-card"} data-done-card>

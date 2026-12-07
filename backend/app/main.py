@@ -512,7 +512,7 @@ _LOC_HEADS = {"body": "보낸 내용", "query": "주소의 조건", "path": "주
 
 
 def validation_message(error: dict) -> str:
-    """pydantic 오류 하나 → `기대효과: 숫자로 적어 주세요` (TODO 205 ㉞)."""
+    """pydantic 오류 하나 → `예산: 숫자로 적어 주세요` (TODO 205 ㉞)."""
     from .schemas import field_label
 
     kind = str(error.get("type", ""))

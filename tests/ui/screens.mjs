@@ -486,7 +486,7 @@ async function main() {
     await page.locator("[data-testid=month-only-reported]").check();
   });
 
-  await check("효과 금액은 둘째 자리까지 저장되고, 첫째 자리로 보인다", async () => {
+  await check("금액은 둘째 자리까지 저장되고, 첫째 자리로 보인다", async () => {
     // 저장은 둘째 자리(TODO 76), 표시는 어디서나 첫째 자리(TODO 156) — 1.25 는 1.3 으로 선다.
     // 새 과제를 만들지 않는다 — 과제 수를 세는 다른 시험이 흔들린다.
     await api.patch(`/api/projects/${seeded.projectA}`, { effect_expected: 1.25 });
@@ -541,7 +541,7 @@ async function main() {
     await go(`#/projects/${seeded.projectB}`);
     await page.getByRole("button", { name: "과제 정보 수정" }).click();
     await page.waitForTimeout(500);
-    // 체크 칸이 둘이 됐다(효과성 비대상 · 별도 보고 불필요, TODO 125) — 이름으로 집는다.
+    // 체크 칸이 둘이 됐다(예산 관리 안 함 · 별도 보고 불필요, TODO 125) — 이름으로 집는다.
     const box = page
       .locator("label.check-label", { hasText: "별도 보고 불필요" })
       .locator("input[type=checkbox]");
@@ -553,10 +553,10 @@ async function main() {
     await api.patch(`/api/projects/${seeded.projectB}`, { no_report: false });
   });
 
-  await check("홈은 기대효과와 실증효과를 합치지 않는다", async () => {
+  await check("홈은 예산과 쓴 돈을 합치지 않는다", async () => {
     await go("#/?tab=status");
     const text = await page.locator(".home-stat.effect").innerText();
-    expect(text.includes("기대") && text.includes("실증"), `둘이 나뉘어 있지 않습니다: ${text}`);
+    expect(text.includes("예산") && text.includes("쓴 돈"), `둘이 나뉘어 있지 않습니다: ${text}`);
   });
 
   await check("AI 요약 프롬프트에 설정의 앞뒤 글과 진행 내용이 함께 담긴다", async () => {
@@ -1377,12 +1377,12 @@ async function main() {
     equal(after, before, "경로가 길어지자 머리글이 줄바꿈됐다");
   });
 
-  await check("홈이 효과 금액의 분모를 함께 적는다", async () => {
-    // 화살표만 있으면 "기대 대비 달성률" 로 읽힌다 (TODO 86).
+  await check("홈이 금액의 분모를 함께 적는다", async () => {
+    // 화살표만 있으면 "예산 대비 비율" 로 읽힌다 (TODO 86).
     await go("#/?tab=status");
-    // 완료했는데 실증효과가 없는 과제로 가는 링크도 같은 자리에 선다 (TODO 106-F) — 문구 줄만 본다.
+    // 완료했는데 쓴 돈이 없는 과제로 가는 링크도 같은 자리에 선다 (TODO 106-F) — 문구 줄만 본다.
     const note = await page.locator(".home-stat.effect span.home-stat-note").innerText();
-    expect(/기대 \d+건 · 실증 \d+건/.test(note), `분모가 안 보인다: ${note}`);
+    expect(/예산 \d+건 · 쓴 돈 \d+건/.test(note), `분모가 안 보인다: ${note}`);
   });
 
 
@@ -2600,18 +2600,18 @@ async function main() {
     }
   });
 
-  console.log("\n[20] 효과 금액 분모 · 효과성 비대상 · 계정 칸 (TODO 124 · 125 · 126)");
-  await check("홈의 효과 분모를 누르면 그 과제만 나온다 (TODO 124)", async () => {
+  console.log("\n[20] 금액 분모 · 예산 관리 안 함 · 계정 칸 (TODO 124 · 125 · 126)");
+  await check("홈의 예산 분모를 누르면 그 과제만 나온다 (TODO 124)", async () => {
     await go("#/?tab=status");
     const note = page.locator(".home-stat.effect span.home-stat-note").first();
     const link = note.locator("a", { hasText: "기대" }).first();
     const said = Number((await link.innerText()).match(/(\d+)건/)[1]);
     await link.click();
     await page.waitForTimeout(900);
-    equal(await page.locator("table.grid tbody tr").count(), said, "기대효과가 적힌 과제 수");
+    equal(await page.locator("table.grid tbody tr").count(), said, "예산이 적힌 과제 수");
   });
 
-  await check("효과성 관리 비대상은 [완료했는데 실증효과 미입력]에서 빠진다 (TODO 125)", async () => {
+  await check("예산 관리 안 함은 [완료했는데 쓴 돈 미입력]에서 빠진다 (TODO 125)", async () => {
     const made = await api.post("/api/projects", {
       title: "유지보수 비대상 시험", status: "done", effect_expected: null,
     });
@@ -2623,7 +2623,7 @@ async function main() {
       await go(`#/projects/${made.id}`);
       await page.getByRole("button", { name: "과제 정보 수정" }).click();
       await page.waitForTimeout(400);
-      await page.locator("label.check-label", { hasText: "효과성 관리 비대상" })
+      await page.locator("label.check-label", { hasText: "예산 관리 안 함" })
         .locator("input").check();
       await page.getByRole("button", { name: "저장" }).first().click();
       await page.waitForTimeout(1200);
@@ -2966,7 +2966,7 @@ async function main() {
 
 
 
-  console.log("\n[29] 효과 첫째 자리 · 합계 줄 · 0 은 - · 성격 칸 · 한 줄 칸 (TODO 156~160)");
+  console.log("\n[29] 예산 첫째 자리 · 합계 줄 · 0 은 - · 성격 칸 · 한 줄 칸 (TODO 156~160)");
 
   /** 칸 안의 글자가 몇 줄로 섰는지 — 글자 조각들의 세로 위치를 묶어 센다 (TODO 160). */
   const lineCount = (locator) =>
@@ -2982,7 +2982,7 @@ async function main() {
       return lines.length;
     });
 
-  await check("효과는 어디서나 소수 첫째 자리 — 끝의 0 도 적는다 (156)", async () => {
+  await check("예산은 어디서나 소수 첫째 자리 — 끝의 0 도 적는다 (156)", async () => {
     await api.patch(`/api/projects/${seeded.projectA}`, { effect_expected: 3 });
     await go("#/projects");
     const row = page.locator(".grid tbody tr").filter({ hasText: "고강도 소재 개발" }).first();
@@ -2992,12 +2992,12 @@ async function main() {
     await go("#/?tab=status");
     expect((await page.locator(".home-team").innerText()).includes("3.0") ||
       (await page.locator(".home-team").innerText()).includes(".0") ||
-      /\d\.\d/.test(await page.locator(".home-team").innerText()), "홈 팀 현황의 효과가 첫째 자리");
+      /\d\.\d/.test(await page.locator(".home-team").innerText()), "홈 팀 현황의 예산이 첫째 자리");
     await api.patch(`/api/projects/${seeded.projectA}`, { effect_expected: 3.5 });
   });
 
 
-  await check("과제목록 합계는 걸러진 줄만 더한다 — 기록 수 · 효과 (157)", async () => {
+  await check("과제목록 합계는 걸러진 줄만 더한다 — 기록 수 · 예산 (157)", async () => {
     // 목록은 연도·상태로 걸러져 있다 — 화면에 선 줄의 과제만 가져와 견준다
     await go("#/projects?status=in_progress");
     const ids = (await page.locator(".project-table tbody .project-id").allInnerTexts()).map((t) => t.trim());
@@ -3009,7 +3009,7 @@ async function main() {
     const entries = rows.reduce((n, p) => n + p.entry_count, 0);
     expect(foot.includes(entries ? `${entries}건` : "-"), `기록 합계 ${entries}: ${foot}`);
     const expected = rows.reduce((n, p) => n + (p.effect_expected ?? 0), 0);
-    if (expected) expect(foot.includes((Math.round(expected * 10) / 10).toFixed(1)), `효과 합계 ${expected}: ${foot}`);
+    if (expected) expect(foot.includes((Math.round(expected * 10) / 10).toFixed(1)), `예산 합계 ${expected}: ${foot}`);
     // 더할 수 없는 칸은 `-`
     expect((await page.locator(".project-table tfoot td.total-none").count()) >= 7, "더할 수 없는 칸이 - 로");
   });
@@ -3425,37 +3425,37 @@ async function main() {
     for (const item of [two, one]) await fetch(`${BASE}/api/projects/${item.id}/archive`, { method: "POST" });
   });
 
-  console.log("\n[34] 연도 = 수행기간 · 신규 착수 · 효과는 끝나는 해 (TODO 181)");
+  console.log("\n[34] 연도 = 수행기간 · 신규 착수 · 예산은 끝나는 해 (TODO 181)");
 
-  await check("다년도 과제가 다음 해에도 보이고, 효과는 끝나는 해에만 더한다 (181)", async () => {
+  await check("다년도 과제가 다음 해에도 보이고, 예산은 끝나는 해에만 더한다 (181)", async () => {
     const year = new Date().getFullYear();
     const made = await api.post("/api/projects", {
       title: "두 해 과제", status: "in_progress", start_date: `${year}-01-05`, due_date: `${year + 1}-12-18`, effect_expected: 7,
     });
-    // 올해 목록: 보이지만 효과는 흐리게(내년에 센다) · 합계에서 빠진다
+    // 올해 목록: 보이지만 예산은 흐리게(내년에 센다) · 합계에서 빠진다
     await go(`#/projects?year=${year}`);
     await page.reload(); // 연도 목록은 켤 때 읽는다 — API 로 만든 과제라 화면이 모른다(화면에서 만들면 다시 읽는다)
     await page.waitForTimeout(1000);
     const row = page.locator("tr", { hasText: "두 해 과제" });
     equal(await row.count(), 1, "올해 목록");
-    equal(await row.locator(".effect.elsewhere").count(), 1, "효과는 다른 해에 센다(흐리게)");
+    equal(await row.locator(".effect.elsewhere").count(), 1, "예산은 다른 해에 센다(흐리게)");
     // 내년을 고를 수 있고, 거기에도 보인다
     const options = await page.locator('select[aria-label="연도"] option').allInnerTexts();
     expect(options.includes(`${year + 1}년`), `연도 목록: ${options}`);
     await go(`#/projects?year=${year + 1}`);
     await page.waitForTimeout(700);
-    equal(await page.locator("tr", { hasText: "두 해 과제" }).locator(".effect.elsewhere").count(), 0, "내년 목록 — 효과를 센다");
+    equal(await page.locator("tr", { hasText: "두 해 과제" }).locator(".effect.elsewhere").count(), 0, "내년 목록 — 예산을 센다");
     expect((await page.locator("tfoot").innerText()).includes("7.0"), "내년 합계 줄에 7.0");
     // [신규 착수만] — 내년에는 신규가 아니다
     await page.locator(".list-new-check input").check();
     await page.waitForTimeout(600);
     equal(await page.locator("tr", { hasText: "두 해 과제" }).count(), 0, "내년의 신규가 아니다");
-    // 홈: 올해 신규 착수 칸, 효과 기준 안내
+    // 홈: 올해 신규 착수 칸, 예산 기준 안내
     await go("#/?tab=status");
     await page.waitForTimeout(900);
     const stats = await page.locator(".home-team .home-stat-label").allInnerTexts();
     expect(stats.includes("신규 착수"), `팀 현황 칸: ${stats}`);
-    expect(stats.some((text) => text.includes("끝나는 해 기준")), "효과 금액 기준");
+    expect(stats.some((text) => text.includes("끝나는 해 기준")), "금액 기준");
     equal(stats.filter((text) => text.includes("끝낸 과제")).length, 0, "완료 숫자는 하나");
     await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
   });
@@ -3545,7 +3545,7 @@ async function main() {
     execFileSync(join(REPO, ".venv/bin/python"), ["-c",
       "import sys, openpyxl; wb = openpyxl.Workbook(); ws = wb.active; ws.append(['항목', '값']); ws.append(['강도', 12]); wb.save(sys.argv[1])", sheet]);
     const form = new FormData();
-    form.append("file", new Blob([await readFile(sheet)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "효과 산출.xlsx");
+    form.append("file", new Blob([await readFile(sheet)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "예산 산출.xlsx");
     const uploaded = await fetch(`${BASE}/api/reports/${shareDraft.id}/attachments`, { method: "POST", body: form });
     expect(uploaded.status === 201, `엑셀 업로드 ${uploaded.status}`);
     await rm(sheet, { force: true });
@@ -3946,7 +3946,7 @@ async function main() {
   page.removeAllListeners("dialog");
   page.on("dialog", (dialog) => dialog.accept());
 
-  await check("새 과제 폼 — 시작 > 마감 · 미래 완료일이면 [만들기] 가 꺼지고, 효과 비대상이면 금액 칸이 잠긴다 (214 D1 · D2)", async () => {
+  await check("새 과제 폼 — 시작 > 마감 · 미래 완료일이면 [만들기] 가 꺼지고, 예산 비대상이면 금액 칸이 잠긴다 (214 D1 · D2)", async () => {
     await go("#/projects");
     await page.getByRole("button", { name: "과제 추가", exact: true }).click();
     const form = page.locator(".project-form");
@@ -3977,16 +3977,16 @@ async function main() {
     await completed.fill("2026-05-20");
     await page.waitForTimeout(200);
     expect(!(await submit.isDisabled()), "맞는 완료일인데 꺼져 있다");
-    // 효과 비대상 — 금액 칸이 잠기고 "합계에서 빠집니다", 적어 둔 값은 남는다
-    const expected = form.locator('input[aria-label="기대효과 (억원/년)"]');
+    // 예산 비대상 — 금액 칸이 잠기고 "합계에서 빠집니다", 적어 둔 값은 남는다
+    const expected = form.locator('input[aria-label="예산 (만원)"]');
     await expected.fill("3");
-    await form.locator("label.check-label", { hasText: "효과성 관리 비대상" }).locator("input").check();
+    await form.locator("label.check-label", { hasText: "예산 관리 안 함" }).locator("input").check();
     await page.waitForTimeout(200);
-    expect(await expected.isDisabled(), "기대효과 칸이 잠기지 않았다");
-    expect(await form.locator('input[aria-label="실증효과 (억원/년)"]').isDisabled(), "실증효과 칸이 잠기지 않았다");
+    expect(await expected.isDisabled(), "예산 칸이 잠기지 않았다");
+    expect(await form.locator('input[aria-label="쓴 돈 (만원)"]').isDisabled(), "쓴 돈 칸이 잠기지 않았다");
     expect((await form.locator(".effect-locked-note").innerText()).includes("합계에서 빠집니다"), "비대상 안내");
     equal(await expected.inputValue(), "3", "잠가도 값은 남는다");
-    await form.locator("label.check-label", { hasText: "효과성 관리 비대상" }).locator("input").uncheck();
+    await form.locator("label.check-label", { hasText: "예산 관리 안 함" }).locator("input").uncheck();
     expect(!(await expected.isDisabled()), "풀면 다시 고칠 수 있다");
     // 버린다
     nextDialog((d) => d.accept());
@@ -4112,10 +4112,10 @@ async function main() {
 
 
 
-  console.log("\n[45] 진행중 과제의 실증효과는 중간 결산으로 홈 합계에 (TODO 217)");
+  console.log("\n[45] 진행중 과제의 쓴 돈은 중간 결산으로 홈 합계에 (TODO 217)");
   page.removeAllListeners("dialog");
   page.on("dialog", (dialog) => dialog.accept());
-  await check("진행중 과제에 적은 실증효과가 홈 합계에 들고, 그중 중간 결산이 따로 보인다", async () => {
+  await check("진행중 과제에 적은 쓴 돈이 홈 합계에 들고, 그중 중간 결산이 따로 보인다", async () => {
     const year = String(new Date().getFullYear());
     const before = (await api.get(`/api/home?year=${year}`)).team;
     const made = await api.post("/api/projects", {
@@ -4124,11 +4124,11 @@ async function main() {
     });
     try {
       const after = (await api.get(`/api/home?year=${year}`)).team;
-      equal(Math.round((after.effect_verified - before.effect_verified) * 100) / 100, 2.5, "실증 합계가 2.5 늘어난다");
+      equal(Math.round((after.effect_verified - before.effect_verified) * 100) / 100, 2.5, "쓴 돈 합계가 2.5 늘어난다");
       expect((after.effect_verified_interim ?? 0) >= 2.5, `중간 결산 금액: ${after.effect_verified_interim}`);
       await go(`#/?tab=status&year=${year}`);
       const tile = await page.locator(".home-stat.effect").innerText();
-      expect(tile.includes("중간 결산"), `홈 효과 칸에 중간 결산 표시가 없다: ${tile}`);
+      expect(tile.includes("중간 결산"), `홈 예산 칸에 중간 결산 표시가 없다: ${tile}`);
       await go(`#/projects/${made.id}`);
       expect((await page.locator(".project-detail, .detail-columns").first().innerText()).includes("중간 결산"), "과제 상세에 중간 결산 표시");
     } finally {

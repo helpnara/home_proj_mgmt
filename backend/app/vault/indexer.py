@@ -93,7 +93,7 @@ def _as_bool(value: object) -> bool:
 
 
 def _as_effect(value: object) -> float | None:
-    """효과 금액(억원/년). 손으로 고친 파일에 숫자가 아닌 값이 들어와도 색인을 멈추지 않는다."""
+    """금액(만원). 손으로 고친 파일에 숫자가 아닌 값이 들어와도 색인을 멈추지 않는다."""
     if value is None or value == "":
         return None
     try:
@@ -104,7 +104,7 @@ def _as_effect(value: object) -> float | None:
 
 
 def _checked_effect(meta: dict, key: str, rel_path: str, problems: list[IndexProblem] | None) -> float | None:
-    """효과 금액 칸 (TODO 214 D18) — 숫자가 아니거나 음수 · 무한대 · API 상한(`schemas.NUMBER_MAX`)을 넘으면
+    """금액 칸 (TODO 214 D18) — 숫자가 아니거나 음수 · 무한대 · API 상한(`schemas.NUMBER_MAX`)을 넘으면
     **그 값 없이** 보이고 알린다. 예전에는 말없이 버렸다(1e300 은 합계를 넘쳐 500 이 될 뻔했다)."""
     value = meta.get(key)
     if value is None or value == "":
@@ -402,7 +402,7 @@ def index_project(
         return project_id_from_dir_name(project_dir.name)
     rel_index = index_md.relative_to(project_dir.parent.parent).as_posix()
     # TODO 198 — 머리 정보(front matter)가 없거나 못 읽은 index.md 는 **빈 과제로 색인하지 않는다.**
-    # 전에는 제목 = 폴더명 · 담당 · 날짜 · 효과가 모두 빈 과제로 조용히 올라가, 상태 하나만 바꿔도
+    # 전에는 제목 = 폴더명 · 담당 · 날짜 · 예산이 모두 빈 과제로 조용히 올라가, 상태 하나만 바꿔도
     # 저장이 원래 front matter 를 본문 글자로 밀어냈다. 알리고, 직전에 색인한 내용은 그대로 둔다.
     if not doc.meta:
         problems.append(IndexProblem(

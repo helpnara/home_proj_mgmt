@@ -104,7 +104,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     outcome: initial?.outcome ?? "",
     tags: (initial?.tags ?? []).join(", "),
     need_skills: (initial?.need_skills ?? []).join(", "),
-    // 347 — 보류 · 중단 사유, 보류의 재검토일 · 346 — 마감 · 기대효과를 바꾼 까닭(진행일지 한 줄에만)
+    // 347 — 보류 · 중단 사유, 보류의 재검토일 · 346 — 마감 · 예산을 바꾼 까닭(진행일지 한 줄에만)
     hold_reason: initial?.hold_reason ?? "",
     review_on: initial?.review_on ?? "",
     change_reason: "",
@@ -165,8 +165,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const effect = (value: string): number | null => (value.trim() === "" ? null : Number(value));
   // 단순 현황 관리를 과제로 세운 경우. 보고 대상 후보에서만 빠진다 (TODO 80).
   const [noReport, setNoReport] = useState(Boolean(initial?.no_report));
-  // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 효과 금액을 적지 않는 일이
-  // "완료했는데 실증효과 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
+  // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
+  // "완료했는데 쓴 돈 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
   const [noEffect, setNoEffect] = useState(Boolean(initial?.no_effect));
   // 쓰다가 떠나면 묻는다 (TODO 162). 유관부서 · 분류 · 적다 만 선행 과제 칸까지 (TODO 211 ①)
   const snapshot = { form, noReport, noEffect, predecessors, predecessorInput, partners, classes };
@@ -218,16 +218,16 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   // 연도가 거꾸로 — 2026 과제가 2027 과제를 앞 단계로 (경고만)
   const ownYear = idYear(initial?.id) ?? (form.start_date ? Number(form.start_date.slice(0, 4)) : Number(todayDay.slice(0, 4)));
   const laterPredecessors = allPredecessors.filter((id) => (idYear(id) ?? 0) > ownYear);
-  // 효과 (TODO 214 D2 · D3) — 비대상이면 칸을 잠근다(값은 남는다). 실증만 있거나 완료 전 실증은 알린다
+  // 예산 (TODO 214 D2 · D3) — 비대상이면 칸을 잠근다(값은 남는다). 쓴 돈만 있거나 완료 전 쓴 돈은 알린다
   const verifiedFilled = form.effect_verified.trim() !== "";
   const expectedFilled = form.effect_expected.trim() !== "";
-  // 346 — 이미 있던 마감 · 기대효과를 바꾸는 중인가(그때만 까닭 칸을 세운다)
+  // 346 — 이미 있던 마감 · 예산을 바꾸는 중인가(그때만 까닭 칸을 세운다)
   const dueChanged = Boolean(initial?.due_date) && (form.due_date || "") !== (initial?.due_date ?? "");
   const effectChanged = initial?.effect_expected != null && form.effect_expected.trim() !== String(initial.effect_expected);
   const trailChanged = Boolean(initial) && (dueChanged || effectChanged);
   const reasonField = (
     <label className="grow reason-appear">
-      {dueChanged && effectChanged ? "마감 · 기대효과를 바꾼 까닭" : dueChanged ? "마감을 바꾼 까닭" : "기대효과를 바꾼 까닭"}{" "}
+      {dueChanged && effectChanged ? "마감 · 예산을 바꾼 까닭" : dueChanged ? "마감을 바꾼 까닭" : "예산을 바꾼 까닭"}{" "}
       <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
       <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
         placeholder="예: 설비 납기 지연" aria-label="바꾼 까닭" />
@@ -272,8 +272,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         !noEffect &&
         !confirmEffects(
           [
-            { label: "기대효과", value: effect(form.effect_expected) },
-            { label: "실증효과", value: effect(form.effect_verified) },
+            { label: "예산", value: effect(form.effect_expected) },
+            { label: "쓴 돈", value: effect(form.effect_verified) },
           ],
           meta,
         )
@@ -604,7 +604,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           />
           {dateProblem && <span className="form-warn date-warn">{dateProblem}</span>}
         </label>
-        {/* 349 — 바꾼 까닭은 바꾼 칸 바로 옆에(마감을 바꿨으면 여기, 기대효과만 바꿨으면 기대효과 옆) */}
+        {/* 349 — 바꾼 까닭은 바꾼 칸 바로 옆에(마감을 바꿨으면 여기, 예산만 바꿨으면 예산 옆) */}
         {dueChanged && reasonField}
         {/* 완료일 (TODO 104 · 214 D1) — 상태가 완료일 때만 선다. 비워 두면 오늘로 남는다.
             지난 과제를 뒤늦게 넣을 때는 여기서 실제 끝난 날을 적는다. 미래 · 시작일보다 앞은 막는다. */}
@@ -665,10 +665,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           .{!form.start_date && " 시작일을 비워 두면 올해로 붙습니다."}
         </p>
       )}
-      {/* 효과 비대상이면 금액 칸을 잠그고 흐린다 — 적어 둔 값은 지우지 않는다 (TODO 214 D2) */}
+      {/* 예산 비대상이면 금액 칸을 잠그고 흐린다 — 적어 둔 값은 지우지 않는다 (TODO 214 D2) */}
       <div className={noEffect ? "form-row effect-row effect-locked" : "form-row effect-row"}>
         <label>
-          기대효과 (억원/년)
+          예산 (만원)
           <input
             type="number"
             step="0.01"
@@ -677,12 +677,12 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onChange={(event) => update("effect_expected", event.target.value)}
             placeholder="예: 1.2"
             disabled={noEffect}
-            aria-label="기대효과 (억원/년)"
+            aria-label="예산 (만원)"
           />
         </label>
         {!dueChanged && effectChanged && reasonField}
         <label>
-          실증효과 (억원/년)
+          쓴 돈 (만원)
           <input
             type="number"
             step="0.01"
@@ -691,37 +691,37 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onChange={(event) => update("effect_verified", event.target.value)}
             placeholder="과제가 끝난 뒤 채웁니다"
             disabled={noEffect}
-            aria-label="실증효과 (억원/년)"
+            aria-label="쓴 돈 (만원)"
           />
           {/* 완료로 바꾸는 순간 한 번 묻는다 (TODO 106-C). 막지는 않는다 — 아직 모를 수 있다. */}
           {!noEffect && form.status === "done" && !verifiedFilled && (
             <span className="hint warn-text">
-              완료 과제입니다. 실증효과를 적어 두면 홈의 실증 합계에 잡힙니다. (모르면 비워 두어도 됩니다)
+              완료 과제입니다. 쓴 돈을 적어 두면 홈의 쓴 돈 합계에 잡힙니다. (모르면 비워 두어도 됩니다)
             </span>
           )}
-          {/* 진행중 과제의 실증효과는 중간 결산으로 홈 합계에 바로 든다 (TODO 217 — 214 D3 를 되돌림) */}
+          {/* 진행중 과제의 쓴 돈은 중간 결산으로 홈 합계에 바로 든다 (TODO 217 — 214 D3 를 되돌림) */}
           {!noEffect && verifiedFilled && form.status !== "done" && (
             <span className="hint effect-note">
-              중간 결산으로 홈의 실증 합계에 들어갑니다 — 분기 · 반기 결산 때 지금까지 확인된 금액으로 고쳐 적으세요.
+              중간 결산으로 홈의 쓴 돈 합계에 들어갑니다 — 분기 · 반기 결산 때 지금까지 확인된 금액으로 고쳐 적으세요.
             </span>
           )}
           {!noEffect && verifiedFilled && !expectedFilled && (
-            <span className="hint warn-text effect-note">기대효과 없이 실증효과만 있습니다 — 기대효과도 적어 주세요.</span>
+            <span className="hint warn-text effect-note">예산 없이 쓴 돈만 있습니다 — 예산도 적어 주세요.</span>
           )}
         </label>
         {noEffect && (
           <p className="hint effect-locked-note">
-            효과성 관리 비대상 — 적어 둔 금액은 그대로 남지만 <b>합계에서 빠집니다</b>.
+            예산 관리 안 함 — 적어 둔 금액은 그대로 남지만 <b>합계에서 빠집니다</b>.
           </p>
         )}
         <p className="hint effect-hint">
-          <b>소수점 둘째 자리까지</b> 적을 수 있습니다 (억원/년 단위라 둘째 자리가 100만 원).
+          <b>소수점 둘째 자리까지</b> 적을 수 있습니다 (만원 단위라 둘째 자리가 100원).
           <br />
-          정성적 효과와 산출 근거는 <b>과제 개요</b>에 적습니다.
+          예산을 어떻게 잡았는지(견적 · 비교) 같은 메모는 <b>과제 개요</b>에 적습니다.
           근거 자료(엑셀·PPT)는 개요의 [파일 첨부]로 붙일 수 있습니다.
         </p>
       </div>
-      {/* 금액 아닌 성과 한 줄 (TODO 237 A4) — 효과 비대상이어도 적는다. 업무 이력의 "성과" 칸이 된다 */}
+      {/* 금액 아닌 성과 한 줄 (TODO 237 A4) — 예산 비대상이어도 적는다. 업무 이력의 "성과" 칸이 된다 */}
       <div className="form-row">
         <label className="outcome-label">
           그 밖의 성과 <span className="muted">(금액이 아닌 숫자 · 한 줄)</span>
@@ -743,10 +743,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onChange={(event) => setNoEffect(event.target.checked)}
           />
           <span>
-            <b>효과성 관리 비대상 과제</b>
+            <b>예산 관리 안 함 과제</b>
             <span className="hint">
               유지보수처럼 <b>금액으로 재지 않는</b> 과제입니다. 체크하면 홈의{" "}
-              <b>[완료했는데 실증효과 미입력]</b> 에서 빠지고, 효과 금액의 분모에도 들어가지 않습니다.
+              <b>[완료했는데 쓴 돈 미입력]</b> 에서 빠지고, 금액의 분모에도 들어가지 않습니다.
               과제 자체는 그대로 관리됩니다.
             </span>
           </span>

@@ -282,8 +282,8 @@ def test_422_messages_are_korean_and_name_the_field(client):
     assert response.status_code == 422
     body = response.json()
     assert isinstance(body["detail"], list)  # 모양은 그대로 — loc · msg · type
-    assert body["detail"][0]["msg"] == "기대효과: 숫자로 적어 주세요"
-    assert body["message"] == "기대효과: 숫자로 적어 주세요"
+    assert body["detail"][0]["msg"] == "예산: 숫자로 적어 주세요"
+    assert body["message"] == "예산: 숫자로 적어 주세요"
 
     cases = [
         ({"title": "x", "owners": "홍길동"}, "담당자: 목록으로 보내야 합니다"),
