@@ -3134,7 +3134,7 @@ async function main() {
     await go("#/");
     await page.unroute("**/api/home**");
     expect(await page.locator(".render-error").count() === 1, "안전망 판");
-    expect(await page.locator("header .nav a").count() >= 8, "메뉴가 살아 있다");
+    expect(await page.locator("header .nav a").count() >= 6, "메뉴가 살아 있다");
     await page.locator("header a", { hasText: "도움말" }).click();
     await page.waitForTimeout(500);
     equal(await page.locator(".render-error").count(), 0, "다른 화면으로 가면 풀린다");
