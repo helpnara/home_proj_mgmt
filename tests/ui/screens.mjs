@@ -5267,8 +5267,13 @@ async function main() {
       page.on("response", onResponse);
       await boxes.nth(0).click();
       await boxes.nth(1).click().catch(() => {});   // 저장 중이면 받지 않는다(눌러도 바뀌지 않음)
-      await page.waitForTimeout(1200);
-      await boxes.nth(1).click();
+      // 첫째 저장 · 다시 읽기가 끝날 때까지 — 정해 둔 1.2초로는 느린 PC 에서 둘째 클릭이 저장 중에 떨어졌다
+      await page.waitForFunction(() => {
+        const list = document.querySelectorAll(".timeline .entry input.task-box");
+        return list.length > 1 && list[0].checked && !list[1].disabled;
+      }, null, { timeout: 8000 });
+      await page.waitForTimeout(300);
+      if (!(await boxes.nth(1).isChecked())) await boxes.nth(1).click();
       await page.waitForTimeout(1200);
       page.off("response", onResponse);
       const body = (await api.get(`/api/projects/${seeded.projectA}/entries`)).find((e) => e.id === entry.id).body;
