@@ -74,9 +74,8 @@ def test_a_chosen_version_that_is_taken_stops_before_any_work(make_dist, tmp_pat
     assert called == [] and list(out.iterdir()) == []
 
 
-def test_the_repository_record_knows_what_was_delivered(make_dist, tmp_path):
-    """저장소의 기록 — 2026-10-02 에는 v2 까지 전달했다. 빈 dist/ 에서도 다음은 v3."""
+def test_the_repository_record_starts_empty_for_home(make_dist, tmp_path):
+    """가정용은 배포 기록을 비우고 시작했다(가정용 TODO 1) — 빈 dist/ 에서 첫 판은 v1."""
     empty = tmp_path / "dist"
     empty.mkdir()
-    assert make_dist.next_version("20261002", empty) == 3
-    assert make_dist.next_version("20261001", empty) == 9
+    assert make_dist.next_version("20261207", empty) == 1
