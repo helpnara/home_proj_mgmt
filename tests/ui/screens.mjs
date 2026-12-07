@@ -2604,7 +2604,7 @@ async function main() {
   await check("홈의 예산 분모를 누르면 그 과제만 나온다 (TODO 124)", async () => {
     await go("#/?tab=status");
     const note = page.locator(".home-stat.effect span.home-stat-note").first();
-    const link = note.locator("a", { hasText: "기대" }).first();
+    const link = note.locator("a", { hasText: "예산" }).first();
     const said = Number((await link.innerText()).match(/(\d+)건/)[1]);
     await link.click();
     await page.waitForTimeout(900);
