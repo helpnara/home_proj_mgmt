@@ -430,3 +430,9 @@ def test_bridge_from_enterprise_install_keeps_data_and_rolls_back(tmp_path):
     back = updater.apply_pending(root, log=lambda *_: None)
     assert back["ok"] and updater.current_version(root) == "느린나이테-20261207-v2"
     assert (root / "run.py").read_text(encoding="utf-8") == "old run" and (vault / "intakes/R2026-001/request.md").is_file()
+
+
+def test_progress_answers_idle_when_the_app_server_is_up(client):
+    """업데이트 중이 아니면 앱 서버가 `phase: idle` — 화면 덮개가 404 대신 이 답으로 '서버가 돌아왔다' 를 안다."""
+    response = client.get("/api/update/progress")
+    assert response.status_code == 200 and response.json() == {"phase": "idle"}

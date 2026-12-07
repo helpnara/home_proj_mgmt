@@ -120,6 +120,14 @@ def _work(root, zip_path, by: str, do_backup: bool) -> None:
             _job.update({"state": "error", "error": message})
 
 
+@router.get("/progress")
+def progress() -> dict:
+    """업데이트를 적용하는 동안에는 run.py 의 임시 창구가 이 주소에 단계를 답한다. 앱 서버가 답하면 **적용 중이 아니다** —
+    화면의 덮개는 이 답을 "서버가 돌아왔다" 로 읽는다. 예전에는 화면 HTML 이 대신 왔고, 가정용 TODO 2 뒤로는 없는 주소가 404 라
+    브라우저 오류 기록에 남았다 (가정용 TODO 3)."""
+    return {"phase": "idle"}
+
+
 @router.get("/job")
 def job(request: Request) -> dict:
     """업데이트 준비(백업)의 진행 (TODO 301)."""
