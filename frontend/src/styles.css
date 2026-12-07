@@ -3959,7 +3959,7 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 /* 408 — 역량 사전 머리의 "정리할 태그 n개" 한 줄 */
 .dict-cleanup-line { margin: 0 0 8px; padding: 6px 10px; border-radius: var(--radius); background: var(--primary-50); font-size: var(--fs-sm); }
 /* 409 — 경험 역량 태그: 적으면 좁혀 보기(많아야 8개) · [사전에서 고르기] 카드 안 펼침 */
-.skill-tag-input { position: relative; display: inline-block; flex: 1 1 180px; min-width: 0; }
+.skill-tag-input { position: relative; display: inline-block; flex: 1 1 0; min-width: 0; }   /* 263 — 축 · 태그 · [빼기] 한 줄(옛 li > input 과 같은 폭 규칙) */
 .skill-tag-input input { width: 100%; }
 .skill-tag-suggest { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 2px); min-width: 240px; margin: 0; padding: 4px 0; list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-3); max-height: 300px; overflow-y: auto; }
 .skill-tag-suggest li { display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; cursor: pointer; font-size: var(--fs-sm); }

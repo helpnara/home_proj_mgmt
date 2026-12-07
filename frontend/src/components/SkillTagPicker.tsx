@@ -148,8 +148,9 @@ export function SkillTagBrowser({ dictionary, chosen, mode, onToggle, onReplace,
         ))}
       </div>
       <div className="skill-tag-groups">
-        {groups.map(([g, items]) => {
-          const isOpen = opened[g] ?? groups.length <= 3;
+        {groups.map(([g, items], gi) => {
+          // 묶음이 셋 이하면 모두, 많으면 첫 묶음만 펼쳐 둔다(나머지는 눌러 펼침)
+          const isOpen = opened[g] ?? (groups.length <= 3 || gi === 0);
           const picked = items.filter(isChosen).length;
           return (
             <div key={g} className="skill-tag-group">
