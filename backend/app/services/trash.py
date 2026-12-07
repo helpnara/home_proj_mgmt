@@ -226,18 +226,6 @@ def trashed_projects() -> dict[str, str]:
     }
 
 
-def used_experience_ids() -> set[str]:
-    """보관함에 간 경험의 번호(TODO 257) — 다음 번호를 셀 때 지운 번호도 쓴 번호로 친다(접수 · 과제와 같은 규칙)."""
-    found: set[str] = set()
-    for item in used_origins():                # 장부 + 보관함(TODO 264)
-        if item.get("kind") != "experience":
-            continue
-        stem = str(item.get("origin") or "").rsplit("/", 1)[-1].removesuffix(".md")
-        if stem:
-            found.add(stem)
-    return found
-
-
 def used_folder_names(root: str) -> set[str]:
     """보관함 기록에 남은 `projects/<폴더>` · `intakes/<폴더>` 이름 (TODO 146).
 
@@ -294,11 +282,6 @@ def restore(conn: sqlite3.Connection, trash_name: str) -> dict[str, Any]:
     from ..vault.indexer import reindex_all
 
     reindex_all(conn)
-    if info.get("kind") == "project" and info.get("project_id"):
-        # 과제가 돌아왔으면 접수와의 연결을 정리한다 — 풀에 있으면 다시 잇고, 아니면 표지를 뗀다 (TODO 145)
-        from . import intakes as intakes_service
-
-        intakes_service.reattach_project(conn, str(info["project_id"]))
     conn.commit()
     return {
         "restored_to": target.relative_to(settings.vault_dir).as_posix(),
@@ -334,8 +317,8 @@ def _current_origin(conn: sqlite3.Connection, info: dict[str, Any]) -> str:
     """
     origin = str(info["origin"])
     parts = origin.split("/")
-    if len(parts) < 3 or parts[0] not in ("projects", "intakes"):
-        return origin  # 과제 · 접수 폴더 자체, 또는 사람 기록 등 — 기록대로
+    if len(parts) < 3 or parts[0] != "projects":
+        return origin  # 과제 폴더 자체, 또는 사람 기록 · 접수(가정용 TODO 2 — 뺀 기능) 등 — 기록대로
     current = _current_folder(conn, parts[0], parts[1], info.get("project_id"))
     if current and current != parts[1]:
         parts[1] = current
@@ -352,10 +335,7 @@ def _current_folder(conn: sqlite3.Connection, root: str, folder: str, project_id
         # 폴더 이름의 번호가 먼저다 — 번호 변경은 origin 을 고치지만 project_id 칸은 그대로라 옛 번호일 수 있다.
         candidates = [id_of(folder)] + ([str(project_id)] if project_id else [])
     else:
-        from .intakes import intake_id_from_dir_name as id_of
-
-        table, base = "intake", settings.intakes_dir
-        candidates = [id_of(folder)]
+        return None  # 가정용 TODO 2 — 접수는 뺐다
     if (base / folder).is_dir():
         # 옛 폴더가 아직 있다 — 그 폴더가 그 번호의 지금 폴더이면 그대로 (예전 동작)
         row = conn.execute(f"SELECT dir_name FROM {table} WHERE dir_name = ?", (folder,)).fetchone()
@@ -386,8 +366,6 @@ def _refuse_duplicate_number(conn: sqlite3.Connection, source: Path, info: dict[
     kind = info.get("kind")
     if kind == "project":
         document, table, noun = source / "index.md", "project", "과제"
-    elif kind == "intake":
-        document, table, noun = source / "request.md", "intake", "접수"
     else:
         return
     try:

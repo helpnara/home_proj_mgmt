@@ -93,58 +93,7 @@ def test_archived_predecessor_shows_as_missing(client):
     assert first["id"] == a["id"] and first["missing"] is True and lineage["stage"] == 2
 
 
-def test_renumbering_rewrites_predecessors_and_intake_links(client, vault_dir):
-    a = _project(client, "선행")
-    b = _project(client, "후속", predecessors=[a["id"]])
-    intake = client.post("/api/intakes", json={"title": "요청"}).json()
-    promoted = client.post(f"/api/intakes/{intake['id']}/promote", json={"title": "승격 과제"}).json()
-    applied = client.post("/api/settings/project-code/renumber", json={"code": "팀"}).json()
-    mapping = {item["id"]: item["new_id"] for item in applied["changed"]}
-    assert client.get(f"/api/projects/{mapping[b['id']]}").json()["predecessors"] == [mapping[a["id"]]]
-    assert client.get(f"/api/intakes/{intake['id']}").json()["project_id"] == mapping[promoted["project_id"]]
-
-
 # ── 171 과제 → 접수 ─────────────────────────────────────────────────────
-
-
-def test_demote_moves_overview_logs_and_files_to_a_pool_intake(client, vault_dir):
-    project = _project(client, "직접 만든 스마트과제", type="smart", nature="현장적용",
-                       effect_expected=2.5, body="## 배경\n\n현장 요청\n\n![도면](assets/2026-09-01/001-도면.png)\n")
-    folder = next((vault_dir / "projects").glob(f"{project['id']}-*"))
-    (folder / "assets" / "2026-09-01").mkdir(parents=True, exist_ok=True)
-    (folder / "assets" / "2026-09-01" / "001-도면.png").write_bytes(b"png")
-    client.post(f"/api/projects/{project['id']}/entries", json={"date": "2026-09-02", "title": "현장 미팅", "body": "논의"})
-
-    plan = client.get(f"/api/projects/{project['id']}/to-intake").json()
-    assert plan["eligible"] and plan["entries"] == 1
-
-    intake_id = client.post(f"/api/projects/{project['id']}/to-intake").json()["intake_id"]
-    assert intake_id == plan["next_intake_id"]
-    intake = client.get(f"/api/intakes/{intake_id}").json()
-    assert intake["status"] == "reviewing" and intake["in_pool"]
-    assert intake["nature"] == "현장적용" and intake["effect_request"] == 2.5
-    assert "현장 요청" in intake["body"]
-    intake_folder = next((vault_dir / "intakes").glob(f"{intake_id}-*"))
-    assert (intake_folder / "assets" / "2026-09-01" / "001-도면.png").is_file()  # 링크가 그대로 산다
-    assert "demoted_from: " + project["id"] in (intake_folder / "request.md").read_text(encoding="utf-8")
-    titles = [log["title"] for log in intake["logs"]]
-    assert "현장 미팅" in titles and any("되돌림" in title for title in titles)
-    # 과제는 보관함으로 — 목록에서 빠지고 번호는 다시 쓰지 않는다
-    assert client.get(f"/api/projects/{project['id']}").status_code == 404
-    assert client.post("/api/projects", json={"title": "다음"}).json()["id"] != project["id"]
-
-
-def test_demote_refuses_reported_or_promoted_projects(client):
-    reported = _project(client, "보고한 과제")
-    client.post(f"/api/projects/{reported['id']}/reports/draft", json={})
-    plan = client.get(f"/api/projects/{reported['id']}/to-intake").json()
-    assert not plan["eligible"] and "보고" in plan["reason"]
-    assert client.post(f"/api/projects/{reported['id']}/to-intake").status_code == 400
-
-    intake = client.post("/api/intakes", json={"title": "요청"}).json()
-    promoted = client.post(f"/api/intakes/{intake['id']}/promote", json={"title": "승격"}).json()
-    plan = client.get(f"/api/projects/{promoted['project_id']}/to-intake").json()
-    assert not plan["eligible"] and "재검토" in plan["reason"]
 
 
 def test_lineage_items_carry_period_and_sort_by_start(client):

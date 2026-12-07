@@ -27,8 +27,6 @@ from datetime import date as date_cls
 
 from .. import clock
 from ..config import CLASSIFICATION_KEYS, CLASSIFIED_TYPE, FINISHED_STATUSES, STATUS_KEYS, STATUSES
-from . import activities as activities_service
-from . import intakes as intakes_service
 from . import period as period_service
 from . import reports as reports_service
 from . import settings as settings_service
@@ -188,26 +186,9 @@ def _report_count(
     return conn.execute(sql, params).fetchone()["n"]
 
 
-def _activity_counts(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> dict[str, int]:
-    """사람별 역량 이력 건수. **연도는 활동한 날** 기준이다 (TODO 89).
-
-    면담 준비를 한 화면에서 끝내기 위한 것이다 — 지금까지는 홈(과제 성과)과
-    팀원 역량 두 화면을 오가야 "이 사람이 올해 무엇을 맡았고 무엇을 배웠나"가 나왔다.
-    """
-    # 지나간 것만 — 예정은 아직 쌓인 이력이 아니다 (TODO 221)
-    sql = "SELECT person, COUNT(*) AS n FROM activity WHERE date <= app_today()"
-    clause, params = _date_clause("date", year, period)
-    sql += clause
-    return {row["person"]: row["n"] for row in conn.execute(sql + " GROUP BY person", params)}
-
-
 def _members(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> list[dict]:
-    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 효과 금액 · 보고 횟수.
-
-    여기에 **역량 이력 건수**를 한 칸 더 붙였다 (TODO 89).
-    """
+    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 효과 금액 · 보고 횟수."""
     source, params = period_service.scope(year)
-    activities = _activity_counts(conn, year, period)
     rows = conn.execute(
         "SELECT po.name AS name, COUNT(*) AS total,"
         "       COALESCE(SUM(p.y_ee), 0) AS effect_expected,"
@@ -246,8 +227,6 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
                 "effect_expected": round(row["effect_expected"] or 0, 2),
                 "effect_verified": round(row["effect_verified"] or 0, 2),
                 "reports": _report_count(conn, year, owner=row["name"], period=period),
-                # 과제가 아니라 사람에게 쌓인 것. 0 이면 그 자체가 면담 이야깃거리다.
-                "activities": activities.get(row["name"], 0),
                 # 마지막 보고는 연도를 걸지 않는다 — "이 사람이 마지막으로 보고한 때"가
                 # 궁금한 것이지 "올해 안에서 마지막"이 궁금한 것이 아니다.
                 "last_reported_at": last,
@@ -628,9 +607,6 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "hold_review": _hold_review(conn),
             # 365 — 답하지 않은 팀원의 완료 · 보류 요청
             "member_requests": _member_requests(conn),
-            # 다가오는 팀원 일정 · 지난 예정 확인 (TODO 221) — 역량 기록의 예정
-            "team_upcoming": activities_service.upcoming(conn),
-            "team_missed": activities_service.missed_plans(conn),
         },
         "team": _team(conn, year, period),
         "compare": _compare(conn),
@@ -643,8 +619,6 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
         # 스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229)
         "classified_outside": _classified_outside(conn, year),
         "effect_by_cost": _effect_by_cost(conn, year),
-        # 접수 풀 (TODO 136) — 과제 집계와 **섞지 않고** 따로 한 덩이로 보낸다
-        "intakes": intakes_service.summary(conn, year),
     }
 
 

@@ -16,25 +16,23 @@ from . import settings as settings_service
 
 
 def usage(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
-    """칸마다 [{value, projects, intakes, listed}] — 목록 순서, 그다음 목록에 없는(옛) 값."""
+    """칸마다 [{value, projects, listed}] — 목록 순서, 그다음 목록에 없는(옛) 값. (가정용 TODO 2 — 접수 수는 뺐다)"""
     lists = settings_service.classifications()
     out: dict[str, list[dict[str, Any]]] = {}
     for key in CLASSIFICATION_KEYS:
         counts: dict[str, dict[str, int]] = {}
-        for table, kind in (("project", "projects"), ("intake", "intakes")):
-            for row in conn.execute(f"SELECT TRIM({key}) AS v, COUNT(*) AS n FROM {table} WHERE {key} IS NOT NULL AND TRIM({key}) != '' GROUP BY TRIM({key})"):
-                counts.setdefault(row["v"], {"projects": 0, "intakes": 0})[kind] = row["n"]
+        for row in conn.execute(f"SELECT TRIM({key}) AS v, COUNT(*) AS n FROM project WHERE {key} IS NOT NULL AND TRIM({key}) != '' GROUP BY TRIM({key})"):
+            counts[row["v"]] = {"projects": row["n"]}
         listed = lists[key]
         order = [*listed, *sorted(v for v in counts if v not in listed)]
-        out[key] = [{"value": v, **counts.get(v, {"projects": 0, "intakes": 0}), "listed": v in listed} for v in order]
+        out[key] = [{"value": v, **counts.get(v, {"projects": 0}), "listed": v in listed} for v in order]
     return out
 
 
 def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str, Any]:
-    """`field` 의 값 `old` 를 `new` 로 — 쓰는 과제 · 접수 파일과 설정 목록을 함께. new 가 이미 목록에 있으면 합친다."""
+    """`field` 의 값 `old` 를 `new` 로 — 쓰는 과제 파일과 설정 목록을 함께. new 가 이미 목록에 있으면 합친다."""
     from ..services.projects import now_iso, project_dir
     from ..vault.indexer import index_project
-    from . import intakes as intakes_service
 
     if field not in CLASSIFICATION_KEYS:
         raise ValueError("바꿀 칸이 올바르지 않습니다.")
@@ -59,18 +57,6 @@ def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str
         md.save(index_md, doc)
         index_project(conn, directory)
         projects += 1
-    intakes = 0
-    for row in conn.execute(f"SELECT id FROM intake WHERE TRIM({field}) = ? ORDER BY id", (old,)).fetchall():
-        directory = intakes_service.intake_dir(conn, row["id"])
-        request = directory / intakes_service.REQUEST_FILE
-        doc = md.load(request)
-        if " ".join(str(doc.meta.get(field) or "").split()) != old:
-            continue
-        doc.meta[field] = new
-        doc.meta["updated_at"] = now_iso()
-        md.save(request, doc)
-        intakes_service.index_intake(conn, directory)
-        intakes += 1
     # 목록 — 옛 이름 자리에 새 이름(이미 있으면 옛 이름만 뺀다 = 합치기). 목록에 없던 옛 값이면 목록은 그대로(새 이름이 없으면 끝에 더함)
     lists = settings_service.classifications()
     items = list(lists[field])
@@ -82,4 +68,4 @@ def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str
     if items != lists[field]:
         settings_service.save({"classifications": {**lists, field: items}})
     conn.commit()
-    return {"field": field, "old": old, "new": new, "merged": merged, "projects": projects, "intakes": intakes}
+    return {"field": field, "old": old, "new": new, "merged": merged, "projects": projects}

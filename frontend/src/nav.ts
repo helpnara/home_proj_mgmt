@@ -34,11 +34,8 @@ const LABELS: Record<string, string> = {
   reports: "보고대상",
   history: "보고이력",
   roadmap: "로드맵",
-  skills: "팀원역량",
   search: "검색 결과",
   help: "도움말",
-  // 과제 접수 풀 (TODO 136)
-  intakes: "과제접수",   // 314 — 메뉴 이름과 같게
   // 293 — 이름표가 없어 모두 "과제 목록" 으로 가던 화면
   settings: "설정",
 };
@@ -47,31 +44,7 @@ const LABELS: Record<string, string> = {
  * 이 도구 안의 화면 주소 앞부분 (TODO 293). 이름표가 없는 화면에서 왔어도 이 안이면 **그 주소 그대로** 돌아간다 —
  * 예전에는 모르는 화면이면 모두 과제 목록으로 보내, "들어갔다 돌아오면 다른 곳" 이 됐다.
  */
-const KNOWN_SCREENS = ["projects", "intakes", "roadmap", "reports", "history", "skills", "settings", "help", "search",
-  "person/", "experience/", "experience-export/", "experience-import/"];
-
-/**
- * 지금 화면을 **통째로**(탭 · 거르기 · 그 화면의 back 까지) 돌아갈 곳으로 (TODO 293).
- * 사람 이력 · 경험처럼 상세의 곁가지로 여는 화면에 쓴다 — 돌아오면 보던 탭 그대로, 거기서 또 돌아가면 그 화면이 온 곳으로.
- * 같은 종류의 화면 안에서 옮길 때(경험 → 경험)는 지금 화면이 물려받은 back 을 그대로 넘긴다(제자리 맴돌기 막기).
- */
-function originHere(samePrefix: string): string {
-  const here = currentLocation();
-  const path = here.split("?")[0];
-  if (path.startsWith(samePrefix)) return queryOf(here).get(BACK_PARAM) ?? "";
-  if (path.replace(/\/$/, "") === "") {
-    const query = here.split("?")[1] ?? "";
-    return query ? `${HOME_BACK}?${query}` : HOME_BACK;
-  }
-  return here;
-}
-
-/** 경험 상세로 가는 주소 — 온 곳을 싣는다 (TODO 293). 예전에는 싣지 않아 경험의 [← 이력] 뒤에 길을 잃었다. */
-export function experienceLink(id: string): string {
-  const back = originHere("experience/");
-  const query = back ? `?${new URLSearchParams({ [BACK_PARAM]: back }).toString()}` : "";
-  return `#/experience/${encodeURIComponent(id)}${query}`;
-}
+const KNOWN_SCREENS = ["projects", "roadmap", "reports", "history", "settings", "help", "search"];
 
 /** 지금 주소에서 `#/` 를 뗀 부분. 되돌아갈 곳으로 그대로 쓴다. */
 export function currentLocation(): string {
@@ -149,18 +122,6 @@ export function screenLink(
   return `#/${screen}${text ? `?${text}` : ""}`;
 }
 
-/**
- * 과제 상세에서 그 과제의 접수 건으로 가는 주소 (TODO 136).
- *
- * `screenLink` 는 과제 상세에서 떠날 때 상세가 물려받은 back 을 넘긴다. 그러면 승격 직후
- * (back = 그 접수 건) 과제 → 접수로 갔을 때 되돌아갈 곳이 접수 자신이 되어 제자리를 맴돈다.
- * 접수 건은 과제의 **곁가지**이므로 되돌아갈 곳은 지금 보던 과제다.
- */
-export function intakeBackLink(intakeId: string): string {
-  const query = new URLSearchParams({ [BACK_PARAM]: currentLocation() });
-  return `#/intakes/${encodeURIComponent(intakeId)}?${query.toString()}`;
-}
-
 /** 과제 목록으로 가는 주소 — 가장 많이 쓰는 길이라 이름을 따로 둔다. */
 export function listLink(params: Record<string, string | number | undefined> = {}): string {
   return screenLink("projects", params);
@@ -179,13 +140,6 @@ export function backTarget(back: string | null | undefined): { href: string; lab
   }
   // 과제 상세에서 온 경우 — 유관부서 링크처럼 상세에서 목록으로 가는 길이 있다.
   if (path.startsWith("projects/")) return { href: `#/${back}`, label: "과제" };
-  // 사람별 이력에서 온 경우 (TODO 238) — 그 사람의 과제를 열었다가 돌아간다
-  if (path.startsWith("person/")) return { href: `#/${back}`, label: "이력" };
-  // 접수 상세에서 온 경우 (TODO 136) — 승격된 과제나 병합 대상 과제를 열었다가 돌아간다.
-  if (path.startsWith("intakes/")) return { href: `#/${back}`, label: "과제접수" };
-  // 경험 상세 · 경험 정리에서 온 경우 (TODO 293)
-  if (path.startsWith("experience/")) return { href: `#/${back}`, label: "경험" };
-  if (path.startsWith("experience-export/") || path.startsWith("experience-import/")) return { href: `#/${back}`, label: "경험 정리" };
   const label = LABELS[path];
   if (label === undefined) {
     // 이 도구 안의 주소면 그대로 돌아간다 (TODO 293). 정말 모르는 주소(손으로 고친 것)만 과제 목록으로.
@@ -274,40 +228,17 @@ export function useAddressBar(
 /** 메뉴 화면의 브라우저 탭 제목 (TODO 169). 탭 이름과 같다. */
 export const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
-  intakes: "과제접수",   // 314
   list: "과제목록",
   reports: "보고대상",
   history: "보고이력",
   roadmap: "로드맵",
-  skills: "팀원역량",
   settings: "설정",
   help: "도움말",
   search: "검색",
-  person: "이력",
 };
 
-/** 브라우저 탭 제목 — 과제 · 접수를 여러 탭으로 열어도 구분되게 (TODO 169). */
+/** 브라우저 탭 제목 — 과제를 여러 탭으로 열어도 구분되게 (TODO 169). */
 export function setPageTitle(text: string): void {
   document.title = text ? `${text} · 느린 나이테` : "느린 나이테";
 }
 
-/**
- * 사람별 이력 화면의 주소 (TODO 238) — 온 곳을 실어 [← 돌아가기] 가 그리로.
- *
- * 과제 상세에서 열면 **그 과제**가 돌아갈 곳이다. `backValue()` 는 상세 → 상세를 위해 상세가 물려받은 back 을 주므로
- * (과제 목록 등) 여기서는 쓰지 않는다 — 접수 링크(`intakeBackLink`)와 같은 까닭이다.
- */
-export function personLink(name: string): string {
-  const path = `person/${encodeURIComponent(name)}`;
-  const here = currentLocation();
-  // 경험 정리(내보내기 · 가져오기)는 이력에서 들어온다 — 실려 온 그 이력 주소(이력의 back 포함)로 곧장 (TODO 293).
-  // 새 이력 주소를 만들면 이력 ↔ 정리를 맴돈다.
-  if (here.startsWith("experience-export/") || here.startsWith("experience-import/")) {
-    const came = queryOf(here).get(BACK_PARAM) ?? "";
-    if (came.startsWith(path)) return `#/${came}`;
-  }
-  // 과제 · 경험 상세에서 열면 **그 화면 주소 전체**(탭 · 그 화면이 물려받은 back 까지)를 싣는다 (TODO 293) —
-  // 예전에는 과제 번호만 실어, 돌아오면 보던 탭이 풀리고 과제의 [← 과제 목록]이 거르기 없는 목록으로 갔다.
-  if (here.startsWith("projects/") || here.startsWith("experience/")) return `#/${path}?${new URLSearchParams({ [BACK_PARAM]: here }).toString()}`;
-  return screenLink(path);
-}

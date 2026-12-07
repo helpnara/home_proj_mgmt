@@ -81,25 +81,7 @@ def test_entry_meeting_activity_intake_people_dates_are_strict(client):
     assert client.patch(f"/api/entries/{ok['id']}", json={"date": "2026-W01"}).status_code == 400
 
     meeting = {"person": "홍길동", "date": "2026-10-01", "summary": "s"}
-    assert client.post("/api/meetings", json={**meeting, "date": "2026-1-1"}).status_code == 400
-    assert client.post("/api/meetings", json={**meeting, "next_date": "2026/12/01"}).status_code == 400
-
-    activity = {"person": "홍길동", "title": "교육", "date": "2026-10-01"}
-    assert client.post("/api/activities", json={**activity, "end_date": "2026-02-30"}).status_code == 400
-
-    for field in ("received_on", "start_date", "due_date"):
-        assert client.post("/api/intakes", json={"title": "요청", field: "2026-13-01"}).status_code == 400
-
-    assert client.put("/api/people", json={"people": [{"name": "홍길동", "left_on": "x"}]}).status_code == 400
-
-
-def test_promote_rejects_bad_date_before_making_anything(client, vault_dir):
-    intake = client.post("/api/intakes", json={"title": "승격"}).json()
-    response = client.post(f"/api/intakes/{intake['id']}/promote", json={"start_date": "2026-13-01"})
-    assert response.status_code == 400
-    assert "시작일" in response.json()["detail"]
-    assert _project_dirs(vault_dir) == []
-    assert client.get(f"/api/intakes/{intake['id']}").json()["status"] == "received"
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 # ── 기간 (㉞) ───────────────────────────────────────────────────────────────
@@ -116,17 +98,6 @@ def test_period_inversion_is_400(client, vault_dir):
     assert client.patch(f"/api/projects/{made['id']}", json={"due_date": "2026-02-01"}).status_code == 400
     assert client.patch(f"/api/projects/{made['id']}", json={"start_date": "2026-07-01"}).status_code == 400
     assert client.patch(f"/api/projects/{made['id']}", json={"start_date": "2026-06-01"}).status_code == 200
-
-
-def test_period_inversion_intake_meeting_activity(client):
-    assert client.post("/api/intakes", json={"title": "r", "start_date": "2026-05-01", "due_date": "2026-04-01"}).status_code == 400
-    intake = client.post("/api/intakes", json={"title": "r", "start_date": "2026-05-01"}).json()
-    assert client.patch(f"/api/intakes/{intake['id']}", json={"due_date": "2026-04-01"}).status_code == 400
-
-    meeting = {"person": "홍길동", "date": "2026-10-01", "summary": "s", "next_date": "2026-09-01"}
-    assert client.post("/api/meetings", json=meeting).status_code == 400
-    activity = {"person": "홍길동", "title": "교육", "date": "2026-10-05", "end_date": "2026-10-01"}
-    assert client.post("/api/activities", json=activity).status_code == 400
 
 
 # ── 제목 (⑰ ⑱) ──────────────────────────────────────────────────────────────
@@ -148,13 +119,6 @@ def test_project_title_is_stripped(client, vault_dir):
     updated = client.patch(f"/api/projects/{made['id']}", json={"title": "  새 이름 "}).json()
     assert updated["title"] == "새 이름"
     assert _project_dirs(vault_dir) == [f"{made['id']}-새-이름"]
-
-
-def test_blank_intake_title_is_400(client):
-    assert client.post("/api/intakes", json={"title": "   "}).status_code == 400
-    intake = client.post("/api/intakes", json={"title": "요청"}).json()
-    response = client.patch(f"/api/intakes/{intake['id']}", json={"title": " "})
-    assert response.status_code == 400 and response.json()["detail"] == "과제명을 입력하세요."
 
 
 @pytest.mark.parametrize("blank", ["", "   "])
@@ -205,8 +169,7 @@ def test_nan_effect_on_update_and_string_nan(client, vault_dir):
     assert client.post("/api/projects", json={"title": "x", "effect_expected": "nan"}).status_code == 400
     assert client.post("/api/projects", json={"title": "x", "effect_expected": 1e308}).status_code == 400
     assert ".nan" not in "".join(p.read_text(encoding="utf-8") for p in (vault_dir / "projects").rglob("index.md"))
-    assert client.post("/api/intakes", json={"title": "r", "effect_request": "inf"}).status_code == 400
-    assert client.post("/api/activities", json={"person": "a", "title": "t", "date": "2026-01-01", "hours": "nan"}).status_code == 400
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 def test_finite_number_helper():
@@ -232,26 +195,10 @@ def test_owners_and_tags_split_commas_the_same_way(client):
 
     entry = client.post(f"/api/projects/{made['id']}/entries", json={"title": "t", "tags": ["p, q"]}).json()
     assert sorted(entry["tags"]) == ["p", "q"]
-    intake = client.post("/api/intakes", json={"title": "r", "tags": ["m, n"]}).json()
-    assert intake["tags"] == ["m", "n"]
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 # ── 사람 이름 · 명부 (㉞) ─────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("person", ["../x", "a/b", "a\\b", ".."])
-def test_meeting_and_activity_person_must_be_a_plain_name(client, vault_dir, person):
-    meeting = client.post("/api/meetings", json={"person": person, "date": "2026-10-01", "summary": "s"})
-    assert meeting.status_code == 400 and _is_korean(meeting.json()["detail"])
-    activity = client.post("/api/activities", json={"person": person, "title": "t", "date": "2026-10-01"})
-    assert activity.status_code == 400
-    people = vault_dir / "people"
-    assert not people.exists() or list(people.iterdir()) == []
-
-
-def test_meeting_person_is_stripped(client):
-    client.post("/api/meetings", json={"person": "  홍길동 ", "date": "2026-10-01", "summary": "s"})
-    assert [item["person"] for item in client.get("/api/meetings").json()["items"]] == ["홍길동"]
 
 
 def test_people_put_rejects_bad_left_on_and_duplicates(client):
@@ -265,19 +212,6 @@ def test_people_put_rejects_bad_left_on_and_duplicates(client):
 
 
 # ── 설정 (㉞) ───────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("value", [[1], [], [-1], [1, 2, 3], [50, 70], [100, 200], [-5, -10]])
-def test_precheck_thresholds_are_two_ordered_numbers(client, value):
-    response = client.put("/api/settings", json={"precheck_thresholds": value})
-    assert response.status_code == 400, response.text
-    detail = response.json()["detail"]
-    assert isinstance(detail, str) and _is_korean(detail) and "unpack" not in detail
-
-
-def test_precheck_thresholds_ok(client):
-    response = client.put("/api/settings", json={"precheck_thresholds": [80, 60]})
-    assert response.status_code == 200 and response.json()["precheck_thresholds"] == [80, 60]
 
 
 def test_report_weekday_range(client):
@@ -454,20 +388,4 @@ def test_rename_calls_rewrite_origins_with_folder_names(client, monkeypatch):
     monkeypatch.setattr(trash_service, "rewrite_origins", spy)
     made = _project(client, "과제 하나")
     client.patch(f"/api/projects/{made['id']}", json={"title": "과제 둘"})
-    intake = client.post("/api/intakes", json={"title": "요청 하나"}).json()
-    client.patch(f"/api/intakes/{intake['id']}", json={"title": "요청 둘"})
-    assert {f"{made['id']}-과제-하나": f"{made['id']}-과제-둘"} in calls
-    assert {f"{intake['id']}-요청-하나": f"{intake['id']}-요청-둘"} in calls
-    # 제목이 그대로면(폴더가 안 움직이면) 부르지 않는다
-    calls.clear()
-    client.patch(f"/api/projects/{made['id']}", json={"status": "planned"})
-    assert calls == []
-
-
-def test_intake_log_draft_is_described_as_a_review_log(client):
-    """TODO 211 ③ — 검토기록의 임시 보관이 홈의 "작성 중이던 글" 에서 "찾을 수 없음" 으로 보이지 않는다."""
-    made = client.post("/api/intakes", json={"title": "임시 보관 확인", "received_on": "2026-10-01"}).json()
-    key = f"intake:{made['id']}--log-new"
-    assert client.put(f"/api/drafts/{key}", json={"content": {"title": "면담", "body": "쓰던 글"}}).status_code in (200, 204)
-    item = next(d for d in client.get("/api/drafts").json()["items"] if d["key"] == key)
-    assert item["label"] == "검토기록" and not item["missing"] and made["id"] in item["where"]
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다

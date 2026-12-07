@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import { projectLink, backTarget, screenLink } from "../nav";
+import { projectLink, backTarget } from "../nav";
 import type { Meta, SearchResults as Results } from "../types";
 import { formatBytes } from "../upload";
 import StatusBadge from "./StatusBadge";
@@ -19,9 +19,8 @@ function Highlight({ text, query }: { text: string; query: string | string[] }) 
 
 /** 결과 갈래 — 칩의 이름과 순서(TODO 254 C) */
 const GROUPS: { key: string; label: string }[] = [
-  { key: "projects", label: "과제" }, { key: "intakes", label: "접수" }, { key: "entries", label: "진행일지" },
+  { key: "projects", label: "과제" }, { key: "entries", label: "진행일지" },
   { key: "reports", label: "보고" }, { key: "attachments", label: "첨부" }, { key: "contributions", label: "담당과 역할" },
-  { key: "activities", label: "팀원역량" },
 ];
 const FIELD_LABELS: Record<string, string> = { owner: "담당", tag: "태그", status: "상태", year: "연도" };
 
@@ -121,7 +120,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         <div className="empty card">
           <p>일치하는 내용이 없습니다.</p>
           <p className="hint">찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
-            <code> 담당:이름</code> · <code>태그:품질</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 보고 · 첨부 · 접수 · 역할 · 역량)</p>
+            <code> 담당:이름</code> · <code>태그:품질</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 보고 · 첨부 · 역할)</p>
         </div>
       )}
 
@@ -141,33 +140,6 @@ export default function SearchResults({ query, meta, back }: { query: string; me
                 </a>
                 <p className="snippet">
                   <Highlight text={project.snippet} query={words} />
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {show("intakes") && (
-        <div className="card">
-          <h2>접수 {(results.intakes ?? []).length}건{results.truncated?.intakes && " 이상"}</h2>
-          <ul className="result-list">
-            {(results.intakes ?? []).map((intake) => (
-              <li key={intake.id}>
-                <a href={screenLink(`intakes/${intake.id}`)}>
-                  <span className="project-id">
-                    {intake.id}
-                    {intake.leader_team && ` · ${intake.leader_team}`}
-                    {intake.leader && ` ${intake.leader}`}
-                  </span>
-                  <strong>
-                    <Highlight text={intake.title} query={words} />
-                  </strong>
-                  <span className={`intake-status intake-${intake.status}`}>{intake.status_label}</span>
-                  {intake.project_id && <span className="muted"> → {intake.project_id}</span>}
-                </a>
-                <p className="snippet">
-                  <Highlight text={intake.snippet} query={words} />
                 </p>
               </li>
             ))}
@@ -260,22 +232,6 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         </div>
       )}
 
-      {show("activities") && (
-        <div className="card" data-testid="search-activities">
-          <h2>팀원역량 {counts.activities}건{results.truncated?.activities && " 이상"}</h2>
-          <ul className="result-list">
-            {(results.activities ?? []).map((item) => (
-              <li key={item.id}>
-                <a href={screenLink(`skills?tab=records&person=${encodeURIComponent(item.person)}`)}>
-                  <span className="project-id">{item.date} · {item.person}<LeftTag name={item.person} />{item.host ? ` · ${item.host}` : ""}</span>
-                  <strong><Highlight text={item.title} query={words} /></strong>
-                </a>
-                {item.snippet && <p className="snippet"><Highlight text={item.snippet} query={words} /></p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }

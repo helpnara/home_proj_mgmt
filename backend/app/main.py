@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,8 +14,8 @@ import anyio
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import deps
-from .api import (access, presence, growth, mode, team_skills, update, yearcards, activities, attachments, dashboard, drafts, edits, entries, errors, experiences, export, folders, home, intakes,
-                  linkfix, meetings, meta, people, person_history, projects, reports, restore, roadmap, search,
+from .api import (presence, mode, update, attachments, dashboard, drafts, edits, entries, errors, export, folders, home,
+                  linkfix, meta, people, projects, reports, restore, roadmap, search,
                   settings, trash, versions)
 from . import mimefix, permissions, readcache, share, who
 from .db import connect
@@ -38,19 +37,6 @@ THREAD_POOL_SIZE = 64
 
 
 @asynccontextmanager
-def _warm_experiences() -> None:
-    from .services import experiences as exp
-
-    try:
-        for path in sorted(get_settings().people_dir.glob("*/experiences/*.md")):
-            try:
-                exp.read_file_cached(path, shared=True)
-            except Exception:  # noqa: BLE001 — 미리 읽기는 덤이다
-                continue
-    except Exception:  # noqa: BLE001
-        pass
-
-
 async def lifespan(app: FastAPI):
     settings = get_settings()
     settings.ensure_dirs()
@@ -83,7 +69,6 @@ async def lifespan(app: FastAPI):
     anyio.to_thread.current_default_thread_limiter().total_tokens = THREAD_POOL_SIZE
     backup_task = asyncio.create_task(_backup_loop())
     # 414 — 경험 파일을 미리 한 번 읽어 둔다(뒤에서). 켜진 뒤 처음 [팀역량]을 연 사람이 수백 건을 읽는 값을 치르지 않게.
-    threading.Thread(target=_warm_experiences, name="warm-experiences", daemon=True).start()
     try:
         yield
     finally:
@@ -529,10 +514,8 @@ def validation_message(error: dict) -> str:
 
 app.include_router(meta.router)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
-app.include_router(access.router)     # 접속 현황 (TODO 375) — 관리자만
 app.include_router(dashboard.router)
 app.include_router(home.router)
-app.include_router(activities.router)
 app.include_router(projects.router)
 app.include_router(entries.router)
 app.include_router(attachments.router)
@@ -547,19 +530,12 @@ app.include_router(versions.router)
 app.include_router(folders.router)
 app.include_router(linkfix.router)
 # 과제 접수 풀 (TODO 136) — /intake-files 도 여기 있으므로 SPA 되돌림보다 먼저 선다
-app.include_router(intakes.router)
 app.include_router(drafts.router)
 # 다년도 과제 로드맵 (TODO 174)
 app.include_router(roadmap.router)
 # 팀원 면담 (TODO 182)
-app.include_router(meetings.router)
 app.include_router(edits.router)
-app.include_router(person_history.router)  # 사람별 이력 (TODO 238)
 app.include_router(restore.router)  # 전체 백업에서 되살리기 (TODO 246)
-app.include_router(experiences.router)  # 팀원별 경험 (TODO 257)
-app.include_router(yearcards.router)  # 연말 회고 카드 (TODO 285)
-app.include_router(team_skills.router)  # 팀 역량 · 기술 스택 (TODO 284)
-app.include_router(growth.router)  # 개인 육성 목표 (TODO 292 C)
 app.include_router(mode.router)  # 체험 · 내 자료 (TODO 295)
 app.include_router(update.router)  # 업데이트 (TODO 298)
 
@@ -584,6 +560,10 @@ if FRONTEND_DIST.exists():
 
     @app.get("/{full_path:path}")
     def spa(full_path: str) -> FileResponse:
+        # 가정용 TODO 2 — 없는 API 는 화면 파일(200) 대신 404. 기능을 뺀 뒤 옛 화면이 뺀 끝점을 부르면
+        # HTML 을 JSON 으로 읽다 알 수 없는 오류가 났다 — "없는 기능" 이라고 말한다
+        if full_path == "api" or full_path.startswith("api/"):
+            raise StarletteHTTPException(status_code=404, detail="이 판에는 없는 기능입니다 — 화면을 새로 고쳐 주세요.")
         # 빌드 결과 밖을 가리키는 경로는 무시하고 SPA 진입점을 돌려준다.
         try:
             candidate = safe_join(FRONTEND_DIST, full_path) if full_path else None

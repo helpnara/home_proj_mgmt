@@ -80,19 +80,15 @@ def is_local_host(host: str | None) -> bool:
 
 # 읽기(GET)여도 바깥에는 열지 않는 끝점 — 앞부분이 맞으면 막는다
 BLOCKED_PREFIXES = (
-    "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash", "/api/access-stats",
+    "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash",
     "/api/versions", "/api/drafts", "/api/maintenance", "/api/health", "/api/people",  # maintenance = 링크 점검 (TODO 220)
     "/api/edits",  # 누가 무엇을 고쳤나 — 팀장의 홈 (TODO 233)
-    "/api/experiences",  # 팀원별 경험 (TODO 257) — 면담과 같은 결. 팀원 PC 는 자기 것만(MEMBER_OPEN_PREFIXES)
-    "/api/yearcards", "/api/team-skills", "/api/update",
-    "/api/growth",  # 개인 육성 목표 (TODO 292 C) — 팀장과 본인만(팀원은 MEMBER_OPEN_PREFIXES 로 자기 것)  # 연말 회고 카드 · 감사 편지 (TODO 285) · 팀 역량 (TODO 284) — 팀장 · 관리자만
+    "/api/update",
     # API 문서 — 끝점 전체 · 스키마 필드명이 보인다 (TODO 206 ㉘)
     "/openapi.json", "/docs", "/redoc",
 )
 # 빈 결과로 답하는 끝점 — 화면이 오류 대신 "없음" 을 보이게
-EMPTY_RESPONSES: dict[str, dict[str, Any]] = {
-    "/api/meetings": {"items": [], "open_followups": []},
-}
+EMPTY_RESPONSES: dict[str, dict[str, Any]] = {}  # 가정용 TODO 2 — 면담을 빼며 비었다
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 READONLY_DETAIL = "읽기 전용으로 공유 중입니다. 고치려면 서버 PC 에서 여세요."
 
@@ -110,7 +106,7 @@ def is_remote(request: Request) -> bool:
 
 
 # 팀원(등록한 IP, TODO 233)에게는 열리는 것 — 자기 쓰다 만 글(사람마다 따로 둔다)
-MEMBER_OPEN_PREFIXES = ("/api/drafts", "/api/experiences", "/api/growth")
+MEMBER_OPEN_PREFIXES = ("/api/drafts",)
 
 
 def blocked_path(path: str, member: bool = False) -> bool:

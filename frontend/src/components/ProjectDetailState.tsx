@@ -8,7 +8,7 @@ import { canEditProject, isMember } from "../me";
 import { isReadonly } from "../readonly";
 import { dropDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { useEditGate, usePresenceList } from "../presence";
-import type { DemotePlan, EditDiff, Entry, Meta, OpenTask, Project, Report } from "../types";
+import type { EditDiff, Entry, Meta, OpenTask, Project, Report } from "../types";
 import type { Attachment } from "../upload";
 import { uploadAttachment } from "../upload";
 import { type PasteOffer, spliceAtCaret } from "../table";
@@ -104,11 +104,6 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   // 편집을 닫으면 배치가 다시 2단으로 돌아가므로, 고치던 기록 자리로 되돌려 놓는다.
   const lastEditedEntry = useRef<number | null>(null);
-  // 접수에서 온 과제를 지우려 할 때 — [중단]을 먼저 권한다 (TODO 145)
-  const [confirmingArchive, setConfirmingArchive] = useState(false);
-  // 접수로 되돌리기 미리보기 (TODO 171) — 판이 열려 있으면 그 내용
-  const [demotePlan, setDemotePlan] = useState<DemotePlan | null>(null);
-  const [demoting, setDemoting] = useState(false);
   // [이 과제로 새 과제] 의 미리 채운 값 (TODO 173) — 있으면 새 과제 칸이 열려 있다. 아직 아무것도 만들지 않았다.
   const [cloneDraft, setCloneDraft] = useState<Partial<Project> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -280,7 +275,6 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   useEffect(() => {
     if (edit) setEditingProject(true);
     setCloneDraft(null);
-    setDemotePlan(null);
   }, [projectId, edit]);
 
   // 다음 보고 예정일을 기본값으로 채워 둔다 (서버가 주간 주기로 계산한다).
@@ -391,7 +385,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   }, [editingEntryId]);
 
   return {
-    projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, confirmingArchive, setConfirmingArchive, demotePlan, setDemotePlan, demoting, setDemoting, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
+    projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
   };
 }
 

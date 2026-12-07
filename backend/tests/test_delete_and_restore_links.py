@@ -30,14 +30,6 @@ def test_deleted_project_number_is_not_reused(client):
     assert sorted(p["id"] for p in client.get("/api/projects").json()) == sorted([a, b])
 
 
-def test_deleted_intake_number_is_not_reused(client):
-    a = client.post("/api/intakes", json={"title": "가"}).json()["id"]
-    client.post(f"/api/intakes/{a}/archive")
-    b = client.post("/api/intakes", json={"title": "나"}).json()["id"]
-    assert a != b
-    assert client.get("/api/intakes/next-id").json()["id"] not in (a, b)
-
-
 def test_restore_refuses_duplicate_number_from_old_data(client, vault_dir):
     """이 규칙 전에 이미 같은 번호를 받은 과제가 있으면 되돌리지 않는다 — 한쪽이 목록에서 사라진다."""
     vault = vault_dir
@@ -65,78 +57,4 @@ def test_reindex_reports_two_folders_with_one_number(client, vault_dir):
     assert any("같은 번호" in item["reason"] for item in result["problems"])
 
 
-def _promoted(client, title="미아 시험"):
-    iid = client.post("/api/intakes", json={"title": title}).json()["id"]
-    pid = client.post(f"/api/intakes/{iid}/promote", json={"owners": ["권경락"]}).json()["project_id"]
-    return iid, pid
-
-
-def test_deleting_project_returns_intake_to_pool(client):
-    iid, pid = _promoted(client)
-    client.post(f"/api/projects/{pid}/archive")
-    intake = client.get(f"/api/intakes/{iid}").json()
-    assert intake["status"] == "reviewing"
-    assert intake["project_id"] is None
-    assert intake["in_pool"] is True
-    assert pid in intake["logs"][0]["body"]
-    # 흔적은 판정 줄 하나 — 사람이 쓴 검토기록 수는 늘지 않는다
-    assert intake["log_count"] == 0
-
-
-def test_deleting_merge_target_returns_intake_to_pool(client):
-    pid = client.post("/api/projects", json={"title": "흡수한 과제"}).json()["id"]
-    iid = client.post("/api/intakes", json={"title": "같은 요청"}).json()["id"]
-    client.post(f"/api/intakes/{iid}/status", json={"status": "merged", "merged_into": pid})
-    client.post(f"/api/projects/{pid}/archive")
-    assert client.get(f"/api/intakes/{iid}").json()["status"] == "reviewing"
-    client.post(f"/api/trash/{_trash_name(client, 'project', pid)}/restore")
-    intake = client.get(f"/api/intakes/{iid}").json()
-    assert (intake["status"], intake["merged_into"]) == ("merged", pid)
-
-
-def test_restore_relinks_when_intake_still_in_pool(client):
-    iid, pid = _promoted(client)
-    client.post(f"/api/projects/{pid}/archive")
-    client.post(f"/api/trash/{_trash_name(client, 'project', pid)}/restore")
-    intake = client.get(f"/api/intakes/{iid}").json()
-    assert (intake["status"], intake["project_id"]) == ("started", pid)
-    assert client.get(f"/api/projects/{pid}").json()["intake_id"] == iid
-
-
-def test_restore_after_repromotion_detaches_old_project(client):
-    """① 승격 A → ② A 삭제 → ③ 다시 승격 B → ④ A 되돌림: 접수는 B, A 는 직접 등록."""
-    iid, a = _promoted(client)
-    client.post(f"/api/projects/{a}/archive")
-    b = client.post(f"/api/intakes/{iid}/promote", json={}).json()["project_id"]
-    assert b != a
-    assert client.post(f"/api/trash/{_trash_name(client, 'project', a)}/restore").status_code == 200
-    intake = client.get(f"/api/intakes/{iid}").json()
-    assert (intake["status"], intake["project_id"]) == ("started", b)
-    assert client.get(f"/api/projects/{a}").json()["intake_id"] is None
-    assert client.get(f"/api/projects/{b}").json()["intake_id"] == iid
-    assert [p["id"] for p in client.get("/api/projects", params={"from_intake": "yes"}).json()] == [b]
-    # 양쪽에 한 줄
-    entries = client.get(f"/api/projects/{a}/entries").json()
-    assert any("연결을 떼었다" in e["title"] for e in entries)
-    assert any("잇지 않음" in log["title"] for log in intake["logs"])
-
-
-def test_restore_after_rejection_detaches(client):
-    iid, pid = _promoted(client)
-    client.post(f"/api/projects/{pid}/archive")
-    client.post(f"/api/intakes/{iid}/status", json={"status": "rejected", "note": "올해는 안 한다"})
-    client.post(f"/api/trash/{_trash_name(client, 'project', pid)}/restore")
-    assert client.get(f"/api/intakes/{iid}").json()["status"] == "rejected"
-    assert client.get(f"/api/projects/{pid}").json()["intake_id"] is None
-
-
-def test_orphans_from_before_the_rule_return_to_pool_on_reindex(client, monkeypatch):
-    from app.services import intakes
-
-    iid, pid = _promoted(client)
-    monkeypatch.setattr(intakes, "detach_from_project", lambda *args, **kwargs: [])  # 예전 동작
-    client.post(f"/api/projects/{pid}/archive")
-    assert client.get(f"/api/intakes/{iid}").json()["status"] == "started"
-    monkeypatch.undo()
-    client.post("/api/reindex")
-    assert client.get(f"/api/intakes/{iid}").json()["status"] == "reviewing"
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다

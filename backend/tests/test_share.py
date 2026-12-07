@@ -57,22 +57,6 @@ def test_remote_cannot_see_the_sensitive_reads(shared):
         assert local.get(path).status_code != 403, path
 
 
-def test_remote_sees_no_meetings_and_no_vault_path(shared):
-    remote, local = shared
-    local.post("/api/people", json={"people": [{"name": "홍길동"}]}) if False else None
-    created = local.post("/api/meetings", json={"person": "홍길동", "date": "2026-10-01", "kind": "정기", "summary": "비밀", "followups": ["교육"]})
-    assert created.status_code == 201, created.text
-    assert remote.get("/api/meetings").json() == {"items": [], "open_followups": []}
-    assert local.get("/api/meetings").json()["items"]
-    summary = remote.get("/api/activities/summary").json()
-    for person in summary["people"]:
-        assert person["meetings"] == 0 and person["last_meeting"] is None and person["open_followups"] == 0 and not person["meeting_due"]
-    meta = remote.get("/api/meta").json()
-    assert meta["readonly"] is True and meta["vault"] == "" and meta["share"] is None
-    owner = local.get("/api/meta").json()
-    assert owner["readonly"] is False and owner["vault"] and owner["share"]["url"].startswith("http://")
-
-
 def test_remote_requests_are_counted_without_content(shared, tmp_path):
     remote, local = shared
     remote.get("/api/projects")

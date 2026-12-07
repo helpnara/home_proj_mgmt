@@ -47,22 +47,6 @@ def test_entry_title_and_report_date_keep_versions(client):
     assert _count(client, f"projects/{directory}/{moved}") >= 2
 
 
-def test_intake_title_and_log_keep_versions(client):
-    intake = client.post("/api/intakes", json={"title": "접수가"}).json()
-    iid = intake["id"]
-    client.patch(f"/api/intakes/{iid}", json={"body": "## 배경\n\nA\n"})
-    client.patch(f"/api/intakes/{iid}", json={"title": "접수나"})
-    directory = client.get(f"/api/intakes/{iid}").json()["dir_name"]
-    assert directory.endswith("접수나")
-    assert _count(client, f"intakes/{directory}/request.md") >= 2
-
-    name = client.post(f"/api/intakes/{iid}/logs",
-                       json={"date": "2026-09-01", "title": "1차", "body": "a"}).json()["name"]
-    renamed = client.patch(f"/api/intakes/{iid}/logs/{name}", json={"title": "1차 인터뷰", "body": "b"}).json()["name"]
-    assert renamed != name
-    assert _count(client, f"intakes/{directory}/logs/{renamed}") >= 1
-
-
 def test_trash_does_not_move_versions(client):
     """지울 때는 보관본을 옮기지 않는다 — 되돌리면 원래 자리로 오므로 거기 있어야 한다."""
     pid = client.post("/api/projects", json={"title": "지울과제"}).json()["id"]
@@ -84,39 +68,3 @@ def _xlsx_bytes() -> bytes:
     buffer = io.BytesIO()
     book.save(buffer)
     return buffer.getvalue()
-
-
-def test_intake_spreadsheet_preview(client):
-    iid = client.post("/api/intakes", json={"title": "엑셀 첨부"}).json()["id"]
-    saved = client.post(f"/api/intakes/{iid}/attachments",
-                        files={"file": ("효과산출.xlsx", _xlsx_bytes())}).json()
-    assert saved["preview_url"]
-    preview = client.get(saved["preview_url"]).json()
-    assert preview["orig_name"] == "효과산출.xlsx"
-    assert preview["sheets"][0]["rows"][1][:2] == ["온도편차", "12"]
-
-    # 그림에는 미리보기가 없고, 깨진 엑셀은 500 이 아니라 읽을 수 있는 400
-    image = client.post(f"/api/intakes/{iid}/attachments", files={"file": ("a.png", b"\x89PNG")}).json()
-    assert image["preview_url"] is None
-    broken = client.post(f"/api/intakes/{iid}/attachments", files={"file": ("깨짐.xlsx", b"not a zip")}).json()
-    response = client.get(broken["preview_url"])
-    assert response.status_code == 400
-    assert "미리 볼 수 없습니다" in response.json()["detail"]
-    # 첨부 폴더 밖은 못 본다
-    assert client.get(f"/api/intakes/{iid}/attachments/preview", params={"path": "request.md"}).status_code == 400
-
-
-def test_search_finds_intakes_by_team_and_body(client):
-    client.post("/api/intakes", json={"title": "코일 표면결함", "leader": "현업이", "leader_team": "품질보증팀"})
-    iid = client.post("/api/intakes", json={"title": "다른 요청"}).json()["id"]
-    client.patch(f"/api/intakes/{iid}", json={"body": "## 배경\n\n열연 스케일 불량이 잦다\n"})
-    by_team = client.get("/api/search", params={"q": "품질보증"}).json()
-    assert [row["title"] for row in by_team["intakes"]] == ["코일 표면결함"]
-    by_body = client.get("/api/search", params={"q": "스케일"}).json()
-    assert by_body["intakes"][0]["id"] == iid
-    assert "스케일" in by_body["intakes"][0]["snippet"]
-    # 반려된 것도 찾아진다 — 반년 뒤 "그 요청 어떻게 됐더라" 의 답이다
-    client.post(f"/api/intakes/{iid}/status", json={"status": "rejected", "note": "시험 반려"})
-    again = client.get("/api/search", params={"q": "스케일"}).json()
-    assert again["intakes"][0]["status"] == "rejected"
-    assert again["total"] >= 1

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { MutableRefObject } from "react";
 import { api } from "../api";
-import { projectLink, screenLink } from "../nav";
+import { projectLink } from "../nav";
 import type { SearchResults } from "../types";
 
 type Item = { key: string; href: string; kind: string; title: string; sub: string };
@@ -10,11 +10,9 @@ type Item = { key: string; href: string; kind: string; title: string; sub: strin
 function itemsOf(results: SearchResults): Item[] {
   const out: Item[] = [
     ...results.projects.slice(0, 3).map((p) => ({ key: `p${p.id}`, href: projectLink(p.id), kind: "과제", title: p.title, sub: p.id })),
-    ...(results.intakes ?? []).slice(0, 1).map((i) => ({ key: `i${i.id}`, href: screenLink(`intakes/${i.id}`), kind: "접수", title: i.title, sub: i.id })),
     ...results.entries.slice(0, 2).map((e) => ({ key: `e${e.id}`, href: projectLink(e.project_id, { entry: e.id }), kind: "일지", title: e.title, sub: `${e.date} · ${e.project_title}` })),
     ...results.reports.slice(0, 1).map((r) => ({ key: `r${r.id}`, href: projectLink(r.project_id, { report: r.id }), kind: "보고", title: r.audience || r.title || "보고", sub: `${r.report_date} · ${r.project_title}` })),
     ...(results.contributions ?? []).slice(0, 1).map((c) => ({ key: `c${c.project_id}${c.name}`, href: projectLink(c.project_id), kind: "역할", title: c.name, sub: c.project_title })),
-    ...(results.activities ?? []).slice(0, 1).map((a) => ({ key: `a${a.id}`, href: screenLink(`skills?tab=records&person=${encodeURIComponent(a.person)}`), kind: "역량", title: a.title, sub: `${a.date} · ${a.person}` })),
   ];
   return out.slice(0, 6);
 }

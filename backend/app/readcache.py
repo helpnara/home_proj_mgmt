@@ -15,7 +15,7 @@ import time
 
 CACHEABLE = frozenset({
     "/api/home", "/api/dashboard", "/api/projects", "/api/report-candidates", "/api/meta", "/api/roadmap",
-    "/api/activities/summary", "/api/intakes", "/api/reports",
+    "/api/reports",
 })
 TTL_SECONDS = 5.0
 

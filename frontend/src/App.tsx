@@ -11,20 +11,13 @@ import ReportHistory from "./components/ReportHistory";
 import Roadmap from "./components/Roadmap";
 import ScrollTop from "./components/ScrollTop";
 import Settings from "./components/Settings";
-import Skills from "./components/Skills";
 import ModeLayer from "./components/ModeLayer";
 import { ServerUpdatingCover, UpdateBand, UpdateCover } from "./components/Update";
 import Help from "./components/Help";
-import IntakeDetail from "./components/IntakeDetail";
-import IntakePool from "./components/IntakePool";
 import SearchResults from "./components/SearchResults";
 import type { Me, Meta } from "./types";
 import { getMe, setMe } from "./me";
-import { BACK_PARAM, SCREEN_TITLES, listLink, personLink, setPageTitle } from "./nav";
-import PersonHistory from "./components/PersonHistory";
-import ExperienceDetail from "./components/ExperienceDetail";
-import ExperienceImport from "./components/ExperienceImport";
-import ExperienceExport from "./components/ExperienceExport";
+import { BACK_PARAM, SCREEN_TITLES, listLink, setPageTitle } from "./nav";
 import SearchPreview from "./components/SearchPreview";
 import type { PreviewKeys } from "./components/SearchPreview";
 import { confirmLeave, hasUnsaved, LEAVE_MESSAGE, migrateBrowserDrafts } from "./unsaved";
@@ -45,19 +38,8 @@ type Route =
   | { name: "history"; query: string }
   // 다년도 과제 로드맵 (TODO 174)
   | { name: "roadmap"; query: string }
-  | { name: "skills"; query: string }
-  // 사람별 이력 (TODO 238)
-  | { name: "person"; person: string; back: string | null }
-  | { name: "experience"; id: string; back: string | null }
-  // AI 로 정리 — 응답 되받기 (TODO 258)
-  | { name: "experienceImport"; person: string }
-  // 업무 이력 파일 (TODO 262)
-  | { name: "experienceExport"; person: string }
   | { name: "settings"; back: string | null; query: string }
-  | { name: "help" }
-  // 과제 접수 풀 (TODO 136)
-  | { name: "intakes"; query: string }
-  | { name: "intake"; id: string; back: string | null; draft?: string | null };
+  | { name: "help" };
 
 /** 주소 조각을 풀어 쓴다 — 잘못 적힌 `%` 가 있어도 넘어지지 않게 (그때는 그대로) */
 function safeDecode(text: string): string {
@@ -97,24 +79,8 @@ function readRoute(): Route {
   if (path.startsWith("history")) return { name: "history", query: queryString ?? "" };
   if (path.startsWith("roadmap")) return { name: "roadmap", query: queryString ?? "" };
   if (path.startsWith("reports")) return { name: "reports", query: queryString ?? "" };
-  if (path.startsWith("skills")) return { name: "skills", query: queryString ?? "" };
-  if (path.startsWith("experience-export/"))
-    return { name: "experienceExport", person: safeDecode(path.slice("experience-export/".length)) };
-  if (path.startsWith("experience-import/"))
-    return { name: "experienceImport", person: safeDecode(path.slice("experience-import/".length)) };
-  if (path.startsWith("experience/")) return { name: "experience", id: safeDecode(path.slice("experience/".length)), back: params.get(BACK_PARAM) };
-  if (path.startsWith("person/"))
-    return { name: "person", person: safeDecode(path.slice("person/".length)), back: params.get(BACK_PARAM) };
   if (path.startsWith("settings")) return { name: "settings", back: params.get(BACK_PARAM), query: queryString ?? "" };
   if (path.startsWith("help")) return { name: "help" };
-  if (path.startsWith("intakes/"))
-    return {
-      name: "intake",
-      id: safeDecode(path.slice("intakes/".length)),
-      back: params.get(BACK_PARAM),
-      draft: params.get("draft"),
-    };
-  if (path.replace(/\/$/, "") === "intakes") return { name: "intakes", query: queryString ?? "" };
   if (path.replace(/\/$/, "") === "projects") return { name: "list", query: queryString ?? "" };
   // 아는 주소가 아니면 홈으로. 손으로 고친 주소에서 빈 화면을 만나는 것보다 낫다.
   return { name: "home", query: path.replace(/\/$/, "") === "" ? queryString ?? "" : "" };
@@ -181,7 +147,7 @@ export default function App() {
   // 그쪽은 해당 문서 자리로 데려가는 것이 목적이고(util.ts scrollEditorIntoView),
   // 여기서 맨 위로 올리면 그 동작을 덮어써 버린다.
   const screenKey =
-    route.name === "project" ? `project:${route.id}` : route.name === "intake" ? `intake:${route.id}` : route.name;
+    route.name === "project" ? `project:${route.id}` : route.name;
   const targeted = route.name === "project" && (route.reportId !== undefined || route.entryId !== undefined);
   useEffect(() => {
     // 브라우저는 같은 문서 안 이동에서 스크롤 위치를 **되살린다.** 그대로 두면
@@ -303,10 +269,10 @@ export default function App() {
     };
   }, []);
 
-  // 브라우저 탭 제목 (TODO 169) — 과제 · 접수를 여러 탭으로 열어도 구분되게. 과제 · 접수 화면은
+  // 브라우저 탭 제목 (TODO 169) — 과제를 여러 탭으로 열어도 구분되게. 과제 화면은
   // 제목을 알고 나서 스스로 고친다(pageTitle).
   useEffect(() => {
-    if (route.name === "project" || route.name === "intake" || route.name === "person") return;
+    if (route.name === "project") return;
     setPageTitle(SCREEN_TITLES[route.name] ?? "");
   }, [route.name]);
 
@@ -344,10 +310,6 @@ export default function App() {
           <a href="#/" className={route.name === "home" ? "active" : undefined}>
             홈
           </a>
-          {/* 접수 → 과제 순서 (TODO 136). 팀의 일이 그 순서로 흐른다. */}
-          <a href="#/intakes" className={route.name === "intakes" || route.name === "intake" ? "active" : undefined}>
-            과제접수
-          </a>
           <a href="#/projects" className={route.name === "list" ? "active" : undefined}>
             과제목록
           </a>
@@ -360,9 +322,6 @@ export default function App() {
           </a>
           <a href="#/history" className={route.name === "history" ? "active" : undefined}>
             보고이력
-          </a>
-          <a href="#/skills" className={route.name === "skills" ? "active" : undefined}>
-            팀원역량
           </a>
           {!meta.readonly && (
             <a href="#/settings" className={route.name === "settings" ? "active" : undefined}>
@@ -437,14 +396,13 @@ export default function App() {
       {meta.readonly && meInfo.role === "member" ? (
         // 팀원 PC (TODO 233) — 누구로 알아봤는지 · 무엇을 고칠 수 있는지
         <div className="readonly-band member-band" role="status">
-          <b>{meInfo.name}</b> 님으로 접속 — 담당 과제 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄 · 내 경험을 고칠 수 있습니다.
+          <b>{meInfo.name}</b> 님으로 접속 — 담당 과제 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
           다른 것은 보기만 됩니다.
-          {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 과제 보기 →</a>}{" "}
-          <a href={personLink(meInfo.name)}>내 이력 →</a>
+          {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 과제 보기 →</a>}
         </div>
       ) : meta.readonly ? (
         <div className="readonly-band" role="status">
-          <b>읽기 전용</b>으로 보고 있습니다 — 고치거나 더하려면 서버 PC 에서 여세요. 면담 기록 · 설정 · 삭제 보관함은 여기서 보이지 않습니다.
+          <b>읽기 전용</b>으로 보고 있습니다 — 고치거나 더하려면 서버 PC 에서 여세요. 설정 · 삭제 보관함은 여기서 보이지 않습니다.
         </div>
       ) : null}
       {author === "" && !authorNoticeClosed && route.name !== "settings" && !meta.readonly && (
@@ -488,23 +446,7 @@ export default function App() {
         {route.name === "search" && <SearchResults query={route.query} meta={meta} back={route.back} />}
         {route.name === "list" && <ProjectList meta={meta} onMetaChange={loadMeta} query={route.query} />}
         {route.name === "home" && <Home meta={meta} onMetaChange={loadMeta} query={route.query} />}
-        {route.name === "skills" && <Skills meta={meta} query={route.query} />}
-        {route.name === "person" && <PersonHistory key={route.person} meta={meta} name={route.person} back={route.back} />}
-        {route.name === "experience" && <ExperienceDetail key={route.id} id={route.id} back={route.back} />}
-        {route.name === "experienceImport" && <ExperienceImport key={route.person} name={route.person} />}
-        {route.name === "experienceExport" && <ExperienceExport key={route.person} name={route.person} />}
         {route.name === "help" && <Help />}
-        {route.name === "intakes" && <IntakePool meta={meta} query={route.query} onMetaChange={loadMeta} />}
-        {route.name === "intake" && (
-          <IntakeDetail
-            key={route.id}
-            intakeId={route.id}
-            meta={meta}
-            back={route.back}
-            onMetaChange={loadMeta}
-            openDraft={route.draft}
-          />
-        )}
         </ErrorBoundary>
       </main>
       <Toast />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { listLink, personLink, projectLink } from "../nav";
+import { listLink, projectLink } from "../nav";
 import type { Meta, MyWork, MyWorkProject } from "../types";
 import StatusBadge from "./StatusBadge";
 
@@ -164,7 +164,6 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       )}
 
       <p className="my-work-links">
-        <a href={personLink(work.name)}>내 이력 →</a>
         <a href={listLink({ owner: work.name, year: "all" })}>내 과제 목록 →</a>
       </p>
     </div>

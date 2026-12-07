@@ -6,9 +6,9 @@ import type { LucideIcon } from "lucide-react";
 import { ChartColumn, Compass, FolderTree, Layers, ListChecks, Tags, TrendingUp, Users } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { api } from "../api";
-import { attempt, notifyError, notifyInfo } from "../notify";
-import type { ActivityBrief, BackupStatus, EditDiff, EditItem, TeamReminders, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
-import { listLink, personLink, projectLink, screenLink, useAddressBar } from "../nav";
+import { notifyError, notifyInfo } from "../notify";
+import type { BackupStatus, EditDiff, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
+import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
 import { cellEffect, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
@@ -252,7 +252,7 @@ function SliceTable({
                 <td>
                   <a href={link(item)}>{item.label}</a>
                   {"listed" in item && (item as { listed?: boolean }).listed === false && item.key !== "none" && (
-                    <span className="muted unlisted-mark" title="설정 목록에 없는 값 — 설정 → 분류 · 접수 → 값 정리에서 이름을 바꾸거나 합칩니다"> (목록에 없음)</span>
+                    <span className="muted unlisted-mark" title="설정 목록에 없는 값 — 설정 → 분류 → 값 정리에서 이름을 바꾸거나 합칩니다"> (목록에 없음)</span>
                   )}
                 </td>
                 <td>{item.count || DASH}</td>
@@ -342,7 +342,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   // 357 (C9) — 팀원별 표 정렬(화면 안에서, 브라우저에 기억)
   const memberSort = useLocalSort<HomeData["members"][number]>("home-members", {
     name: (m) => m.name, total: (m) => m.total, expected: (m) => m.effect_expected, verified: (m) => m.effect_verified,
-    reports: (m) => m.reports, activities: (m) => m.activities, last: (m) => m.last_reported_at,
+    reports: (m) => m.reports, last: (m) => m.last_reported_at,
   });
   const [data, setData] = useState<HomeData | null>(null);
   // 연도별 추이가 넘치면 올해가 보이게 (TODO 228)
@@ -359,8 +359,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const drafts = useDrafts();
   // 팀원이 고친 것 — 최근 7일 (TODO 233 ⑥). 팀장만 본다(바깥에는 막혀 있다)
   const [teamEdits, setTeamEdits] = useState<EditItem[]>([]);
-  // 292 G · B — 12월 팀 역량 기록 · 기한 지난 승계 계획(팀장 홈)
-  const [teamReminders, setTeamReminders] = useState<TeamReminders | null>(null);
   // 305 — 줄을 펼쳐 바뀐 곳 미리보기(B) · 본 것 표시(C, 이 브라우저에 기억)
   const [editOpen, setEditOpen] = useState<Record<string, EditDiff | "loading" | "error">>({});
   const [editSeen, setEditSeen] = useState<Set<string>>(() => loadSeen());
@@ -398,7 +396,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     // 자동 백업 띠는 관리자(서버 PC)만 (TODO 289) — 서버를 돌보는 일은 서버 PC 몫(247), 팀장은 띠를 봐도 고칠 것이 없다
     if (getMe().role === "owner") api.backupStatus().then(setBackup).catch(() => setBackup(null));
     api.recentEdits().then((data) => setTeamEdits(data.items)).catch(() => setTeamEdits([]));
-    api.teamReminders().then(setTeamReminders).catch(() => setTeamReminders(null));
   }, []);
   // 띠가 떠 있으면 1분 뒤 한 번 더 — 서버를 켜자마자 연 홈은 첫 자동 백업(켠 뒤 20초)이 끝나기 전 상태를 보고 있을 수 있다 (TODO 289)
   const backupWarn = backupWarning(backup);
@@ -439,14 +436,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const outsideNote = outside.nature || outside.category ? (
     <> 다른 속성인데 성격이 적힌 과제 {outside.nature}건 · 분류가 적힌 과제 {outside.category}건도 그 줄에 셉니다.</>
   ) : null;
-  // 팀원 일정 한 줄 (TODO 221) — 여러 날이면 기간, 같은 해면 뒤쪽은 월 · 일만
-  const activityKind = (key: string) => meta.activity_kinds.find((item) => item.key === key)?.label ?? key;
-  const leftChipText = (item: ActivityBrief) =>
-    item.ongoing ? "진행 중" : item.days_left === 0 ? "오늘" : `D-${item.days_left ?? "?"}`;
-  const leftChipClass = (item: ActivityBrief) =>
-    `left-chip ${item.ongoing || item.days_left === 0 ? "left-now" : (item.days_left ?? 99) <= 7 ? "left-soon" : "left-later"}`;
-  const briefPeriod = (item: ActivityBrief) =>
-    item.end_date ? `${item.date} ~ ${item.end_date.slice(0, 4) === item.date.slice(0, 4) ? item.end_date.slice(5) : item.end_date}` : item.date;
 
   // ── 아직 아무것도 없을 때 ──────────────────────────────────────────
   // 0 이 여덟 개 늘어선 대시보드는 처음 켠 사람에게 아무것도 알려 주지 않는다.
@@ -504,7 +493,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     expected: data.members.some((member) => member.effect_expected),
     verified: data.members.some((member) => member.effect_verified),
     reports: data.members.some((member) => member.reports),
-    activities: data.members.some((member) => member.activities),
     last: data.members.some((member) => member.last_reported_at),
   };
   const memberHidden = [
@@ -512,15 +500,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     ...(memberCols.expected ? [] : ["기대효과"]),
     ...(memberCols.verified ? [] : ["실증효과"]),
     ...(memberCols.reports ? [] : ["보고 횟수"]),
-    ...(memberCols.activities ? [] : ["역량 강화 활동"]),
     ...(memberCols.last ? [] : ["마지막 보고"]),
   ];
   // 0 인 숫자 칸은 흐리게 — 자리는 그대로 둔다(위치로 기억하므로, TODO 232 B)
   const statClass = (count: number, alert = "") => ["home-stat go", count ? alert : "zero-stat"].filter(Boolean).join(" ");
 
   // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
-  const scheduleSide = (week.team_upcoming?.items.length ?? 0) > 0 || (week.team_missed?.length ?? 0) > 0 || teamEdits.length > 0
-    || Boolean(teamReminders && (teamReminders.snapshot_due || teamReminders.overdue.length > 0));
+  const scheduleSide = teamEdits.length > 0;
   const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;
   const todo = (
     <div className="card home-week">
@@ -529,16 +515,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <span className="hint"> · 보고 예정일 {week.report_date}</span>
       </IconTitle>
       <div className="home-week-row">
-        {/* 접수 풀 (TODO 136) — 과제 수와 섞지 않고 따로 선다. 풀이 비어 있으면 세우지 않는다. */}
-        {data.intakes.pool > 0 && (
-          <a className="home-stat go intake-stat" href={screenLink("intakes")}>
-            <span className="home-stat-label">접수 풀</span>
-            <strong>{data.intakes.pool}건</strong>
-            {data.intakes.stale > 0 && (
-              <span className="home-stat-note warn-text">묵힘 {data.intakes.stale}건</span>
-            )}
-          </a>
-        )}
         <a className={statClass(week.candidates)} href={screenLink("reports")}>
           <span className="home-stat-label">보고 대상</span>
           <strong>{week.candidates}건</strong>
@@ -563,108 +539,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         </a>
       </div>
 
-      {/* 넓으면 두 단 — 왼쪽은 팀원 일정, 오른쪽은 보고 · 과제 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
+      {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 보고 · 과제 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
       <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
       {scheduleSide && <div className="home-week-col">
       {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
       <h3 className="wk-col-title">팀 · 사람</h3>
-      {/* 다가오는 팀원 일정 · 지난 예정 확인 (TODO 221) — 팀원 역량에 예정으로 적은 개인 역량 강화 활동. 30일 안 모두(232 ⑦ 그대로) */}
-      {(week.team_upcoming?.items.length ?? 0) > 0 && (
-        <section className="wk-box wk-info" data-tone={"info"}>
-          <p className="hint">
-            <b>다가오는 팀원 일정</b> 앞으로 {week.team_upcoming!.days}일 안에 예정한 개인 역량 강화 활동, 그리고 지금 진행 중인 것입니다.
-          </p>
-          <ul className="home-stale home-upcoming">
-            {lines("upcoming", week.team_upcoming!.items).map((item) => (
-              <li key={item.id}>
-                {/* 남은 날 띠지 (TODO 226) — 오늘이면 "오늘", 진행 중이면 "진행 중", 아니면 D-N. 일주일 안은 진하게 */}
-                <span className={leftChipClass(item)}>{leftChipText(item)}</span>
-                <span className="due">{briefPeriod(item)}</span>
-                {/* 388 — "예정만" 이 오늘 시작 · 진행 중까지 보이므로 모두 예정만으로 건넨다(전에는 오늘 것이 빠져 빈 목록) */}
-                {/* 391 — 같은 행사는 한 줄(이름을 나란히). 여럿이면 사람으로 거르지 않고 예정만으로 */}
-                <a href={screenLink("skills", { tab: "records", person: (item.people ?? [item.person]).length > 1 ? undefined : item.person, year: item.date.slice(0, 4), when: "planned" })}>
-                  {item.title}
-                </a>
-                <span className="muted">
-                  {(item.people ?? [item.person]).join(" · ")}{(item.people?.length ?? 1) > 1 ? ` (${item.people!.length}명)` : ""} · {activityKind(item.kind)}
-                  {item.place ? ` · ${item.place}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {more("upcoming", week.team_upcoming!.items.length)}
-          {week.team_upcoming!.later > 0 && (
-            <p className="hint">
-              <a href={screenLink("skills", { tab: "records", when: "planned", year: "all" })}>
-                그 뒤 예정 {week.team_upcoming!.later}건도 팀원역량에서 보기 →
-              </a>
-            </p>
-          )}
-        </section>
-      )}
-      {(week.team_missed?.length ?? 0) > 0 && (
-        <section className="wk-box wk-check" data-tone={"check"}>
-          <Explain
-            id="home-missed"
-            lead={<><b>지난 예정 확인</b> 예정으로 적었던 일정이 지났습니다. <b>[다녀옴]</b> 이면 이 줄에서 내려가고 팀원역량에 이력으로 남습니다.</>}
-          >
-            안 갔으면 <b>[안 감 — 지우기]</b>(삭제 보관함으로). 얻은 것 · 시간은 팀원역량에서 채웁니다. (누르지 않아도 2주가 지나면 내려갑니다)
-          </Explain>
-          <ul className="home-stale home-missed">
-            {/* 391 — 같은 행사는 한 줄로 묶고, 다녀옴 · 안 감은 사람마다(한 명만 빠졌을 수도 있다) */}
-            {lines("missed", groupBriefs(week.team_missed!)).map((group) => {
-              const item = group[0];
-              return (
-                <li key={item.id} className={group.length > 1 ? "home-missed-group" : undefined}>
-                  <span className="due">{briefPeriod(item)}</span>
-                  <a href={screenLink("skills", { tab: "records", person: group.length > 1 ? undefined : item.person, year: item.date.slice(0, 4) })}>{item.title}</a>
-                  <span className="muted">{group.length > 1 ? `${group.length}명` : item.person} · {activityKind(item.kind)}</span>
-                  <span className="grow" />
-                  {group.map((one) => (
-                    <span key={one.id} className="missed-person">
-                      {group.length > 1 && <b>{one.person}</b>}
-                      {/* 확인하고 내린다 (TODO 231) — 다녀옴은 확인한 날만 적고, 안 감은 지금의 삭제(보관함으로) */}
-                      <button data-write className="ghost small" onClick={async () => {
-                        if (await attempt(() => api.checkActivityPlan(one.id))) load();
-                      }}>
-                        다녀옴
-                      </button>
-                      <button className="ghost small danger" onClick={async () => {
-                        if (!window.confirm(`${one.person} 님의 '${one.title}' — 가지 않은 일정이면 삭제 보관함으로 옮길까요?`)) return;
-                        if (await attempt(() => api.deleteActivity(one.id))) load();
-                      }}>
-                        안 감 — 지우기
-                      </button>
-                    </span>
-                  ))}
-                </li>
-              );
-            })}
-          </ul>
-          {more("missed", groupBriefs(week.team_missed!).length)}
-        </section>
-      )}
 
-      {/* 292 G · B — 팀 역량 할 일 */}
-      {teamReminders && (teamReminders.snapshot_due || teamReminders.overdue.length > 0) && (
-        <div className="home-team-plans wk-box wk-check" data-tone="check" data-testid="home-team-plans">
-          {teamReminders.snapshot_due && (
-            <p className="hint"><b>올해 팀 역량 기록을 남기세요</b> 12월입니다. 팀원역량 → [팀역량] 위의{" "}
-              <a href={screenLink("skills", { tab: "team" })}>{teamReminders.year}년 기록 남기기</a>. 내년에 "그때 ↔ 지금" 을 견줍니다.</p>
-          )}
-          {teamReminders.overdue.length > 0 && (
-            <>
-              <p className="hint"><b>기한 지난 승계 · 짝 계획 {teamReminders.overdue.length}건</b> — 배울 사람에게 아직 그 경험이 없습니다.</p>
-              <ul className="home-stale">
-                {teamReminders.overdue.slice(0, 5).map((p) => (
-                  <li key={p.id}><span className="due due-warn">{p.due}</span><b>{p.name}</b><span className="muted">{p.kind} → {p.learner}</span>
-                    <a href={screenLink("skills", { tab: "team" })}>계획 보기</a></li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
 
       {/* 팀원이 고친 것 — 최근 7일 (TODO 233 ⑥). 등록한 IP 의 팀원이 담당 과제에서 고친 것 — 같은 날 같은 일은 한 줄로 */}
       {teamEdits.length > 0 && (
@@ -1209,7 +1089,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                     member.effect_expected,
                     member.effect_verified,
                     member.reports,
-                    member.activities,
                     member.last_reported_at ?? "",
                   ])
                 }
@@ -1244,8 +1123,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       </SortHeader>
                     )}
                     {memberCols.reports && <SortHeader {...memberSort.header("reports")}>보고 횟수</SortHeader>}
-                    {/* 과제가 아니라 사람에게 쌓인 것. 면담 준비를 한 화면에서 끝내기 위해 여기 세운다 (TODO 89). */}
-                    {memberCols.activities && <SortHeader {...memberSort.header("activities")}>역량 강화 활동</SortHeader>}
                     {memberCols.last && <SortHeader {...memberSort.header("last")}>마지막 보고</SortHeader>}
                   </tr>
                 </thead>
@@ -1256,8 +1133,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                         <a href={listLink({ owner: member.name, year: yearParam })}>{member.name}</a>
                         {isLeader(meta, member.name) && <span className="tag leader-tag">팀장</span>}
                         <LeftTag name={member.name} />
-                        {/* 사람별 이력 (TODO 238) — 이름은 지금처럼 그 사람의 과제 목록, 이 작은 링크가 이력 화면 */}
-                        <a className="person-link" href={personLink(member.name)} title={`${member.name} — 맡은 과제 · 역할 · 회고 · 개인 역량 강화 활동`}>이력</a>
                       </td>
                       <td>{member.total || DASH}</td>
                       <StatusCells
@@ -1268,17 +1143,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       {memberCols.expected && <td>{cellEffect(member.effect_expected)}</td>}
                       {memberCols.verified && <td>{cellEffect(member.effect_verified)}</td>}
                       {memberCols.reports && <td>{member.reports || DASH}</td>}
-                      {memberCols.activities && (
-                        <td className={member.activities ? undefined : "zero"}>
-                          {member.activities ? (
-                            <a href={screenLink("skills", { person: member.name, year: yearParam, tab: "records" })}>
-                              {member.activities}
-                            </a>
-                          ) : (
-                            DASH
-                          )}
-                        </td>
-                      )}
                       {memberCols.last && <td className="muted">{member.last_reported_at ?? DASH}</td>}
                     </tr>
                   ))}
@@ -1296,7 +1160,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                     ...(memberCols.expected ? [cellEffect(sumBy(data.members, (member) => member.effect_expected))] : []),
                     ...(memberCols.verified ? [cellEffect(sumBy(data.members, (member) => member.effect_verified))] : []),
                     ...(memberCols.reports ? [String(sumBy(data.members, (member) => member.reports) || DASH)] : []),
-                    ...(memberCols.activities ? [String(sumBy(data.members, (member) => member.activities) || DASH)] : []),
                     ...(memberCols.last ? [null] : []),
                   ]}
                 />
@@ -1324,8 +1187,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               }
             >
               <b>효과 금액도 마찬가지로 중복 합산</b>되므로, 팀 합계는 위의 &ldquo;팀 현황&rdquo;에 있는
-              과제 기준 숫자를 쓰십시오. <b>역량 강화 활동</b>은 과제와 무관한 그 해 교육·세미나
-              참여 건수입니다 — 눌러서 그 사람의 이력을 봅니다.
+              과제 기준 숫자를 쓰십시오.
             </Explain>
           </>
         )}
@@ -1438,7 +1300,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {year !== ALL_YEARS && tab === "status" && (
           <label className="home-period">
             기간
-            <select value={period} onChange={(event) => setPeriod(event.target.value)} title="보고 횟수·완료·역량 강화 활동처럼 날짜가 있는 숫자만 이 기간을 따릅니다. 과제 수는 연도 기준 그대로입니다.">
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} title="보고 횟수·완료처럼 날짜가 있는 숫자만 이 기간을 따릅니다. 과제 수는 연도 기준 그대로입니다.">
               {PERIODS.map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
@@ -1457,13 +1319,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "", label: "할 일", title: "이번 주 할 일 · 다가오는 팀원 일정 · 오래 보고되지 않은 과제" },
+          { key: "", label: "할 일", title: "이번 주 할 일 · 오래 보고되지 않은 과제" },
           { key: "status", label: "팀 현황", title: "팀 현황 · 연도별 추이 · 팀원별 · 속성별 · 그룹별 · 스마트과제 표" },
         ]}
       />
       {tab === "status" && data.period && (
         <p className="hint home-period-note">
-          <b>{PERIODS.find(([key]) => key === data.period)?.[1]}</b> — 보고 횟수·완료·역량 강화 활동처럼{" "}
+          <b>{PERIODS.find(([key]) => key === data.period)?.[1]}</b> — 보고 횟수·완료처럼{" "}
           <b>날짜가 있는 숫자만</b> 이 기간을 따릅니다. 과제 수·상태별 수는 연도 기준 그대로입니다.
         </p>
       )}
@@ -1475,14 +1337,3 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   );
 }
 
-/** 391 — 같은 행사(날짜 · 종료일 · 구분 · 제목, 85)끼리 묶는다. 들어온 순서를 지킨다 */
-function groupBriefs(items: ActivityBrief[]): ActivityBrief[][] {
-  const groups = new Map<string, ActivityBrief[]>();
-  for (const item of items) {
-    const key = [item.date, item.end_date ?? "", item.kind, item.title.trim()].join("|");
-    const found = groups.get(key);
-    if (found) found.push(item);
-    else groups.set(key, [item]);
-  }
-  return [...groups.values()];
-}

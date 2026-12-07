@@ -628,10 +628,6 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     data["attachment_bytes"] = files["bytes"]
     # 새 진행일지를 빈칸이 아니라 서식에서 시작하도록 함께 실어 보낸다.
     data["entry_template"] = settings_service.entry_template(row["type"])
-    # 이 과제로 승격된 접수와, 이 과제에 병합된 접수 (TODO 136) — 과제 쪽의 역링크
-    from ..services.intakes import related_to_project
-
-    data["intakes"] = related_to_project(conn, project_id)
     # 다년도 과제의 줄기 — 앞 단계들 · 다음 단계 · 단계 번호 (TODO 172)
     data["lineage"] = svc.lineage(conn, project_id)
     # 담당과 역할 — 사람마다 역할 · 맡은 부분 · 기술 · 도구 · 담당 기간 · 회고 (TODO 237 · 239)
@@ -799,33 +795,6 @@ def clone_draft(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> 
         return svc.clone_draft(conn, project_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
-
-
-# ── 접수로 되돌리기 (TODO 171) ─────────────────────────────────────────────
-# 접수를 거치지 않고 만든 과제를 풀로 — 미리보기와 실행을 나눈다(무엇이 어디로 가는지 먼저 보인다).
-
-@router.get("/{project_id}/to-intake")
-def to_intake_plan(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    from ..services import intakes as intakes_service
-
-    try:
-        return intakes_service.demote_plan(conn, project_id)
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
-
-
-@router.post("/{project_id}/to-intake", status_code=201)
-def to_intake(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    from ..services import intakes as intakes_service
-
-    try:
-        return {"intake_id": intakes_service.demote(conn, project_id)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except FileInUseError as exc:
-        raise HTTPException(status_code=423, detail=str(exc)) from exc
 
 
 @router.post("/{project_id}/archive", status_code=204)

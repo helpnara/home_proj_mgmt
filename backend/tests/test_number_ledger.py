@@ -25,24 +25,6 @@ def test_project_number_not_reused_after_trash_gone(client):
     assert third not in (first, second) and third > second
 
 
-def test_intake_number_not_reused_after_trash_gone(client):
-    a = client.post("/api/intakes", json={"title": "접수 하나"}).json()["id"]
-    b = client.post("/api/intakes", json={"title": "접수 둘"}).json()["id"]
-    assert client.post(f"/api/intakes/{b}/archive").status_code == 204
-    _forget_trash()
-    c = client.post("/api/intakes", json={"title": "접수 셋"}).json()["id"]
-    assert c not in (a, b) and c > b
-
-
-def test_experience_number_not_reused_after_trash_gone(client):
-    client.put("/api/people", json={"people": [{"name": "가팀원"}]})
-    client.post("/api/experiences", json={"person": "가팀원", "title": "하나"})
-    client.post("/api/experiences", json={"person": "가팀원", "title": "둘"})
-    assert client.delete("/api/experiences/E-002").status_code == 204
-    _forget_trash()
-    assert client.post("/api/experiences", json={"person": "가팀원", "title": "셋"}).json()["id"] == "E-003"
-
-
 def test_old_vault_seeds_ledger_from_trash_manifest(client):
     a = client.post("/api/projects", json={"title": "옛 과제"}).json()["id"]
     b = client.post("/api/projects", json={"title": "지울 과제"}).json()["id"]

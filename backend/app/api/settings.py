@@ -34,23 +34,10 @@ class SettingsUpdate(BaseModel):
     # AI 요약 프롬프트의 앞뒤에 붙일 글. 도구가 AI 를 부르지는 않는다 (TODO 71).
     ai_prompt_prefix: str | None = None
     ai_prompt_suffix: str | None = None
-    # 과제 분류 넷의 목록 · 접수 서식 · 묵힘 기준일 (TODO 136)
+    # 과제 분류 넷의 목록 (TODO 136)
     classifications: dict[str, list[str] | str] | None = None
-    intake_template: str | None = None
-    intake_stale_days: int | None = None
     attach_max_mb: int | None = None   # 335
-    # 사전점검 (TODO 155) — 항목은 설정 칸의 글(한 줄에 하나) 또는 목록, 기준은 [착수 권장, 보완 필요]
-    precheck_items: list[dict] | str | None = None
-    precheck_thresholds: list[int] | None = None
-    # 팀원 면담 (TODO 182) — 구분(한 줄에 하나 또는 목록, 비우면 기본) · 주기(일)
-    meeting_kinds: list[str] | str | None = None
-    meeting_cycle_days: int | None = None
     report_cycle_days: int | None = None  # 369 — 보고 기준 주기(일)
-    # 역량 사전 (TODO 260) — [{axis, name, aliases}] · null 이면 기본
-    skill_dictionary: list[dict] | None = None
-    tool_dictionary: list[dict] | None = None      # 보유 기술 사전 (TODO 273)
-    # 업무 이력 파일 익명화 치환표 (TODO 262) — {rules, patterns} · 빈 {} 이면 비움
-    anonymize_rules: dict | None = None
     # 백업에 첨부를 넣지 않는다 (TODO 202) — 참/거짓만
     backup_skip_assets: StrictBool | None = None
     # 효과 금액 단위 확인 기준선 (TODO 214 D4) — 억원/년, 0 이면 묻지 않음
@@ -115,18 +102,12 @@ def read_defaults() -> dict:
     """설정을 비웠을 때 쓰이는 기본 서식. 화면에서 안내 문구로 보여 준다."""
     from ..config import DEFAULT_ENTRY_TEMPLATE
     from ..services.ai_prompt import DEFAULT_PREFIX
-    from ..services import intakes as intakes_service
-    from ..services import precheck
     from ..services.reports import DRAFT_TEMPLATE
 
     return {
         "entry_template": DEFAULT_ENTRY_TEMPLATE,
         "report_template": DRAFT_TEMPLATE,
         "ai_prompt_prefix": DEFAULT_PREFIX,
-        "intake_template": intakes_service.DEFAULT_TEMPLATE,
-        # 사전점검 기본 목록 — 설정 칸에 보이는 글 모양 (TODO 155)
-        "precheck_items": precheck.to_lines(precheck.DEFAULT_ITEMS),
-        "precheck_thresholds": list(precheck.DEFAULT_THRESHOLDS),
     }
 
 

@@ -57,28 +57,6 @@ def test_home_says_how_many_projects_the_effect_numbers_came_from(client):
     assert team["total"] == 4
 
 
-# ── TODO 89. 팀원별 표의 역량 이력 열 ────────────────────────────────────
-def test_home_member_row_carries_that_years_activity_count(client):
-    seed(client)
-    client.post(
-        "/api/activities",
-        json={"date": "2026-05-02", "kind": "education", "person": "가, 나", "title": "공통 교육"},
-    )
-    client.post(
-        "/api/activities",
-        json={"date": "2025-05-02", "kind": "seminar", "person": "가", "title": "작년 세미나"},
-    )
-
-    members = {row["name"]: row for row in client.get("/api/home?year=2026").json()["members"]}
-    assert members["가"]["activities"] == 1   # 작년 것은 안 센다
-    assert members["나"]["activities"] == 1
-    assert members["다"]["activities"] == 0   # 0 이면 그 자체가 면담 이야깃거리다
-
-    # 연도를 풀면 지난해 것까지 함께 센다.
-    every = {row["name"]: row for row in client.get("/api/home").json()["members"]}
-    assert every["가"]["activities"] == 2
-
-
 # ── TODO 90. 그룹별 표 ──────────────────────────────────────────────────
 def test_group_table_counts_match_what_the_list_filters(client):
     seed(client)
@@ -103,36 +81,6 @@ def test_projects_without_a_group_are_reachable_from_the_table(client):
     unset = next(row for row in client.get("/api/home").json()["groups"] if row["key"] == "none")
     assert unset["label"] == "미지정"
     assert len(client.get("/api/projects", params={"group": "none"}).json()) == unset["count"]
-
-
-# ── TODO 85. 행사 수와 참여 기록 수 ──────────────────────────────────────
-def test_one_event_with_three_people_counts_as_one_event(client):
-    client.post(
-        "/api/activities",
-        json={
-            "date": "2026-05-21",
-            "end_date": "2026-05-23",
-            "kind": "expo",
-            "person": "가, 나, 다",
-            "title": "InterBattery 2026",
-        },
-    )
-    client.post(
-        "/api/activities",
-        json={"date": "2026-04-08", "kind": "seminar", "person": "가", "title": "혼자 간 세미나"},
-    )
-
-    team = client.get("/api/activities/summary").json()["team"]
-    assert team["count"] == 4   # 참여 연인원
-    assert team["events"] == 2  # 실제 행사 수
-    assert team["people"] == 3
-
-    rows = client.get("/api/activities").json()
-    grouped = {row["event_key"] for row in rows}
-    assert len(grouped) == 2
-    # 같은 행사에 간 세 사람은 같은 열쇠를 든다 — 화면이 이것으로 접는다.
-    expo = [row for row in rows if row["title"] == "InterBattery 2026"]
-    assert len({row["event_key"] for row in expo}) == 1
 
 
 # ── TODO 87. 한 줄 발췌 ─────────────────────────────────────────────────

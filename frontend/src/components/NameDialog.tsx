@@ -9,7 +9,7 @@ import { useNotifyError } from "../notify";
  *
  * `prompt()` 는 아무것도 검사하지 않아 `"가, 나"` 가 한 사람으로 굳고 `../x` 도 들어갔다. 여기서는
  * 서버와 같은 이름 규칙(쉼표 · `/ \ ..` · 줄바꿈 금지, 40자)을 칸 옆에 먼저 보이고, 명부 이름을 자동완성으로 내준다.
- * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(과제 담당 · 유관부서 · 역량 · 면담 · 접수 과제리더)를 창 안에 보인다.
+ * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(과제 담당 · 유관부서)를 창 안에 보인다.
  */
 export interface NameDialogProps {
   title: string;
@@ -149,12 +149,9 @@ export default function NameDialog({
 const KIND_LABELS: [string[], string][] = [
   [["projects", "owners", "project_owners"], "과제 담당"],
   [["partners", "partner_people", "partner_persons"], "유관부서 담당"],
-  [["activities"], "역량 기록"],
-  [["meetings"], "면담 기록"],
-  [["intakes", "intake_leaders", "leaders"], "접수 과제리더"],
 ];
 
-/** 결과를 "과제 담당 3건 · 면담 기록 2건" 처럼 */
+/** 결과를 "과제 담당 3건 · 유관부서 담당 2건" 처럼 */
 export function changeCounts(result: unknown): string {
   const body = (result ?? {}) as Record<string, unknown>;
   const counts = body.counts && typeof body.counts === "object" ? (body.counts as Record<string, unknown>) : null;

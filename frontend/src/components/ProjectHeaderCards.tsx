@@ -1,15 +1,13 @@
 import { Fragment } from "react";
 import { api } from "../api";
-import { backTarget, intakeBackLink, listLink, projectLink, screenLink } from "../nav";
+import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
-import { isReadonly } from "../readonly";
-import { isMember } from "../me";
 import { formatBytes } from "../upload";
 import { EFFECT_UNIT, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
-import { NeedSkillsLine } from "./TeamPlans";
+import { NeedSkillsLine } from "./NeedSkillsLine";
 import ProjectForm from "./ProjectForm";
 import StatusBadge, { TypeBadge } from "./StatusBadge";
 import { isLeader, leftLabel } from "../people";
@@ -24,7 +22,7 @@ import type { DetailView } from "./ProjectDetailState";
 /** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectHeaderCards({ v }: { v: DetailView }) {
   const {
-    meta, onMetaChange, back, changed, project, change, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, editingProject, setEditingProject, setRetroFor, setJustCompleted, overviewRef, confirmingArchive, setConfirmingArchive, demotePlan, setDemotePlan, demoting, setDemoting, cloneDraft, setCloneDraft, switchReport, openTasks, showTasks, setShowTasks, onlyUnreported, setOnlyUnreported, load, due, sinceLastReport,
+    meta, onMetaChange, back, changed, project, change, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, editingProject, setEditingProject, setRetroFor, setJustCompleted, overviewRef, cloneDraft, setCloneDraft, switchReport, openTasks, showTasks, setShowTasks, onlyUnreported, setOnlyUnreported, load, due, sinceLastReport,
   } = v;
 
   return (
@@ -90,21 +88,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
             {/* 292 D — 필요 역량 · [후보 보기](팀장 화면만) */}
-            <NeedSkillsLine skills={project.need_skills ?? []} owners={project.owners} canSee={!isReadonly() && !isMember()} />
-            {/* 이 과제가 온 접수 · 이 과제에 병합된 접수 (TODO 136) — 양쪽 링크의 과제 쪽 끝 */}
-            {(project.intakes ?? []).length > 0 && (
-              <div className="meta-line intake-line">
-                <span className="muted">접수</span>
-                {(project.intakes ?? []).map((item) => (
-                  <a key={item.id} className="intake-link" href={intakeBackLink(item.id)}>
-                    {item.relation === "started" ? "← " : "⇠ "}
-                    <span className="intake-link-id">{item.id}</span> {item.title}
-                    <span className="muted"> · {item.relation === "started" ? "여기서 승격" : "병합됨"}</span>
-                    {item.precheck_score != null && <span className="muted"> · 사전점검 {item.precheck_score}점</span>}
-                  </a>
-                ))}
-              </div>
-            )}
+            <NeedSkillsLine skills={project.need_skills ?? []} />
             {/* 다년도 과제의 줄기 (TODO 172) — 이어진 과제를 단계별로. 한 단계에 여럿일 수 있다 */}
             {/* 유관부서 (TODO 92). 누르면 그 팀·사람과 함께 하는 과제만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
@@ -179,36 +163,10 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             >
               이 과제로 새 과제
             </button>
-            {/* 접수를 거치지 않고 만든 스마트과제를 풀로 (TODO 171) — 무엇이 어디로 가는지 판에서 먼저 보인다 */}
-            {(project.intakes ?? []).length === 0 && project.type === meta.classified_type && (
-              <button data-write data-owner-only // 쓰기 — 읽기 전용 공유에서는 숨긴다 (TODO 208)
-                className={demotePlan ? "ghost on" : "ghost"}
-                title="이 과제를 접수로 되돌려 풀에서 검토 · 사전점검 · 판정을 받게 합니다"
-                onClick={async () => {
-                  if (demotePlan) {
-                    setDemotePlan(null);
-                    return;
-                  }
-                  try {
-                    setDemotePlan(await api.toIntakePlan(project.id));
-                  } catch (err) {
-                    notifyError((err as Error).message); // 동작 실패는 알림 (TODO 209 ①)
-                  }
-                }}
-              >
-                접수로 되돌리기
-              </button>
-            )}
             <button
               className="ghost danger"
               data-owner-only
               onClick={async () => {
-                // 접수에서 온 과제면 확인창 대신 판을 연다 — 지우면 접수가 풀로 돌아간다는 것과
-                // 그만둔 과제는 [중단]이 맞다는 것을 함께 말해야 한다 (TODO 145)
-                if ((project.intakes ?? []).length > 0) {
-                  setConfirmingArchive((value) => !value);
-                  return;
-                }
                 if (!window.confirm("이 과제를 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
                 if (!(await attempt(() => api.archiveProject(project.id)))) return;
                 // 보관한 과제는 사라진다. 온 곳이 목록 성격이면 그리로 돌려보낸다.
@@ -300,112 +258,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           </div>
         )}
 
-        {demotePlan && (
-          <div className="archive-panel demote-panel">
-            {demotePlan.eligible ? (
-              <>
-                <p>
-                  이 과제를 접수 <b>{demotePlan.next_intake_id}</b>(검토중)로 되돌려 <b>풀에서 관리</b>합니다.
-                </p>
-                <ul className="hint">
-                  <li>과제 개요 → 요청 내용 · 분류와 기대효과 → 그대로(기대효과는 요청 효과 자리에)</li>
-                  <li>진행일지 {demotePlan.entries}건 → 검토기록 · 첨부 {demotePlan.attachments}개 → 복사</li>
-                  <li>
-                    접수일은 처음 과제로 등록한 날({demotePlan.received_on})이 됩니다 — 풀의 경과가 실제로 기다린 날수가 되게
-                  </li>
-                  <li>
-                    과제 <b>{project.id}</b> 는 삭제 보관함으로 갑니다. 이 번호는 다시 쓰지 않고, 접수에서 다시 착수하면 새 번호가
-                    붙습니다.
-                  </li>
-                  {demotePlan.successors > 0 && (
-                    <li className="warn-text">
-                      이 과제를 선행으로 둔 후속 과제가 {demotePlan.successors}건 있습니다 — 그쪽 줄기에는 "찾을 수 없음" 으로
-                      남습니다.
-                    </li>
-                  )}
-                </ul>
-                <div className="form-actions">
-                  <button className="ghost" onClick={() => setDemotePlan(null)}>
-                    취소
-                  </button>
-                  <button
-                    disabled={demoting}
-                    onClick={async () => {
-                      setDemoting(true);
-                      try {
-                        const done = await api.toIntake(project.id);
-                        onMetaChange();
-                        window.location.hash = `#/intakes/${encodeURIComponent(done.intake_id)}`;
-                      } catch (err) {
-                        notifyError((err as Error).message);
-                      } finally {
-                        setDemoting(false);
-                      }
-                    }}
-                  >
-                    {demoting ? "되돌리는 중…" : "접수로 되돌리기"}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p>{demotePlan.reason}</p>
-                <div className="form-actions left">
-                  <button className="ghost" onClick={() => setDemotePlan(null)}>
-                    닫기
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
 
-        {confirmingArchive && (
-          <div className="archive-panel">
-            <p>
-              이 과제는 접수{" "}
-              <b>{(project.intakes ?? []).map((item) => item.id).join(", ")}</b> 와(과) 이어져 있습니다. 보관함으로
-              삭제하면(삭제 보관함으로) 그 접수는 <b>검토중으로 풀에 돌아갑니다</b>(검토기록에 한 줄 남습니다).
-            </p>
-            <p className="hint">
-              <b>하다가 그만둔 과제</b>라면 지우지 말고 상태를 <b>중단</b>으로 두세요 — 요청이 어떻게 끝났는지가
-              기록에 남습니다. 삭제는 <b>잘못 만든 과제</b>를 치울 때 씁니다.
-            </p>
-            <div className="form-actions">
-              <button className="ghost" onClick={() => setConfirmingArchive(false)}>
-                취소
-              </button>
-              <button
-                className="ghost danger"
-                onClick={async () => {
-                  try {
-                    await api.archiveProject(project.id);
-                    window.location.hash = backTarget(back).href;
-                  } catch (err) {
-                    notifyError((err as Error).message); // 동작 실패는 알림 (TODO 209 ①)
-                  }
-                }}
-              >
-                그래도 삭제
-              </button>
-              {project.status !== "dropped" && (
-                <button
-                  onClick={async () => {
-                    try {
-                      await api.updateProject(project.id, { status: "dropped" });
-                      setConfirmingArchive(false);
-                      load();
-                    } catch (err) {
-                      notifyError((err as Error).message); // 동작 실패는 알림 (TODO 209 ①)
-                    }
-                  }}
-                >
-                  중단으로 바꾸기
-                </button>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* 번호의 연도가 시작일과 어긋났으면 여기서 알린다 (TODO 95) — 번호를 옮기는 것은 팀장 (233) */}
         {!memberEdit && <YearFixNote

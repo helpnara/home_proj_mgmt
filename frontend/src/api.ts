@@ -1,6 +1,6 @@
-import type { PresenceHolder, PresencePerson, NeedSuggest, Candidates, EducationView, PersonShape, EditDiff, Growth, GrowthGoal, Snapshot, SnapshotItem, Succession, SuccessionPlan, TeamReminders, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, TeamSkills, SkillMap, TeamSkillTarget, YearCard, YearCardListing, YearCardLines, ToolDictionary, RestoreJob, RunningTask, DemotePlan, Roadmap, Meeting, MeetingListing, Activity, ActivitySummary, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, Intake, IntakeDetail, IntakeListing, PromotionPlan, Partner, Experience, ExperienceListing, ExperiencePrompt, ExperienceResponseFile, ImportDecision, ImportPreview, SkillDictionary, UnknownTag, TagDecision, TagProposal, ExportOptions, ExportResult, ExportLogRow, AnonymizeCandidates, BackupJob, BackupEstimate, OpenTask, IntakeStats, MemberRequestItem, RestoreProjectItem, AccessStats, AccessLogRow } from "./types";
+import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
-import type { Contribution, EditItem, Health, Me, MyWork, PersonHistory, RestoreResult, RetroDue, Visitor, YearReview } from "./types";
+import type { Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
 import { isManager } from "./me";
 
@@ -108,64 +108,6 @@ export const api = {
   // 전체 백업에서 되살리기 (TODO 246) — 살펴보기는 파일 올리기라 RestoreCard 가 uploadAttachment 로 부른다
   restoreBackup: (token: string) =>
     request<RestoreResult>("/api/backup/restore", { method: "POST", body: JSON.stringify({ token }) }),
-  // ── 과제 접수 풀 (TODO 136) ─────────────────────────
-  intakes: (params: Record<string, string>) => {
-    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
-    return request<IntakeListing>(`/api/intakes?${query.toString()}`);
-  },
-  nextIntakeId: (receivedOn: string) =>
-    request<{ id: string }>(
-      `/api/intakes/next-id${receivedOn ? `?received_on=${encodeURIComponent(receivedOn)}` : ""}`,
-    ),
-  createIntake: (payload: Partial<Intake> & { body?: string }) =>
-    request<IntakeDetail>("/api/intakes", { method: "POST", body: JSON.stringify(payload) }),
-  getIntake: (id: string) => request<IntakeDetail>(`/api/intakes/${encodeURIComponent(id)}`),
-  updateIntake: (id: string, payload: Partial<Intake> & { body?: string }) =>
-    request<IntakeDetail>(`/api/intakes/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
-  setIntakeStatus: (id: string, status: string, note?: string, mergedInto?: string) =>
-    request<IntakeDetail>(`/api/intakes/${encodeURIComponent(id)}/status`, {
-      method: "POST",
-      body: JSON.stringify({ status, note: note || null, merged_into: mergedInto || null }),
-    }),
-  promotionPlan: (id: string) => request<PromotionPlan>(`/api/intakes/${encodeURIComponent(id)}/promote`),
-  promoteIntake: (
-    id: string,
-    payload: Omit<Partial<PromotionPlan>, "partners"> & { partners?: Partner[]; effect_expected?: number | null; decision_note?: string },
-  ) =>
-    invalidating(
-      request<{ project_id: string; intake: IntakeDetail }>(`/api/intakes/${encodeURIComponent(id)}/promote`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }),
-    ),
-  /** 사전점검을 매긴다 (TODO 155) — 서버가 지금의 체크리스트로 채점한다 */
-  savePrecheck: (id: string, items: { group: string; item: string; choice: string | null; note: string | null }[]) =>
-    request<IntakeDetail>(`/api/intakes/${encodeURIComponent(id)}/precheck`, {
-      method: "PUT",
-      body: JSON.stringify({ items }),
-    }),
-  archiveIntake: (id: string) =>
-    request<void>(`/api/intakes/${encodeURIComponent(id)}/archive`, { method: "POST" }),
-  createIntakeLog: (id: string, payload: { date: string; title: string; body: string }) =>
-    request<{ name: string; intake: IntakeDetail }>(`/api/intakes/${encodeURIComponent(id)}/logs`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateIntakeLog: (id: string, name: string, payload: { date?: string; title?: string; body?: string; mtime?: number }) =>
-    request<{ name: string; intake: IntakeDetail }>(
-      `/api/intakes/${encodeURIComponent(id)}/logs/${encodeURIComponent(name)}`,
-      { method: "PATCH", body: JSON.stringify(payload) },
-    ),
-  deleteIntakeLog: (id: string, name: string) =>
-    request<void>(`/api/intakes/${encodeURIComponent(id)}/logs/${encodeURIComponent(name)}`, { method: "DELETE" }),
-  deleteIntakeAttachment: (id: string, relPath: string) =>
-    request<void>(
-      `/api/intakes/${encodeURIComponent(id)}/attachments?path=${encodeURIComponent(relPath)}`,
-      { method: "DELETE" },
-    ),
   dashboard: (year?: string) =>
     request<Dashboard>(`/api/dashboard${year ? `?year=${year}` : ""}`),
   home: (year?: string, period?: string) => {
@@ -175,38 +117,8 @@ export const api = {
     const query = params.toString();
     return request<Home>(`/api/home${query ? `?${query}` : ""}`);
   },
-  // 팀원 역량 이력 (TODO 72)
-  activities: (params: Record<string, string>) => {
-    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
-    return request<Activity[]>(`/api/activities?${query.toString()}`);
-  },
   /** 과제 × 월 보고 표 (보고 이력 화면) */
   monthGrid: (year: string) => request<MonthGrid>(`/api/report-month-grid?year=${year}`),
-  activitySummary: (year?: string) =>
-    request<ActivitySummary>(`/api/activities/summary${year ? `?year=${year}` : ""}`),
-  /** 여러 명을 한 번에 넣을 수 있다 — 서버가 사람 수만큼 기록을 만든다 (count 로 알려 준다). */
-  createActivity: (payload: Partial<Activity>) =>
-    request<{ ids: number[]; count: number; id: number }>("/api/activities", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateActivity: (id: number, payload: Partial<Activity> & { base_updated_at?: string | null }) =>
-    request<{ ok: boolean }>(`/api/activities/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  deleteActivity: (id: number) => request<void>(`/api/activities/${id}`, { method: "DELETE" }),
-  /** 386 — 팀원역량 기록의 첨부 지우기(삭제 보관함으로) */
-  deleteActivityFile: (id: number, relPath: string) =>
-    request<void>(`/api/activities/${id}/attachments?path=${encodeURIComponent(relPath)}`, { method: "DELETE" }),
-  activityFiles: (id: number) => request<import("./types").ActivityFile[]>(`/api/activities/${id}/attachments`),
-  /** 지난 예정을 [다녀옴] 으로 확인 (TODO 231) — 확인한 날만 적는다 */
-  checkActivityPlan: (id: number) => request<{ plan_checked: string }>(`/api/activities/${id}/plan-check`, { method: "POST" }),
-  // 팀원 면담 (TODO 182)
-  meetings: (person?: string) =>
-    request<MeetingListing>(`/api/meetings${person ? `?person=${encodeURIComponent(person)}` : ""}`),
-  createMeeting: (payload: Partial<Meeting>) =>
-    request<{ id: number }>("/api/meetings", { method: "POST", body: JSON.stringify(payload) }),
-  updateMeeting: (id: number, payload: Partial<Meeting> & { base_updated_at?: string | null }) =>
-    request<{ ok: boolean }>(`/api/meetings/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  deleteMeeting: (id: number) => request<void>(`/api/meetings/${id}`, { method: "DELETE" }),
   listProjects: (params: Record<string, string>) => {
     // `year=all` 은 **주소의 말**이다(연도 전체). 서버는 네 자리 연도나 빈 값만 받는다 —
     // 부르는 쪽마다 바꾸게 두면 한 곳이 빠진다(TODO 140: 병합 칸이 422 로 빈 목록을 보였다).
@@ -268,25 +180,6 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  /** 사람별 이력 — 맡은 과제(역할 · 기간 · 회고) · 교육 이력 (TODO 238) */
-  // ── 팀원별 경험 (TODO 257) ──────────────────────────
-  experiences: (person: string) => request<ExperienceListing>(`/api/experiences?person=${encodeURIComponent(person)}`),
-  experience: (id: string) => request<Experience>(`/api/experiences/${encodeURIComponent(id)}`),
-  createExperience: (payload: Partial<Experience>) =>
-    request<Experience>("/api/experiences", { method: "POST", body: JSON.stringify(payload) }),
-  updateExperience: (id: string, payload: Partial<Experience> & { base_updated_at?: string }) =>
-    request<Experience>(`/api/experiences/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  deleteExperience: (id: string) => request<void>(`/api/experiences/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  draftExperiences: (person: string, projects?: string[]) =>
-    request<{ made: string[]; skipped: { project: string; reason: string }[] }>("/api/experiences/draft", {
-      method: "POST", body: JSON.stringify({ person, projects }),
-    }),
-  // ── 역량 사전 · 정합성 · 확정 (TODO 260) ─────────────
-  experienceSkills: () => request<SkillDictionary>("/api/experiences/skills"),
-  // 연말 회고 카드 (TODO 285)
-  // 311 — 그 해 모든 카드의 날짜를 같게(해의 기본 날짜 · 카드마다 따로 적은 것은 지움)
-  yearCardsSignedAll: (year: string, signed_on: string) =>
-    request<{ year: string; signed_default: string; cleared: string[] }>("/api/yearcards/signed-on", { method: "PUT", body: JSON.stringify({ year, signed_on }) }),
   // 지금 고치는 중 (TODO 317)
   presenceBeat: (target: string, client: string, idle = 0) =>
     request<{ others: PresencePerson[]; holder: PresenceHolder | null }>("/api/presence/beat", { method: "POST", body: JSON.stringify({ target, client, idle }) }),
@@ -296,16 +189,6 @@ export const api = {
   presenceLeave: (target: string, client: string) =>
     request<void>("/api/presence/leave", { method: "POST", body: JSON.stringify({ target, client }), keepalive: true }),
   presenceList: (client: string) => request<{ items: { target: string; people: PresencePerson[] }[] }>(`/api/presence?client=${encodeURIComponent(client)}`),
-  yearCards: (year: string) => request<YearCardListing>(`/api/yearcards?year=${year}`),
-  yearCard: (name: string, year: string) => request<YearCard>(`/api/yearcards/card?name=${encodeURIComponent(name)}&year=${year}`),
-  yearCardsMany: (year: string, names: string[]) =>
-    request<{ year: string; cards: YearCard[] }>(`/api/yearcards/cards?year=${year}&names=${encodeURIComponent(names.join(","))}`),
-  saveYearCard: (name: string, year: string, body: {
-    message: string; headline: string; projects: string[]; lines: YearCardLines; skills: string[]; tools: string[]; signed_on?: string;
-  }) =>
-    request<YearCard>(`/api/yearcards/card?name=${encodeURIComponent(name)}&year=${year}`, { method: "PUT", body: JSON.stringify(body) }),
-  // 보유 기술 사전 (TODO 273)
-  experienceTools: () => request<ToolDictionary>("/api/experiences/tools"),
   // 팀 역량 · 기술 스택 (TODO 284) — 팀장 · 관리자만
   // 업데이트 (TODO 298) — 서버 PC 만
   updateStatus: () => request<UpdateStatus>("/api/update"),
@@ -317,33 +200,11 @@ export const api = {
   mode: () => request<ModeStatus>("/api/mode"),
   switchMode: (body: { mode: "demo" | "mine"; mine_dir?: string; reset?: boolean }) =>
     request<ModeStatus>("/api/mode", { method: "POST", body: JSON.stringify(body) }),
-  teamSkills: (period: string, left: boolean) => request<TeamSkills>(`/api/team-skills?period=${period}${left ? "&left=1" : ""}`),
-  // 403 — 역량 · 기술 맵(시작 · 끝 해, 비우면 전체)
-  teamSkillsMap: (start: string | undefined, end: string | undefined, left: boolean) =>
-    request<SkillMap>(`/api/team-skills/map?${new URLSearchParams({ ...(start ? { start } : {}), ...(end ? { end } : {}), ...(left ? { left: "1" } : {}) })}`),
-  // 292 2차 — 해마다 기록 · 승계 계획 · 육성 목표
-  saveSnapshot: (year?: string) => request<SnapshotItem>("/api/team-skills/snapshots", { method: "POST", body: JSON.stringify({ year: year ?? "" }) }),
-  snapshot: (year: string) => request<Snapshot>(`/api/team-skills/snapshots/${year}`),
-  succession: () => request<Succession>("/api/team-skills/succession"),
-  addPlan: (plan: Partial<SuccessionPlan>) => request<SuccessionPlan>("/api/team-skills/succession", { method: "POST", body: JSON.stringify(plan) }),
-  updatePlan: (id: string, plan: Partial<SuccessionPlan> & { base_rev?: string }) => request<SuccessionPlan>(`/api/team-skills/succession/${id}`, { method: "PATCH", body: JSON.stringify(plan) }),
-  deletePlan: (id: string) => request<void>(`/api/team-skills/succession/${id}`, { method: "DELETE" }),
-  teamReminders: () => request<TeamReminders>("/api/team-skills/reminders"),
-  needSuggest: (q: { title?: string; tags?: string; project?: string; intake?: string }) =>
-    request<NeedSuggest>(`/api/team-skills/need-suggest?${new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]).toString()}`),
-  candidates: (skills: string[]) => request<Candidates>(`/api/team-skills/candidates?skills=${encodeURIComponent(skills.join(","))}`),
-  teamEducation: () => request<EducationView>("/api/team-skills/education"),
-  personShape: (person: string, period = "3y") => request<PersonShape>(`/api/growth/shape?person=${encodeURIComponent(person)}&period=${period}`),
-  growth: (person: string, year?: string) => request<Growth>(`/api/growth?person=${encodeURIComponent(person)}${year ? `&year=${year}` : ""}`),
-  saveGrowth: (person: string, year: string, goals: GrowthGoal[]) =>
-    request<Growth>(`/api/growth/${encodeURIComponent(person)}/${year}`, { method: "PUT", body: JSON.stringify({ goals }) }),
-  saveTeamTargets: (targets: { kind: string; name: string; want: number }[]) =>
-    request<{ targets: TeamSkillTarget[] }>("/api/team-skills/targets", { method: "PUT", body: JSON.stringify({ targets }) }),
   // 분류 넷의 값 정리 · 역량 이름 바꾸기 (TODO 275)
   classificationUsage: () =>
-    request<{ usage: Record<string, { value: string; projects: number; intakes: number; listed: boolean }[]> }>("/api/settings/classifications/usage"),
+    request<{ usage: Record<string, { value: string; projects: number; listed: boolean }[]> }>("/api/settings/classifications/usage"),
   renameClassification: (field: string, old: string, next: string) =>
-    request<{ field: string; old: string; new: string; merged: boolean; projects: number; intakes: number }>("/api/settings/classifications/rename", {
+    request<{ field: string; old: string; new: string; merged: boolean; projects: number }>("/api/settings/classifications/rename", {
       method: "POST", body: JSON.stringify({ field, old, new: next }),
     }),
   // 341 — 그룹 · 과제 태그 이름 바꾸기 · 합치기
@@ -353,67 +214,11 @@ export const api = {
     request<{ kind: string; old: string; new: string; merged: boolean; projects: number }>("/api/settings/labels/rename", {
       method: "POST", body: JSON.stringify({ kind, old, new: next }),
     }),
-  renameSkillTags: (source: { axis: string; name: string }, target: { axis: string; name: string }) =>
-    request<{ changed: string[] }>("/api/experiences/skills/rename", { method: "POST", body: JSON.stringify({ source, target }) }),
-  rematchTools: () => request<{ changed: string[] }>("/api/experiences/tools/rematch", { method: "POST" }),
-  mergeSkill: (source: { axis: string; name: string }, target: { axis: string; name: string }) =>
-    request<{ changed: string[] }>("/api/experiences/skills/merge", { method: "POST", body: JSON.stringify({ source, target }) }),
-  rematchSkills: (person: string) =>
-    request<{ changed: string[] }>("/api/experiences/skills/rematch", { method: "POST", body: JSON.stringify({ person }) }),
-  confirmExperience: (id: string) => request<Experience>(`/api/experiences/${encodeURIComponent(id)}/confirm`, { method: "POST" }),
-  unconfirmExperience: (id: string) => request<Experience>(`/api/experiences/${encodeURIComponent(id)}/unconfirm`, { method: "POST" }),
-  acknowledgeWarning: (id: string, code: string, key: string) =>
-    request<Experience>(`/api/experiences/${encodeURIComponent(id)}/acknowledge`, { method: "POST", body: JSON.stringify({ code, key }) }),
-  // ── 태그 정리함 · 업무 이력 파일 (TODO 262) ─────────
-  unknownTags: () => request<{ items: UnknownTag[] }>("/api/experiences/skills/unknown"),
-  cleanupTags: (actions: TagDecision[]) =>
-    request<{ changed: string[]; dictionary: number; failed?: { id: string; person: string; reason: string }[]; left?: number }>("/api/experiences/skills/cleanup", { method: "POST", body: JSON.stringify({ actions }) }),
-  tagPrompt: () => request<{ text: string; chars: number; tags: number }>("/api/experiences/skills/prompt"),
-  tagAnswer: (text: string) =>
-    request<{ items: TagProposal[] }>("/api/experiences/skills/answer", { method: "POST", body: JSON.stringify({ text }) }),
-  addSuggestedAliases: () => request<{ added: number }>("/api/experiences/skills/suggest", { method: "POST" }),
-  exportFile: (person: string, o: ExportOptions) => {
-    const q = new URLSearchParams({ person, scope: o.scope });
-    if (o.start) q.set("start", o.start);
-    if (o.end) q.set("end", o.end);
-    if (o.ids?.length) q.set("ids", o.ids.join(","));
-    for (const key of ["structured", "ids_in", "money", "anonymize"] as const) if (o[key] !== undefined) q.set(key, String(o[key]));
-    return request<ExportResult>(`/api/experiences/export?${q.toString()}`);
-  },
-  logExport: (person: string, o: ExportOptions, how: "저장" | "복사") =>
-    request<{ logged: boolean }>("/api/experiences/export/log", { method: "POST", body: JSON.stringify({ person, ...o, how }) }),
-  exportLog: (person: string) => request<{ items: ExportLogRow[] }>(`/api/experiences/export/log?person=${encodeURIComponent(person)}`),
-  anonymizeCandidates: (person: string) =>
-    request<AnonymizeCandidates>(`/api/experiences/anonymize/candidates?person=${encodeURIComponent(person)}`),
-  // ── 응답 되받기 (TODO 258) ──────────────────────────
-  experiencePrompt: (person: string, projects?: string[]) =>
-    request<ExperiencePrompt>(
-      `/api/experiences/prompt?person=${encodeURIComponent(person)}` +
-        (projects ? `&projects=${encodeURIComponent(projects.join(","))}` : ""),
-    ),
-  readExperienceResponse: (payload: { person: string; text: string; projects: string[]; append_to?: string }) =>
-    request<ImportPreview>("/api/experiences/read", { method: "POST", body: JSON.stringify(payload) }),
-  importExperiences: (payload: { person: string; response: string; items: ImportDecision[] }) =>
-    request<{ made: string[]; merged: string[]; dropped: number }>("/api/experiences/import", {
-      method: "POST", body: JSON.stringify(payload),
-    }),
-  experienceResponse: (person: string, name: string) =>
-    request<ExperienceResponseFile>(`/api/experiences/responses/${encodeURIComponent(person)}/${encodeURIComponent(name)}`),
-  experienceResponseSummary: (person: string, name: string) =>
-    request<{ text: string }>(`/api/experiences/responses/${encodeURIComponent(person)}/${encodeURIComponent(name)}/summary`),
-  personHistory: (name: string) => request<PersonHistory>(`/api/person-history?name=${encodeURIComponent(name)}`),
-  /** 나의 한 해 (TODO 244) */
-  yearReview: (name: string, year: string) =>
-    request<YearReview>(`/api/person-history/year?name=${encodeURIComponent(name)}&year=${year}`),
   /** 내 할 일 — 내 진행 과제 · 일지 알림 · 회고를 적을 과제 · 인정 한 줄 (TODO 242) */
   myWork: () => request<MyWork>("/api/projects/my-work"),
   /** 회고를 적을 과제 — 내 것, 끝난 지 1년 안 (TODO 237) */
   retroDue: () => request<RetroDue>("/api/projects/retro-due"),
   archiveProject: (id: string) => invalidating(request<void>(`/api/projects/${id}/archive`, { method: "POST" })),
-  /** 접수로 되돌리기 (TODO 171) — 미리보기 · 실행 */
-  toIntakePlan: (id: string) => request<DemotePlan>(`/api/projects/${encodeURIComponent(id)}/to-intake`),
-  toIntake: (id: string) =>
-    invalidating(request<{ intake_id: string }>(`/api/projects/${encodeURIComponent(id)}/to-intake`, { method: "POST" })),
   /**
    * 이 시작일로 만들면 어떤 번호가 붙는지 (TODO 95).
    * 번호의 연도는 **등록한 날이 아니라 착수년도**다 — 적어 두기보다 실제 번호를 보여 준다.
@@ -453,9 +258,6 @@ export const api = {
       entry_template: string;
       report_template: string;
       ai_prompt_prefix: string;
-      intake_template: string;
-      precheck_items: string;
-      precheck_thresholds: [number, number];
     }>(
       "/api/settings/defaults",
     ),
@@ -501,14 +303,6 @@ export const api = {
   applyProjectRestore: (token: string, key: string, mode: "new" | "overwrite") =>
     request<{ id: string; title: string; from_id: string; renumbered: boolean; replaced: string | null }>(
       "/api/backup/restore/project", { method: "POST", body: JSON.stringify({ token, key, mode }) }),
-  /** 375 — 접속 현황(관리자만) */
-  accessStats: (params: Record<string, string>) =>
-    request<AccessStats>(`/api/access-stats?${new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()}`),
-  accessLog: (params: Record<string, string | number>) =>
-    request<{ total: number; items: AccessLogRow[]; offset: number }>(
-      `/api/access-stats/log?${new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "").map(([k, v]) => [k, String(v)])).toString()}`),
-  /** 361 — 접수 통계 */
-  intakeStats: () => request<IntakeStats>("/api/intakes/stats"),
   /** 365 — 팀원의 완료 · 보류 요청 */
   memberRequest: (projectId: string, kind: "done" | "on_hold", note: string) =>
     request<{ entry_id: number }>(`/api/projects/${encodeURIComponent(projectId)}/request`, {
@@ -519,8 +313,6 @@ export const api = {
     request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(projectId)}/request/close`, {
       method: "POST", body: JSON.stringify({ note }),
     }),
-  /** 366 — 연말 팀 성과 정리(한 장 md) */
-  teamSummary: (year: string) => request<{ year: string; markdown: string; done: number }>(`/api/team-summary?year=${year}`),
   /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 유관부서 담당) */
   handoverTargets: (old: string) =>
     request<{ projects: { id: string; title: string; status: string; role: string }[] }>(

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { getMe, isManager } from "../me";
-import { personLink, projectLink } from "../nav";
+import { listLink, projectLink } from "../nav";
 import { isLeader, leftLabel } from "../people";
 import type { Contribution, Meta, Milestone, Project } from "../types";
 import Explain from "./Explain";
 import { RetroField, RetroText } from "./RetroText";
-import { DoneCard } from "./YearCard";
+import { DoneCard } from "./DoneCard";
 
 /**
  * 담당과 역할 (TODO 237 · 239) — 사람마다 역할 · 맡은 부분 · 보유 기술(도구) · 담당 기간 · 회고(내가 한 일 · 결과).
@@ -107,7 +107,7 @@ export default function ContributionsCard({
             <li key={row.name} className={row.current ? "contrib-row" : "contrib-row former"} data-person={row.name}>
               <div className="contrib-main">
                 <span className="contrib-name">
-                  <a href={personLink(row.name)} title={`${row.name} — 이력`}>{row.name}</a>
+                  <a href={listLink({ owner: row.name, year: "all" })} title={`${row.name} — 맡은 과제`}>{row.name}</a>
                   {isLeader(meta, row.name) && <span className="tag leader-tag">팀장</span>}
                   {!row.current && <span className="tag former-tag">예전 담당</span>}
                   {leftLabel(meta, row.name) && <span className="tag left-tag">{leftLabel(meta, row.name)}</span>}
@@ -294,7 +294,7 @@ export function ContributionForm({
         <label className="contrib-skills-label">
           <span>보유 기술(도구) <span className="muted">(쉼표로 여러 개 · 10개까지)</span></span>
           <input value={skills} onChange={(event) => setSkills(event.target.value)}
-                 placeholder="예: Python, SQL, MES — 언어 · 소프트웨어 · 장비 (분석 기법 · 방법은 경험의 역량 태그로)" aria-label="보유 기술(도구)" />
+                 placeholder="예: Python, SQL, MES — 언어 · 소프트웨어 · 장비" aria-label="보유 기술(도구)" />
         </label>
       </div>
       {suggestions.length > 0 && (

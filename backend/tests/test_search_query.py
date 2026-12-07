@@ -21,8 +21,6 @@ def _seed(client):
     client.post(f"/api/projects/{a}/entries", json={"date": "2026-03-02", "title": "판정 기준 회의", "body": "불량 유형을 형태로 다시 나눔"})
     client.post(f"/api/projects/{b}/entries", json={"date": "2025-04-02", "title": "점검표 정리", "body": "불량 유형 집계 표"})
     client.put(f"/api/projects/{a}/contributions/김민준", json={"role": "주관", "did": "- 두 단계 판정 설계", "skills": ["Python"]})
-    client.post("/api/activities", json={"person": "이서연", "kind": "education", "title": "품질 데이터 분석 과정",
-                                         "date": "2026-05-10", "takeaway": "관리도 읽는 법"})
     return a, b
 
 
@@ -69,9 +67,7 @@ def test_contributions_and_activities_are_found(client):
     hit = _find(client, "두 단계 판정")["contributions"]
     assert [(c["project_id"], c["name"]) for c in hit] == [(a, "김민준")]
     assert _find(client, "Python 담당:김민준")["contributions"][0]["role"] == "주관"
-    act = _find(client, "관리도")["activities"]
-    assert act and act[0]["person"] == "이서연" and act[0]["title"] == "품질 데이터 분석 과정"
-    assert _find(client, "관리도 종류:과제")["activities"] == []
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 # ── 2차 — 띄어쓰기 무시 · 같은 말 · 초성 · 미리보기 (254 2차) ──────────────────
@@ -87,10 +83,7 @@ def test_synonyms_from_skill_dictionary(client):
     client.post("/api/projects", json={"title": "요구사항 관리 체계 정비"})
     found = _find(client, "VOC")
     assert found["projects"] == []                                                           # VOC 는 사전에 없다
-    client.put("/api/settings", json={"skill_dictionary": [{"axis": "업무", "name": "요구사항 관리", "aliases": ["VOC 분석", "VOC"]}]})
-    found = _find(client, "VOC")
-    assert [p["title"] for p in found["projects"]] == ["요구사항 관리 체계 정비"]
-    assert found["parsed"]["synonyms"] == {"VOC": ["요구사항 관리", "VOC 분석"]}
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 def test_chosung_finds_titles_and_owner_names(client):

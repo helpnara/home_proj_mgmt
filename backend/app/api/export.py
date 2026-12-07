@@ -31,17 +31,6 @@ def _attachment(content: bytes | str, filename: str, media_type: str) -> Respons
     return Response(content=body, media_type=media_type, headers={"Content-Disposition": _disposition(filename)})
 
 
-@router.get("/team-summary")
-def team_summary(year: str = Query(..., pattern=r"^\d{4}$"), conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """366 (D10) — 연말 팀 성과 정리: 한 장 md(AI 없이 표와 숫자만)."""
-    from ..services import team_summary as team_summary_service
-
-    try:
-        return team_summary_service.build(conn, year)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
 @router.get("/backup")
 def backup_everything(
     assets: str = Query("all", pattern="^(all|none)$"),

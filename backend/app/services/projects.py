@@ -14,7 +14,7 @@ from ..vault import markdown as md
 from ..vault import versions
 from ..vault import paths
 from ..vault.indexer import index_project, refresh_problems
-from . import activities as activities_service
+from ..names import split_people
 from . import settings as settings_service
 from . import trash as trash_service
 
@@ -223,13 +223,13 @@ def normalize_partners(value: object) -> list[dict]:
             team, people = row, []
         elif isinstance(row, dict):
             team = str(row.get("team") or "").strip()
-            people = activities_service.split_people(
+            people = split_people(
                 row.get("people") if isinstance(row.get("people"), str) else None
             ) or list(dict.fromkeys(
                 # 281 — 목록으로 와도 칸 안의 쉼표는 나눈다(["김철수, 박민수"] → 둘)
                 name
                 for item in (row.get("people") or [])
-                for name in activities_service.split_people(item)
+                for name in split_people(item)
             ))
         else:
             continue
@@ -309,14 +309,10 @@ def max_sequence(names: list[str], prefix: str) -> int:
 
 
 def clean_need_skills(value: object) -> list[str]:
-    """필요 역량 (TODO 292 D) — 사전의 이름으로 맞춘다(같은 말 · 대소문자). 사전에 없으면 적은 그대로, 10개까지."""
-    from ..experience import skills as skill_rules
-    from . import settings as settings_service
-
-    index = skill_rules.index(settings_service.skill_dictionary())
+    """필요 역량 (TODO 292 D) — 적은 그대로, 같은 것은 한 번, 10개까지. (가정용 TODO 2 — 역량 사전에 맞추기는 뺐다)"""
     out: list[str] = []
     for raw in rules.split_list(value)[:10]:
-        name = index.get(skill_rules.key(raw), ("", raw))[1]
+        name = str(raw).strip()
         if name and name not in out:
             out.append(name)
     return out
@@ -754,22 +750,6 @@ def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> i
         doc.meta["predecessors"] = [mapping.get(str(item), str(item)) for item in old]
         md.save(path, doc)
         changed += 1
-    for path in settings.intakes_dir.glob("*/request.md"):
-        try:
-            doc = md.load(path)
-        except Exception:
-            continue
-        updates = {key: mapping[str(doc.meta.get(key))]
-                   for key in ("project_id", "merged_into", "demoted_from") if str(doc.meta.get(key) or "") in mapping}
-        if not updates:
-            continue
-        doc.meta.update(updates)
-        md.save(path, doc)
-        changed += 1
-    # 경험이 적어 둔 과제 번호 (TODO 257 · 2단계.md ⑧)
-    from . import experiences as experiences_service
-
-    changed += experiences_service.rewrite_project_refs(mapping)
     return changed
 
 
@@ -1162,8 +1142,4 @@ def archive_project(conn: sqlite3.Connection, project_id: str) -> None:
     )
     conn.execute("DELETE FROM project WHERE id = ?", (project_id,))
     conn.execute("DELETE FROM search_fts WHERE project_id = ?", (project_id,))
-    # 이 과제로 착수·병합된 접수는 풀로 돌아간다 — 미아가 되지 않게 (TODO 145)
-    from . import intakes as intakes_service
-
-    intakes_service.detach_from_project(conn, project_id, row["title"] if row else directory.name)
     conn.commit()

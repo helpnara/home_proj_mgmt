@@ -4,11 +4,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from pathlib import Path
-
-from ..config import FINISHED_STATUSES, get_settings
+from ..config import FINISHED_STATUSES
 from ..vault import markdown as md
-from ..vault import paths, versions
 from ..vault.indexer import index_project
 from . import settings as settings_service
 from .projects import now_iso, project_dir
@@ -41,17 +38,14 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
             FINISHED_STATUSES,
         )
     }
-    # 과제 담당 말고 이 이름이 적힌 기록 (TODO 275) — 면담 · 교육 · 경험 · 접수 리더 · 유관부서 담당.
+    # 과제 담당 말고 이 이름이 적힌 기록 (TODO 275) — 유관부서 담당 · 담당과 역할.
     # 명부에서 이름을 고치거나 뺄 때 "기록이 남는다" 를 알리고, 명부에 없는 이름도 [통일]로 고칠 수 있게
     # 281 — 한 칸에 쉼표로 여럿을 적은 이름("홍길동, 김철수")은 **사람마다** 센다(접수 리더 · 유관부서 담당자 등)
-    from .activities import split_people
+    from ..names import split_people
 
     records: dict[str, int] = {}
-    for sql in ("SELECT person AS name, COUNT(*) AS n FROM meeting GROUP BY person",
-                "SELECT person AS name, COUNT(*) AS n FROM activity GROUP BY person",
-                "SELECT person AS name, COUNT(*) AS n FROM experience GROUP BY person",
-                "SELECT leader AS name, COUNT(*) AS n FROM intake WHERE leader IS NOT NULL AND leader != '' GROUP BY leader",
-                "SELECT person AS name, COUNT(*) AS n FROM project_partner WHERE person != '' GROUP BY person",
+    # 가정용 TODO 2 — 면담 · 교육 · 경험 · 접수 표는 뺐다(유관부서 담당 · 담당과 역할만 센다)
+    for sql in ("SELECT person AS name, COUNT(*) AS n FROM project_partner WHERE person != '' GROUP BY person",
                 "SELECT name, COUNT(*) AS n FROM project_contribution WHERE derived = 0 GROUP BY name"):
         try:
             for row in conn.execute(sql):
@@ -174,71 +168,6 @@ def handover_targets(conn: sqlite3.Connection, old: str) -> list[dict[str, Any]]
     return rows
 
 
-def _rename_person_records(conn: sqlite3.Connection, table: str, old: str, new: str) -> int:
-    """역량 · 면담 기록의 `person` 을 바꾸고 파일을 새 이름의 폴더로 옮긴다 (TODO 214 D9). 옮길 자리에 같은 이름이 있으면 옆에.
-
-    사람 폴더가 이미 있으면 그 안으로 합친다. 비게 된 옛 폴더는 지운다.
-    """
-    from . import activities as activities_service
-    from . import meetings as meetings_service
-
-    vault = get_settings().vault_dir
-    person_dir = activities_service.person_dir if table == "activity" else meetings_service.person_dir
-    rows = conn.execute(f"SELECT rel_path FROM {table} WHERE person = ? ORDER BY rel_path", (old,)).fetchall()
-    emptied: set[Path] = set()
-    for row in rows:
-        path = paths.safe_join(vault, row["rel_path"])
-        doc = md.load(path)
-        doc.meta["person"] = new
-        doc.meta["updated_at"] = now_iso()
-        md.save(path, doc)
-        directory = person_dir(new)
-        if path.parent != directory:
-            directory.mkdir(parents=True, exist_ok=True)
-            target = directory / path.name
-            if target.exists():
-                target = paths.unique_path(directory, path.stem, path.suffix)
-            paths.move(path, target)
-            versions.follow(path, target)
-            emptied.add(path.parent)
-    for folder in emptied:
-        # people/<옛 이름>/activities → people/<옛 이름> 순으로, 비었을 때만
-        for candidate in (folder, folder.parent):
-            try:
-                candidate.rmdir()
-            except OSError:
-                break
-    return len(rows)
-
-
-def _rename_intake_leaders(conn: sqlite3.Connection, old: str, new: str, *, pool_only: bool) -> int:
-    """접수의 과제리더(요청자) 이름 (TODO 214 D9). 넘기기는 풀에 있는(판정 전) 접수만 — 닫힌 접수는 그때의 기록이다."""
-    from ..config import INTAKE_POOL_STATUSES
-    from . import intakes as intakes_service
-
-    # 281 — "홍길동, 김철수" 처럼 여럿이 적힌 리더 칸도 — 그 사람만 바꾸고 나머지는 그대로
-    from .activities import split_people
-
-    sql, params = "SELECT id, leader FROM intake WHERE leader LIKE ?", [f"%{old}%"]
-    if pool_only:
-        sql += f" AND status IN ({','.join('?' for _ in INTAKE_POOL_STATUSES)})"
-        params.extend(INTAKE_POOL_STATUSES)
-    count = 0
-    for row in conn.execute(sql + " ORDER BY id", params).fetchall():
-        names = split_people(row["leader"])
-        if old not in names:
-            continue
-        directory = intakes_service.intake_dir(conn, row["id"])
-        request = directory / intakes_service.REQUEST_FILE
-        doc = md.load(request)
-        doc.meta["leader"] = ", ".join(_swap(names, old, new)) if len(names) > 1 else new
-        doc.meta["updated_at"] = now_iso()
-        md.save(request, doc)
-        intakes_service.index_intake(conn, directory)
-        count += 1
-    return count
-
-
 def _names(old: str, new: str, empty_message: str) -> tuple[str, str]:
     """옛 이름은 그대로(손으로 고친 이상한 표기를 고치려고 부르는 자리다), 새 이름은 명부 규칙으로 (TODO 214 F6)."""
     old, new = (old or "").strip(), (new or "").strip()
@@ -281,13 +210,11 @@ def handover(
             if project_id in allowed:
                 changes += _rename_in_projects(conn, [project_id], old, name, handover=True)
         new = " ".join((new or "").split())
-        intakes = _rename_intake_leaders(conn, old, new, pool_only=True) if new and new != old else 0
     else:
         old, new = _names(old, new, "넘길 사람과 받을 사람을 모두 고르세요.")
         picked = None
         targets = _projects_naming(conn, old, include_finished)
         changes = _rename_in_projects(conn, targets, old, new, handover=True)
-        intakes = _rename_intake_leaders(conn, old, new, pool_only=True)
     # 352 — 넘긴 과제마다 진행일지에 한 줄 "(담당) A → B" (+ 인수인계 메모). 실패해도 넘기기는 그대로
     for project_id, owners_changed, _ in changes:
         if not owners_changed:
@@ -302,32 +229,19 @@ def handover(
     changed = [project_id for project_id, _, _ in changes]
     return {"changed": changed, "count": len(changed), "old": old, "new": new,
             "include_finished": include_finished,
-            "counts": {"owners": sum(1 for _, o, _ in changes if o), "partners": sum(1 for _, _, p in changes if p),
-                       "activities": 0, "meetings": 0, "intakes": intakes}}
+            "counts": {"owners": sum(1 for _, o, _ in changes if o), "partners": sum(1 for _, _, p in changes if p)}}
 
 
 def rename_owner(conn: sqlite3.Connection, old: str, new: str) -> dict[str, Any]:
     """사람 표기를 한 번에 바꾼다. **파일이 원본이므로 파일부터 고친다.**
 
     `권 경락` → `권경락` 처럼 이미 쌓인 흔들림을 정리하는 데 쓴다.
-    TODO 214 D9 — 담당 · 유관부서 담당 · 역량 기록 · 면담 기록(파일 이름과 폴더까지) · 접수 과제리더 · 명부.
+    TODO 214 D9 — 담당 · 유관부서 담당 · 명부. (가정용 TODO 2 — 역량 · 면담 · 접수 기록은 뺐다)
     작성자 · 등록자(author · created_by)는 그때의 사실이라 두고, 끝난 과제도 바꾼다(같은 사람의 표기이므로).
     """
-    from ..vault.indexer import index_activities, index_meetings
-
     old, new = _names(old, new, "바꿀 이름과 새 이름을 모두 입력하세요.")
     changes = _rename_in_projects(conn, _projects_naming(conn, old), old, new)
-    activities = _rename_person_records(conn, "activity", old, new)
-    meetings = _rename_person_records(conn, "meeting", old, new)
-    # 경험(TODO 257) — 파일 이름(번호)은 그대로, 사람 폴더만 옮긴다
-    from . import experiences as experiences_service
-
-    experiences = experiences_service.move_person(conn, old, new)
-    if activities:
-        index_activities(conn)
-    if meetings:
-        index_meetings(conn)
-    intakes = _rename_intake_leaders(conn, old, new, pool_only=False)
+    # 가정용 TODO 2 — 역량 · 면담 · 경험 · 접수 기록은 뺐다(그 파일은 데이터 폴더에 그대로 두고 읽지 않는다)
 
     # 명부에서도 이름을 바꾼다 (사번·계정은 그대로 따라간다).
     registered = settings_service.people()
@@ -343,5 +257,4 @@ def rename_owner(conn: sqlite3.Connection, old: str, new: str) -> dict[str, Any]
     conn.commit()
     changed = [project_id for project_id, _, _ in changes]
     return {"changed": changed, "count": len(changed), "old": old, "new": new,
-            "counts": {"owners": sum(1 for _, o, _ in changes if o), "partners": sum(1 for _, _, p in changes if p),
-                       "activities": activities, "meetings": meetings, "experiences": experiences, "intakes": intakes}}
+            "counts": {"owners": sum(1 for _, o, _ in changes if o), "partners": sum(1 for _, _, p in changes if p)}}

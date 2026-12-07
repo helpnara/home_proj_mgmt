@@ -8,7 +8,7 @@ import json
 from fastapi import APIRouter, Depends, Request, Response
 
 from ..config import (
-    ACTIVITY_KINDS, CLASSIFICATIONS, CLASSIFIED_TYPE, COLLAPSED_STATUSES, INTAKE_STATUSES,
+    CLASSIFICATIONS, CLASSIFIED_TYPE, COLLAPSED_STATUSES,
     STATUSES, get_settings,
 )
 from ..deps import get_db
@@ -139,11 +139,6 @@ def _meta(conn: sqlite3.Connection) -> dict:
         ],
         # 과제 속성은 설정에서 더하고 빼고 고칠 수 있다 (TODO 100).
         "types": settings_service.project_types(),
-        # 팀원 역량 이력의 구분 (TODO 72). 과제의 속성과 다른 축이다.
-        "activity_kinds": [{"key": key, "label": label} for key, label in ACTIVITY_KINDS],
-        # 팀원 면담 (TODO 182) — 구분 목록 · 주기(일)
-        "meeting_kinds": settings_service.meeting_kinds(),
-        "meeting_cycle_days": settings_service.meeting_cycle_days(),
         "groups": groups,
         # 과제 중 **그룹을 안 적은 것**이 있으면 [미지정] 으로 고를 수 있어야 한다.
         # 홈의 그룹별 표가 이미 그 줄을 세우고 `group=none` 으로 이어 준다 (TODO 90).
@@ -182,15 +177,8 @@ def _meta(conn: sqlite3.Connection) -> dict:
             for lists in [settings_service.classifications()]
         ],
         "classified_type": CLASSIFIED_TYPE,
-        # 접수 (TODO 136) — 상태 이름표와 묵힘 기준일
-        "intake_statuses": [
-            {"key": key, "label": label, "pool": pool} for key, label, pool in INTAKE_STATUSES
-        ],
-        "intake_stale_days": settings_service.intake_stale_days(),
         # 효과 금액 단위 확인 기준선 (TODO 214 D4, 억원/년) — 한 칸이 이보다 크면 화면이 저장 전에 묻는다. 0 은 묻지 않음
         "effect_confirm_over": settings_service.effect_confirm_over(),
-        # 사전점검 체크리스트 (TODO 155) — 항목·단계·점수와 구간 기준
-        "precheck": _precheck_meta(),
         # 마지막으로 vault 를 훑었을 때 읽지 못한 파일 · 값 (TODO 164) — 홈 · 과제목록이 늘 띄운다
         "problems": [{"path": item.rel_path, "reason": item.reason} for item in indexer.LAST_PROBLEMS],
     }
@@ -222,18 +210,6 @@ def reindex(conn: sqlite3.Connection = Depends(get_db)) -> dict:
         "indexed": indexed,
         # 읽지 못한 파일은 조용히 넘기지 않고 화면에 알린다.
         "problems": [{"path": item.rel_path, "reason": item.reason} for item in problems],
-    }
-
-
-def _precheck_meta() -> dict:
-    from ..services import precheck
-
-    items = precheck.definition()
-    return {
-        "items": items,
-        "thresholds": precheck.thresholds(),
-        "max": sum(max(c[1] for c in item["choices"]) for item in items),
-        "bands": [{"key": key, "label": label} for key, label in precheck.BANDS],
     }
 
 

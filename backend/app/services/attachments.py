@@ -445,26 +445,11 @@ def cleanup_orphans(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def total_usage(conn: sqlite3.Connection) -> tuple[int, int]:
-    """전체 첨부의 (용량 바이트, 개수) — 과제 첨부(색인) + 접수 첨부(폴더) (TODO 204 · 197 ③)."""
+    """전체 첨부의 (용량 바이트, 개수) — 과제 첨부(색인) (TODO 204 · 197 ③). 가정용 TODO 2 — 접수 첨부는 뺐다."""
     row = conn.execute(
         "SELECT COUNT(*) AS n, COALESCE(SUM(size_bytes), 0) AS total FROM attachment"
     ).fetchone()
     count, total = int(row["n"] or 0), int(row["total"] or 0)
-    intakes = get_settings().intakes_dir
-    try:
-        folders = [child / "assets" for child in intakes.iterdir() if child.is_dir()]
-    except OSError:
-        folders = []
-    for folder in folders:
-        for root, _, filenames in os.walk(folder):
-            for name in filenames:
-                if name.endswith((".part", ".tmp")):
-                    continue
-                try:
-                    total += os.stat(os.path.join(root, name)).st_size
-                except OSError:
-                    continue
-                count += 1
     return total, count
 
 

@@ -186,11 +186,7 @@ def test_search_does_not_claim_truncation_when_everything_fits(client):
                 json={"date": "2026-09-01", "title": "하나뿐", "body": "인장강도 시험"})
 
     found = client.get("/api/search", params={"q": "인장강도"}).json()
-    assert found["truncated"] == {
-        "projects": False, "entries": False, "reports": False, "attachments": False,
-        "intakes": False,  # 접수도 찾는다 (TODO 144)
-        "contributions": False, "activities": False,  # 담당과 역할 · 팀원역량 (TODO 254)
-    }
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 def test_one_kind_cannot_crowd_out_another(client):

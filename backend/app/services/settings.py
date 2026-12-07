@@ -54,32 +54,10 @@ DEFAULTS: dict[str, Any] = {
     # 과제 분류 넷의 목록 (TODO 136). **null 이면 아직 정한 적이 없다** — 코드의 기본 목록을 쓴다.
     # {"nature": [...], "category": [...], "delivery": [...], "cost_kind": [...]}
     "classifications": None,
-    # 접수 본문 서식 (TODO 136). 비우면 기본 서식. 섹션 제목을 과제 개요에 맞춰 두면
-    # 승격할 때 그대로 넘어간다 (괄호·줄표 앞까지 비교).
-    "intake_template": "",
-    # 접수 후 이 날수가 지나도 판정이 없으면 홈에 알린다. 요청자에게 가장 나쁜 것은 답이 없는 것이다.
-    "intake_stale_days": 14,
     # 335 — 첨부 한 개의 최대 크기(MB). 넘으면 올리기 전에 거절한다 — 수 GB 파일 하나로 서버 PC 가 멈추지 않게
     "attach_max_mb": 2048,
-    # 접수 사전점검 체크리스트 (TODO 155). **null 이면 기본 목록**(사용자가 준 다섯 분류 · 열 항목).
-    # [{"group": "필요성", "item": "…", "choices": [["근거 명확", 10], …]}, …]
-    "precheck_items": None,
-    # 점수 구간 — 이상이면 착수 권장 / 이상이면 보완 필요 / 그 아래 보류 검토
-    "precheck_thresholds": [80, 60],
-    # 팀원 면담의 구분 (TODO 182). **null 이면 기본 목록**(정기 · 목표 설정 · 중간 점검 · 수시 · 고충).
-    "meeting_kinds": None,
-    # 마지막 면담에서 이 날수가 지나면 "면담에서 먼저 볼 사람" 에 세운다 (TODO 182)
-    "meeting_cycle_days": 90,
     # 369 — 보고 기준 주기(일). 마지막 보고에서 이 날수가 지나면 홈 "오래 보고되지 않은 과제" 에 서고, 보고대상의 D+ 가 노랗게(두 배면 빨갛게)
     "report_cycle_days": 7,
-    # 역량 사전 (TODO 260 · 253 의 4단계). **null 이면 기본**(설계 원본 9절의 46개) — [{"axis", "name", "aliases"}]
-    "skill_dictionary": None,
-    # 보유 기술 사전 (TODO 273). **null 이면 기본**(언어 · 소프트웨어 · 장비 서른 개쯤) — [{"name", "aliases"}]
-    "tool_dictionary": None,
-    # 팀 목표 역량 · 보유 기술 (TODO 284 2단계) — [{kind: "역량" | "보유 기술", name, want: 사람 수}]
-    "team_skill_targets": [],
-    # 업무 이력 파일의 익명화 치환표 (TODO 262). null 이면 비어 있음 — {"rules": [{kind, from, to}], "patterns": [{kind, regex, to}]}
-    "anonymize_rules": None,
     # 백업에 첨부(assets)를 넣지 않는다 (TODO 202 · 197) — 첨부가 GB 단위면 백업이 조용히 실패했다.
     # 끄면(False, 기본) 지금처럼 전부 넣는다. 백업 서비스가 읽는다.
     "backup_skip_assets": False,
@@ -90,7 +68,7 @@ DEFAULTS: dict[str, Any] = {
 # 문자열로 다루는 항목. 나머지는 형태를 그대로 지킨다.
 # 팀 코드(project_code)는 여기서 빼 저장할 때도 검사한다 (TODO 214 D16).
 _TEXT_KEYS = ("author", "report_template", "update_dir",
-              "ai_prompt_prefix", "ai_prompt_suffix", "intake_template")
+              "ai_prompt_prefix", "ai_prompt_suffix")
 
 
 def _path():
@@ -99,10 +77,8 @@ def _path():
 
 # 값의 모양 (TODO 163). 손으로 고친 설정 파일의 값 하나가 모양이 다르면(`"backup_every_hours": "매일"`)
 # 그 값을 쓰는 곳이 모두 넘어졌다. 읽을 때 한 번 걸러 **그 값만** 기본값으로 둔다.
-_NULLABLE_SHAPES: dict[str, type] = {"project_types": list, "classifications": dict, "precheck_items": list,
-                                      "meeting_kinds": list, "skill_dictionary": list, "tool_dictionary": list,
-                                      "anonymize_rules": dict}
-_POSITIVE_KEYS = ("backup_keep", "backup_every_hours", "intake_stale_days", "meeting_cycle_days", "attach_max_mb", "report_cycle_days")
+_NULLABLE_SHAPES: dict[str, type] = {"project_types": list, "classifications": dict}
+_POSITIVE_KEYS = ("backup_keep", "backup_every_hours", "attach_max_mb", "report_cycle_days")
 _ZERO_OK_KEYS = ("backup_keep_weekly", "backup_keep_monthly")
 
 # 마지막으로 읽을 때 기본값으로 바꾼 열쇠 — 설정 화면이 알린다.
@@ -136,9 +112,6 @@ def _shape_ok(key: str, value: Any) -> bool:
         if key in _ZERO_OK_KEYS:
             return value >= 0
         return True
-    if key == "precheck_thresholds":
-        return (isinstance(value, list) and len(value) == 2
-                and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value))
     return isinstance(value, type(default))
 
 
@@ -211,36 +184,8 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             current[key] = validate_project_types(updates[key])
         elif key == "classifications":
             current[key] = validate_classifications(updates[key])
-        elif key in ("intake_stale_days", "meeting_cycle_days", "attach_max_mb", "report_cycle_days"):
+        elif key in ("attach_max_mb", "report_cycle_days"):
             current[key] = _positive_int(key, updates[key])
-        elif key == "meeting_kinds":
-            current[key] = validate_meeting_kinds(updates[key])
-        elif key == "skill_dictionary":
-            from ..experience import skills as skill_rules
-
-            current[key] = skill_rules.validate(updates[key])
-        elif key == "team_skill_targets":
-            from . import team_skills
-
-            current[key] = team_skills.validate_targets(updates[key])
-        elif key == "tool_dictionary":
-            from ..experience import tools as tool_rules
-
-            current[key] = tool_rules.validate(updates[key])
-        elif key == "anonymize_rules":
-            from . import experience_export
-
-            current[key] = experience_export.validate_rules(updates[key])
-        elif key == "precheck_items":
-            from . import precheck
-
-            # 빈 글·빈 목록은 "기본 목록으로" — 고를 것 없는 체크리스트는 체크리스트가 아니다
-            value = updates[key]
-            current[key] = None if (isinstance(value, (str, list)) and not value) else precheck.validate_items(value)
-        elif key == "precheck_thresholds":
-            from . import precheck
-
-            current[key] = precheck.validate_thresholds(check_thresholds(updates[key]))
         elif key == "entry_templates":
             # 빈 서식은 저장하지 않는다 — 비우면 "기본 서식으로 되돌린다"는 뜻이다.
             current[key] = {
@@ -248,8 +193,19 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             }
         else:
             current[key] = updates[key]
-    write_atomic(_path(), json.dumps(current, ensure_ascii=False, indent=2) + "\n")
+    # 가정용 TODO 3 — 이 판이 모르는 값(기업용 판의 역량 사전 · 면담 종류 · 접수 서식 …)은 파일에 있던 그대로 둔다.
+    # 아는 값만 다시 쓰면 가정용 판에서 한 번 저장하는 순간 사라져, 되돌리기로 기업용 판에 돌아갔을 때 잃는다.
+    write_atomic(_path(), json.dumps({**_unknown_stored(), **current}, ensure_ascii=False, indent=2) + "\n")
     return current
+
+
+def _unknown_stored() -> dict[str, Any]:
+    """설정 파일에 있지만 이 판의 기본값 목록에 없는 열쇠와 값 — 읽지 못하면 빈 것."""
+    try:
+        stored = json.loads(_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {key: value for key, value in stored.items() if key not in DEFAULTS} if isinstance(stored, dict) else {}
 
 
 def write_atomic(path, text: str) -> None:
@@ -275,23 +231,6 @@ def write_atomic(path, text: str) -> None:
         except OSError:
             pass
         raise
-
-
-def check_thresholds(value: Any) -> list[float]:
-    """사전점검 기준 — 숫자 둘, 0~100, [착수 권장 ≥ 보완 필요] (TODO 205 ㉞). 파이썬 내부 문구 대신 한글로."""
-    shape = "사전점검 기준은 [착수 권장, 보완 필요] 두 숫자여야 합니다 (예: 80, 60)."
-    if not isinstance(value, (list, tuple)) or len(value) != 2:
-        raise ValueError(shape)
-    numbers: list[float] = []
-    for item in value:
-        if isinstance(item, bool) or not isinstance(item, (int, float)) or item != item or item in (float("inf"), float("-inf")):
-            raise ValueError(shape)
-        if not 0 <= item <= 100:
-            raise ValueError(f"사전점검 기준은 0부터 100 사이여야 합니다 (받은 값: {item}).")
-        numbers.append(item)
-    if numbers[0] < numbers[1]:
-        raise ValueError(f"착수 권장 기준({numbers[0]})이 보완 필요 기준({numbers[1]})보다 낮을 수 없습니다.")
-    return numbers
 
 
 def check_people(value: Any) -> None:
@@ -383,57 +322,9 @@ def person_name(value: object, field: str = "person") -> str:
 
 # ── 역량 사전 (TODO 260) ────────────────────
 
-def skill_dictionary() -> list[dict[str, Any]]:
-    """지금 쓰는 역량 사전 — 설정에 없거나 비면 기본."""
-    from ..experience import skills as skill_rules
-
-    stored = load().get("skill_dictionary")
-    if isinstance(stored, list) and stored:
-        try:
-            return skill_rules.validate(stored) or skill_rules.default_dictionary()
-        except ValueError:
-            return skill_rules.default_dictionary()
-    return skill_rules.default_dictionary()
-
-
-def tool_dictionary() -> list[dict[str, Any]]:
-    """지금 쓰는 보유 기술 사전(TODO 273) — 설정에 없거나 비면 기본."""
-    from ..experience import tools as tool_rules
-
-    stored = load().get("tool_dictionary")
-    if isinstance(stored, list) and stored:
-        try:
-            return tool_rules.validate(stored) or tool_rules.default_dictionary()
-        except ValueError:
-            return tool_rules.default_dictionary()
-    return tool_rules.default_dictionary()
-
-
 # ── 팀원 면담 (TODO 182) ────────────────────
 
 DEFAULT_MEETING_KINDS = ["정기", "목표 설정", "중간 점검", "수시", "고충"]
-
-
-def meeting_kinds() -> list[str]:
-    stored = load().get("meeting_kinds")
-    return list(stored) if isinstance(stored, list) and stored else list(DEFAULT_MEETING_KINDS)
-
-
-def validate_meeting_kinds(value: Any) -> list[str] | None:
-    """줄바꿈 · 쉼표로 적어 보내도 받는다. 비우면 기본 목록으로(null)."""
-    items = value if isinstance(value, list) else str(value or "").replace(",", "\n").splitlines()
-    out: list[str] = []
-    for item in items:
-        text = str(item or "").strip()
-        if not text:
-            continue
-        if len(text) > CLASSIFICATION_MAX_LEN:
-            raise ValueError(f"면담 구분은 {CLASSIFICATION_MAX_LEN}자까지입니다: {text}")
-        if text not in out:
-            out.append(text)
-    if len(out) > CLASSIFICATION_MAX_ITEMS:
-        raise ValueError(f"면담 구분은 {CLASSIFICATION_MAX_ITEMS}개까지입니다.")
-    return out or None
 
 
 def report_cycle_days() -> int:
@@ -442,13 +333,6 @@ def report_cycle_days() -> int:
         return max(1, int(load()["report_cycle_days"]))
     except (TypeError, ValueError, KeyError):
         return int(DEFAULTS["report_cycle_days"])
-
-
-def meeting_cycle_days() -> int:
-    try:
-        return max(1, int(load()["meeting_cycle_days"]))
-    except (TypeError, ValueError):
-        return int(DEFAULTS["meeting_cycle_days"])
 
 
 def leader_name(stored: dict[str, Any] | None = None) -> str:
@@ -558,26 +442,12 @@ def validate_classifications(value: Any) -> dict[str, list[str]]:
     return out
 
 
-def intake_template() -> str:
-    """접수 본문 서식. 비워 두면 기본 서식."""
-    from . import intakes
-
-    return str(load()["intake_template"]).strip() or intakes.DEFAULT_TEMPLATE
-
-
 def attach_max_bytes() -> int:
     """335 — 첨부 한 개의 최대 크기(바이트)."""
     try:
         return max(1, int(load()["attach_max_mb"])) * 1024 * 1024
     except (TypeError, ValueError):
         return int(DEFAULTS["attach_max_mb"]) * 1024 * 1024
-
-
-def intake_stale_days() -> int:
-    try:
-        return max(1, int(load()["intake_stale_days"]))
-    except (TypeError, ValueError):
-        return int(DEFAULTS["intake_stale_days"])
 
 
 # ── AI 요약 프롬프트 (TODO 71) ────────────────────────
@@ -809,9 +679,7 @@ LABELS = {
     "backup_keep_weekly": "주 단위로 남길 백업 수",
     "backup_keep_monthly": "달 단위로 남길 백업 수",
     "backup_every_hours": "백업 주기(시간)",
-    "intake_stale_days": "묵힘 기준일",
     "attach_max_mb": "첨부 최대 크기(MB)",
-    "meeting_cycle_days": "면담 주기(일)",
     "report_cycle_days": "보고 기준 주기(일)",
     "effect_confirm_over": "효과 금액 확인 기준(억원/년)",
 }

@@ -122,13 +122,13 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
   }
 
   const save = () => {
-    // 275 — 이름 칸을 고친 줄: 명부만 바뀌면 과제 · 면담 · 교육 · 경험은 옛 이름으로 남는다. 함께 바꿀지 묻는다
+    // 275 — 이름 칸을 고친 줄: 명부만 바뀌면 과제는 옛 이름으로 남는다. 함께 바꿀지 묻는다
     const renamed = people.filter((p) => p.former && p.name.trim() && p.former !== p.name.trim());
     const withRecords = renamed.filter((p) => (p.used ?? 0) + (p.records ?? 0) > 0);
     let follow = false;
     if (withRecords.length) {
       const list = withRecords.map((p) => `${p.former} → ${p.name.trim()} (과제 ${p.used ?? 0} · 다른 기록 ${p.records ?? 0})`).join("\n");
-      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 과제 · 면담 · 교육 · 경험 · 접수의 이름도 함께 바꿉니다(권장).\n[취소] 명부의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
+      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 과제의 이름도 함께 바꿉니다(권장).\n[취소] 명부의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
     }
     return run(async () => {
       if (follow) {
@@ -279,20 +279,20 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
         <br />
         이름은 한 칸에 한 사람 — 쉼표 · <code>/ \</code> 없이 40자까지. 사번은 비워 두거나, 적으면 사람마다 달라야 합니다.
         <br />
-        <b>팀장</b> — 이름 왼쪽 동그라미로 <b>한 명</b>을 고릅니다. 고르면 서버 PC · 팀장 PC 에서 쓴 기록의 작성자가 그 이름이 되고, 면담 대상에서 빠지며,
+        <b>팀장</b> — 이름 왼쪽 동그라미로 <b>한 명</b>을 고릅니다. 고르면 서버 PC · 팀장 PC 에서 쓴 기록의 작성자가 그 이름이 되고,
         화면 곳곳에 "팀장" 딱지가 붙습니다(과제 · 숫자는 그대로 셉니다). 팀장이 바뀌면 동그라미를 옮기면 됩니다.
         <br />
         <b>팀장 PC</b> — 팀장 줄에 적은 IP 는 <b>팀장 PC</b> 입니다. 서버를 따로 두었을 때 그 PC 에서 연 화면은 <b>서버 운영(데이터 위치 · 백업 폴더 ·
         되살리기)을 뺀 모든 것</b>을 할 수 있습니다. 팀장 지정 · 팀장 PC 주소 · 팀장의 떠난 날은 <b>서버 PC(관리자)에서만</b> 바꿉니다 (TODO 247).
         <br />
         <b>PC 주소</b> — 팀원 <b>개인 PC 의 IP</b> 를 적으면, 그 PC 에서 공유 주소로 연 화면은 그 사람으로 보고{" "}
-        <b>담당 과제의 진행일지 · 첨부 · 개요</b>를 고칠 수 있습니다. 본인 면담은 보기만 됩니다. 가상 PC · 공용 PC 는 적지 마세요 —
+        <b>담당 과제의 진행일지 · 첨부 · 개요</b>를 고칠 수 있습니다. 가상 PC · 공용 PC 는 적지 마세요 —
         적지 않은 PC 는 지금처럼 보기만 됩니다. IP 가 바뀌면 여기서 고치면 됩니다.
       </CardIntro>
 
 
       {people.length > 0 && !leaderRow && (
-        <p className="hint warn-text leader-missing">아직 팀장을 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자 · 면담 대상이 따라갑니다.</p>
+        <p className="hint warn-text leader-missing">아직 팀장을 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자가 따라갑니다.</p>
       )}
       {/* 278 · 355 — 첫 줄 두 단: 왼쪽 명부(칸 폭이 글자에 맞음 — 277), 오른쪽 명부에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
       <div className="people-split">
@@ -350,7 +350,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
               >
                 <td>
                   <div className="name-with-leader">
-                  {/* 팀장 한 명 (TODO 235) — 작성자 · 면담 대상 · 딱지가 이것을 따른다 */}
+                  {/* 팀장 한 명 (TODO 235) — 작성자 · 딱지가 이것을 따른다 */}
                   <input
                     type="radio"
                     name="people-leader"
@@ -476,7 +476,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           <span className="muted">오타이거나 명부에 넣어야 할 사람</span>
         </div>
         {unregistered.length === 0 ? (
-          <p className="hint people-side-empty">없습니다 — 과제 · 면담 · 교육 · 경험 · 접수에 적힌 이름이 모두 명부에 있습니다.</p>
+          <p className="hint people-side-empty">없습니다 — 과제에 적힌 이름이 모두 명부에 있습니다.</p>
         ) : (
           <ul className="unregistered-list">
             {unregistered.map((item) => (
@@ -600,7 +600,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           departed={departedSet}
           message={
             <>
-              과제 담당 · 유관부서 담당 · 역량 기록 · 면담 기록 · 접수 과제리더의 표기를 함께 바꾸고, 명부의 이름도 바꿉니다.
+              과제 담당 · 유관부서 담당의 표기를 함께 바꾸고, 명부의 이름도 바꿉니다.
               작성자는 그때의 사실이라 그대로 둡니다.
             </>
           }

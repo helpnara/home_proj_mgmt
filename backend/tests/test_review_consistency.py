@@ -447,21 +447,6 @@ def test_report_date_problem_is_cleared_not_piled_up(client, vault_dir):
     assert len(again) == 1
 
 
-def test_hand_written_activity_and_meeting_values_are_listed(client, vault_dir):
-    activity = vault_dir / "people" / "김철수" / "activities" / "교육.md"
-    activity.parent.mkdir(parents=True)
-    activity.write_text("---\nperson: 김철수\ndate: 지난주\nkind: 모르는구분\ntitle: 교육\n---\n", encoding="utf-8")
-    meeting = vault_dir / "people" / "김철수" / "meetings" / "면담.md"
-    meeting.parent.mkdir(parents=True)
-    meeting.write_text("---\nperson: 김철수\ndate: 어제\nkind: 정기\n---\n", encoding="utf-8")
-    found = problems(client)
-    activity_reasons = [item["reason"] for item in found if item["path"].endswith("activities/교육.md")]
-    assert any("구분(kind)" in text for text in activity_reasons)
-    assert any("date" in text for text in activity_reasons)
-    assert any(item["path"].endswith("meetings/면담.md") for item in found)
-    assert activity.read_text(encoding="utf-8").count("지난주") == 1
-
-
 def test_far_future_date_in_a_hand_written_entry_is_listed(client, vault_dir):
     project = make(client)
     logs = index_of(vault_dir, project["id"]).parent / "logs"

@@ -26,23 +26,6 @@ def test_put_get_list_and_drop(client, vault_dir):
     assert client.get("/api/drafts").json()["items"] == []
 
 
-def test_every_editor_kind_is_described(client):
-    project = client.post("/api/projects", json={"title": "과제"}).json()
-    entry = client.post(f"/api/projects/{project['id']}/entries",
-                        json={"date": "2026-09-01", "title": "첫 기록", "body": "b"}).json()
-    report = client.post(f"/api/projects/{project['id']}/reports/draft", json={}).json()
-    intake = client.post("/api/intakes", json={"title": "요청"}).json()
-    for key in (f"entry:{entry['id']}", f"overview:{project['id']}", f"report:{report['id']}", f"intake:{intake['id']}"):
-        assert client.put(f"/api/drafts/{key}", json={"content": "글"}).status_code == 200
-    described = {item["key"]: item for item in client.get("/api/drafts").json()["items"]}
-    assert described[f"entry:{entry['id']}"]["label"] == "진행일지 고치기 — 첫 기록"
-    assert described[f"entry:{entry['id']}"]["link"].endswith(f"?draft=entry-{entry['id']}")
-    assert described[f"overview:{project['id']}"]["link"].endswith("?draft=overview")
-    assert described[f"report:{report['id']}"]["link"].endswith(f"?report={report['id']}")
-    assert described[f"intake:{intake['id']}"]["link"] == f"#/intakes/{intake['id']}?draft=body"
-    assert not any(item["missing"] for item in described.values())
-
-
 def test_draft_of_a_deleted_project_is_listed_as_missing(client):
     project = client.post("/api/projects", json={"title": "지울 과제"}).json()
     client.put(f"/api/drafts/overview:{project['id']}", json={"content": "글"})

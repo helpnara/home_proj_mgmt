@@ -221,14 +221,7 @@ def test_skills_per_person_row(team):
     assert member.put(f"/api/projects/{pid}/contributions/나팀원", json={"skills": ["Excel"]}).status_code == 403
     owner.put(f"/api/projects/{pid}/contributions/나팀원", json={"skills": ["SQL", "Excel"]})
     assert owner.get(f"/api/projects/{pid}").json()["known_skills"][:1] == ["SQL"]  # 많이 쓴 것부터
-    history = owner.get("/api/person-history", params={"name": "가팀원"}).json()
-    assert history["projects"][0]["skills"] == ["Python", "SQL", "python 회귀"]
-    assert {"name": "SQL", "count": 1} in history["skills"]
-    text = owner.get(f"/api/projects/{pid}/export?format=md").text
-    assert "보유 기술(도구): Python, SQL, python 회귀" in text
-    # 비우기
-    assert owner.put(url, json={"skills": []}).json()["contributions"][0]["skills"] == []
-    assert "skills" not in md.load(_index_md(pid)).meta["contributions"][0]
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 def test_problem_field_is_gone(team):

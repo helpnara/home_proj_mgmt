@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, projectTitleCheck } from "../api";
-import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project, SkillEntry } from "../types";
+import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } from "../types";
 import TagSuggestions from "./TagSuggestions";
 import NeedSkillPicker from "./NeedSkillPicker";
 import UnknownOwners from "./UnknownOwners";
@@ -84,11 +84,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   // 선행 과제 — 여럿일 수 있다(앞 단계 과제 둘을 이어받는 과제). 칩으로 넣고 뺀다 (TODO 172)
   const [predecessors, setPredecessors] = useState<string[]>(initial?.predecessors ?? []);
   const [predecessorInput, setPredecessorInput] = useState("");
-  // 292 D — 필요 역량 칸의 제안(역량 사전 이름)
-  const [skillDict, setSkillDict] = useState<SkillEntry[]>([]);
-  useEffect(() => {
-    api.experienceSkills().then((d) => setSkillDict(d.dictionary)).catch(() => setSkillDict([]));
-  }, []);
   const addPredecessor = (raw: string) => {
     const id = raw.trim().split(/\s+/)[0];
     if (!id) return;
@@ -519,12 +514,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           ))}
         </div>
       )}
-      {creating && form.type === meta.classified_type && (
-        <p className="hint intake-hint">
-          스마트과제는 <a href="#/intakes">과제접수</a>에서 승격해 만들 수도 있습니다 — 접수 번호와 인터뷰 기록이 과제에
-          함께 이어집니다. 급한 건은 여기서 바로 만들어도 됩니다.
-        </p>
-      )}
       {/* ── 유관부서 (TODO 92) ────────────────────────────────────────
           두 팀 이상이 함께 하고, 팀마다 담당자가 여럿인 일이 흔하다.
           팀은 줄로, 사람은 그 줄 안에서 쉼표로 나눈다. */}
@@ -659,7 +648,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             필요 역량 <span className="muted">(선택, 쉼표 구분 — 역량 사전에서 고르면 [후보 보기]가 사람을 찾습니다)</span>
             <input value={form.need_skills} onChange={(event) => update("need_skills", event.target.value)} placeholder="이름을 적거나 아래에서 고르세요" aria-label="필요 역량" />
           </label>
-          <NeedSkillPicker value={form.need_skills} onChange={(next) => update("need_skills", next)} dictionary={skillDict}
+          <NeedSkillPicker value={form.need_skills} onChange={(next) => update("need_skills", next)} dictionary={[]}
             title={form.title} tags={form.tags} project={initial?.id} />
         </div>
       </div>

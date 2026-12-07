@@ -183,7 +183,7 @@ class Settings:
         `--vault E:\\…` 의 USB 가 빠져 있거나 네트워크 드라이브가 끊겼을 때 영어 traceback 만 났다.
         errno · filename 은 그대로 두어 부르는 쪽이 종류를 가릴 수 있다.
         """
-        for path in (self.vault_dir, self.projects_dir, self.people_dir, self.intakes_dir,
+        for path in (self.vault_dir, self.projects_dir,  # 가정용 TODO 2 — people/ · intakes/ 는 만들지 않는다(있으면 그대로 둔다)
                      self.trash_dir, self.index_dir, self.logs_dir):
             try:
                 path.mkdir(parents=True, exist_ok=True)

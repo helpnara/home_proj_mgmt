@@ -1,0 +1,117 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import type { ClassificationKey, Meta } from "../types";
+import { useEditedUnsaved } from "../util";
+import { listProblem } from "../inputRules";
+import { enterToSave } from "./enterSave";
+import CardIntro from "./CardIntro";
+import { Inbox } from "lucide-react";
+import ClassValuesPanel from "./ClassValuesPanel";
+import IconTitle from "./IconTitle";
+import { useNotifyError } from "../notify";
+
+/** 서버와 같은 상한 (TODO 214 U6) — 분류 30자 20개 */
+const CLASS_MAX_ITEMS = 20;
+const CLASS_MAX_LEN = 30;
+
+/**
+ * 과제 분류 넷의 목록 (TODO 136 · 275).
+ * 가정용 TODO 2 — 원래 *과제 분류 · 접수* 카드(IntakeSettingsCard)였다. 접수 서식 · 묵힘 기준 · 사전점검을 빼고 분류만 남겼다.
+ */
+export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSaved: () => void }) {
+  const [lists, setLists] = useState<Record<ClassificationKey, string>>(() => ({
+    nature: "",
+    category: "",
+    delivery: "",
+    cost_kind: "",
+  }));
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
+  // 마지막으로 불러온 값 — 이것과 다르면 "저장 안 함" (TODO 211 ②)
+  const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    const next = Object.fromEntries(meta.classifications.map((info) => [info.key, info.items.join("\n")])) as Record<
+      ClassificationKey,
+      string
+    >;
+    setSaved({ lists: next });
+    setLists(next);
+  }, [meta.classifications]);
+
+  useEditedUnsaved("settings:intake", { lists }, saved, busy);
+
+  const listProblems = Object.fromEntries(
+    meta.classifications.map((info) => [info.key, listProblem(lists[info.key] ?? "", CLASS_MAX_ITEMS, CLASS_MAX_LEN)]),
+  ) as Record<string, string | null>;
+  const problemCount = Object.values(listProblems).filter(Boolean).length;
+  const canSave = !busy && problemCount === 0;
+
+  async function save() {
+    if (!canSave) return;
+    // 275 — 쓰는 값을 목록에서 빼면(이름만 고친 경우 포함) 기존 과제에는 옛 값이 남는다 — 먼저 묻는다
+    try {
+      const { usage } = await api.classificationUsage();
+      const dropped = meta.classifications.flatMap((info) => {
+        const now = (lists[info.key] ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+        return (usage[info.key] ?? []).filter((row) => row.listed && !now.includes(row.value) && row.projects > 0)
+          .map((row) => `${info.label} ‘${row.value}’ (과제 ${row.projects})`);
+      });
+      if (dropped.length && !window.confirm(`쓰는 값을 목록에서 뺍니다:\n${dropped.join("\n")}\n\n기존 과제에는 옛 값이 그대로 남습니다(목록에 없음). `
+        + "이름을 바꾸려는 것이면 [취소]하고 아래 [값 정리]의 [이름 바꾸기]를 쓰세요. 그대로 저장할까요?")) return;
+    } catch {
+      /* 쓰는 수를 못 읽어도 저장은 막지 않는다 */
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.saveSettings({ classifications: lists as unknown as Record<string, string[]> });
+      setSaved({ lists });
+      onSaved();
+      setNotice("저장했습니다.");
+      window.setTimeout(() => setNotice(null), 3000);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card wide intake-settings" onKeyDown={enterToSave(() => void save(), canSave)}>
+      <IconTitle icon={Inbox}>과제 분류</IconTitle>
+      <CardIntro id="intake">
+        과제의 <b>성격 · 분류 · 수행 방식 · 비용구분</b> 목록입니다. <b>한 줄에 하나</b>씩, 목록마다{" "}
+        <b>
+          {CLASS_MAX_LEN}자 {CLASS_MAX_ITEMS}개까지
+        </b>{" "}
+        적습니다. 목록에서 뺀 값도 이미 적힌 과제에서는 지워지지 않습니다.
+      </CardIntro>
+      <div className="class-lists">
+        {meta.classifications.map((info) => (
+          <label key={info.key}>
+            {info.label}
+            <textarea
+              value={lists[info.key] ?? ""}
+              onChange={(e) => setLists((prev) => ({ ...prev, [info.key]: e.target.value }))}
+              rows={6}
+              spellCheck={false}
+              aria-invalid={listProblems[info.key] ? true : undefined}
+            />
+            {listProblems[info.key] && <span className="field-error">{listProblems[info.key]}</span>}
+          </label>
+        ))}
+      </div>
+      {/* 275 — 값마다 쓰는 수 · 이름 바꾸기(쓰는 과제도 함께) */}
+      <ClassValuesPanel meta={meta} onChanged={onSaved} />
+      {notice && <p className="hint notice">{notice}</p>}
+      <div className="form-actions">
+        {problemCount > 0 && <span className="form-warn">고칠 칸 {problemCount}곳 — 칸 옆의 안내를 보세요.</span>}
+        <button disabled={!canSave} onClick={() => void save()}>
+          {busy ? "저장 중…" : "저장"}
+        </button>
+      </div>
+    </div>
+  );
+}

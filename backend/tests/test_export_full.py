@@ -17,8 +17,6 @@ def test_markdown_export_carries_every_project_field(client):
     after = client.post("/api/projects", json={"title": "2단계 확대", "predecessors": [made]}).json()["id"]
     client.post(f"/api/projects/{made}/entries", json={"date": "2026-04-01", "title": "수집 범위 정리", "body": "로그 8종",
                                                        "author": "가팀원", "tags": ["범위"]})
-    client.post("/api/meetings", json={"person": "가팀원", "date": "2026-05-01", "summary": "면담 내용 비밀"})
-    client.post("/api/activities", json={"person": "가팀원", "date": "2026-05-10", "kind": "education", "title": "역량 교육 기록"})
 
     text = client.get(f"/api/projects/{made}/export?format=md").text
     for expected in [
@@ -30,8 +28,6 @@ def test_markdown_export_carries_every_project_field(client):
         "## 2026-04-01 수집 범위 정리", "> 작성: 가팀원 · 태그: 범위",
     ]:
         assert expected in text, expected
-    # 면담 · 팀원 역량은 넣지 않는다
-    assert "면담 내용 비밀" not in text and "역량 교육 기록" not in text
     # 빈 칸은 줄째 뺀다 · 효과 비대상은 그렇게 적는다
     bare = client.post("/api/projects", json={"title": "빈 과제", "no_effect": True}).json()["id"]
     plain = client.get(f"/api/projects/{bare}/export?format=md").text

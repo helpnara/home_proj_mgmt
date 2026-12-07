@@ -24,7 +24,6 @@ MIN_FTS_LENGTH = 3
 KIND_LIMITS = {"project": 30, "entry": 40, "report": 30}
 ATTACHMENT_LIMIT = 20
 # 접수 (TODO 144). 건수가 과제보다 훨씬 적어 LIKE 로 충분하다 — FTS 색인에 넣지 않는다.
-INTAKE_LIMIT = 20
 
 
 def _fts_query(text: str) -> str:
@@ -98,12 +97,10 @@ def _refs_for(
 FIELD_NAMES = {"담당": "owner", "담당자": "owner", "사람": "owner", "태그": "tag", "상태": "status",
                "연도": "year", "해": "year", "종류": "kind"}
 KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "첨부": "attachments",
-              "접수": "intakes", "역량": "activities", "교육": "activities", "행사": "activities", "활동": "activities", "역량강화": "activities", "팀원역량": "activities",
               "회고": "contributions", "역할": "contributions", "담당과역할": "contributions"}
-GROUPS = ("projects", "intakes", "entries", "reports", "attachments", "contributions", "activities")
+GROUPS = ("projects", "entries", "reports", "attachments", "contributions")
 _TOKEN = re.compile(r'(-?)(?:([^\s"]+?)[:：])?"([^"]*)"|(\S+)')
 BIG = 2000
-ACTIVITY_LIMIT = 20
 CONTRIBUTION_LIMIT = 20
 
 
@@ -152,17 +149,7 @@ def is_chosung(word: str) -> bool:
 
 
 def synonyms(word: str) -> list[str]:
-    """같은 말 — 역량 사전의 대표 이름 · 다른 이름이 낱말과 같으면 그 묶음 모두(TODO 254 2차). 낱말 그대로가 먼저."""
-    from ..experience import skills as skill_rules
-    from . import settings as settings_service
-
-    target = skill_rules.key(word)
-    if len(target) < 2:
-        return [word]
-    for entry in settings_service.skill_dictionary():
-        names = [entry["name"], *(entry.get("aliases") or [])]
-        if any(skill_rules.key(n) == target for n in names):
-            return list(dict.fromkeys([word, *names]))
+    """같은 말 묶음. (가정용 TODO 2 — 역량 사전으로 묶던 것을 뺐다. 지금은 낱말 그대로)"""
     return [word]
 
 
@@ -278,7 +265,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
     parsed = parse_query(query)
     words, excludes, fields = parsed["words"], parsed["excludes"], parsed["fields"]
     empty = {"query": query, "parsed": parsed, "projects": [], "entries": [], "reports": [], "attachments": [],
-             "intakes": [], "activities": [], "contributions": [], "total": 0, "truncated": {}}
+             "contributions": [], "total": 0, "truncated": {}}
     if not words and not fields:
         return empty
     wanted = set(parsed["kinds"] or GROUPS)
@@ -365,23 +352,14 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
         attachments = [{"id": r["id"], "project_id": r["project_id"], "project_title": r["project_title"],
                         "orig_name": r["orig_name"], "rel_path": r["rel_path"], "size_bytes": r["size_bytes"]} for r in rows[:cap]]
 
-    intakes: list[dict] = []
-    if "intakes" in wanted and words:
-        intakes, truncated["intakes"] = _intakes(conn, words, excludes, fields, limit or INTAKE_LIMIT, groups)
-
     # 담당과 역할 · 회고 (254 A) — 역할 · 맡은 부분 · 내가 한 일 · 결과 · 기술 · 도구
     contributions: list[dict] = []
     if "contributions" in wanted and (words or fields.get("owner")):
         contributions, truncated["contributions"] = _contributions(conn, words, excludes, fields, facts, limit or CONTRIBUTION_LIMIT, groups)
 
-    # 팀원역량 기록 — 개인 역량 강화 활동 (254 A · 303)
-    activities: list[dict] = []
-    if "activities" in wanted and (words or fields.get("owner")):
-        activities, truncated["activities"] = _activities(conn, words, excludes, fields, limit or ACTIVITY_LIMIT, groups)
-
-    total = len(projects) + len(entries) + len(reports) + len(attachments) + len(intakes) + len(contributions) + len(activities)
+    total = len(projects) + len(entries) + len(reports) + len(attachments) + len(contributions)
     return {**empty, "projects": projects, "entries": entries, "reports": reports, "attachments": attachments,
-            "intakes": intakes, "contributions": contributions, "activities": activities, "total": total,
+            "contributions": contributions, "total": total,
             # 어느 갈래가 잘렸는지. 화면이 "N건" 대신 "N건 이상" 이라고 말하는 근거다.
             "truncated": {k: bool(v) for k, v in truncated.items()}}
 
@@ -391,35 +369,6 @@ def _all_words(text: str, words: list[str], excludes: list[str], groups: dict[st
     low = text.lower()
     return (all(any(_hit(text, alt) for alt in groups.get(w, [w])) for w in words)
             and not any(w.lower() in low for w in excludes))
-
-
-def _intakes(conn: sqlite3.Connection, words: list[str], excludes: list[str], fields: dict, cap: int,
-             groups: dict[str, list[str]] | None = None) -> tuple[list[dict], bool]:
-    """접수 건 — 번호·제목·요청 본문·과제리더·소속·태그를 훑는다 (TODO 144). 낱말이 모두 들어간 것(254).
-
-    반년 뒤 "그 요청 어떻게 됐더라" 를 찾는 길이다. 반려·이관된 것도 찾아져야 한다 —
-    그래서 풀(판정 전)만이 아니라 전부를 본다.
-    """
-    from ..config import INTAKE_STATUS_LABELS
-
-    out = []
-    for row in conn.execute(
-            "SELECT id, title, status, leader, leader_team, received_on, project_id, merged_into, body, tags"
-            " FROM intake ORDER BY received_on DESC, id DESC"):
-        text = " ".join(str(row[k] or "") for k in ("id", "title", "body", "leader", "leader_team", "tags"))
-        if not _all_words(text, words, excludes, groups):
-            continue
-        if any(v not in (row["leader"] or "") for v in fields.get("owner", [])):
-            continue
-        if fields.get("year") and (row["received_on"] or "")[:4] not in fields["year"]:
-            continue
-        out.append({
-            "id": row["id"], "title": row["title"], "status": row["status"],
-            "status_label": INTAKE_STATUS_LABELS.get(row["status"], row["status"]),
-            "leader": row["leader"], "leader_team": row["leader_team"], "received_on": row["received_on"],
-            "project_id": row["project_id"] or row["merged_into"], "snippet": make_snippet(row["body"] or "", words[0] if words else ""),
-        })
-    return out[:cap], len(out) > cap
 
 
 def _contributions(conn, words, excludes, fields, facts, cap, groups=None) -> tuple[list[dict], bool]:
@@ -437,21 +386,6 @@ def _contributions(conn, words, excludes, fields, facts, cap, groups=None) -> tu
         body = "\n".join(str(row[k] or "") for k in ("did", "result", "part", "skills"))
         out.append({"project_id": row["project_id"], "project_title": row["project_title"], "name": row["name"],
                     "role": row["role"] or "", "snippet": make_snippet(body, words[0] if words else "")})
-    return out[:cap], len(out) > cap
-
-
-def _activities(conn, words, excludes, fields, cap, groups=None) -> tuple[list[dict], bool]:
-    out = []
-    for row in conn.execute("SELECT id, person, date, kind, title, host, takeaway FROM activity ORDER BY date DESC, id DESC"):
-        text = " ".join(str(row[k] or "") for k in ("person", "title", "host", "takeaway"))
-        if not _all_words(text, words, excludes, groups):
-            continue
-        if any(v not in (row["person"] or "") for v in fields.get("owner", [])):
-            continue
-        if fields.get("year") and (row["date"] or "")[:4] not in fields["year"]:
-            continue
-        out.append({"id": row["id"], "person": row["person"], "date": row["date"], "kind": row["kind"], "title": row["title"],
-                    "host": row["host"] or "", "snippet": make_snippet(row["takeaway"] or "", words[0] if words else "")})
     return out[:cap], len(out) > cap
 
 

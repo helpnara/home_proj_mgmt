@@ -49,45 +49,6 @@ CREATE TABLE IF NOT EXISTS project (
   file_mtime       REAL
 );
 
--- 과제 접수 (TODO 136). 과제와 **다른 표**다 — 섞으면 반려될 건이 과제 수·효과 합계에 들어간다.
--- 원본은 intakes/<폴더>/request.md 이고, 이 표는 풀 목록과 집계를 위한 파생물이다.
-CREATE TABLE IF NOT EXISTS intake (
-  id               TEXT PRIMARY KEY,
-  dir_name         TEXT NOT NULL UNIQUE,
-  title            TEXT NOT NULL,
-  status           TEXT NOT NULL,
-  leader           TEXT,
-  leader_team      TEXT,
-  nature           TEXT,
-  category         TEXT,
-  delivery         TEXT,
-  cost_kind        TEXT,
-  start_date       TEXT,
-  due_date         TEXT,
-  effect_request   REAL,
-  priority         TEXT,
-  priority_note    TEXT,
-  picked           INTEGER NOT NULL DEFAULT 0,
-  received_on      TEXT,
-  decided_on       TEXT,
-  decision_note    TEXT,
-  project_id       TEXT,
-  merged_into      TEXT,
-  tags             TEXT,
-  created_by       TEXT,
-  created_at       TEXT,
-  updated_at       TEXT,
-  log_count        INTEGER NOT NULL DEFAULT 0,
-  attachment_count INTEGER NOT NULL DEFAULT 0,
-  last_log_date    TEXT,
-  body             TEXT,
-  file_mtime       REAL,
-  -- 사전점검 (TODO 155) — 합계(다 매겼을 때만, 100점 환산) · 매긴 항목 수 · 항목 수
-  precheck_score   INTEGER,
-  precheck_rated   INTEGER,
-  precheck_total   INTEGER
-);
-
 CREATE TABLE IF NOT EXISTS entry (
   id         INTEGER PRIMARY KEY,
   project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
@@ -221,109 +182,8 @@ CREATE TABLE IF NOT EXISTS entry_tag (
   PRIMARY KEY(entry_id, tag_id)
 );
 
--- 팀원 역량 이력 (TODO 72). 과제와 이어지지 않는 별개의 기록이다.
--- 기록 단위는 **사람**이라, 한 행사에 여러 명이 가면 사람 수만큼 줄이 생긴다.
-CREATE TABLE IF NOT EXISTS activity (
-  id         INTEGER PRIMARY KEY,
-  person     TEXT NOT NULL,
-  rel_path   TEXT NOT NULL UNIQUE,   -- people/<이름>/activities/<파일>.md
-  date       TEXT NOT NULL,          -- 시작일. 연도 집계도 이 날짜를 본다
-  -- 2~3일에 걸친 교육을 위한 종료일. 하루짜리면 비어 있다 (옵션)
-  end_date   TEXT,
-  kind       TEXT NOT NULL,
-  title      TEXT NOT NULL,
-  host       TEXT,                   -- 주최
-  place      TEXT,
-  -- 시간·비용은 **옵션**이다 (2026-09-06 사용자). 비워 두는 것이 정상이다.
-  hours      REAL,
-  cost       REAL,
-  -- 면담에서 실제로 읽게 되는 한 줄. 이 칸 때문에 이 화면을 만든다.
-  takeaway   TEXT,
-  link       TEXT,                   -- 수료증·자료가 있는 사내 공유 폴더 주소 등
-  body       TEXT,
-  author     TEXT,
-  created_at TEXT,
-  updated_at TEXT,
-  -- 지난 예정을 홈에서 [다녀옴] 으로 확인한 날 (TODO 231). 비어 있으면 아직 확인하지 않았다
-  plan_checked TEXT,
-  -- 관련 역량 (TODO 292 E) — 역량 사전의 이름, 쉼표로. 교육 수요 · 효과(교육 뒤 그 역량 경험이 생겼나)에 쓴다
-  skills TEXT,
-  -- 배운 보유 기술 (TODO 310 D) — 보유 기술 사전 이름, 쉼표로. 기술 스택에는 세지 않는다(표시만)
-  tools TEXT,
-  file_mtime REAL
-);
-
-CREATE INDEX IF NOT EXISTS idx_activity_person_date ON activity(person, date DESC);
-
--- 팀원 면담 (TODO 182). 역량 이력과 **다른 표**다 — 섞으면 "역량 이력 N건" · "면담에서 먼저 볼 사람" 이 거짓이 된다.
--- 원본은 people/<이름>/meetings/<날짜>-<구분>.md. 통합 검색 · AI 요약 · 내보내기에 넣지 않는다(민감한 기록).
-CREATE TABLE IF NOT EXISTS meeting (
-  id             INTEGER PRIMARY KEY,
-  person         TEXT NOT NULL,
-  rel_path       TEXT NOT NULL UNIQUE,
-  date           TEXT NOT NULL,
-  kind           TEXT,
-  summary        TEXT,
-  -- 하기로 한 것 — [{"text": …, "done": "2026-10-03" | null}] 를 JSON 으로. 열린 수는 따로 센다.
-  followups      TEXT,
-  open_followups INTEGER NOT NULL DEFAULT 0,
-  next_date      TEXT,
-  body           TEXT,
-  author         TEXT,
-  created_at     TEXT,
-  updated_at     TEXT,
-  file_mtime     REAL
-);
-CREATE INDEX IF NOT EXISTS idx_meeting_person_date ON meeting(person, date DESC);
-CREATE INDEX IF NOT EXISTS idx_activity_date ON activity(date DESC);
+-- 가정용 TODO 2 — 접수 · 역량 이력 · 면담 · 경험 표는 뺐다(그 원본 파일은 데이터 폴더에 그대로 둔다)
 
 CREATE INDEX IF NOT EXISTS idx_entry_project_date ON entry(project_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_report_project_date ON report(project_id, report_date DESC);
 CREATE INDEX IF NOT EXISTS idx_attachment_entry ON attachment(entry_id);
-
--- 팀원별 경험 (TODO 257 · 253 의 2단계) — 원본은 people/<이름>/experiences/E-nnn.md, 이 표는 파생.
--- 면담처럼 통합 검색(FTS)에는 넣지 않는다. 사람별 이력 · 경험 화면에서만 보인다.
-CREATE TABLE IF NOT EXISTS experience (
-  id             TEXT PRIMARY KEY,          -- E-nnn — 바뀌지 않는다
-  person         TEXT NOT NULL,
-  rel_path       TEXT NOT NULL UNIQUE,
-  title          TEXT NOT NULL,
-  project_id     TEXT,                      -- 과제 번호로만 잇는다(과제를 지워도 경험은 남는다)
-  project_text   TEXT,
-  start          TEXT,
-  end            TEXT,
-  role           TEXT,
-  kind           TEXT,
-  status         TEXT NOT NULL,
-  situation      TEXT,
-  goal           TEXT,
-  actions        TEXT,                      -- JSON 글 목록
-  result_qual    TEXT,
-  impact         TEXT,
-  lesson         TEXT,
-  lesson_source  TEXT,
-  open_questions TEXT,                      -- JSON 글 목록
-  open_count     INTEGER NOT NULL DEFAULT 0,
-  source         TEXT,
-  created_at     TEXT,
-  updated_at     TEXT,
-  created_by     TEXT,
-  file_mtime     REAL
-);
-CREATE INDEX IF NOT EXISTS idx_experience_person ON experience(person);
-CREATE INDEX IF NOT EXISTS idx_experience_project ON experience(project_id);
-CREATE TABLE IF NOT EXISTS experience_quant (
-  experience_id TEXT NOT NULL REFERENCES experience(id) ON DELETE CASCADE,
-  position      INTEGER NOT NULL,
-  metric        TEXT,
-  value         TEXT,
-  baseline      TEXT,
-  baseline_kind TEXT,
-  at_when       TEXT,
-  PRIMARY KEY(experience_id, position)
-);
-CREATE TABLE IF NOT EXISTS experience_skill (
-  experience_id TEXT NOT NULL REFERENCES experience(id) ON DELETE CASCADE,
-  axis          TEXT,
-  name          TEXT NOT NULL
-);

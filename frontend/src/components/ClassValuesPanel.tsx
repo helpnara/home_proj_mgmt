@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta } from "../types";
 
-type Usage = Record<string, { value: string; projects: number; intakes: number; listed: boolean }[]>;
+type Usage = Record<string, { value: string; projects: number; listed: boolean }[]>;
 
 /**
  * 분류 넷의 값 정리 (TODO 275 — 설정 반영 전수 조사 빈틈 1).
  *
- * 값은 과제 · 접수에 글자 그대로 적혀서, 목록 칸에서 이름만 고치면 기존 과제 · 접수는 옛 이름으로 남았다(홈 표에 따로 한 줄 · 거르기에서 못 찾음).
- * 여기서 값마다 **쓰는 과제 · 접수 수**(목록에 없는 옛 값까지)를 보이고, [이름 바꾸기]는 쓰는 과제 · 접수의 값과 목록을 **함께** 고친다.
+ * 값은 과제에 글자 그대로 적혀서, 목록 칸에서 이름만 고치면 기존 과제는 옛 이름으로 남았다(홈 표에 따로 한 줄 · 거르기에서 못 찾음).
+ * 여기서 값마다 **쓰는 과제 수**(목록에 없는 옛 값까지)를 보이고, [이름 바꾸기]는 쓰는 과제의 값과 목록을 **함께** 고친다.
  * 새 이름이 이미 목록에 있으면 **합치기**.
  */
 export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onChanged: () => void }) {
@@ -31,12 +31,12 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
     const row = rows.find((r) => r.value === old);
     const merging = info?.items.includes(next);
     const what = `${info?.label ?? ""} ‘${old}’ 을(를) ‘${next}’ ${merging ? "으로 합칩니다(이미 있는 값)" : "으로 바꿉니다"}.\n`
-      + `쓰는 과제 ${row?.projects ?? 0}건 · 접수 ${row?.intakes ?? 0}건의 값도 함께 바뀝니다. 진행할까요?`;
+      + `쓰는 과제 ${row?.projects ?? 0}건의 값도 함께 바뀝니다. 진행할까요?`;
     if (!window.confirm(what)) return;
     setBusy(true);
     try {
       const done = await api.renameClassification(field, old, next);
-      setMessage({ ok: true, text: `${done.merged ? "합쳤습니다" : "바꿨습니다"} — 과제 ${done.projects}건 · 접수 ${done.intakes}건의 값을 고쳤습니다.` });
+      setMessage({ ok: true, text: `${done.merged ? "합쳤습니다" : "바꿨습니다"} — 과제 ${done.projects}건의 값을 고쳤습니다.` });
       setEditing(null);
       setTo("");
       await load();
@@ -52,7 +52,7 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
     <div className="class-values" data-testid="class-values">
       <div className="class-values-head">
         <b>값 정리</b>
-        <span className="hint">— 이름을 바꾸면 그 값을 쓰는 과제 · 접수도 함께 바뀝니다. 위 목록 칸에서 직접 고치면 기존 과제는 옛 이름으로 남습니다.</span>
+        <span className="hint">— 이름을 바꾸면 그 값을 쓰는 과제도 함께 바뀝니다. 위 목록 칸에서 직접 고치면 기존 과제는 옛 이름으로 남습니다.</span>
       </div>
       <div className="dict-axes" role="group" aria-label="정리할 칸">
         {meta.classifications.map((c) => (
@@ -70,7 +70,7 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
             <div className="dict-line static">
               <span className="dict-name">{row.value}</span>
               {!row.listed && <span className="tag warn-tag" title="설정 목록에 없는 값 — 예전 이름이거나 손으로 적은 값">목록에 없음</span>}
-              <span className="dict-aliases muted">과제 {row.projects} · 접수 {row.intakes}</span>
+              <span className="dict-aliases muted">과제 {row.projects}</span>
               {editing === row.value ? (
                 <span className="class-rename">
                   <input aria-label={`${row.value} 새 이름`} list={`class-items-${field}`} value={to} autoFocus maxLength={30}

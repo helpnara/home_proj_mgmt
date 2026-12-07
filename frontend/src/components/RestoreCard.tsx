@@ -100,7 +100,7 @@ export default function RestoreCard() {
     if (!report?.token) return;
     const now = report.current;
     const question = now.has_data
-      ? `지금 데이터(과제 ${now.projects}건 · 팀원 ${now.people}명 · 접수 ${now.intakes}건)가 이 백업의 내용으로 바뀝니다.\n\n` +
+      ? `지금 데이터(과제 ${now.projects}건 · 팀원 ${now.people}명${now.intakes ? ` · 접수 ${now.intakes}건` : ""})가 이 백업의 내용으로 바뀝니다.\n\n` +
         "지금 데이터는 먼저 통째로 백업해 둡니다(자동 백업 폴더 · 없으면 데이터 폴더 옆). 되살릴까요?"
       : "이 백업으로 데이터 폴더를 채웁니다. 되살릴까요?";
     if (!window.confirm(question)) return;
@@ -212,13 +212,13 @@ export default function RestoreCard() {
               <tr>
                 <th>든 것</th>
                 <td>
-                  과제 {report.projects}건 · 팀원 {report.people}명 · 접수 {report.intakes}건 · 첨부 {report.with_assets ? `${report.assets}개` : "없음(첨부 빼고 받은 백업)"}
+                  과제 {report.projects}건 · 팀원 {report.people}명{report.intakes ? ` · 접수 ${report.intakes}건` : ""} · 첨부 {report.with_assets ? `${report.assets}개` : "없음(첨부 빼고 받은 백업)"}
                   {report.settings ? " · 설정" : " · 설정 없음"}
                 </td>
               </tr>
               <tr>
                 <th>지금 데이터</th>
-                <td>{report.current.has_data ? `과제 ${report.current.projects}건 · 팀원 ${report.current.people}명 · 접수 ${report.current.intakes}건 — 바뀝니다` : "비어 있음"}</td>
+                <td>{report.current.has_data ? `과제 ${report.current.projects}건 · 팀원 ${report.current.people}명${report.current.intakes ? ` · 접수 ${report.current.intakes}건` : ""} — 바뀝니다` : "비어 있음"}</td>
               </tr>
             </tbody>
           </table>
@@ -246,7 +246,7 @@ export default function RestoreCard() {
       {result && (
         <div className="notice restore-done" data-restore-done>
           <p>
-            <b>되살렸습니다</b> — 과제 {result.projects}건 · 팀원 {result.people}명 · 접수 {result.intakes}건 (파일 {result.files}개).
+            <b>되살렸습니다</b> — 과제 {result.projects}건 · 팀원 {result.people}명{result.intakes ? ` · 접수 ${result.intakes}건` : ""} (파일 {result.files}개).
           </p>
           {result.safety_backup && (
             <p className="hint">

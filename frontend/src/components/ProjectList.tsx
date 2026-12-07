@@ -350,15 +350,6 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               <option value="none">미지정</option>
             </select>
           ))}
-          <select
-            value={filters.from_intake}
-            onChange={(event) => setFilter("from_intake", event.target.value)}
-            aria-label="등록 경로"
-          >
-            <option value="">등록 경로 전체</option>
-            <option value="yes">접수에서 승격</option>
-            <option value="no">직접 등록</option>
-          </select>
           {/* 첫 화면이 늘 전체면 해가 갈수록 쓸모가 떨어진다. 기본은 올해다.
               세우는 해는 **과제가 실제로 있는 해**뿐이다 (TODO 96). */}
           <select value={filters.year} onChange={(event) => setFilter("year", event.target.value)} aria-label="연도">

@@ -122,7 +122,7 @@ def test_the_fixed_vocabularies_are_not_narrowed_to_the_data(client):
     # "없다" 는 답을 얻는 것도 거르기의 쓸모다.
     assert [item["key"] for item in data["statuses"]].count("on_hold") == 1
     assert len(data["types"]) > 1
-    assert len(data["activity_kinds"]) > 1
+    # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
 # ── 자료에서 나오던 것들은 그대로 ────────────────────────────────────────────

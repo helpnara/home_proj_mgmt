@@ -36,20 +36,6 @@ def test_settings_file_that_is_a_list_falls_back_to_defaults(client, vault_dir):
         assert settings["unreadable"] == ["*"]
 
 
-def test_settings_value_with_wrong_shape_uses_default_for_that_value_only(client, vault_dir):
-    (vault_dir / "settings.json").write_text(json.dumps({
-        "author": "권경락", "backup_every_hours": "매일", "report_weekday": 9, "intake_stale_days": 7,
-    }), encoding="utf-8")
-    assert client.get("/api/settings/backup/status").status_code == 200
-    settings = client.get("/api/settings").json()
-    assert settings["author"] == "권경락" and settings["intake_stale_days"] == 7
-    assert settings["backup_every_hours"] == 24 and settings["report_weekday"] == 1
-    assert sorted(settings["unreadable"]) == ["backup_every_hours", "report_weekday"]
-    # 한 번 저장하면 파일이 바로잡힌다
-    client.put("/api/settings", json={"author": "권경락"})
-    assert client.get("/api/settings").json()["unreadable"] == []
-
-
 # ── 164 · 날짜 하나가 틀려도 과제가 사라지지 않는다 ──────────────────────────
 
 
@@ -81,23 +67,6 @@ def test_fixing_the_date_in_the_tool_clears_the_warning(client, vault_dir):
     assert client.get("/api/meta").json()["problems"]
     client.patch(f"/api/projects/{made['id']}", json={"start_date": "2026-09-01"})
     assert client.get("/api/meta").json()["problems"] == []
-
-
-def test_bad_dates_in_entry_and_intake_are_reported_not_fatal(client, vault_dir):
-    made = client.post("/api/projects", json={"title": "일지 과제"}).json()
-    client.post(f"/api/projects/{made['id']}/entries", json={"date": "2026-09-01", "title": "첫", "body": "b"})
-    log = next((vault_dir / "projects").glob(f"{made['id']}-*/logs/*.md"))
-    _set_line(log, "date", "2026-13-01")
-    intake = client.post("/api/intakes", json={"title": "접수"}).json()
-    request = next((vault_dir / "intakes").glob(f"{intake['id']}-*")) / "request.md"
-    _set_line(request, "received_on", "어제")
-    client.post("/api/reindex")
-
-    entries = client.get(f"/api/projects/{made['id']}/entries").json()
-    assert [e["date"] for e in entries] == ["2026-09-01"]  # 파일 이름의 날짜로 선다
-    assert client.get(f"/api/intakes/{intake['id']}").status_code == 200
-    reasons = " ".join(item["reason"] for item in client.get("/api/meta").json()["problems"])
-    assert "2026-13-01" in reasons and "어제" in reasons
 
 
 # ── 167 · 화면이 보내지 않는 입력도 500 이 아니다 ─────────────────────────

@@ -96,8 +96,6 @@ def test_member_cannot_do_the_leaders_work(team):
     for method, path, body in [
         ("post", "/api/projects", {"title": "새 과제"}),
         ("post", f"/api/projects/{team['mine']}/reports/draft", {}),
-        ("post", "/api/activities", {"person": "가팀원", "date": "2026-10-01", "title": "교육"}),
-        ("post", "/api/meetings", {"person": "가팀원", "date": "2026-10-01"}),
         ("put", "/api/settings", {"author": "가팀원"}),
         ("put", "/api/people", {"people": []}),
         ("post", f"/api/projects/{team['mine']}/archive", None),
@@ -129,27 +127,6 @@ def test_drafts_are_kept_per_person(team):
     assert len(owner.get("/api/drafts").json()["items"]) == 1
     assert len(member.get("/api/drafts").json()["items"]) == 1
     assert team["viewer"].get("/api/drafts").status_code == 403
-
-
-def test_member_sees_only_own_meetings(team):
-    owner, member, viewer = team["owner"], team["member"], team["viewer"]
-    for person in ("가팀원", "나팀원"):
-        made = owner.post("/api/meetings", json={"person": person, "date": "2026-09-15", "summary": f"{person} 면담",
-                                                 "followups": [{"text": f"{person} 할 일", "done": None}]})
-        assert made.status_code == 201, made.text
-    mine = member.get("/api/meetings").json()
-    assert [item["person"] for item in mine["items"]] == ["가팀원"]
-    assert [item["person"] for item in mine["open_followups"]] == ["가팀원"]
-    # 다른 사람을 물어도 자기 것만
-    assert [item["person"] for item in member.get("/api/meetings?person=나팀원").json()["items"]] == ["가팀원"]
-    assert viewer.get("/api/meetings").json() == {"items": [], "open_followups": []}
-    # 팀원역량 요약 — 자기 줄의 면담 칸만. 답 나눠 쓰기로 남의 답이 새지 않는다(읽기 → 팀원 → 읽기 차례로)
-    rows = {p["name"]: p for p in viewer.get("/api/activities/summary").json()["people"]}
-    assert rows["가팀원"]["last_meeting"] is None
-    rows = {p["name"]: p for p in member.get("/api/activities/summary").json()["people"]}
-    assert rows["가팀원"]["last_meeting"] == "2026-09-15" and rows["나팀원"]["last_meeting"] is None
-    rows = {p["name"]: p for p in viewer.get("/api/activities/summary").json()["people"]}
-    assert rows["가팀원"]["last_meeting"] is None
 
 
 def test_leader_sees_what_members_changed(team):
@@ -237,16 +214,6 @@ def test_author_in_roster_becomes_leader_until_chosen(team):
     assert made["author"] == "명부에 없는 이름"  # 고르기 전에는 지금처럼
 
 
-def test_leader_is_not_a_meeting_target(team):
-    owner = team["owner"]
-    owner.put("/api/people", json={"people": [{"name": "가팀원", "ips": [MEMBER_IP]}, {"name": "나팀원", "leader": True}]})
-    owner.post("/api/meetings", json={"person": "나팀원", "date": "2026-03-01", "summary": "예전 면담"})
-    rows = {p["name"]: p for p in owner.get("/api/activities/summary").json()["people"]}
-    assert rows["나팀원"]["leader"] is True and rows["나팀원"]["quiet"] is False and rows["나팀원"]["meeting_due"] is False
-    assert rows["나팀원"]["last_meeting"] is None
-    assert rows["가팀원"]["leader"] is False
-
-
 def test_leader_pc_has_team_rights_but_not_server_admin(team):
     """TODO 247 — 서버를 운영 서버로 따로 두면 팀장 PC 는 바깥이다. 명부의 팀장 IP 는 **팀장**: 서버 운영만 빼고 모두.
     (235 ② 에서는 팀장 IP 를 팀원 권한으로 두었다 — 팀장 PC 가 곧 서버 PC 이던 때의 결정.)"""
@@ -265,7 +232,6 @@ def test_leader_pc_has_team_rights_but_not_server_admin(team):
         if row["name"] == "나팀원":
             row["ips"] = ["10.0.0.7"]
     assert leader.put("/api/people", json={"people": rows}).status_code == 200
-    assert leader.get("/api/meetings").status_code == 200
     assert leader.get("/api/edits/recent").status_code == 200
     assert leader.get("/api/backup?assets=none").status_code == 200
     assert leader.get("/api/people/visitors").status_code == 200  # 팀원 PC 주소를 붙이는 자리
@@ -427,22 +393,6 @@ def test_memo_edit_and_delete(team):
     # 팀장이 메모를 지우면 본문만 남는다
     assert owner.delete(f"/api/entries/{entry['id']}/memo/0").json()["body"].strip() == "본문"
     assert owner.delete(f"/api/entries/{entry['id']}/memo/0").status_code == 409
-
-
-def test_386_activity_files_leader_writes_everyone_reads(team):
-    """386 — 팀원역량 기록의 첨부: 올리기 · 지우기는 팀장 · 관리자, 팀원 PC · 바깥은 보기 · 내려받기만."""
-    owner, member, viewer = team["owner"], team["member"], team["viewer"]
-    made = owner.post("/api/activities", json={"person": "가팀원", "date": "2026-05-12", "kind": "education", "title": "공유할 교육"})
-    activity_id = made.json()["id"]
-    up = owner.post(f"/api/activities/{activity_id}/attachments", files={"file": ("교재.pdf", io.BytesIO(b"pdf"), "application/pdf")})
-    assert up.status_code == 201, up.text
-    url, rel = up.json()["url"], up.json()["rel_path"]
-    for client in (member, viewer):
-        assert client.get(url).content == b"pdf"
-        assert client.get("/api/activities").json()[0]["files"][0]["orig_name"] == "교재.pdf"
-        assert client.post(f"/api/activities/{activity_id}/attachments", files={"file": ("x.txt", io.BytesIO(b"x"), "text/plain")}).status_code == 403
-        assert client.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 403
-    assert owner.delete(f"/api/activities/{activity_id}/attachments", params={"path": rel}).status_code == 204
 
 
 def test_389_390_member_rules(team):
