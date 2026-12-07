@@ -195,6 +195,9 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             current[key] = updates[key]
     # 가정용 TODO 3 — 이 판이 모르는 값(기업용 판의 역량 사전 · 면담 종류 · 접수 서식 …)은 파일에 있던 그대로 둔다.
     # 아는 값만 다시 쓰면 가정용 판에서 한 번 저장하는 순간 사라져, 되돌리기로 기업용 판에 돌아갔을 때 잃는다.
+    if not _path().exists() and not isinstance(current.get("project_types"), list):
+        # 가정용 TODO 6 — 새로 설치한 집의 첫 저장: 가족용 기본 속성을 적어 둔다(뒤로 파일이 있어도 가족용 그대로)
+        current["project_types"] = default_project_types(fresh=True)
     write_atomic(_path(), json.dumps({**_unknown_stored(), **current}, ensure_ascii=False, indent=2) + "\n")
     return current
 
@@ -808,12 +811,10 @@ def project_types() -> list[dict[str, str]]:
     **여기가 유일한 출처다.** 거르기 상자도, 대시보드 칩도, 홈의 속성별 표도,
     진행일지 서식의 속성별 갈래도 이 목록을 본다.
     """
-    from ..config import PROJECT_TYPES
-
     stored = load().get("project_types")
     # 아직 정한 적이 없으면(null) 기본 여섯. 빈 목록은 정해서 비운 것이므로 그대로 둔다.
     if not isinstance(stored, list):
-        return [{"key": key, "label": label} for key, label in PROJECT_TYPES]
+        return default_project_types(fresh=not _path().exists())
     found: list[dict[str, str]] = []
     for item in stored:
         # 설정 파일을 손으로 고치다 깨졌어도 도구가 멈출 이유는 없다.
@@ -824,6 +825,18 @@ def project_types() -> list[dict[str, str]]:
         if key and label:
             found.append({"key": key, "label": label})
     return found
+
+
+def default_project_types(fresh: bool) -> list[dict[str, str]]:
+    """가정용 TODO 6 — 새로 설치한 집(설정 파일이 아직 없음)은 가족용 기본 속성, 기업용 판에서 갈아탄 집은 그때의 기본값 그대로.
+
+    사용자 결정(2026-12-07): *새로 설치할 때만* — 이미 쓰던 과제의 속성이 "목록에 없는 속성" 이 되지 않게.
+    설정 파일을 처음 만들 때 가족용 목록을 적어 두므로(save) 그 뒤로는 이 갈림이 바뀌지 않는다.
+    """
+    from .. import config
+
+    source = config.PROJECT_TYPES if fresh else config.LEGACY_PROJECT_TYPES
+    return [{"key": key, "label": label} for key, label in source]
 
 
 def type_keys() -> list[str]:

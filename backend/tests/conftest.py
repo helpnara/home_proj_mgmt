@@ -18,7 +18,21 @@ os.environ["MD_MGMT_TODAY"] = FIXED_TODAY
 
 
 def pytest_configure(config):
+    config.addinivalue_line("markers", "family_types: 가정용 기본 속성(집안일 · 수리 …)으로 — 표시가 없으면 기업용 옛 기본 속성")
     config.addinivalue_line("markers", "login: 가정용 로그인(쿠키)으로 사람을 알아본다 — 표시가 없으면 기업용의 IP 방식")
+
+
+@pytest.fixture(autouse=True)
+def _enterprise_types_unless_family(request, monkeypatch):
+    """가정용 TODO 6 — 새로 설치한 집의 기본 속성은 가족용(집안일 · 수리 …)이다. 기업용에서 물려받은 시험은 smart · rnd 같은
+    옛 기본 속성을 쓰므로 그 목록으로 돈다. 가족용 기본값 시험은 `@pytest.mark.family_types`."""
+    if request.node.get_closest_marker("family_types"):
+        yield
+        return
+    from app import config
+
+    monkeypatch.setattr(config, "PROJECT_TYPES", config.LEGACY_PROJECT_TYPES)
+    yield
 
 
 @pytest.fixture(autouse=True)

@@ -244,6 +244,8 @@ async function seed() {
 // ── 본 시험 ──────────────────────────────────────────────────────────────────
 async function main() {
   const vault = await mkdtemp(join(tmpdir(), "md-mgmt-ui-"));
+  // 가정용 TODO 6 — 기업용 판에서 갈아탄 집처럼(속성 목록을 적지 않은 설정 파일) — 옛 기본 속성(스마트과제 · R&D …)으로 돈다
+  await writeFile(join(vault, "settings.json"), "{}\n", "utf8");
   const { server } = await startServer(vault);
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch({

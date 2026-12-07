@@ -21,6 +21,7 @@ const OUT = process.argv[2] || tmpdir();
 const PORT = Number(process.env.UI_TEST_PORT || 8770);
 const BASE = `http://127.0.0.1:${PORT}`;
 const vault = await mkdtemp(join(tmpdir(), "audit-"));
+await writeFile(join(vault, "settings.json"), "{}\n", "utf8");   // 가정용 TODO 6 — 옛 기본 속성(기업용에서 갈아탄 집)
 const server = spawn(join(REPO, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"), ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--port", String(PORT)],
   { cwd: REPO, env: { ...process.env, MD_MGMT_VAULT: vault, MD_MGMT_TODAY: "2026-11-09" }, stdio: "ignore" });
 for (let i = 0; i < 80; i++) { try { await fetch(`${BASE}/api/meta`); break; } catch { await new Promise((r) => setTimeout(r, 300)); } }

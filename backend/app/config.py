@@ -46,6 +46,17 @@ FINISHED_STATUSES: tuple[str, ...] = ("done", "dropped")
 # 과제 속성 — 과제의 '성격'. 상태와 달리 시간이 지나도 잘 바뀌지 않는다.
 # 과제당 하나만 지정한다.
 PROJECT_TYPES: list[tuple[str, str]] = [
+    # 가정용 TODO 6 — 집의 일. **새로 설치할 때만** 이 목록이다(사용자 결정 2026-12-07):
+    # 이미 쓰던 설정 파일에 속성 목록이 없으면 아래 LEGACY_PROJECT_TYPES(기업용 기본값)를 그대로 쓴다 — services/settings.project_types
+    ("chores", "집안일"),
+    ("repair", "수리"),
+    ("papers", "서류"),
+    ("finance", "재정"),
+    ("school", "학교"),
+    ("travel", "여행"),
+]
+# 기업용 원본의 기본 속성 — 기업용 판에서 갈아탄 집의 설정이 속성 목록을 따로 적어 두지 않았을 때(기본값을 쓰던 집)
+LEGACY_PROJECT_TYPES: list[tuple[str, str]] = [
     ("smart", "스마트과제"),
     ("rnd", "R&D"),
     ("investment", "투자"),
@@ -104,7 +115,7 @@ ACTIVITY_KINDS: list[tuple[str, str]] = [
 ACTIVITY_KIND_KEYS: list[str] = [key for key, _ in ACTIVITY_KINDS]
 ACTIVITY_KIND_LABELS: dict[str, str] = dict(ACTIVITY_KINDS)
 DEFAULT_ACTIVITY_KIND = "education"
-TYPE_LABELS: dict[str, str] = {key: label for key, label in PROJECT_TYPES}
+TYPE_LABELS: dict[str, str] = {key: label for key, label in [*LEGACY_PROJECT_TYPES, *PROJECT_TYPES]}
 
 # 예전 값 → 새 값. 상태로 잘못 들어가 있던 '성격'은 속성으로 옮긴다.
 # (기획보고 상태의 과제는 영영 '완료'가 될 수 없었다)
