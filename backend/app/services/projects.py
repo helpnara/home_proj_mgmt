@@ -1001,7 +1001,7 @@ def contribution_rev(row: dict[str, Any] | None) -> str:
 
 
 def done_summary(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | None:
-    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 정리 · 담당 · 중간 성과 · 그 밖의 성과 · 실증 예산."""
+    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 정리 · 담당 · 중간 결과 · 그 밖의 성과 · 실증 예산."""
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["status"] != DONE_STATUS:
         return None

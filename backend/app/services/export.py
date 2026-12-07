@@ -151,7 +151,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("담당", project["owner"]),
         ("함께하는 곳", partner_text or None),
         ("예산 (만원)", effect),
-        ("그 밖의 성과", project["outcome"]),
+        ("그 밖의 결과", project["outcome"]),
         ("선행 과제", titled(_predecessors_of(conn, project["id"])) or None),
         ("후속 과제", titled(_successors_of(conn, project["id"])) or None),
         ("접수", project["intake_id"]),
@@ -182,7 +182,7 @@ def _contribution_lines(conn: sqlite3.Connection, project: sqlite3.Row) -> list[
         if row["skills"]:
             lines.append(f"  - 보유 기술(도구): {', '.join(row['skills'])}")
         if row["milestones"]:
-            lines.append("  - 중간 성과:")
+            lines.append("  - 중간 결과:")
             lines += [f"    - {item['date']} {item['text']}" for item in row["milestones"]]
         for key, label in (("did", "내가 한 일"), ("result", "결과")):
             if row[key]:

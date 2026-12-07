@@ -110,7 +110,7 @@ export default function ReportHistory({ meta, query }: Props) {
 
         <div className="history-filters">
           <label>
-            받는 사람 · 회의체
+            받는 사람 · 모임
             <input
               list="history-audiences"
               value={audience}

@@ -240,7 +240,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     startProblem,
     dateProblem,
     completedProblem,
-    partnerMissingTeam.length > 0 ? "함께하는 곳 줄에 부서를 적어 주세요." : null,
+    partnerMissingTeam.length > 0 ? "함께하는 곳 줄에 곳 이름을 적어 주세요." : null,
     unknownPredecessors.length > 0 ? `선행 과제 번호를 확인해 주세요: ${unknownPredecessors.join(", ")}` : null,
   ].filter((item): item is string => Boolean(item));
 
@@ -464,12 +464,12 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           )}
         </div>
         <label>
-          그룹 (예: 대표이사 지시 · 본부장 지시 · 주간 회의체)
+          그룹 (예: 엄마 부탁 · 학교 안내문 · 가족회의)
           <input
             list="group-options"
             value={form.group ?? ""}
             onChange={(event) => update("group", event.target.value)}
-            placeholder="예: 회의체"
+            placeholder="예: 가족회의"
             aria-invalid={groupError ? true : undefined}
           />
           {groupError && <span className="form-warn">{groupError}</span>}
@@ -534,8 +534,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   list="partner-team-options"
                   value={row.team}
                   onChange={(event) => setPartner(index, "team", event.target.value)}
-                  placeholder="부서 (예: 설비기술팀)"
-                  aria-label={`함께하는 곳 ${index + 1} 부서명`}
+                  placeholder="곳 (예: 동네 철물점)"
+                  aria-label={`함께하는 곳 ${index + 1} 이름`}
                   aria-invalid={noTeam ? true : undefined}
                 />
                 <input
@@ -552,7 +552,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                 >
                   삭제
                 </button>
-                {noTeam && <span className="form-warn partner-warn">부서를 적어 주세요 — 담당자만 적은 줄은 저장할 수 없습니다.</span>}
+                {noTeam && <span className="form-warn partner-warn">곳 이름을 적어 주세요 — 사람만 적은 줄은 저장할 수 없습니다.</span>}
                 {similar && <span className="hint warn-text partner-warn">비슷한 곳이 있습니다: {similar}</span>}
               </li>
               );
@@ -564,7 +564,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           className="ghost small"
           onClick={() => setPartners((prev) => [...prev, { team: "", people: "" }])}
         >
-          + 부서 추가
+          + 곳 추가
         </button>
         <datalist id="partner-team-options">
           {meta.partner_teams?.map((team) => (
@@ -702,7 +702,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           {/* 진행중 과제의 쓴 돈은 중간 결산으로 홈 합계에 바로 든다 (TODO 217 — 214 D3 를 되돌림) */}
           {!noEffect && verifiedFilled && form.status !== "done" && (
             <span className="hint effect-note">
-              중간 결산으로 홈의 쓴 돈 합계에 들어갑니다 — 분기 · 반기 결산 때 지금까지 확인된 금액으로 고쳐 적으세요.
+              지금까지 쓴 돈으로 홈의 쓴 돈 합계에 들어갑니다 — 돈을 더 쓸 때마다 고쳐 적으세요.
             </span>
           )}
           {!noEffect && verifiedFilled && !expectedFilled && (
@@ -724,13 +724,13 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       {/* 금액 아닌 성과 한 줄 (TODO 237 A4) — 예산 비대상이어도 적는다. 업무 이력의 "성과" 칸이 된다 */}
       <div className="form-row">
         <label className="outcome-label">
-          그 밖의 성과 <span className="muted">(금액이 아닌 숫자 · 한 줄)</span>
+          그 밖의 결과 <span className="muted">(금액이 아닌 숫자 · 한 줄)</span>
           <input
             value={form.outcome}
             maxLength={200}
             onChange={(event) => update("outcome", event.target.value)}
             placeholder="예: 작업 시간 40% 단축 · 불량 12건 → 3건"
-            aria-label="그 밖의 성과"
+            aria-label="그 밖의 결과"
           />
         </label>
       </div>

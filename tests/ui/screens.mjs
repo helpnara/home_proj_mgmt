@@ -1529,7 +1529,7 @@ async function main() {
 
     // 두 곳을 넣는다 — 한 곳에는 담당자 둘, 다른 곳은 담당자 미정.
     for (const [team, people] of [["설비기술팀", "김철수, 박민수"], ["구매팀", ""]]) {
-      await page.getByRole("button", { name: "+ 부서 추가" }).click();
+      await page.getByRole("button", { name: "+ 곳 추가" }).click();
       const rows = page.locator(".partner-rows li");
       const last = rows.nth((await rows.count()) - 1);
       await last.locator("input").first().fill(team);
@@ -1739,7 +1739,7 @@ async function main() {
   await check("지난해 시작일로 만들면 지난해 번호가 붙는다", async () => {
     await fillNew("지난해에 수행한 과제", "2025-01-01");
     const preview = (await page.locator("form .next-id").innerText()).trim();
-    // 이름을 정확히 짚는다 — 폼 안에는 [+ 부서 추가] 도 있어서 느슨하게 고르면 그쪽이 걸린다.
+    // 이름을 정확히 짚는다 — 폼 안에는 [+ 곳 추가] 도 있어서 느슨하게 고르면 그쪽이 걸린다.
     await page.locator("form").getByRole("button", { name: "만들기", exact: true }).click();
     await page.waitForTimeout(1400);
     // 만든 과제가 그 번호로 열려야 한다.
@@ -2733,7 +2733,7 @@ async function main() {
   await check("연도별 추이와 구성원별·속성별·그룹별도 같다", async () => {
     for (const [name, selector] of [
       ["연도별 추이", ".home-compare a.bar-col"],
-      ["구성원별 성과", ".home-members tbody a"],
+      ["구성원별 맡은 일", ".home-members tbody a"],
       ["속성별", ".home-slice-type tbody a"],
     ]) {
       await go("#/?tab=status");
@@ -4128,9 +4128,9 @@ async function main() {
       expect((after.effect_verified_interim ?? 0) >= 2.5, `중간 결산 금액: ${after.effect_verified_interim}`);
       await go(`#/?tab=status&year=${year}`);
       const tile = await page.locator(".home-stat.effect").innerText();
-      expect(tile.includes("중간 결산"), `홈 예산 칸에 중간 결산 표시가 없다: ${tile}`);
+      expect(tile.includes("진행중인 과제 몫"), `홈 예산 칸에 진행중 과제 몫 표시가 없다: ${tile}`);
       await go(`#/projects/${made.id}`);
-      expect((await page.locator(".project-detail, .detail-columns").first().innerText()).includes("중간 결산"), "과제 상세에 중간 결산 표시");
+      expect((await page.locator(".project-detail, .detail-columns").first().innerText()).includes("· 지금까지"), "과제 상세에 진행중 표시");
     } finally {
       await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
     }
@@ -4340,14 +4340,14 @@ async function main() {
         expect(former.includes("예전 담당") && former.includes(`~ ${FIXED_TODAY}`), `빠진 사람: ${former}`);
         expect((await page.locator('[data-person="이수진"]').innerText()).includes(`${FIXED_TODAY} ~ 지금`), "든 사람은 오늘부터");
       });
-      await check("[과제 정보 수정]에서 그 밖의 성과 한 줄 · 완료로 바꾸면 내 줄의 회고 양식이 열린다 (237 A3 · A4)", async () => {
+      await check("[과제 정보 수정]에서 그 밖의 결과 한 줄 · 완료로 바꾸면 내 줄의 회고 양식이 열린다 (237 A3 · A4)", async () => {
         await page.getByRole("button", { name: "과제 정보 수정" }).click();
-        await page.getByLabel("그 밖의 성과").fill("작업 시간 40% 단축");
+        await page.getByLabel("그 밖의 결과").fill("작업 시간 40% 단축");
         await page.locator(".project-form select").first().selectOption("done");
         await page.locator(".project-form button[type=submit]").click();
         await page.waitForSelector(".contrib-done-note", { timeout: 5000 });
         equal(await page.locator(".contrib-form").evaluate((el) => el.closest("li").dataset.person), leader.name, "양식이 열린 줄");
-        expect((await page.locator(".outcome-line").innerText()).includes("작업 시간 40% 단축"), "그 밖의 성과 표시");
+        expect((await page.locator(".outcome-line").innerText()).includes("작업 시간 40% 단축"), "그 밖의 결과 표시");
         // 325 — 열린 양식에 **바로** 써서 저장해도 내 완료 저장에 걸리지 않는다(예전: "이 글을 연 뒤 … 먼저 고쳤습니다" 409)
         await page.locator(".contrib-form").getByLabel("맡은 부분").fill("완료 직후 바로 적음");
         const saving = page.waitForResponse((r) => r.url().includes("/contributions/") && r.request().method() === "PUT", { timeout: 8000 });
@@ -4373,7 +4373,7 @@ async function main() {
         expect(row.includes("주관") && row.includes("집계 자동화 설계") && row.includes("주 4시간 → 30분"), `저장 뒤 줄: ${row}`);
         equal((await api.get("/api/projects/retro-due")).items.some((item) => item.id === made.id), false, "홈 목록에서 내려감");
       });
-      await check("과제 [내보내기] 에 담당과 역할 · 회고 · 그 밖의 성과가 함께 나간다 (237)", async () => {
+      await check("과제 [내보내기] 에 담당과 역할 · 회고 · 그 밖의 결과가 함께 나간다 (237)", async () => {
         const text = await (await fetch(`${BASE}/api/projects/${made.id}/export?format=md`)).text();
         expect(text.includes("## 담당과 역할") && text.includes("작업 시간 40% 단축") && text.includes("결과: 주 4시간 → 30분"), "내보낸 md");
       });
@@ -4399,7 +4399,7 @@ async function main() {
       await page.reload(); await page.waitForTimeout(900);
       const row = page.locator('[data-contributions] [data-person="권경락"]');
       await row.getByRole("button", { name: "고치기" }).click();
-      await row.getByLabel("보유 기술").fill("Python, SQL");
+      await row.getByLabel("쓴 도구").fill("Python, SQL");
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
       equal((await row.locator(".skill-chip").allInnerTexts()).join(","), "Python,SQL", "딱지");
@@ -4407,7 +4407,7 @@ async function main() {
       const other = page.locator('[data-contributions] [data-person="이수진"]');
       await other.getByRole("button", { name: "적기" }).click();
       await other.locator(".contrib-skill-suggest").getByRole("button", { name: "SQL" }).click();
-      equal(await other.getByLabel("보유 기술").inputValue(), "SQL", "골라 넣기");
+      equal(await other.getByLabel("쓴 도구").inputValue(), "SQL", "골라 넣기");
       // 담당 기간의 빈 칸은 과제 기간으로 채워 둔다 (239 ④) — 끝난 과제라 끝은 완료일
       equal(await other.getByLabel("담당 끝").inputValue(), FIXED_TODAY, "담당 끝 기본값 = 완료일");
       expect((await other.innerText()).includes("과제 기간으로 채워 두었습니다"), "채워 두었다는 안내");
@@ -4476,7 +4476,7 @@ async function main() {
     });
   }
 
-  console.log("\n[61] 중간 성과 · 성과 후보 일지 · 이력 화면에서 바로 고치기 (TODO 243)");
+  console.log("\n[61] 중간 결과 · 성과 후보 일지 · 이력 화면에서 바로 고치기 (TODO 243)");
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
     await check("일지 편집기의 [☆ 성과 후보로] → 태그 ★성과 · 회고 양식에 ★ 성과 후보 일지 (243 B3)", async () => {
@@ -4493,18 +4493,18 @@ async function main() {
       await row.getByRole("button", { name: /적기|고치기/ }).click();
       expect((await row.locator(".star-entries").innerText()).includes("시범 운영 결과"), "★ 성과 후보 일지");
     });
-    await check("중간 성과 — 날짜 + 한 줄 여럿, 저장하면 줄에 날짜 순으로 (243 B2)", async () => {
+    await check("중간 결과 — 날짜 + 한 줄 여럿, 저장하면 줄에 날짜 순으로 (243 B2)", async () => {
       const row = page.locator('[data-contributions] [data-person="권경락"]');
-      await row.getByRole("button", { name: "+ 중간 성과" }).click();
-      await row.getByLabel("중간 성과 1 날짜").fill("2026-06-30");
-      await row.getByLabel("중간 성과 1", { exact: true }).fill("상반기 — 재작업 38 → 23건");
-      await row.getByRole("button", { name: "+ 중간 성과" }).click();
-      await row.getByLabel("중간 성과 2 날짜").fill("2026-03-31");
-      await row.getByLabel("중간 성과 2", { exact: true }).fill("1분기 — 데이터 정제 끝");
+      await row.getByRole("button", { name: "+ 중간 결과" }).click();
+      await row.getByLabel("중간 결과 1 날짜").fill("2026-06-30");
+      await row.getByLabel("중간 결과 1", { exact: true }).fill("상반기 — 재작업 38 → 23건");
+      await row.getByRole("button", { name: "+ 중간 결과" }).click();
+      await row.getByLabel("중간 결과 2 날짜").fill("2026-03-31");
+      await row.getByLabel("중간 결과 2", { exact: true }).fill("1분기 — 데이터 정제 끝");
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(900);
       const items = await row.locator(".milestone-list li").allInnerTexts();
-      expect(items.length === 2 && items[0].startsWith("2026-03-31") && items[1].startsWith("2026-06-30"), `중간 성과: ${items}`);
+      expect(items.length === 2 && items[0].startsWith("2026-03-31") && items[1].startsWith("2026-06-30"), `중간 결과: ${items}`);
     });
   }
 
@@ -4832,13 +4832,7 @@ async function main() {
 
 
 
-  console.log("\n[79] 결과 · 정량 작성 예시 (TODO 283)");
-
-
-  await check("도움말에도 같은 작성 예시가 있다 (283)", async () => {
-    await go("#/help");
-    expect((await page.locator(".quant-guide-box").first().innerText()).includes("결과 · 정량 작성 예시"), "도움말");
-  });
+  // 가정용 TODO 7 — [79] 결과 · 정량 작성 예시는 뺐다(경험 기능용 · 제철소 예시)
 
 
 

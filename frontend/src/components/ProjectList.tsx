@@ -308,7 +308,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             <select value={filters.partner} onChange={(event) => setFilter("partner", event.target.value)}>
               <option value="">함께하는 곳 전체</option>
               {meta.partner_teams?.length > 0 && (
-                <optgroup label="부서">
+                <optgroup label="곳">
                   {meta.partner_teams.map((team) => (
                     <option key={team} value={team}>
                       {team}

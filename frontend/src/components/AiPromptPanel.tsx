@@ -41,7 +41,7 @@ export default function AiPromptPanel({ reportId }: { reportId: number }) {
       <div className="ai-prompt-head">
         <strong>AI 요약 프롬프트</strong>
         <span className="hint">
-          아래 글을 복사해 <b>사내에서 승인된 AI 도구</b>에 붙여넣으세요. 이 도구는 AI 를 부르지 않습니다.
+          아래 글을 복사해 <b>쓰고 있는 AI 도구</b>에 붙여넣으세요. 이 도구는 AI 를 부르지 않습니다.
         </span>
         <button className="ghost small" disabled={!text} onClick={() => void copy()}>
           {copied ? "복사했습니다" : "복사"}

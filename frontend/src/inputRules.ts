@@ -240,7 +240,7 @@ export async function confirmOutsiders(
   if (options.addPerson) {
     // [확인] 은 늘 "구성원 목록을 건드리지 않는" 쪽 — 다른 부서 사람이 우리 가족 구성원 목록에 잘못 들어가지 않게
     const keep = window.confirm(
-      `구성원 목록에 없는 ${options.role}입니다: ${list}\n\n[확인] 다른 부서(현업) 사람 — 구성원 목록에 넣지 않고 그대로 저장 · [취소] 우리 구성원이거나 이름을 고치려면`,
+      `구성원 목록에 없는 ${options.role}입니다: ${list}\n\n[확인] 가족 밖의 사람 — 구성원 목록에 넣지 않고 그대로 저장 · [취소] 우리 구성원이거나 이름을 고치려면`,
     );
     if (keep) return true;
     const add = window.confirm(`${list} 을(를) 가족 구성원에 추가하고 저장할까요?\n\n[확인] 구성원 목록에 추가하고 저장 · [취소] 이름을 고치러 돌아가기`);

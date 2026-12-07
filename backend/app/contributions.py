@@ -27,7 +27,7 @@ PART_MAX = 100
 SKILL_MAX = 30
 # 대표의 인정 한 줄 (TODO 242 A2) — 대표만 적고, 그 사람과 대표만 본다
 PRAISE_MAX = 200
-# 중간 성과 (TODO 243 B2) — 날짜 + 한 줄, 여럿. 진행 중에 분기 · 반기마다
+# 중간 결과 (TODO 243 B2) — 날짜 + 한 줄, 여럿. 진행 중에 분기 · 반기마다
 MILESTONE_MAX = 200
 MILESTONES_MAX = 24
 # 성과 후보 일지의 예약 태그 (TODO 243 B3) — 새 칸 없이 태그로
@@ -38,8 +38,8 @@ OUTCOME_MAX = 200
 
 LABELS = {
     "role": "역할", "part": "맡은 부분", "from": "담당 시작", "to": "담당 끝",
-    "did": "내가 한 일", "result": "결과", "outcome": "그 밖의 성과",
-    "skills": "보유 기술(도구)", "praise": "인정 한 줄", "milestones": "중간 성과",
+    "did": "내가 한 일", "result": "결과", "outcome": "그 밖의 결과",
+    "skills": "쓴 도구", "praise": "인정 한 줄", "milestones": "중간 결과",
 }
 
 
@@ -77,7 +77,7 @@ def _row(raw: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _milestones(value: object) -> list[dict[str, str]]:
-    """중간 성과 — `[{date, text}]`. 손으로 적은 이상한 줄(날짜 없음 · 글 없음)은 건너뛴다. 날짜 순."""
+    """중간 결과 — `[{date, text}]`. 손으로 적은 이상한 줄(날짜 없음 · 글 없음)은 건너뛴다. 날짜 순."""
     if not isinstance(value, list):
         return []
     out = []
@@ -257,26 +257,26 @@ def clean_skills(value: object) -> list[str]:
 
 
 def clean_milestones(value: object) -> list[dict[str, str]]:
-    """중간 성과 (TODO 243 B2) — 날짜는 실제 있는 날, 글은 한 줄 200자, 24개까지. 빈 줄은 버린다, 날짜 순."""
+    """중간 결과 (TODO 243 B2) — 날짜는 실제 있는 날, 글은 한 줄 200자, 24개까지. 빈 줄은 버린다, 날짜 순."""
     if value is None:
         return []
     if not isinstance(value, list):
-        raise ValueError("중간 성과는 목록으로 보내 주세요.")
+        raise ValueError("중간 결과는 목록으로 보내 주세요.")
     out = []
     for raw in value:
         if not isinstance(raw, dict):
-            raise ValueError("중간 성과 한 줄은 날짜와 글입니다.")
+            raise ValueError("중간 결과 한 줄은 날짜와 글입니다.")
         text = rules.one_line(raw.get("text"), LABELS["milestones"], MILESTONE_MAX)
         day = rules.strict_day(raw.get("date"), "date")
         if not text and not day:
             continue
         if not day:
-            raise ValueError("중간 성과의 날짜를 적어 주세요.")
+            raise ValueError("중간 결과의 날짜를 적어 주세요.")
         if not text:
-            raise ValueError(f"{day} 중간 성과의 내용이 비어 있습니다.")
+            raise ValueError(f"{day} 중간 결과의 내용이 비어 있습니다.")
         out.append({"date": day, "text": text})
     if len(out) > MILESTONES_MAX:
-        raise ValueError(f"중간 성과는 {MILESTONES_MAX}개까지입니다 (지금 {len(out)}개).")
+        raise ValueError(f"중간 결과는 {MILESTONES_MAX}개까지입니다 (지금 {len(out)}개).")
     return sorted(out, key=lambda item: item["date"])
 
 

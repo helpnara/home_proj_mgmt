@@ -110,7 +110,7 @@ def _contribution_lines(meta: dict[str, Any], person: str) -> list[str]:
                 out.append("보유 기술(도구): " + ", ".join(map(str, skills)))
             for mark in row.get("milestones") or []:
                 if isinstance(mark, dict):
-                    out.append(f"중간 성과: {mark.get('date', '')} {mark.get('text', '')}".rstrip())
+                    out.append(f"중간 결과: {mark.get('date', '')} {mark.get('text', '')}".rstrip())
             return out
     return []
 

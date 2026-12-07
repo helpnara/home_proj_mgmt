@@ -120,7 +120,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         <div className="empty card">
           <p>일치하는 내용이 없습니다.</p>
           <p className="hint">찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
-            <code> 담당:이름</code> · <code>태그:품질</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 정리 · 첨부 · 역할)</p>
+            <code> 담당:이름</code> · <code>태그:여행</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 정리 · 첨부 · 역할)</p>
         </div>
       )}
 

@@ -408,7 +408,7 @@ class ContributionUpdate(BaseModel):
     skills: list[str] | str | None = None
     # 대표의 인정 한 줄 (TODO 242) — 대표만
     praise: str | None = None
-    # 중간 성과 (TODO 243) — [{date, text}], 보내면 통째로 바꾼다
+    # 중간 결과 (TODO 243) — [{date, text}], 보내면 통째로 바꾼다
     milestones: list[dict[str, Any]] | None = None
     base_updated_at: str | None = None
     # 325 — 양식을 연 때의 **그 사람 줄** 지문(`rev`). 보내면 시각 대신 이것으로 본다 — 완료로 바꾸거나 일지를 써서

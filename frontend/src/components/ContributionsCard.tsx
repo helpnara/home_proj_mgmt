@@ -23,7 +23,7 @@ import { DoneCard } from "./DoneCard";
 export const ROLES = ["주관", "참여", "지원"] as const;
 
 const RETRO = [
-  { key: "did", label: "내가 한 일", placeholder: "예: 집계 스크립트를 만들고 현장 담당자 교육" },
+  { key: "did", label: "내가 한 일", placeholder: "예: 업체 세 곳에서 견적을 받아 비교하고 정함" },
   { key: "result", label: "결과", placeholder: "예: 주 4시간 → 30분, 집계 오류 0건" },
 ] as const;
 
@@ -94,7 +94,7 @@ export default function ContributionsCard({
       {project.done_summary && <DoneCard summary={project.done_summary} fresh={celebrate} />}
       <Explain
         id="contributions"
-        lead={<>사람마다 <b>역할 · 맡은 부분 · 보유 기술(도구) · 담당 기간 · 회고</b>를 남깁니다 — 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료입니다.</>}
+        lead={<>사람마다 <b>역할 · 맡은 부분 · 쓴 도구 · 담당 기간 · 회고</b>를 남깁니다 — 나중에 무엇을 했는지 돌아볼 때의 재료입니다.</>}
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
         구성원은 자기 줄의 역할 · 맡은 부분 · 회고를 고치고, 담당 기간은 대표가 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
@@ -221,7 +221,7 @@ export function ContributionForm({
   const [from, setFrom] = useState(ownerView ? defaultFrom : row.from ?? "");
   const [to, setTo] = useState(ownerView ? defaultTo : row.to ?? "");
   const [praise, setPraise] = useState(row.praise ?? "");
-  // 중간 성과 (TODO 243 B2) — 날짜 + 한 줄, 여럿. 빈 줄은 저장할 때 버린다
+  // 중간 결과 (TODO 243 B2) — 날짜 + 한 줄, 여럿. 빈 줄은 저장할 때 버린다
   const [milestones, setMilestones] = useState<Milestone[]>(() => [...(row.milestones ?? [])]);
   const setMilestone = (index: number, key: keyof Milestone, value: string) =>
     setMilestones((prev) => prev.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
@@ -292,9 +292,9 @@ export function ContributionForm({
       </div>
       <div className="contrib-form-row">
         <label className="contrib-skills-label">
-          <span>보유 기술(도구) <span className="muted">(쉼표로 여러 개 · 10개까지)</span></span>
+          <span>쓴 도구 <span className="muted">(쉼표로 여러 개 · 10개까지)</span></span>
           <input value={skills} onChange={(event) => setSkills(event.target.value)}
-                 placeholder="예: Python, SQL, MES — 언어 · 소프트웨어 · 장비" aria-label="보유 기술(도구)" />
+                 placeholder="예: 전동 드릴, 엑셀, 가계부 앱" aria-label="쓴 도구" />
         </label>
       </div>
       {suggestions.length > 0 && (
@@ -321,23 +321,23 @@ export function ContributionForm({
         {!ownerView && <p className="hint contrib-period-hint">담당 기간은 대표가 고칩니다.</p>}
         {filledFromProject && <p className="hint contrib-period-hint">빈 칸은 과제 기간으로 채워 두었습니다 — 저장하면 그대로 남습니다.</p>}
       </div>
-      {/* 중간 성과 (TODO 243 B2) — 진행 중에 분기 · 반기마다 한 줄. 끝날 때 회고의 재료 */}
+      {/* 중간 결과 (TODO 243 B2) — 진행 중에 분기 · 반기마다 한 줄. 끝날 때 회고의 재료 */}
       <div className="milestone-fields">
         <span className="milestone-head">
-          중간 성과 <span className="muted">(날짜 + 한 줄 · 진행 중에 분기 · 반기마다 적어 두면 끝날 때 회고가 쉽습니다)</span>
+          중간 결과 <span className="muted">(날짜 + 한 줄 · 진행 중에 분기 · 반기마다 적어 두면 끝날 때 회고가 쉽습니다)</span>
         </span>
         {milestones.map((item, index) => (
           <div key={index} className="milestone-row">
-            <input type="date" value={item.date} onChange={(event) => setMilestone(index, "date", event.target.value)} aria-label={`중간 성과 ${index + 1} 날짜`} />
+            <input type="date" value={item.date} onChange={(event) => setMilestone(index, "date", event.target.value)} aria-label={`중간 결과 ${index + 1} 날짜`} />
             <input value={item.text} maxLength={200} onChange={(event) => setMilestone(index, "text", event.target.value)}
-                   placeholder="예: 상반기 시범 운영 — 재작업 월 38건 → 23건" aria-label={`중간 성과 ${index + 1}`} />
-            <button type="button" className="ghost small" onClick={() => setMilestones((prev) => prev.filter((_, i) => i !== index))} aria-label={`중간 성과 ${index + 1} 빼기`}>
+                   placeholder="예: 1차 견적 받음 — 300만원 → 240만원" aria-label={`중간 결과 ${index + 1}`} />
+            <button type="button" className="ghost small" onClick={() => setMilestones((prev) => prev.filter((_, i) => i !== index))} aria-label={`중간 결과 ${index + 1} 빼기`}>
               빼기
             </button>
           </div>
         ))}
         <button type="button" className="ghost small milestone-add" onClick={() => setMilestones((prev) => [...prev, { date: "", text: "" }])}>
-          + 중간 성과
+          + 중간 결과
         </button>
       </div>
       {/* 성과 후보 일지 (TODO 243 B3) — ★성과 태그가 붙은 일지. 회고 쓸 때 다시 찾지 않게 */}
@@ -373,7 +373,7 @@ export function ContributionForm({
             대표의 인정 한 줄 <span className="muted">(대표만 적고, {row.name} 님과 대표에게만 보입니다 · 200자)</span>
           </span>
           <input value={praise} maxLength={200} onChange={(event) => setPraise(event.target.value)}
-                 placeholder="예: 현장 반장님들을 설득해 가이드가 자리 잡게 한 것이 결정적이었음" aria-label="대표의 인정 한 줄" />
+                 placeholder="예: 아이가 스스로 정리 순서를 정한 것이 컸음" aria-label="대표의 인정 한 줄" />
         </label>
       )}
       {error && <p className="error">{error}</p>}

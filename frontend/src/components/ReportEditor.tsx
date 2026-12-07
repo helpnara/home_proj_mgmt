@@ -437,7 +437,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           {dateError && <span className="form-warn date-warn">{dateError}</span>}
         </label>
         <label>
-          받는 사람 · 회의체
+          받는 사람 · 모임
           {readonly ? (
             // 읽기 전용 공유 — 고칠 수 없는 칸은 글자로 (TODO 208)
             <span className="audience-text">{audience || "—"}</span>
@@ -450,7 +450,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                   setAudience(event.target.value);
                   setDirty(true);
                 }}
-                placeholder="예: 대표, 주간회의체"
+                placeholder="예: 가족회의, 할머니"
               />
               <datalist id="audience-options">
                 {audiences.map((name) => (

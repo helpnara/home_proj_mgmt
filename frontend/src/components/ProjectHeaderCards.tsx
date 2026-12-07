@@ -375,8 +375,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     {effect.text}
                     {!effect.verified && <span className="muted"> · 예산</span>}
                     {effect.verified && project.status !== "done" && (
-                      <span className="muted" title="진행중 과제의 쓴 돈 — 분기 · 반기 결산으로 적은 값이 홈 합계에 들어갑니다">
-                        {" "}· 중간 결산
+                      <span className="muted" title="진행중 과제에 지금까지 쓴 돈 — 홈 합계에 들어갑니다">
+                        {" "}· 지금까지
                       </span>
                     )}
                   </span>
@@ -384,8 +384,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               })()}
               {/* 금액 아닌 성과 한 줄 (TODO 237 A4) */}
               {project.outcome && (
-                <div className="outcome-line" title="그 밖의 성과 — 금액이 아닌 숫자">
-                  <span className="muted">그 밖의 성과 · </span>
+                <div className="outcome-line" title="그 밖의 결과 — 금액이 아닌 숫자">
+                  <span className="muted">그 밖의 결과 · </span>
                   {project.outcome}
                 </div>
               )}

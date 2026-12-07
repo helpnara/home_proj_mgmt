@@ -432,6 +432,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const { team, this_week: week } = data;
   // 스마트과제 수 · 다른 속성인데 성격 · 분류가 적힌 과제 (TODO 229)
   const smartCount = data.types.find((row) => row.key === meta.classified_type)?.count ?? 0;
+  // 가정용 TODO 7 — 성격 · 분류 칸을 가지는 속성의 이름(기업용은 스마트과제). 가족용 속성에는 없어 표가 서지 않는다
+  const smartLabel = meta.types.find((row) => row.key === meta.classified_type)?.label ?? meta.classified_type;
   const outside = data.classified_outside ?? { nature: 0, category: 0 };
   const outsideNote = outside.nature || outside.category ? (
     <> 다른 속성인데 성격이 적힌 과제 {outside.nature}건 · 분류가 적힌 과제 {outside.category}건도 그 줄에 셉니다.</>
@@ -478,7 +480,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             </li>
           </ol>
           <p className="hint">
-            과제가 하나라도 생기면 이 자리에 <b>그 해 가족 현황과 구성원별 성과</b>가 들어섭니다.
+            과제가 하나라도 생기면 이 자리에 <b>그 해 가족 현황과 구성원별로 맡은 일</b>가 들어섭니다.
           </p>
         </div>
       </section>
@@ -957,8 +959,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 에 입력됨{" "}
                 {/* 쓴 돈 합계에 진행중 과제의 중간 결산이 섞여 있으면 얼마인지 밝힌다 (TODO 217) */}
                 {(team.effect_verified_interim_projects ?? 0) > 0 && (
-                  <span className="interim-note" title="분기 · 반기 결산으로 진행중 과제에 적은 쓴 돈 — 과제가 끝나면 최종 값으로 바뀝니다">
-                    (쓴 돈 중 진행중 과제의 중간 결산 {money(team.effect_verified_interim ?? 0)} · {team.effect_verified_interim_projects}건){" "}
+                  <span className="interim-note" title="아직 진행중인 과제에 미리 적어 둔 쓴 돈 — 과제가 끝나면 최종 값으로 바뀝니다">
+                    (쓴 돈 중 아직 진행중인 과제 몫 {money(team.effect_verified_interim ?? 0)} · {team.effect_verified_interim_projects}건){" "}
                   </span>
                 )}
                 {/* 비대상이 있으면 분모를 "전체" 라고 적을 수 없다 (TODO 125) */}
@@ -1073,14 +1075,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         )}
       </div>
 
-      {/* ── 구성원별 성과 (ROADMAP R1 의 실체) ───────────────────────── */}
+      {/* ── 구성원별 맡은 일 (ROADMAP R1 의 실체) ───────────────────────── */}
       <div className="card home-members wide">
         <CardTitle
           icon={Users}
           actions={
             data.members.length > 0 && (
               <CopyTableButton
-                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "예산(만원)", "쓴 돈(만원)", "정리 횟수", "역량 이력", "마지막 정리"]}
+                headers={["담당자", "담당 과제", ...meta.statuses.map((item) => item.label), "예산(만원)", "쓴 돈(만원)", "정리 횟수", "마지막 정리"]}
                 rows={() =>
                   data.members.map((member) => [
                     member.name,
@@ -1096,7 +1098,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             )
           }
         >
-          구성원별 성과
+          구성원별 맡은 일
         </CardTitle>
         {data.members.length === 0 ? (
           <p className="hint">담당자가 지정된 과제가 없습니다.</p>
@@ -1217,7 +1219,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           note={
             <>
               {/* 그룹은 실제로 지시사항 · 지시자를 적는 칸이다 (TODO 230) — 과제 폼의 예시와 같은 말 */}
-              <span className="slice-example">예: 대표이사 지시 · 본부장 지시 · 주간 회의체</span>
+              <span className="slice-example">예: 엄마 부탁 · 학교 안내문 · 가족회의</span>
               과제마다 그룹은 하나뿐이므로 이 표의 합도 <b>가족 과제 수와 맞습니다.</b>
             </>
           }
@@ -1226,14 +1228,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>
 
       {/* ── 성격별 · 분류별 (TODO 136) — 스마트과제 안의 두 축. 따로 묶어 밝힌다 (TODO 229) ── */}
-      {(data.natures.length > 0 || data.categories.length > 0) && (
+      {smartCount + outside.nature + outside.category > 0 && (data.natures.length > 0 || data.categories.length > 0) && (
         <div className="home-smart">
           <h2>
-            스마트과제 · 성격 · 분류
-            <span className="hint"> · 스마트과제 {smartCount}건 기준</span>
+            {smartLabel} · 성격 · 분류
+            <span className="hint"> · {smartLabel} {smartCount}건 기준</span>
           </h2>
           <p className="hint">
-            성격과 분류는 <b>스마트과제만</b> 가지는 칸이라, 이 두 표의 합은 위의 <b>가족 과제 수와 다릅니다.</b>
+            성격과 분류는 <b>{smartLabel}만</b> 가지는 칸이라, 이 두 표의 합은 위의 <b>가족 과제 수와 다릅니다.</b>
             {outsideNote}
           </p>
           <div className="home-slices">
@@ -1244,8 +1246,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               rows={data.natures}
               param="nature"
               yearParam={yearParam}
-              note={<>미지정은 스마트과제인데 비어 있는 것입니다.</>}
-              more={<>연구과제/PoC → 현장적용 → 확대전개로 이어지는 흐름을 봅니다.</>}
+              note={<>미지정은 {smartLabel}인데 비어 있는 것입니다.</>}
             />
             <SliceTable
               meta={meta}
@@ -1254,7 +1255,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               rows={data.categories}
               param="category"
               yearParam={yearParam}
-              note={<>기술 영역별로 어디에 과제가 몰려 있는지 봅니다. 목록은 설정에서 고칩니다.</>}
+              note={<>어느 분야에 과제가 몰려 있는지 봅니다. 목록은 설정에서 고칩니다.</>}
             />
           </div>
         </div>
@@ -1320,7 +1321,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         onChange={setTab}
         tabs={[
           { key: "", label: "할 일", title: "이번 주 할 일 · 오래 정리되지 않은 과제" },
-          { key: "status", label: "가족 현황", title: "가족 현황 · 연도별 추이 · 구성원별 · 속성별 · 그룹별 · 스마트과제 표" },
+          { key: "status", label: "가족 현황", title: "가족 현황 · 연도별 추이 · 구성원별 · 속성별 · 그룹별 표" },
         ]}
       />
       {tab === "status" && data.period && (
