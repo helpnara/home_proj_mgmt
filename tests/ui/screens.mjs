@@ -2662,7 +2662,6 @@ async function main() {
       await row.getByRole("button", { name: "정하기" }).click();
       await row.locator(".password-set").waitFor({ timeout: 8000 });
       expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === true, "서버에 비밀번호가 있다");
-      page.once("dialog", (d) => d.accept());
       await row.getByTestId("password-open").click();
       await row.getByRole("button", { name: "지우기" }).click();
       await row.getByRole("button", { name: "비밀번호 정하기" }).waitFor({ timeout: 8000 });
