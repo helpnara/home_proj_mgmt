@@ -594,6 +594,8 @@ async function main() {
 
   // 가정용 TODO 2 — 팀원 역량 시험은 뺐다. 그 시험이 명부에 넣던 사람을 뒤의 명부 시험이 쓰므로 여기서 넣는다
   await api.post("/api/people", { name: "박지훈" });
+  // 뒤의 [담당과 역할] 시험(237 · 239)은 권경락을 팀장으로 쓴다 — 예전에는 역량 기록이 명부에 넣었다
+  await api.post("/api/people", { name: "권경락" });
 
   await check("과제 번호 일괄 변경 미리보기가 바뀔 목록을 보여 준다", async () => {
     await go("#/settings");
