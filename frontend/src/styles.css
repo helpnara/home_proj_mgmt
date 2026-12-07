@@ -3993,7 +3993,7 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .need-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--warning-100); color: var(--warning-700); font-size: var(--fs-xs); font-weight: 600; vertical-align: middle; }
 
 /* 가정용 TODO 5 — 로그인 */
-.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg, #f6f7f9); }
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); }
 .login-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
 .login-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.4rem; }
 .login-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
