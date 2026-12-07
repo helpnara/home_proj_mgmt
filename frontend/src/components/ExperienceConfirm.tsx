@@ -42,14 +42,22 @@ export function guessKind(text: string): ExperienceQuant["baseline_kind"] {
   return "미확인";
 }
 
-export function ConfirmBar({ item, dirty, busy, onConfirm, onUnconfirm }: {
+/**
+ * 확정 단추 (TODO 260 → 410 · 412).
+ * * 남은 곳이 있으면 [확정하기 (n곳 남음)] — 누르면 목록을 펼치지 않고 **채울 칸으로 간다**(`onGoto`, 다시 누르면 다음 칸).
+ *   n 은 화면이 지금 적힌 값으로 센다(고치는 대로 바로) — 정합성 경고만 서버 셈(저장 뒤).
+ * * 남은 곳이 없고 고친 것이 있으면 [저장하고 확정] — 저장한 뒤 바로 확정(저장 뒤 정합성 경고가 새로 생기면 저장만).
+ */
+export function ConfirmBar({ item, dirty, busy, left, onConfirm, onSaveConfirm, onGoto, onUnconfirm }: {
   item: Experience;
   dirty: boolean;
   busy: boolean;
+  left: number;
   onConfirm: () => void;
+  onSaveConfirm: () => void;
+  onGoto: () => void;
   onUnconfirm: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   if (item.status === "확정") {
     return (
       <span className="exp-confirm-bar">
@@ -58,20 +66,18 @@ export function ConfirmBar({ item, dirty, busy, onConfirm, onUnconfirm }: {
       </span>
     );
   }
-  const left = item.confirm_missing.length;
   return (
     <span className="exp-confirm-bar">
-      <button className={left ? "ghost" : ""} disabled={busy} aria-expanded={left ? open : undefined}
-        title={dirty ? "고친 것을 먼저 저장하세요" : left ? "누르면 남은 조건을 봅니다" : "확정합니다 — 업무 이력 파일에 들어갑니다(5단계)"}
-        onClick={() => (left ? setOpen((value) => !value) : dirty ? undefined : onConfirm())}>
-        {left ? `확정하기 (조건 ${left}개 남음)` : "확정하기"}
-      </button>
-      {left > 0 && open && (
-        <ul className="exp-missing" data-testid="confirm-missing">
-          {item.confirm_missing.map((reason) => <li key={reason}>{reason}</li>)}
-        </ul>
+      {left > 0 ? (
+        <button type="button" className="ghost exp-confirm-left" disabled={busy} data-testid="confirm-goto" onClick={onGoto}
+          title="누르면 확정에 필요한 칸으로 갑니다(주황 테두리) — 다시 누르면 다음 칸">
+          확정하기 ({left}곳 남음)
+        </button>
+      ) : dirty ? (
+        <button type="button" disabled={busy} onClick={onSaveConfirm} title="고친 것을 저장하고 바로 확정합니다 — 업무 이력 파일에 들어갑니다">저장하고 확정</button>
+      ) : (
+        <button type="button" disabled={busy} onClick={onConfirm} title="확정합니다 — 업무 이력 파일에 들어갑니다(5단계)">확정하기</button>
       )}
-      {!left && dirty && <span className="form-warn">고친 것을 먼저 저장하세요</span>}
     </span>
   );
 }

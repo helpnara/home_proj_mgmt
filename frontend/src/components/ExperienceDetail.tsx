@@ -30,6 +30,33 @@ function toForm(item: Experience): Form {
 const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 /**
+ * 412 — 확정에 걸리는 칸(서버 `check.confirm_ready` 1 ~ 4 와 같은 규칙을 지금 적힌 값으로 + 5 정합성 경고는 서버 값).
+ * `marks` 는 주황 테두리를 칠 칸, `targets` 는 [확정하기 (n곳 남음)] 이 차례로 갈 자리(그 수가 n).
+ */
+export function confirmNeeds(form: Form, item: Experience): { marks: Map<string, string>; targets: string[] } {
+  const marks = new Map<string, string>();
+  const targets: string[] = [];
+  if (item.status === "확정") return { marks, targets };
+  const need = (key: string, tag = "확정에 필요") => { marks.set(key, tag); };
+  for (const key of ["title", "role", "kind"] as const) {
+    if (!String(form[key] ?? "").trim()) { need(key); targets.push(`exp-f-${key}`); }
+  }
+  const hasResult = form.quants.some((q) => q.metric.trim()) || Boolean(form.result_qual.trim());
+  const filled = [Boolean(form.situation.trim()), lines(form.actions).length > 0, hasResult];
+  if (filled.filter(Boolean).length < 2) {
+    const empty = (["situation", "actions", "result"] as const).filter((_, i) => !filled[i]);
+    empty.forEach((key) => need(key, "상황 · 행동 · 결과 중 둘 이상"));
+    targets.push(`exp-f-${empty[0]}`);
+  }
+  if (lines(form.open_questions).length) { need("questions", "답하거나 지우기"); targets.push("exp-questions"); }
+  form.quants.forEach((q, i) => {
+    if (q.metric.trim() && q.baseline_kind === "미확인") { need(`quant:${i}`, "기준 종류 정하기"); targets.push(`exp-f-quant-${i}`); }
+  });
+  if (item.consistency.some((w) => !w.acknowledged)) { need("consistency", "고치거나 [확인함]"); targets.push("exp-consistency"); }
+  return { marks, targets };
+}
+
+/**
  * 경험 상세 (TODO 257 · 253 의 2단계 — 원본 UX S-05 의 2단계 몫).
  *
  * 초안 · 구조화를 고친다(구조화는 고쳐도 구조화 — 3단계.md ⑨). [확정하기] · 정합성 경고(4단계)는 자리만 둔다.
@@ -46,6 +73,8 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
   const [dictionary, setDictionary] = useState<SkillDictionary | null>(null);
   // 409 — [사전에서 고르기] 펼침: 더하기 · "사전에 없음" 줄 바꾸기
   const [browser, setBrowser] = useState<{ kind: "add" } | { kind: "replace"; index: number } | null>(null);
+  // 412 — [확정하기 (n곳 남음)] 을 누를 때마다 다음 칸으로
+  const [gotoAt, setGotoAt] = useState(0);
   const manager = isManager();
   // 팀원 보완 (TODO 262 · 5단계.md ⑦) — 팀원 PC 는 자기 경험의 초안 · 구조화만 고친다(확정 · 확인함 · 지우기는 팀장)
   // 296 — 확정한 경험은 누구도 바로 고치지 않는다(팀장도 [확정 풀기] 뒤에)
@@ -100,8 +129,8 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
     return out.slice(0, 8);
   };
 
-  async function save() {
-    if (!form || !item) return;
+  async function save(): Promise<Experience | null> {
+    if (!form || !item) return null;
     setBusy(true);
     try {
       const next = await api.updateExperience(item.id, {
@@ -114,8 +143,10 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
       setForm(toForm(next));
       setNotice("저장했습니다.");
       window.setTimeout(() => setNotice(""), 3000);
+      return next;
     } catch (err) {
       notifyError((err as Error).message);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -184,6 +215,34 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
     }
   }
 
+  // 412 — 칸 표시 · 남은 곳
+  const needs = confirmNeeds(form, item);
+  const left = needs.targets.length;
+  const markOf = (key: string) => needs.marks.get(key);
+  const needCls = (key: string, base = "") => [base, markOf(key) ? "need-fill" : ""].filter(Boolean).join(" ") || undefined;
+  const needTag = (key: string) => markOf(key) ? <span className="need-tag">{markOf(key)}</span> : null;
+  function gotoNeed() {
+    if (!needs.targets.length) return;
+    const id = needs.targets[gotoAt % needs.targets.length];
+    setGotoAt(gotoAt + 1);
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const field = el.matches("input,textarea,select") ? el : el.querySelector<HTMLElement>("input,textarea,select,button");
+    window.setTimeout(() => (field as HTMLElement | null)?.focus({ preventScroll: true }), 250);
+  }
+  /** 410 — [저장하고 확정]: 저장한 뒤 바로 확정. 저장하며 정합성 경고가 새로 생기면 저장만 하고 그 자리로 */
+  async function saveAndConfirm() {
+    const next = await save();
+    if (!next) return;
+    if (next.confirm_missing.length) {
+      setNotice(`저장했습니다 — 확정 전에 남은 것: ${next.confirm_missing.join(" / ")}`);
+      window.setTimeout(() => document.getElementById("exp-consistency")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+      return;
+    }
+    await act(() => api.confirmExperience(next.id), "저장하고 확정했습니다.");
+  }
+
   async function remove() {
     if (!item || !window.confirm(`${item.id} ${item.title} — 삭제 보관함으로 옮길까요? 번호는 다시 쓰지 않습니다.`)) return;
     try {
@@ -204,20 +263,35 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
       ) : (
         <a className="back" href={back ? backTarget(back).href : personLink(item.person)}>← {item.person}의 이력</a>
       )}
+      {/* 410 — 단추를 한 곳에(화면 위에 붙어 내려가도 보임): [저장] · [확정하기] | [지우기] */}
+      {(editable || manager) && (
+        <div className="exp-actionbar" data-testid="exp-actionbar">
+          <span className="exp-actionbar-title"><span className="project-id">{item.id}</span> {item.title}</span>
+          {dirty && <span className="exp-dirty" title="[저장]을 눌러야 남습니다">● 고친 것 있음</span>}
+          {notice && <span className="hint notice">{notice}</span>}
+          <span className="grow" />
+          {editable && (
+            <button type="button" className={dirty ? undefined : "ghost"} disabled={busy || !dirty} onClick={() => void save()} data-testid="exp-save-top">
+              {busy ? "저장 중…" : "저장"}
+            </button>
+          )}
+          {manager ? (
+            <ConfirmBar item={item} dirty={dirty} busy={busy} left={left} onGoto={gotoNeed} onSaveConfirm={() => void saveAndConfirm()}
+              onConfirm={() => void act(() => api.confirmExperience(item.id), "확정했습니다.")}
+              onUnconfirm={() => void act(() => api.unconfirmExperience(item.id), "구조화로 되돌렸습니다.")} />
+          ) : left > 0 && (
+            <button type="button" className="ghost exp-confirm-left" onClick={gotoNeed} data-testid="confirm-goto"
+              title="팀장이 확정하려면 채워야 하는 칸 — 누르면 그 칸으로">확정에 필요 {left}곳</button>
+          )}
+          {manager && <button type="button" className="ghost danger exp-remove" onClick={() => void remove()}>지우기</button>}
+        </div>
+      )}
       <div className="card experience-head">
         <div className="card-head">
           <h1>
             <span className="project-id">{item.id}</span> {item.title}
             <span className={`exp-status exp-${item.status}`}>{item.status}</span>
           </h1>
-          {manager && (
-            <span className="exp-head-actions">
-              <ConfirmBar item={item} dirty={dirty} busy={busy}
-                onConfirm={() => void act(() => api.confirmExperience(item.id), "확정했습니다.")}
-                onUnconfirm={() => void act(() => api.unconfirmExperience(item.id), "구조화로 되돌렸습니다.")} />
-              <button className="ghost danger" onClick={() => void remove()}>지우기</button>
-            </span>
-          )}
         </div>
         <p className="muted">
           {item.person}
@@ -239,15 +313,17 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
       </div>
 
       {/* 확인 필요 — 본문 위(원본 S-05) */}
-      <div className={questions.length ? "card experience-questions has" : "card experience-questions"}>
-        <IconTitle icon={CircleHelp}>확인 필요 {questions.length}건</IconTitle>
+      <div id="exp-questions" className={needCls("questions", questions.length ? "card experience-questions has" : "card experience-questions")}>
+        <IconTitle icon={CircleHelp}>확인 필요 {questions.length}건 {needTag("questions")}</IconTitle>
         <p className="hint">답을 적고 <b>[반영]</b>하면 고른 칸에 들어가고 질문이 지워집니다. [해당 없음]은 질문만 지웁니다. 남아 있으면 확정할 수 없습니다.</p>
         <QuestionAnswers questions={questions} quants={form.quants} editable={editable} onApply={applyAnswer} onDrop={dropQuestion} />
         <textarea className="exp-lines" value={form.open_questions} readOnly={!editable} rows={Math.max(3, questions.length + 1)}
           onChange={(event) => set("open_questions", event.target.value)} aria-label="확인 필요" />
       </div>
 
-      <ConsistencyCard warnings={item.consistency} editable={manager} busy={busy} onAck={ack} />
+      <div id="exp-consistency" className={needCls("consistency", "exp-consistency-wrap")}>
+        <ConsistencyCard warnings={item.consistency} editable={manager} busy={busy} onAck={ack} />
+      </div>
 
       {warnings.length > 0 && (
         <div className="card experience-warnings">
@@ -262,24 +338,24 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
         <div className="card experience-body">
           <IconTitle icon={FileText}>본문</IconTitle>
           <fieldset disabled={!editable} className="exp-fields">
-            <label>제목<input value={form.title} onChange={(event) => set("title", event.target.value)} /></label>
+            <label className={needCls("title")}>제목{needTag("title")}<input id="exp-f-title" value={form.title} onChange={(event) => set("title", event.target.value)} /></label>
             <div className="form-row">
               <label>시작<input value={form.start} placeholder="2026-03" onChange={(event) => set("start", event.target.value)} /></label>
               <label>끝<input value={form.end} placeholder="비우면 진행 중" onChange={(event) => set("end", event.target.value)} /></label>
-              <label>구분
-                <select value={form.kind} onChange={(event) => set("kind", event.target.value)}>
+              <label className={needCls("kind")}>구분{needTag("kind")}
+                <select id="exp-f-kind" value={form.kind} onChange={(event) => set("kind", event.target.value)}>
                   <option value="">—</option><option>업무</option><option>업무 외</option>
                 </select>
               </label>
             </div>
-            <label>역할<input value={form.role} placeholder="본인이 한 일 / 다른 주체(팀원 · 외부 · 도구)가 한 일" onChange={(event) => set("role", event.target.value)} /></label>
-            <label>상황<textarea rows={3} value={form.situation} onChange={(event) => set("situation", event.target.value)} /></label>
+            <label className={needCls("role")}>역할{needTag("role")}<input id="exp-f-role" value={form.role} placeholder="본인이 한 일 / 다른 주체(팀원 · 외부 · 도구)가 한 일" onChange={(event) => set("role", event.target.value)} /></label>
+            <label className={needCls("situation")}>상황{needTag("situation")}<textarea id="exp-f-situation" rows={3} value={form.situation} onChange={(event) => set("situation", event.target.value)} /></label>
             <label>목표<textarea rows={2} value={form.goal} onChange={(event) => set("goal", event.target.value)} /></label>
-            <label>행동 <span className="muted">— 한 줄에 하나</span>
-              <textarea className="exp-lines" rows={4} value={form.actions} onChange={(event) => set("actions", event.target.value)} />
+            <label className={needCls("actions")}>행동 <span className="muted">— 한 줄에 하나</span>{needTag("actions")}
+              <textarea id="exp-f-actions" className="exp-lines" rows={4} value={form.actions} onChange={(event) => set("actions", event.target.value)} />
             </label>
-            <div className="exp-quants">
-              <span className="exp-label">결과 · 정량</span>
+            <div className={needCls("result", "exp-quants")}>
+              <span className="exp-label">결과 · 정량 {needTag("result")}</span>
               <div className="table-scroll">
                 <table className="grid exp-quant-table">
                   <thead><tr><th>지표</th><th>값</th><th>기준</th><th>종류</th><th>시점</th>{editable && <th />}</tr></thead>
@@ -290,7 +366,8 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
                         <td><input aria-label="값" value={quant.value} onChange={(event) => setQuant(index, { value: event.target.value })} /></td>
                         <td><input aria-label="기준" value={quant.baseline} placeholder="기준 없음" onChange={(event) => setQuant(index, { baseline: event.target.value })} /></td>
                         <td>
-                          <select aria-label="종류" value={quant.baseline_kind} onChange={(event) => setQuant(index, { baseline_kind: event.target.value as ExperienceQuant["baseline_kind"] })}>
+                          <select aria-label="종류" id={`exp-f-quant-${index}`} className={markOf(`quant:${index}`) ? "need-fill" : undefined}
+                            title={markOf(`quant:${index}`) ? "확정하려면 기준 종류(비교 · 집계 · 조건)를 정하세요" : undefined} value={quant.baseline_kind} onChange={(event) => setQuant(index, { baseline_kind: event.target.value as ExperienceQuant["baseline_kind"] })}>
                             {KINDS.map((kind) => <option key={kind}>{kind}</option>)}
                           </select>
                         </td>
@@ -312,7 +389,7 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
                 <QuantGuide onPick={editable ? (quant) => set("quants", [...form.quants, quant]) : undefined} />
               </details>
             </div>
-            <label>결과 · 정성<textarea rows={3} value={form.result_qual} onChange={(event) => set("result_qual", event.target.value)} /></label>
+            <label className={needCls("result")}>결과 · 정성{needTag("result")}<textarea id="exp-f-result" rows={3} value={form.result_qual} onChange={(event) => set("result_qual", event.target.value)} /></label>
             <label>업무 영향<input value={form.impact} onChange={(event) => set("impact", event.target.value)} /></label>
             <div className="form-row">
               <label className="grow">교훈<textarea rows={2} value={form.lesson} onChange={(event) => set("lesson", event.target.value)} /></label>

@@ -3975,3 +3975,19 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .skill-tag-browser .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .skill-tag-group { margin: 2px 0; }
 .skill-tag-group-head { font-size: var(--fs-sm); font-weight: 600; }
+/* 410 — 경험 상세 단추 줄: 화면 위에 붙어 내려가도 보인다. [저장] · [확정하기] | [지우기] */
+.exp-actionbar { position: sticky; top: var(--header-h, 67px); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 0 0 12px; padding: 8px 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-2); }
+.exp-actionbar-title { min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.exp-actionbar .grow { flex: 1 1 auto; }
+.exp-actionbar .notice { margin: 0; }
+.exp-dirty { color: var(--warning-600); font-size: var(--fs-xs); font-weight: 600; }
+.exp-actionbar .exp-remove { margin-left: 12px; }
+/* 412 — 확정에 필요한 칸: 주황 테두리 + 칸 이름 옆 딱지. 채우면 곧바로 사라진다 */
+.need-fill > input, .need-fill > textarea, .need-fill > select, select.need-fill,
+.exp-fields label.need-fill input, .exp-fields label.need-fill textarea, .exp-fields label.need-fill select {
+  border-color: var(--warning-500); box-shadow: 0 0 0 2px var(--warning-100);
+}
+.card.need-fill, .exp-quants.need-fill, .exp-consistency-wrap.need-fill > .card { border-color: var(--warning-500); box-shadow: 0 0 0 2px var(--warning-100); }
+.exp-quants.need-fill { border: 1px solid var(--warning-500); border-radius: var(--radius); padding: 6px 8px; }
+.need-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--warning-100); color: var(--warning-700); font-size: var(--fs-xs); font-weight: 600; vertical-align: middle; }

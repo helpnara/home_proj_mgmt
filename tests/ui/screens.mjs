@@ -6857,7 +6857,7 @@ async function main() {
 
   console.log("\n[68] 역량 사전 · 정합성 · 확정 (TODO 260)");
 
-  await check("[확정하기 (조건 n개 남음)] → 남은 조건, [반영] · [확인함] 뒤 확정 → 되돌림 (260)", async () => {
+  await check("[확정하기 (n곳 남음)] → 칸으로 가기 · 칸 표시, [반영] · [확인함] 뒤 확정 → 되돌림 (260 · 412)", async () => {
     const made = await api.post("/api/experiences", {
       person: "권경락", title: "확정 시험용 고유 경험", kind: "업무", start: "2026-02", end: "2026-05", role: "주관",
       situation: "조건이 흩어져 있었다", actions: ["조건 정리"], open_questions: ["본인이 기여한 몫은?"],
@@ -6867,18 +6867,24 @@ async function main() {
     await go(`#/experience/${made.id}`);
     await page.waitForTimeout(900);
     const detail = page.locator(".experience-detail");
-    const button = detail.getByRole("button", { name: /확정하기 \(조건 2개 남음\)/ });
-    equal(await button.count(), 1, "남은 조건 수가 붙은 단추");
+    const button = detail.getByRole("button", { name: /확정하기 \(2곳 남음\)/ });
+    equal(await button.count(), 1, "남은 곳 수가 붙은 단추(확인 필요 · 정합성)");
+    // 412 — 목록 대신 칸 표시 · 누르면 첫 칸으로
+    expect((await detail.locator("#exp-questions").getAttribute("class")).includes("need-fill"), "확인 필요 묶음에 주황 테두리");
+    expect((await detail.locator("#exp-consistency").getAttribute("class")).includes("need-fill"), "정합성 경고에 주황 테두리");
+    equal(await page.locator("[data-testid=confirm-missing]").count(), 0, "글 목록은 없다");
     await button.click();
-    const missing = await page.locator("[data-testid=confirm-missing]").innerText();
-    expect(missing.includes("3.") && missing.includes("5."), `남은 조건: ${missing}`);
+    await page.waitForFunction(() => document.getElementById("exp-questions")?.contains(document.activeElement), null, { timeout: 5000 });
     // 확인 필요 [반영] — 답을 결과(정성)에 덧붙이고 질문을 지운다
     const row = detail.locator(".exp-answers li").first();
     equal(await row.locator('select[aria-label="반영할 곳"]').inputValue(), "result_qual", "몫 질문 → 결과(정성)");
     await row.locator('input[aria-label="답"]').fill("판정 기준 정리 전부");
     await row.getByRole("button", { name: "반영" }).click();
     equal(await detail.locator(".exp-answers li").count(), 0, "질문이 지워졌다");
-    await detail.getByRole("button", { name: "저장", exact: true }).click();
+    // 412 — 저장하기 전에도 숫자 · 테두리가 바로 바뀐다
+    equal(await detail.getByRole("button", { name: /확정하기 \(1곳 남음\)/ }).count(), 1, "고치는 대로 1곳");
+    expect(!(await detail.locator("#exp-questions").getAttribute("class")).includes("need-fill"), "질문을 지우면 테두리가 사라진다");
+    await detail.locator("[data-testid=exp-save-top]").click();
     await page.waitForTimeout(900);
     const saved = await api.get(`/api/experiences/${made.id}`);
     expect(saved.result_qual.includes("판정 기준 정리 전부") && saved.open_questions.length === 0, "답이 결과에 남았다");
@@ -6908,6 +6914,43 @@ async function main() {
     await go(`#/person/${encodeURIComponent("권경락")}`);
     await page.waitForTimeout(900);
     expect((await page.locator("[data-testid=experience-skills]").innerText()).includes("가설 검증·파일럿"), "사람별 역량 칩");
+  });
+
+  await check("410 · 412 — 경험 상세: 단추 한 줄(위에 붙음) · 칸 표시 · 고치는 대로 숫자 · [저장하고 확정]", async () => {
+    const made = await api.post("/api/experiences", { person: "권경락", title: "410 단추 시험", kind: "", start: "2026-03", end: "2026-05",
+      situation: "검사 기록이 종이에 있었다", actions: ["기록을 표로 옮김"], skills: [], tools: [],
+      quants: [{ metric: "점검 시간", value: "30% 단축", baseline: "", baseline_kind: "미확인", when: "2026-05" }] });
+    try {
+      await go(`#/experience/${encodeURIComponent(made.id)}`);
+      const bar = page.locator("[data-testid=exp-actionbar]");
+      await bar.waitFor({ timeout: 8000 });
+      const names = await bar.getByRole("button").allInnerTexts();
+      expect(names[0].includes("저장") && /확정하기/.test(names[1]) && names[2].includes("지우기"), `단추 줄 [저장] · [확정하기] | [지우기]: ${names}`);
+      const goto = bar.getByRole("button", { name: /확정하기 \(3곳 남음\)/ });
+      equal(await goto.count(), 1, "역할 · 구분 · 정량 종류 — 3곳");
+      expect((await page.locator("#exp-f-quant-0").getAttribute("class")).includes("need-fill"), "정량 종류 칸 테두리");
+      await goto.click();
+      await page.waitForFunction(() => document.activeElement?.id === "exp-f-role", null, { timeout: 5000 });
+      await page.locator("#exp-f-role").fill("주관 — 표 정리는 본인, 입력은 팀원");
+      await page.locator("#exp-f-kind").selectOption("업무");
+      await page.locator("#exp-f-quant-0").selectOption("비교");
+      expect((await bar.innerText()).includes("고친 것 있음"), "고친 것 있음 표시");
+      // 내려가도 단추 줄이 보인다
+      await page.mouse.wheel(0, 1500);
+      await page.waitForTimeout(300);
+      const box = await bar.boundingBox();
+      expect(box && box.y >= 0 && box.y < 200, `위에 붙은 단추 줄: ${JSON.stringify(box)}`);
+      const confirm = bar.getByRole("button", { name: "저장하고 확정" });
+      equal(await confirm.count(), 1, "0곳 + 고친 것 → [저장하고 확정]");
+      await confirm.click();
+      for (let i = 0; i < 40 && (await api.get(`/api/experiences/${made.id}`)).status !== "확정"; i += 1) await page.waitForTimeout(200);
+      const after = await api.get(`/api/experiences/${made.id}`);
+      expect(after.status === "확정" || after.confirm_missing.length > 0, `저장하고 확정 — 확정 또는 남은 것 안내: ${after.status} ${after.confirm_missing}`);
+      equal(after.role, "주관 — 표 정리는 본인, 입력은 팀원", "저장됨");
+    } finally {
+      await fetch(`${BASE}/api/experiences/${encodeURIComponent(made.id)}/unconfirm`, { method: "POST" });
+      await fetch(`${BASE}/api/experiences/${encodeURIComponent(made.id)}`, { method: "DELETE" });
+    }
   });
 
   await check("409 — 경험 역량 태그: 긴 목록 대신 적으면 좁혀 보기(많아야 8개) · ↑↓ Enter · [사전에서 고르기] 칩", async () => {
