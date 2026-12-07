@@ -3482,7 +3482,8 @@ async function main() {
     const freeze = page.getByRole("button", { name: "보고 확정", exact: true }).first();
     equal(await bgOf(freeze), "rgb(111, 67, 30)", "[보고 확정] 은 갈색");
     await readable(freeze, "[보고 확정]");
-    const save = page.locator(".report-editor button.ghost", { hasText: "저장" }).first();
+    // 이름이 꼭 [저장] 인 단추만 — "피보고자만 저장"(확정 보고 · 바꾼 것 없으면 꺼져 회색)까지 잡으면 색이 엇갈린다
+    const save = page.locator(".report-editor").getByRole("button", { name: "저장", exact: true }).first();
     if (await save.count()) equal(await bgOf(save), "rgb(255, 255, 255)", "보고 편집기의 [저장] 은 흰 단추 그대로");
   });
 
