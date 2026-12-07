@@ -9,6 +9,8 @@
 """
 from __future__ import annotations
 
+import copy
+
 import re
 import sqlite3
 from pathlib import Path
@@ -80,14 +82,29 @@ def save(conn: sqlite3.Connection, year: str | None = None, auto: bool = False, 
     return {"year": year, "saved_at": saved_at, "auto": auto}
 
 
+_READ_CACHE: dict[str, tuple[tuple, Any]] = {}
+
+
+def _load_cached(path):
+    """414 — 해마다 기록은 크고(머리 정보에 비교용 값 전부) 팀역량을 열 때마다 읽었다(한 번 90ms 남짓) → 파일이 그대로면 읽은 것을 다시."""
+    st = path.stat()
+    stamp = (st.st_mtime_ns, st.st_size)
+    found = _READ_CACHE.get(str(path))
+    if found and found[0] == stamp:
+        return found[1]
+    doc = md.load(path)
+    _READ_CACHE[str(path)] = (stamp, doc)
+    return doc
+
+
 def read(year: str) -> dict[str, Any] | None:
     path = _path(year)
     if not path.is_file():
         return None
-    doc = md.load(path)
+    doc = _load_cached(path)
     meta = doc.meta or {}
     return {"year": str(meta.get("year") or year), "saved_at": str(meta.get("saved_at") or ""), "auto": bool(meta.get("auto")),
-            "by": str(meta.get("by") or ""), "data": meta.get("data") or {}, "body": doc.body}
+            "by": str(meta.get("by") or ""), "data": copy.deepcopy(meta.get("data") or {}), "body": doc.body}
 
 
 def listing() -> list[dict[str, Any]]:

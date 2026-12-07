@@ -371,14 +371,15 @@ def _stamp(path: Path) -> tuple[int, int, int, int]:
     return (st.st_mtime_ns, st.st_size, st.st_ino, st.st_ctime_ns)
 
 
-def read_file_cached(path: Path) -> dict[str, Any]:
-    """read_file 과 같은 답 — 읽기만 하는 집계용(돌려준 값은 사본이라 고쳐도 기억은 그대로)."""
+def read_file_cached(path: Path, shared: bool = False) -> dict[str, Any]:
+    """read_file 과 같은 답 — 읽기만 하는 집계용(돌려준 값은 사본이라 고쳐도 기억은 그대로).
+    414 — `shared=True` 는 사본을 만들지 않고 기억한 것을 그대로 준다 — **읽기만** 하는 팀역량 집계용(경험 수백 건을 부를 때마다 깊은 복사가 쌓였다)."""
     key = str(path)
     stamp = _stamp(path)
     with _READ_CACHE_LOCK:
         found = _READ_CACHE.get(key)
     if found is not None and found[0] == stamp:
-        return copy.deepcopy(found[1])
+        return found[1] if shared else copy.deepcopy(found[1])
     item = read_file(path)
     if _stamp(path) == stamp:   # 읽는 사이에 바뀌었으면 기억하지 않는다
         with _READ_CACHE_LOCK:

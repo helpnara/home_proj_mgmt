@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any, Iterable
 
 AXES = ("기술", "업무", "리더십", "문제해결")
@@ -144,15 +145,43 @@ def default_dictionary() -> list[dict[str, Any]]:
     return [{"axis": axis, "name": name, "aliases": list(aliases), "group": DEFAULT_GROUP.get(name, "")} for axis, name, aliases in DEFAULT_SKILLS]
 
 
+_KEY_DROP = re.compile(r"[\s·・‧•_\-,]+")
+
+
+@lru_cache(maxsize=16384)
 def key(text: str) -> str:
-    """맞추기 열쇠 — 공백 · 가운뎃점 · 쉼표 · 밑줄 · 하이픈을 지우고 소문자로."""
-    return re.sub(r"[\s·・‧•_\-,]+", "", (text or "").strip()).lower()
+    """맞추기 열쇠 — 공백 · 가운뎃점 · 쉼표 · 밑줄 · 하이픈을 지우고 소문자로.
+    414 — 같은 이름을 수십만 번 다시 셈하던 것(팀역량 한 번에 80만 번) → 한 번 센 것은 기억."""
+    return _KEY_DROP.sub("", (text or "").strip()).lower()
+
+
+_INDEX_CACHE: dict[tuple, dict[str, tuple[str, str]]] = {}
+
+
+def _fingerprint(items: list[dict[str, Any]]) -> tuple:
+    return tuple((item.get("axis"), item.get("name"), tuple(item.get("aliases") or ())) for item in items)
+
+
+def _index_shared(dictionary: Iterable[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    """414 — 같은 사전이면 한 번 만든 표를 함께 쓴다(읽기만 — 고칠 사람은 `index()` 의 사본을). 전에는 경험 파일마다 새로 만들었다."""
+    items = list(dictionary)
+    mark = _fingerprint(items)
+    table = _INDEX_CACHE.get(mark)
+    if table is None:
+        if len(_INDEX_CACHE) > 16:
+            _INDEX_CACHE.clear()
+        table = _INDEX_CACHE[mark] = _build_index(items)
+    return table
 
 
 def index(dictionary: Iterable[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    """열쇠 → (축, 대표 이름) — 사본(고쳐도 된다)."""
+    return dict(_index_shared(dictionary))
+
+
+def _build_index(items: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
     """열쇠 → (축, 대표 이름). 대표 이름이 동의어보다 먼저, 같은 동의어가 둘이면 앞의 것(원본 표의 "요구사항 정의" 처럼)."""
     found: dict[str, tuple[str, str]] = {}
-    items = list(dictionary)
     for item in items:
         found.setdefault(key(item["name"]), (item["axis"], item["name"]))
     for item in items:
@@ -163,7 +192,7 @@ def index(dictionary: Iterable[dict[str, Any]]) -> dict[str, tuple[str, str]]:
 
 def match(skills: Iterable[dict[str, str]], dictionary: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
     """역량 태그를 사전에 맞춘다 — 맞으면 대표 이름 · 사전의 축, 아니면 그대로. 같은 것은 하나로."""
-    table = index(dictionary)
+    table = _index_shared(dictionary)
     out: list[dict[str, str]] = []
     for skill in skills:
         axis, name = table.get(key(skill.get("name", "")), (skill.get("axis", "기술"), skill.get("name", "")))

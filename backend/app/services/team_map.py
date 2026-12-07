@@ -76,7 +76,7 @@ def skill_map(conn: sqlite3.Connection, start: str | None = None, end: str | Non
         folder = exp.person_dir(person)
         for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
             try:
-                item = exp.read_file_cached(path)
+                item = exp.read_file_cached(path, shared=True)
             except Exception:  # noqa: BLE001 — 깨진 파일 하나로 맵이 안 열리면 안 된다
                 continue
             if item["status"] not in COUNTED:

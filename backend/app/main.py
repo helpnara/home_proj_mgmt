@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -37,6 +38,19 @@ THREAD_POOL_SIZE = 64
 
 
 @asynccontextmanager
+def _warm_experiences() -> None:
+    from .services import experiences as exp
+
+    try:
+        for path in sorted(get_settings().people_dir.glob("*/experiences/*.md")):
+            try:
+                exp.read_file_cached(path, shared=True)
+            except Exception:  # noqa: BLE001 — 미리 읽기는 덤이다
+                continue
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def lifespan(app: FastAPI):
     settings = get_settings()
     settings.ensure_dirs()
@@ -68,6 +82,8 @@ async def lifespan(app: FastAPI):
     # 줄을 선다 (TODO 190 실측). 넉넉히 둔다 — SQLite 읽기는 서로 막지 않는다.
     anyio.to_thread.current_default_thread_limiter().total_tokens = THREAD_POOL_SIZE
     backup_task = asyncio.create_task(_backup_loop())
+    # 414 — 경험 파일을 미리 한 번 읽어 둔다(뒤에서). 켜진 뒤 처음 [팀역량]을 연 사람이 수백 건을 읽는 값을 치르지 않게.
+    threading.Thread(target=_warm_experiences, name="warm-experiences", daemon=True).start()
     try:
         yield
     finally:

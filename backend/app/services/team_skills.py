@@ -173,7 +173,7 @@ def overview(conn: sqlite3.Connection, period: str = "3y", include_left: bool = 
         folder = exp.person_dir(name)
         for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
             try:
-                item = exp.read_file_cached(path)
+                item = exp.read_file_cached(path, shared=True)
             except Exception:  # noqa: BLE001 — 깨진 파일 하나로 그림이 안 열리면 안 된다
                 continue
             status = item["status"] if item["status"] in completeness[name] else "초안"

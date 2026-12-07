@@ -69,7 +69,7 @@ def skill_hits(name: str, kind: str, label: str) -> list[dict[str, Any]]:
     out = []
     for path in sorted(folder.glob("*.md")):
         try:
-            item = exp.read_file_cached(path)
+            item = exp.read_file_cached(path, shared=True)
         except Exception:  # noqa: BLE001
             continue
         if item["status"] not in COUNTED:
@@ -82,6 +82,23 @@ def skill_hits(name: str, kind: str, label: str) -> list[dict[str, Any]]:
             out.append({"id": item["id"], "title": item["title"], "status": item["status"], "start": item["start"],
                         "end": item["end"], "created_at": item["created_at"]})
     return out
+
+
+def person_skill_keys(name: str, skill_dict: list[dict[str, Any]]) -> set[str]:
+    """414 — 그 사람의 세는 경험(구조화 · 확정)에 든 역량의 열쇠(사전의 대표 이름으로) — 한 번 훑어 모두.
+    "이 역량을 가진 사람" 을 역량마다 `skill_hits` 로 다시 훑던 것(과제 필요 역량 n개 × 사람 × 경험)을 사람마다 한 번으로."""
+    from . import experiences as exp
+
+    folder = exp.person_dir(name)
+    found: set[str] = set()
+    for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        try:
+            item = exp.read_file_cached(path, shared=True)
+        except Exception:  # noqa: BLE001
+            continue
+        if item["status"] in COUNTED:
+            found.update(skill_rules.key(s["name"]) for s in skill_rules.match([s for s in item["skills"] if isinstance(s, dict)], skill_dict))
+    return found
 
 
 def _in_year(hit: dict[str, Any], year: str) -> bool:
@@ -480,7 +497,7 @@ def person_shape(name: str, period: str = "3y") -> dict[str, Any]:
     folder = exp.person_dir(name)
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
         try:
-            item = exp.read_file_cached(path)
+            item = exp.read_file_cached(path, shared=True)
         except Exception:  # noqa: BLE001
             continue
         if item["status"] not in COUNTED:
@@ -607,8 +624,12 @@ def need_gaps(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         for skill in clean_need_skills(row["need_skills"]):
             wanted.setdefault(skill, []).append({"id": row["id"], "title": row["title"], "status": row["status"]})
     out = []
+    skill_dict = settings_service.skill_dictionary()
+    index = skill_rules.index(skill_dict)
+    have = {n: person_skill_keys(n, skill_dict) for n in names} if wanted else {}   # 414 — 사람마다 한 번
     for skill, projects in wanted.items():
-        holders = [n for n in names if skill_hits(n, "역량", skill)]
+        want = skill_rules.key(index.get(skill_rules.key(skill), ("", skill))[1])
+        holders = [n for n in names if want in have[n]]
         if len(holders) <= NEED_GAP_MAX_HOLDERS:
             out.append({"skill": skill, "holders": holders, "projects": projects})
     out.sort(key=lambda g: (len(g["holders"]), -len(g["projects"]), g["skill"]))
