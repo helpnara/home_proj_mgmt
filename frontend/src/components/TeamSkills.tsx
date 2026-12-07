@@ -233,7 +233,7 @@ function Body({ data, show, interactive, meta, onTargets, withEvidence, plans = 
         <section className="card ts-q" data-testid="ts-q-risk">
           <div className="ts-q-head"><span className="ts-tag warn">위험</span><h3>누가 빠지면 끊기나</h3></div>
           {interactive && (
-            <label className="check-label ts-leave-pick">이 사람이 떠나면
+            <label className="inline-label ts-leave-pick">이 사람이 떠나면
               <select aria-label="떠나면 무엇을 잃나" value={leaving} onChange={(e) => setLeaving(e.target.value)}>
                 <option value="">— 팀 전체 보기 —</option>
                 {/* 323 — 이미 떠난 사람은 "떠나면" 을 물을 까닭이 없다 */}

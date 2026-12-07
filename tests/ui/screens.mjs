@@ -6952,6 +6952,37 @@ async function main() {
     }
   });
 
+  await check("411 · 415 — 글과 고르기 · 입력 상자가 한 줄일 때 세로 가운데가 맞는다(팀역량 · 설정 · 팀원역량 · 과제)", async () => {
+    const screensToScan = ["#/skills?tab=team", "#/skills?tab=people", "#/skills?tab=meetings", "#/skills?tab=records", "#/settings", "#/settings?tab=class", "#/projects", "#/reports", "#/report-candidates"];
+    const bad = [];
+    for (const screen of screensToScan) {
+      await go(screen);
+      await page.waitForTimeout(900);
+      bad.push(...(await page.evaluate(() => {
+        const out = [];
+        const rectOf = (n) => { if (n.nodeType === 3) { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); } return n.getBoundingClientRect(); };
+        for (const ctrl of document.querySelectorAll("select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file])")) {
+          if (!ctrl.offsetParent) continue;
+          const cr = ctrl.getBoundingClientRect();
+          let prev = ctrl.previousSibling, text = null;
+          while (prev) {
+            if (prev.nodeType === 3 && prev.textContent.trim()) { text = prev; break; }
+            if (prev.nodeType === 1) { if (prev.matches("select,input,button") || prev.querySelector("select,input,button")) break; if (prev.textContent.trim()) { text = prev; break; } }
+            prev = prev.previousSibling;
+          }
+          if (!text) continue;
+          const tr = rectOf(text);
+          if (!tr.height || tr.height > cr.height * 1.6) continue;
+          if (!(tr.right <= cr.left + 2 && cr.left - tr.right < 40 && tr.bottom > cr.top && tr.top < cr.bottom)) continue;
+          const d = Math.round(tr.top + tr.height / 2 - (cr.top + cr.height / 2));
+          if (Math.abs(d) > 2) out.push(`${text.textContent.trim().slice(0, 12)} ${d}px`);
+        }
+        return out;
+      })).map((x) => `${screen} ${x}`));
+    }
+    equal(bad.length, 0, `어긋난 곳: ${bad.join(" / ")}`);
+  });
+
   await check("407 · 408 — 역량 사전: 중분류 없는 역량 알림 · 제안 / 정리함은 사전 아래 · [정리함] 링크는 그 카드로", async () => {
     await go("#/settings?tab=class");
     const dict = page.locator("[data-testid=skill-dictionary]");
