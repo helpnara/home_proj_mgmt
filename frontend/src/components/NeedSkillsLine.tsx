@@ -1,5 +1,5 @@
 /** 과제 머리의 "필요 역량" 한 줄 (TODO 292 D).
- *  가정용 TODO 2 — 팀원 역량을 빼면서 [후보 보기](경험이 있는 사람 찾기)는 뺐다. 적어 둔 역량만 보인다. */
+ *  가정용 TODO 2 — 구성원 역량을 빼면서 [후보 보기](경험이 있는 사람 찾기)는 뺐다. 적어 둔 역량만 보인다. */
 export function NeedSkillsLine({ skills }: { skills: string[] }) {
   if (skills.length === 0) return null;
   return (

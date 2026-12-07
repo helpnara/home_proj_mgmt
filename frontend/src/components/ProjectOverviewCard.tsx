@@ -195,7 +195,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
           </>
         ) : (
           <>
-            {/* 305 — 팀원이 고친 개요의 바뀐 줄 */}
+            {/* 305 — 구성원이 고친 개요의 바뀐 줄 */}
             {changeOn && change?.kind === "diff" && changed?.what === "개요 수정" && (
               <div className="edit-inline" data-testid="edit-inline-overview"><span className="edit-inline-title">바뀐 곳</span><DiffLines lines={change.lines} /></div>
             )}
@@ -211,7 +211,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
         )}
       </div>
 
-      {/* 담당과 역할 · 회고 (TODO 237) — 업무 이력 정리의 재료. 팀원은 자기 줄만 */}
+      {/* 담당과 역할 · 회고 (TODO 237) — 업무 이력 정리의 재료. 구성원은 자기 줄만 */}
       <ContributionsCard
         project={project}
         meta={meta}

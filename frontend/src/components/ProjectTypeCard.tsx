@@ -12,7 +12,7 @@ import { useNotifyError } from "../notify";
 /**
  * 과제 속성 더하고 빼고 고치기 (TODO 100).
  *
- * 속성은 오래 **코드에 박힌 목록**이었다. 팀마다 쓰는 말이 다르고, 하나 더하려면
+ * 속성은 오래 **코드에 박힌 목록**이었다. 가족마다 쓰는 말이 다르고, 하나 더하려면
  * 개발자를 불러야 했다.
  *
  * 화면이 지켜야 할 것 둘.
@@ -85,7 +85,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
     <div className="card project-type-card" onKeyDown={enterToSave(() => void save(), !busy && changed)}>
       <IconTitle icon={Tags}>과제 속성</IconTitle>
       <CardIntro id="project-type">
-        과제를 만들 때 고르는 <b>성격</b>입니다. 팀에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
+        과제를 만들 때 고르는 <b>성격</b>입니다. 가족에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
         <br />
         <b>이름을 고쳐도 이미 만든 과제는 속성을 잃지 않습니다</b> — 과제 파일에 남는 것은
         이름이 아니라 속성 자체이기 때문입니다. <b>쓰고 있는 속성은 뺄 수 없습니다.</b>

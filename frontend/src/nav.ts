@@ -138,7 +138,7 @@ export function backTarget(back: string | null | undefined): { href: string; lab
     const query = back.split("?")[1] ?? "";
     return { href: query ? `#/?${query}` : "#/", label: "홈" };
   }
-  // 과제 상세에서 온 경우 — 유관부서 링크처럼 상세에서 목록으로 가는 길이 있다.
+  // 과제 상세에서 온 경우 — 함께하는 곳 링크처럼 상세에서 목록으로 가는 길이 있다.
   if (path.startsWith("projects/")) return { href: `#/${back}`, label: "과제" };
   const label = LABELS[path];
   if (label === undefined) {
@@ -190,7 +190,7 @@ export function useAddressBar(
 ): void {
   const written = useRef<string | null>(null);
   // 주소를 고친 뒤 한 번 더 그린다 (TODO 294). 화면 안의 링크(이력 · 과제 …)는 **그릴 때의 주소**를 back 에 싣는데,
-  // 주소는 그린 **뒤에** 고쳐진다 — 탭 · 거르기를 바꾼 직후의 링크가 옛 주소(예: 팀 역량 탭)를 물고 있었다.
+  // 주소는 그린 **뒤에** 고쳐진다 — 탭 · 거르기를 바꾼 직후의 링크가 옛 주소(예: 가족 역량 탭)를 물고 있었다.
   // 홈에만 있던 같은 고침(232)을 여기로 모아 주소를 쓰는 모든 화면이 따라오게 한다.
   const [, redraw] = useState(0);
   const handler = useRef(onAddressChanged);

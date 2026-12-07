@@ -41,7 +41,7 @@ import { useNotifyError } from "../notify";
 /** 설정 묶음 (TODO 249 ⑤) — "" = 기본. title 은 탭 아래 한 줄 설명이기도 하다 */
 type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
-  { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 담당자 명부 · 과제 속성 · 번호 체계 · 금액" },
+  { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 가족 구성원 · 과제 속성 · 번호 체계 · 금액" },
   { key: "class", label: "분류", title: "과제의 성격 · 분류 · 수행 방식 · 비용구분 목록 · 그룹 · 태그 이름 정리" },
   { key: "report", label: "정리", title: "언제 정리하는가 · 무엇을 후보로 올리는가" },
   { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 정리 초안 · AI 프롬프트" },
@@ -58,7 +58,7 @@ function tabFrom(params: URLSearchParams): SettingsTab {
 
 /**
  * 도구 설정.
- * 지금은 팀장 한 명이 쓰므로 작성자를 여기서 한 번 정해 두고 쓴다.
+ * 지금은 대표 한 명이 쓰므로 작성자를 여기서 한 번 정해 두고 쓴다.
  * 나중에 로그인이 생기면 이 값 대신 로그인한 사용자가 작성자가 된다.
  */
 export default function Settings({ meta, onSaved, back, query = "" }: { meta: Meta; onSaved: () => void; back?: string | null; query?: string }) {
@@ -122,7 +122,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 설정 파일에서 읽지 못해 기본값을 쓰는 값 (TODO 163)
   const [unreadable, setUnreadable] = useState<string[]>([]);
-  // 명부의 팀장 (TODO 235) — 있으면 작성자는 이 이름을 따라간다
+  // 구성원 목록의 대표 (TODO 235) — 있으면 작성자는 이 이름을 따라간다
   const [leader, setLeader] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -193,7 +193,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
       <div className="page-head">
         <h1>설정</h1>
-        <p className="hint page-desc">작성자·담당자 명부·과제 속성과 분류·정리 요일·서식·백업과 보관·점검을 정합니다.</p>
+        <p className="hint page-desc">작성자·가족 구성원·과제 속성과 분류·정리 요일·서식·백업과 보관·점검을 정합니다.</p>
       </div>
       {loadError && <LoadError message={loadError} onRetry={load} />}
       {unreadable.length > 0 && (
@@ -209,7 +209,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         설정은 기능이 늘 때마다 카드가 하나씩 붙어 스물이 넘었다. **하는 일이 같은 것끼리 묶고(97), 한 번에 한 묶음만** 보인다
         (TODO 249 ⑤ — 한 화면에 5,800px 를 늘어놓아 카드 높이가 제각각인 것이 그대로 보였다). 주소에 묶음이 남아
         도움말 · 홈의 안내가 그 묶음으로 바로 간다.
-        묶음 안에서는 **두 크기** — 짧은 카드는 두 칸 격자에 짝지어 높이를 맞추고, 넓은 카드(명부 · 분류 · 프롬프트 ·
+        묶음 안에서는 **두 크기** — 짧은 카드는 두 칸 격자에 짝지어 높이를 맞추고, 넓은 카드(구성원 목록 · 분류 · 프롬프트 ·
         붙여넣기 점검)는 가로 전체 (styles.css .settings-grid · .settings-wide).
       */}
       <div className="settings-find" data-testid="settings-find">
@@ -227,17 +227,17 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
             <IconTitle icon={UserPen}>작성자</IconTitle>
             <CardIntro id="author">
               진행일지와 정리 문서에 <strong>누가 작성했는지</strong>를 함께 남깁니다. 이 PC(서버 PC)에서 쓴 기록에 붙는 이름입니다.
-              팀원 PC 에서 쓴 기록에는 그 팀원의 이름이 붙습니다.
+              구성원 PC 에서 쓴 기록에는 그 구성원의 이름이 붙습니다.
             </CardIntro>
             {leader ? (
-              // 명부에서 팀장을 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
+              // 구성원 목록에서 대표를 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
               <p className="leader-author">
-                팀장 <b>{leader}</b> <span className="tag leader-tag">팀장</span>
-                <span className="hint"> — 아래 명부의 [팀장] 을 따라갑니다. 바꾸려면 명부에서 동그라미를 옮기세요.</span>
+                대표 <b>{leader}</b> <span className="tag leader-tag">대표</span>
+                <span className="hint"> — 아래 구성원 목록의 [대표] 을 따라갑니다. 바꾸려면 구성원 목록에서 동그라미를 옮기세요.</span>
               </p>
             ) : (
             <>
-            <p className="hint">아래 명부에서 <b>팀장</b>을 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
+            <p className="hint">아래 구성원 목록에서 <b>대표</b>을 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
             <div className="form-row">
               <label className="grow">
                 이름
@@ -298,7 +298,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
 
       {(tab === "report" || searching) && (
         <div className="settings-grid" data-group-label="정리">
-          {/* 368 — 첫 줄 두 칸: 정리 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 팀 성과 정리 */}
+          {/* 368 — 첫 줄 두 칸: 정리 요일 · 기준 주기(같은 높이), 둘째 줄 가로 전체: 가족 성과 정리 */}
           <ReportDayCard onSaved={onSaved} />
           <ReportCycleCard current={meta.report_cycle_days} onSaved={onSaved} />
         </div>
@@ -319,11 +319,11 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {/* 업데이트 (TODO 298) */}
           {isAdmin() && <UpdateCard />}
           {!isAdmin() && (
-            // 팀장 PC (TODO 247) — 서버 운영 칸은 서버 PC 에만 선다
+            // 대표 PC (TODO 247) — 서버 운영 칸은 서버 PC 에만 선다
             <div className="card admin-only-note" data-admin-note>
               <IconTitle icon={Server}>서버 운영은 서버 PC 에서</IconTitle>
               <p className="hint">
-                지금은 <b>팀장 PC</b> 로 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 팀장 지정과 팀장 PC 주소</b>는
+                지금은 <b>대표 PC</b> 로 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 대표 지정과 대표 PC 주소</b>는
                 서버를 맡은 쪽(서버 PC 에서 연 화면 — 관리자)이 합니다. 전체 백업 내려받기 · 이전 버전 · 삭제 보관함은 여기서도 됩니다.
               </p>
             </div>
@@ -373,14 +373,14 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         <p className="hint share-line" data-testid="share-line">
           {meta.share ? (
             <>
-              <b>팀원에게 공유 중</b> — 주소 <code>{meta.share.url}</code> · 오늘 접속 {meta.share.visitors}명 · 요청 {meta.share.requests}건.
-              팀원은 읽기만 할 수 있고, 이 PC 의 브라우저는 그대로 씁니다. 접속 기록은 데이터 폴더의 <code>.logs/access-날짜.jsonl</code> 에
+              <b>구성원에게 공유 중</b> — 주소 <code>{meta.share.url}</code> · 오늘 접속 {meta.share.visitors}명 · 요청 {meta.share.requests}건.
+              구성원은 읽기만 할 수 있고, 이 PC 의 브라우저는 그대로 씁니다. 접속 기록은 데이터 폴더의 <code>.logs/access-날짜.jsonl</code> 에
               주소 · 시각 · 끝점만 남습니다.
             </>
           ) : !isAdmin() ? (
-            <>팀장 PC 로 접속 중입니다 — 공유 주소 · 오늘 접속 수는 서버 PC 의 이 자리에 보입니다.</>
+            <>대표 PC 로 접속 중입니다 — 공유 주소 · 오늘 접속 수는 서버 PC 의 이 자리에 보입니다.</>
           ) : (
-            <>팀원에게 읽기 전용으로 보여 주려면 <code>run.bat --share</code> 로 켜세요 (도움말 → "팀원에게 보여 주려면?").</>
+            <>구성원에게 읽기 전용으로 보여 주려면 <code>run.bat --share</code> 로 켜세요 (도움말 → "구성원에게 보여 주려면?").</>
           )}
         </p>
         {/* 첨부 전체 용량 · 이전 버전 보관 실패 (TODO 204 · 206 ㉕) — 서버가 알려 줄 때만 선다 */}

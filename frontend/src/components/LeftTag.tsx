@@ -5,7 +5,7 @@ export default function LeftTag({ name, className = "" }: { name: string | null 
   const label = leftOf(name);
   if (!label) return null;
   return (
-    <span className={`tag left-tag${className ? ` ${className}` : ""}`} title={`명부에서 ${label === "떠남" ? "떠난" : `${label}한`} 사람입니다`}>
+    <span className={`tag left-tag${className ? ` ${className}` : ""}`} title={`구성원 목록에서 ${label === "떠남" ? "떠난" : `${label}한`} 사람입니다`}>
       {label}
     </span>
   );

@@ -19,7 +19,7 @@ class BeatIn(BaseModel):
 
 def _name(request: Request) -> str:
     user = who.of(request)
-    return user.name or settings_service.current_author(None) or "팀장"
+    return user.name or settings_service.current_author(None) or "대표"
 
 
 @router.post("/beat")

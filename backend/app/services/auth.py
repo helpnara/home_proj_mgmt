@@ -2,7 +2,7 @@
 
 사용자 결정(2026-12-07): 역할은 **관리자 · 구성원 · 보기만** 셋, **서버 PC 는 로그인 없이 관리자**(기업용과 같다).
 
-* 비밀번호는 명부(설정 파일)에 두지 않는다 — 설정은 화면 · 백업 · 내보내기로 여기저기 가므로 해시라도 섞지 않는다.
+* 비밀번호는 구성원 목록(설정 파일)에 두지 않는다 — 설정은 화면 · 백업 · 내보내기로 여기저기 가므로 해시라도 섞지 않는다.
   데이터 폴더의 `.auth.json` 에 사람마다 pbkdf2 해시와 **도장**(비밀번호를 바꿀 때마다 새로)을 둔다.
 * 로그인하면 서명한 쿠키(HttpOnly · SameSite=Lax · 30일)를 준다 — 이름 · 만료 · 도장 · HMAC.
   비밀번호를 바꾸거나 지우면 도장이 바뀌어 **그 사람의 다른 기기도 모두 로그아웃**된다.
@@ -122,7 +122,7 @@ def clear_password(name: str) -> bool:
 
 
 def rename(old: str, new: str) -> None:
-    """명부에서 이름을 고치면 비밀번호도 따라간다 — 도장은 그대로(로그인은 풀린다: 쿠키에 옛 이름이 있다)."""
+    """구성원 목록에서 이름을 고치면 비밀번호도 따라간다 — 도장은 그대로(로그인은 풀린다: 쿠키에 옛 이름이 있다)."""
     if not old or not new or old == new:
         return
     with _lock:
@@ -200,7 +200,7 @@ def read_token(token: str | None, now: float | None = None) -> str | None:
 
 
 def login(name: str, password: str, ip: str) -> str:
-    """맞으면 쿠키 값을 준다. 틀리면 ValueError(WRONG · LOCKED). 이름이 명부에 있는지는 부르는 쪽이 본다."""
+    """맞으면 쿠키 값을 준다. 틀리면 ValueError(WRONG · LOCKED). 이름이 구성원 목록에 있는지는 부르는 쪽이 본다."""
     if locked(ip):
         raise PermissionError(LOCKED)
     item = _load()["users"].get(name)

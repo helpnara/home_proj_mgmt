@@ -63,7 +63,7 @@ LEGACY_PROJECT_TYPES: list[tuple[str, str]] = [
     ("plan_report", "기획보고"),
     ("national", "국책과제"),
     # 이미 돌아가는 것을 고쳐 가며 유지하는 일. 시작과 끝이 뚜렷한 위 넷과 성격이 다르지만
-    # 팀이 실제로 시간을 쓰는 축이라 과제로 세운다 (TODO 99).
+    # 가족이 실제로 시간을 쓰는 축이라 과제로 세운다 (TODO 99).
     ("maintenance", "유지보수"),
 ]
 TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
@@ -71,7 +71,7 @@ TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
 # 과제 분류 넷 (TODO 136). **속성과 다른 축**이다 — 속성은 과제의 종류(스마트과제·기획보고…)이고,
 # 이 넷은 주로 스마트과제 안에서 거르고 세는 축이다: 성격 · 기술 분류 · 수행 방식 · 예산의 비용 구분.
 # 값은 **글자 그대로** 파일에 적는다(키를 따로 두지 않는다). 목록은 설정에서 고치고,
-# 목록에서 빠진 값도 파일에서 지우지 않는다 — 명부에 없는 담당자 이름을 지우지 않는 것과 같다.
+# 목록에서 빠진 값도 파일에서 지우지 않는다 — 구성원 목록에 없는 담당자 이름을 지우지 않는 것과 같다.
 CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
     ("nature", "성격", ["연구과제/PoC", "현장적용", "확대전개", "기타"]),
     ("category", "분류", ["스마트 센싱", "원인분석/이상탐지", "예측/분류모델 개발", "가이던스/제어", "기타"]),
@@ -102,7 +102,7 @@ INTAKE_POOL_STATUSES: tuple[str, ...] = tuple(key for key, _, pool in INTAKE_STA
 INTAKE_DECISIONS: tuple[str, ...] = ("rejected", "transferred", "merged", "on_hold")
 INTAKE_PRIORITIES: list[str] = ["상", "중", "하"]
 
-# 팀원 역량 이력의 구분 (TODO 72). 과제의 '속성'과 다른 축이다.
+# 구성원 역량 이력의 구분 (TODO 72). 과제의 '속성'과 다른 축이다.
 # 기록 단위는 **사람**이다 — 한 행사에 세 명이 가면 기록도 세 건이다.
 ACTIVITY_KINDS: list[tuple[str, str]] = [
     ("education", "교육"),
@@ -152,7 +152,7 @@ class Settings:
 
     @property
     def people_dir(self) -> Path:
-        """팀원 역량 이력. 과제가 아니므로 projects 밑에 두지 않는다 (TODO 72)."""
+        """구성원 역량 이력. 과제가 아니므로 projects 밑에 두지 않는다 (TODO 72)."""
         return self.vault_dir / "people"
 
     @property

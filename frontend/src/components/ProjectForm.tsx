@@ -39,12 +39,12 @@ export async function confirmSameTitle(title: string, exclude?: string | null): 
   return window.confirm(`같은 이름의 과제가 이미 있습니다: ${shown.join(", ")}${more}\n\n그래도 저장할까요?`);
 }
 
-/** 유관부서 담당자 칸의 이름들 — 서버처럼 쉼표 · 세미콜론 · 줄바꿈으로 나눈다 */
+/** 함께하는 곳 담당자 칸의 이름들 — 서버처럼 쉼표 · 세미콜론 · 줄바꿈으로 나눈다 */
 const partnerNames = (value: string) => splitNames(value.replace(/[;\n]/g, ","));
 
 interface Props {
   meta: Meta;
-  /** 명부에 사람을 새로 넣었을 때 상단 meta 를 다시 읽는다 */
+  /** 구성원 목록에 사람을 새로 넣었을 때 상단 meta 를 다시 읽는다 */
   onMetaChange?: () => void;
   initial?: Partial<Project>;
   submitLabel: string;
@@ -53,7 +53,7 @@ interface Props {
 }
 
 export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCancel, onMetaChange = () => undefined }: Props) {
-  // 자동완성은 명부를 먼저 보여 주고, 명부에 없지만 이미 쓰이는 이름을 뒤에 붙인다.
+  // 자동완성은 구성원 목록을 먼저 보여 주고, 구성원 목록에 없지만 이미 쓰이는 이름을 뒤에 붙인다.
   // 떠난 사람은 고르는 자리에서 뺀다 (TODO 122) — 새 과제에 실수로 들어가는 것을 막는다.
   // 이미 그 사람이 담당인 과제를 고칠 때는 값이 그대로 있으므로 사라지지 않는다.
   // 떠난 날이 아직 오지 않았으면 아직 있는 사람이다 (TODO 214 D8)
@@ -110,10 +110,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     change_reason: "",
   });
   /**
-   * 유관부서 (TODO 92). 한 줄이 팀 하나이고, 담당자는 그 줄 안에서 쉼표로 적는다.
+   * 함께하는 곳 (TODO 92). 한 줄이 곳 하나이고, 담당자는 그 줄 안에서 쉼표로 적는다.
    *
-   * **팀과 사람을 한 칸에 섞어 적게 하지 않는다.** "설비기술팀 김철수" 처럼 한 칸에 두면
-   * 어디까지가 팀이고 어디부터가 사람인지 아무도 모른다. 줄을 나누는 편이 입력은
+   * **곳과 사람을 한 칸에 섞어 적게 하지 않는다.** "설비기술팀 김철수" 처럼 한 칸에 두면
+   * 어디까지가 가족이고 어디부터가 사람인지 아무도 모른다. 줄을 나누는 편이 입력은
    * 한 번 더지만, 그 뒤로 집계·검색·표시가 전부 흔들리지 않는다.
    */
   const [partners, setPartners] = useState<{ team: string; people: string }[]>(
@@ -168,7 +168,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
   // "완료했는데 쓴 돈 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
   const [noEffect, setNoEffect] = useState(Boolean(initial?.no_effect));
-  // 쓰다가 떠나면 묻는다 (TODO 162). 유관부서 · 분류 · 적다 만 선행 과제 칸까지 (TODO 211 ①)
+  // 쓰다가 떠나면 묻는다 (TODO 162). 함께하는 곳 · 분류 · 적다 만 선행 과제 칸까지 (TODO 211 ①)
   const snapshot = { form, noReport, noEffect, predecessors, predecessorInput, partners, classes };
   useFormUnsaved(`project-form:${initial?.id ?? "new"}`, snapshot, busy);
   const [initialSnapshot] = useState(() => JSON.stringify(snapshot));
@@ -199,7 +199,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     : lengthState(form.group.trim(), LIMITS.group).over
       ? `그룹은 ${LIMITS.group}자까지입니다.`
       : null;
-  // 유관부서 — 담당자만 적고 부서를 비운 줄은 예전에 말없이 사라졌다. 막고 알린다 (TODO 214 F8)
+  // 함께하는 곳 — 담당자만 적고 부서를 비운 줄은 예전에 말없이 사라졌다. 막고 알린다 (TODO 214 F8)
   const partnerMissingTeam = partners
     .map((row, index) => (!row.team.trim() && row.people.trim() ? index : -1))
     .filter((index) => index >= 0);
@@ -240,7 +240,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     startProblem,
     dateProblem,
     completedProblem,
-    partnerMissingTeam.length > 0 ? "유관부서 줄에 부서를 적어 주세요." : null,
+    partnerMissingTeam.length > 0 ? "함께하는 곳 줄에 부서를 적어 주세요." : null,
     unknownPredecessors.length > 0 ? `선행 과제 번호를 확인해 주세요: ${unknownPredecessors.join(", ")}` : null,
   ].filter((item): item is string => Boolean(item));
 
@@ -253,7 +253,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       // 같은 이름 과제 — 만들 때 · 제목을 바꿀 때 (D11)
       const titleChanged = creating || form.title.trim() !== (initial?.title ?? "").trim();
       if (titleChanged && !(await confirmSameTitle(form.title, initial?.id))) return;
-      // 명부에 없는 담당자 · 떠난 사람 — 이번에 새로 적은 이름만 묻는다 (D6 · D7)
+      // 구성원 목록에 없는 담당자 · 떠난 사람 — 이번에 새로 적은 이름만 묻는다 (D6 · D7)
       const owners = splitNames(form.owners);
       const newOwners = owners.filter((name) => !(initial?.owners ?? []).includes(name));
       const addsPeople = checkPeople(newOwners, meta).unknown.length > 0;
@@ -264,7 +264,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         .flatMap((row) => partnerNames(row.people))
         .filter((name) => !oldPartnerPeople.includes(name));
       if (
-        !(await confirmOutsiders(newPartnerPeople, meta, { role: "유관부서 담당자", known: meta.partner_people ?? [] }))
+        !(await confirmOutsiders(newPartnerPeople, meta, { role: "함께하는 곳 담당자", known: meta.partner_people ?? [] }))
       )
         return;
       // 단위 실수 — 기준선을 넘는 금액은 한 번 묻는다 (D4). 비대상 과제의 금액은 합계에 안 들어가니 묻지 않는다
@@ -304,7 +304,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         cost_kind: classes.cost_kind || null,
         // 칸에 적어 두고 [추가] 를 안 눌렀어도 함께 보낸다 — 번호만(서버도 번호만 쓴다). [] 이면 모두 끊는다.
         predecessors: allPredecessors,
-        // 팀 이름이 빈 줄은 보내지 않는다(담당자만 적은 줄은 위에서 막았다 — F8). 사람 이름을 나누는 일은 **서버가** 한다 (TODO 74).
+        // 가족 이름이 빈 줄은 보내지 않는다(담당자만 적은 줄은 위에서 막았다 — F8). 사람 이름을 나누는 일은 **서버가** 한다 (TODO 74).
         partners: partners
           .filter((row) => row.team.trim())
           .map((row) => ({ team: row.team.trim(), people: row.people })) as unknown as Partner[],
@@ -514,18 +514,18 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           ))}
         </div>
       )}
-      {/* ── 유관부서 (TODO 92) ────────────────────────────────────────
-          두 팀 이상이 함께 하고, 팀마다 담당자가 여럿인 일이 흔하다.
-          팀은 줄로, 사람은 그 줄 안에서 쉼표로 나눈다. */}
+      {/* ── 함께하는 곳 (TODO 92) ────────────────────────────────────────
+          두 곳 이상이 함께 하고, 곳마다 담당자가 여럿인 일이 흔하다.
+          곳은 줄로, 사람은 그 줄 안에서 쉼표로 나눈다. */}
       <div className="partner-field">
         <div className="partner-head">
-          <span>유관부서</span>
-          <span className="hint">함께 일하는 팀과 그쪽 담당자입니다. 담당자는 나중에 채워도 됩니다.</span>
+          <span>함께하는 곳</span>
+          <span className="hint">함께 일하는 곳과 그쪽 담당자입니다. 담당자는 나중에 채워도 됩니다.</span>
         </div>
         {partners.length > 0 && (
           <ul className="partner-rows">
             {partners.map((row, index) => {
-              // 비슷한 팀 이름 (D13) — "품질팀" 과 "품질 팀" 이 따로 쌓이지 않게
+              // 비슷한 곳 이름 (D13) — "품질팀" 과 "품질 가족" 이 따로 쌓이지 않게
               const similar = similarTeam(row.team.trim(), meta.partner_teams ?? []);
               const noTeam = partnerMissingTeam.includes(index);
               return (
@@ -535,7 +535,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   value={row.team}
                   onChange={(event) => setPartner(index, "team", event.target.value)}
                   placeholder="부서 (예: 설비기술팀)"
-                  aria-label={`유관부서 ${index + 1} 부서명`}
+                  aria-label={`함께하는 곳 ${index + 1} 부서명`}
                   aria-invalid={noTeam ? true : undefined}
                 />
                 <input
@@ -543,7 +543,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   value={row.people}
                   onChange={(event) => setPartner(index, "people", event.target.value)}
                   placeholder="담당자 (여러 명은 쉼표로)"
-                  aria-label={`유관부서 ${index + 1} 담당자`}
+                  aria-label={`함께하는 곳 ${index + 1} 담당자`}
                 />
                 <button
                   type="button"
@@ -553,7 +553,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   삭제
                 </button>
                 {noTeam && <span className="form-warn partner-warn">부서를 적어 주세요 — 담당자만 적은 줄은 저장할 수 없습니다.</span>}
-                {similar && <span className="hint warn-text partner-warn">비슷한 팀이 있습니다: {similar}</span>}
+                {similar && <span className="hint warn-text partner-warn">비슷한 곳이 있습니다: {similar}</span>}
               </li>
               );
             })}

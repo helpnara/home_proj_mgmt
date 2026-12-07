@@ -49,9 +49,9 @@ def valid_key(key: str) -> bool:
 
 
 def _dir(person: str | None = None) -> Path:
-    """팀장 것은 `.drafts/` 바로 아래, 팀원 것은 `.drafts/people/<이름 지문>/` (TODO 233 R8).
+    """대표 것은 `.drafts/` 바로 아래, 구성원 것은 `.drafts/people/<이름 지문>/` (TODO 233 R8).
 
-    열쇠(`entry:12`)에 사람이 없어서, 팀원이 쓰기 시작하면 두 사람이 같은 기록을 고치다 서로의 쓰다 만 글을 덮었다.
+    열쇠(`entry:12`)에 사람이 없어서, 구성원이 쓰기 시작하면 두 사람이 같은 기록을 고치다 서로의 쓰다 만 글을 덮었다.
     폴더를 사람마다 나누면 열쇠 모양 · 화면은 그대로다. 이름 대신 지문을 쓰는 것은 폴더 이름에 사람 이름을 남기지 않으려는 것.
     """
     base = get_settings().drafts_dir
@@ -189,7 +189,7 @@ def _describe(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
 
 
 def listing(conn: sqlite3.Connection, person: str | None = None) -> list[dict[str, Any]]:
-    """남아 있는 임시 보관 전부 — 새 것부터. 글 내용은 싣지 않는다(목록에는 무엇 · 어디만). 그 사람(없으면 팀장)의 것만."""
+    """남아 있는 임시 보관 전부 — 새 것부터. 글 내용은 싣지 않는다(목록에는 무엇 · 어디만). 그 사람(없으면 대표)의 것만."""
     folder = _dir(person)
     records = []
     with _lock:

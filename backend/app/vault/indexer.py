@@ -240,9 +240,9 @@ def _sync_predecessors(conn: sqlite3.Connection, project_id: str, predecessors: 
 
 
 def _sync_partners(conn: sqlite3.Connection, project_id: str, partners: list[dict]) -> None:
-    """유관부서 (TODO 92). (팀, 사람) 한 쌍이 한 줄이다.
+    """함께하는 곳 (TODO 92). (가족, 사람) 한 쌍이 한 줄이다.
 
-    담당자가 비어 있는 팀은 `person = ''` 한 줄로 남긴다 — 팀만 정해진 상태도 사실이라
+    담당자가 비어 있는 가족은 `person = ''` 한 줄로 남긴다 — 가족만 정해진 상태도 사실이라
     검색과 필터에서 찾을 수 있어야 한다.
     """
     conn.execute("DELETE FROM project_partner WHERE project_id = ?", (project_id,))
@@ -275,7 +275,7 @@ def _as_partners(value: object) -> list[dict]:
             if team:
                 out.append({"team": team, "people": _as_list(row.get("people"))})
         elif isinstance(row, str) and row.strip():
-            # 팀 이름만 적어 둔 줄도 받아 준다.
+            # 가족 이름만 적어 둔 줄도 받아 준다.
             out.append({"team": row.strip(), "people": []})
     return out
 
@@ -352,7 +352,7 @@ def project_id_from_dir_name(dir_name: str) -> str:
         2026-소재-001-제목    →  2026-소재-001
 
     규칙: 맨 앞 네 자리 연도로 시작하고, 그 뒤 **처음 나오는 숫자 토막**이 일련번호다.
-    그 사이에 있는 것이 팀 코드다. (팀 코드는 숫자만으로 지을 수 없게 막아 두었다 —
+    그 사이에 있는 것이 번호 앞 코드다. (번호 앞 코드는 숫자만으로 지을 수 없게 막아 두었다 —
     그래야 일련번호와 헷갈리지 않는다)
 
     이 함수는 front matter 의 id 를 못 읽었을 때만 쓰는 예비 수단이다.
@@ -725,7 +725,7 @@ def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
             "SELECT t.name FROM tag t JOIN project_tag pt ON pt.tag_id = t.id"
             " WHERE pt.project_id = ?", (project_id,)
         )]
-        # 유관부서와 그 담당자 (TODO 92). "설비기술팀" 이나 "김철수" 로 찾으면
+        # 함께하는 곳과 그 담당자 (TODO 92). "설비기술팀" 이나 "김철수" 로 찾으면
         # 함께 일하는 과제가 나와야 한다 — 담당자로 찾는 것과 같은 이치다.
         for row in conn.execute(
             "SELECT team, person FROM project_partner WHERE project_id = ?", (project_id,)

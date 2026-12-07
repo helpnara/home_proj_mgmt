@@ -8,8 +8,8 @@ import { useNotifyError } from "../notify";
  * 이름 하나를 받는 작은 창 (TODO 214 D9 · F6) — [넘기기] · [다른 이름으로 통일] 이 쓰던 브라우저 `prompt()` 대신.
  *
  * `prompt()` 는 아무것도 검사하지 않아 `"가, 나"` 가 한 사람으로 굳고 `../x` 도 들어갔다. 여기서는
- * 서버와 같은 이름 규칙(쉼표 · `/ \ ..` · 줄바꿈 금지, 40자)을 칸 옆에 먼저 보이고, 명부 이름을 자동완성으로 내준다.
- * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(과제 담당 · 유관부서)를 창 안에 보인다.
+ * 서버와 같은 이름 규칙(쉼표 · `/ \ ..` · 줄바꿈 금지, 40자)을 칸 옆에 먼저 보이고, 구성원 목록 이름을 자동완성으로 내준다.
+ * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(과제 담당 · 함께하는 곳)를 창 안에 보인다.
  */
 export interface NameDialogProps {
   title: string;
@@ -24,7 +24,7 @@ export interface NameDialogProps {
   roster: string[];
   /** 떠난 사람 — 고르면 경고(막지는 않는다) */
   departed?: Set<string>;
-  /** 명부에 없는 이름이면 경고할까 (넘기기) */
+  /** 구성원 목록에 없는 이름이면 경고할까 (넘기기) */
   warnUnknown?: boolean;
   /** 서버에 보내고 결과 줄을 돌려준다. 던지면 창 안에 사유를 보인다 */
   onSubmit: (name: string) => Promise<string[]>;
@@ -60,9 +60,9 @@ export default function NameDialog({
     : personNameProblem(name) ?? (text === from.trim() ? "지금 이름과 같습니다 — 다른 이름을 적어 주세요." : null);
   const warn =
     !problem && departed?.has(text)
-      ? `${text} — 명부에서 떠난 사람입니다. 그래도 이 이름으로 할까요?`
+      ? `${text} — 구성원 목록에서 떠난 사람입니다. 그래도 이 이름으로 할까요?`
       : !problem && warnUnknown && roster.length > 0 && !roster.includes(text) && !departed?.has(text)
-        ? `${text} — 명부에 없는 이름입니다. 오타가 아닌지 확인해 주세요.`
+        ? `${text} — 구성원 목록에 없는 이름입니다. 오타가 아닌지 확인해 주세요.`
         : null;
   const { left } = lengthState(text, LIMITS.name);
 
@@ -148,10 +148,10 @@ export default function NameDialog({
 /** 서버가 준 종류별 수의 이름 (TODO 214 D9) — 모양이 달라도(묶음 `counts` 또는 평평한 칸) 읽는다 */
 const KIND_LABELS: [string[], string][] = [
   [["projects", "owners", "project_owners"], "과제 담당"],
-  [["partners", "partner_people", "partner_persons"], "유관부서 담당"],
+  [["partners", "partner_people", "partner_persons"], "함께하는 곳 담당"],
 ];
 
-/** 결과를 "과제 담당 3건 · 유관부서 담당 2건" 처럼 */
+/** 결과를 "과제 담당 3건 · 함께하는 곳 담당 2건" 처럼 */
 export function changeCounts(result: unknown): string {
   const body = (result ?? {}) as Record<string, unknown>;
   const counts = body.counts && typeof body.counts === "object" ? (body.counts as Record<string, unknown>) : null;

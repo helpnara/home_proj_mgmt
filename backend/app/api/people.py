@@ -1,9 +1,9 @@
-"""담당자 명부.
+"""가족 구성원.
 
 담당자는 지금 그냥 문자열이라 `권경락` / `권 경락` / `권경락 책임` 이 따로 쌓인다.
 **지금도 문제이고**, 나중에 계정을 붙일 때는 더 큰 문제가 된다.
 
-명부는 그 앞단계다. 표준 이름을 모아 두고 자동완성이 그것을 쓰게 한다.
+구성원 목록은 그 앞단계다. 표준 이름을 모아 두고 자동완성이 그것을 쓰게 한다.
 사번·계정 칸은 지금 비어 있는 것이 정상이다 — 로그인이 생길 때 채운다.
 """
 from __future__ import annotations
@@ -32,9 +32,9 @@ class Person(BaseModel):
     left_reason: str = ""
     # 이 사람의 PC 주소 (TODO 233). **보내지 않으면 지금 값을 물려준다** — IP 칸이 없는 옛 화면이 저장해도 지워지지 않게
     ips: list[str] | None = None
-    # 팀장 (TODO 235) — 한 명. 보내지 않으면 지금 값을 물려준다
+    # 대표 (TODO 235) — 한 명. 보내지 않으면 지금 값을 물려준다
     leader: bool | None = None
-    # 275 — 화면에서 이름 칸을 고쳤으면 옛 이름. 계정 · PC 주소 · 팀장 표시를 옛 이름으로 찾아 물려준다(예전엔 새 이름으로 찾아 잃었다)
+    # 275 — 화면에서 이름 칸을 고쳤으면 옛 이름. 계정 · PC 주소 · 대표 표시를 옛 이름으로 찾아 물려준다(예전엔 새 이름으로 찾아 잃었다)
     former: str | None = None
     # 가정용 TODO 5 — admin · member · viewer. 보내지 않으면 지금 값을 물려준다
     role: str | None = None
@@ -71,7 +71,7 @@ def list_people(conn: sqlite3.Connection = Depends(get_db)) -> dict:
 
 
 # 설정 파일을 쓰는 끝점은 쓰기 잠금 안에서 (TODO 202 ㉓) — `get_db` 가 쓰기 요청의 차례를 세운다.
-# 잠금 밖이면 명부 저장과 기록 추가(명부에 이름을 더한다)가 겹칠 때 한쪽이 사라졌다.
+# 잠금 밖이면 구성원 목록 저장과 기록 추가(구성원 목록에 이름을 더한다)가 겹칠 때 한쪽이 사라졌다.
 
 @router.put("")
 def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
@@ -94,7 +94,7 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
         if former and former != row["name"].strip():
             renamed.append((former, row["name"].strip()))
         rows.append(row)
-    # 팀장 PC 에서는 팀장 지정 · 팀장 PC 주소 · 팀장의 떠난 날을 바꾸지 않는다 (TODO 247) — 관리자(서버 PC)의 일
+    # 대표 PC 에서는 대표 지정 · 대표 PC 주소 · 대표의 떠난 날을 바꾸지 않는다 (TODO 247) — 관리자(서버 PC)의 일
     from .. import permissions, who
 
     if who.of(request).role == who.LEADER and \
@@ -105,7 +105,7 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
         # 가정용 TODO 5 — 로그인한 관리자가 자기를 관리자에서 내리면 그 자리에서 잠긴다
         mine = next((row for row in rows if row["name"].strip() == user.name), None)
         if mine is None or (mine.get("role") or "admin") != "admin" or str(mine.get("left_on") or "").strip():
-            raise HTTPException(status_code=403, detail="로그인한 자기 자신을 관리자에서 빼거나 명부에서 지울 수 없습니다 — 서버 PC 나 다른 관리자가 합니다.")
+            raise HTTPException(status_code=403, detail="로그인한 자기 자신을 관리자에서 빼거나 구성원 목록에서 지울 수 없습니다 — 서버 PC 나 다른 관리자가 합니다.")
     try:
         saved = settings_service.save({"people": rows})["people"]
     except ValueError as exc:  # 틀린 떠난 날 · 겹친 이름 (TODO 205)
@@ -118,7 +118,7 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
 
 
 def _with_password(people: list[dict]) -> list[dict]:
-    """명부 줄마다 비밀번호를 정했는지만 (가정용 TODO 5) — 해시는 내보내지 않는다."""
+    """구성원 목록 줄마다 비밀번호를 정했는지만 (가정용 TODO 5) — 해시는 내보내지 않는다."""
     from ..services import auth
 
     have = auth.names_with_password()
@@ -137,7 +137,7 @@ def set_password(payload: PasswordIn, request: Request, conn: sqlite3.Connection
 
     name = payload.name.strip()
     if name not in {person["name"] for person in settings_service.people()}:
-        raise HTTPException(status_code=404, detail="명부에 없는 이름입니다.")
+        raise HTTPException(status_code=404, detail="구성원 목록에 없는 이름입니다.")
     if payload.password:
         try:
             auth.set_password(name, payload.password)
@@ -150,9 +150,9 @@ def set_password(payload: PasswordIn, request: Request, conn: sqlite3.Connection
 
 @router.get("/visitors")
 def visitors() -> dict:
-    """오늘 바깥에서 접속한 주소 · 누구로 알아봤는지 (TODO 233) — 설정 → 명부에서 등록 안 된 주소를 사람에게 붙인다.
+    """오늘 바깥에서 접속한 주소 · 누구로 알아봤는지 (TODO 233) — 설정 → 구성원 목록에서 등록 안 된 주소를 사람에게 붙인다.
 
-    `/api/people` 아래라 바깥(팀원 · 읽기)에는 막혀 있다(share.BLOCKED_PREFIXES).
+    `/api/people` 아래라 바깥(구성원 · 읽기)에는 막혀 있다(share.BLOCKED_PREFIXES).
     """
     from .. import share, who
 
@@ -169,7 +169,7 @@ def visitors() -> dict:
 
 @router.post("", status_code=201)
 def add_person(payload: AddPerson, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """화면에서 "명부에 없는 이름입니다 — 추가할까요?" 에 예를 눌렀을 때."""
+    """화면에서 "구성원 목록에 없는 이름입니다 — 추가할까요?" 에 예를 눌렀을 때."""
     try:
         return {"people": settings_service.add_person(payload.name)}
     except ValueError as exc:

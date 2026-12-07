@@ -1,11 +1,11 @@
-"""진행일지의 팀장 메모 · 팀원 답 (TODO 370 · 전수 검토 D8).
+"""진행일지의 대표 메모 · 구성원 답 (TODO 370 · 전수 검토 D8).
 
 **파일이 원본이다** — 메모와 답은 따로 저장하지 않고 일지 본문 끝에 인용 줄로 붙는다:
 
     > 💬 **팀장 메모** (2026-11-30 · 권경락) 측정 조건은 몇 도였나요?
     > ↳ **답** (2026-12-01 · 가팀원) 25도, 습도 40% 입니다.
 
-일지의 메모 · 답 줄 가운데 **마지막이 메모면 답할 것이 남았다**(팀원 "내 할 일" 의 답할 메모).
+일지의 메모 · 답 줄 가운데 **마지막이 메모면 답할 것이 남았다**(구성원 "내 할 일" 의 답할 메모).
 결재 · 알림 발송이 아니라 표시만 한다(브레인스토밍 §7).
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import Any
 from .. import clock
 from .. import schemas as rules
 
-MEMO_MARK = "💬 **팀장 메모**"
+MEMO_MARK = "💬 **팀장 메모**"   # 파일 형식 — 이미 쓴 메모를 알아보도록 그대로 둔다(화면 말만 대표)
 ANSWER_MARK = "↳ **답**"
 _LINE = re.compile(r"^> (💬 \*\*팀장 메모\*\*|↳ \*\*답\*\*) \((\d{4}-\d{2}-\d{2}) · ([^)]*)\) ?(.*)$")
 TEXT_MAX = 1000
@@ -62,7 +62,7 @@ def _append(conn: sqlite3.Connection, entry_id: int, line: str) -> None:
 
 def add_memo(conn: sqlite3.Connection, entry_id: int, text: str, author: str) -> None:
     text = _clean(text)
-    by = rules.clean_author(author) or "팀장"
+    by = rules.clean_author(author) or "대표"
     _append(conn, entry_id, f"> {MEMO_MARK} ({clock.today().isoformat()} · {by}) {text}")
 
 
@@ -79,7 +79,7 @@ def answer(conn: sqlite3.Connection, entry_id: int, text: str, author: str) -> N
 
 
 def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> list[dict[str, Any]]:
-    """답을 기다리는 메모 — 과제 번호로 거를 수 있다(팀원의 내 할 일)."""
+    """답을 기다리는 메모 — 과제 번호로 거를 수 있다(구성원의 내 할 일)."""
     sql = ("SELECT e.id, e.project_id, e.title, e.date, e.body, p.title AS project_title FROM entry e"
            " JOIN project p ON p.id = e.project_id WHERE e.body LIKE ?")
     params: list[Any] = ["%팀장 메모%"]
@@ -108,7 +108,7 @@ def change(conn: sqlite3.Connection, entry_id: int, index: int, text: str | None
     """383 — 메모 · 답 한 줄 고치기(text) · 지우기(text=None).
 
     `index` 는 일지의 메모 · 답 줄 가운데 몇 번째인가(0부터). `expect` 는 화면이 본 그 줄의 글 — 그 사이 남이 고쳤으면
-    고치지 않고 알린다(다른 창). 팀원(`member`)은 **자기가 쓴 답**만 고치고 지운다 — 팀장 메모는 팀장만.
+    고치지 않고 알린다(다른 창). 구성원(`member`)은 **자기가 쓴 답**만 고치고 지운다 — 대표 메모는 대표만.
     날짜 · 쓴 사람은 그대로 두고 글만 바꾼다.
     """
     from . import entries as entries_service
@@ -127,7 +127,7 @@ def change(conn: sqlite3.Connection, entry_id: int, index: int, text: str | None
     if expect is not None and " ".join(expect.split()) != found.group(4).strip():
         raise LookupError("그 사이 이 메모가 바뀌었습니다 — 화면을 새로 고친 뒤 다시 해 주세요.")
     if member and (kind == "memo" or (author or "") != found.group(3).strip()):
-        raise PermissionError("자기가 쓴 답만 고치거나 지울 수 있습니다 — 팀장 메모는 팀장이 고칩니다.")
+        raise PermissionError("자기가 쓴 답만 고치거나 지울 수 있습니다 — 대표 메모는 대표가 고칩니다.")
     if text is None:
         del lines[line_no]
         # 메모 덩어리 앞에 남은 빈 줄 정리 — 마지막 메모를 지우면 본문 끝의 빈 줄도 걷는다

@@ -70,7 +70,7 @@ export default function QuantGuide({ onPick }: { onPick?: (quant: ExperienceQuan
       </table>
       <p className="quant-guide-title"><b>대표 예시 — 전극봉 원단위 절감 80만원</b> · 물량과 금액은 <b>두 줄로</b> 나눕니다(금액은 단가 · 생산량을 가정한 환산이라 "조건")</p>
       <div className="table-scroll"><table className="grid quant-guide-table">{head}<tbody>{LEAD_EXAMPLES.map(row)}</tbody></table></div>
-      <p className="hint">팀 전체 예산이라면 <b>역할</b> 칸에 본인 몫을 적어 두세요(예: "조업 조건 분석 · 시험 설계는 본인, 설비 개조는 설비팀") — 초안의 "본인이 기여한 몫은?" 질문이 그 자리입니다.</p>
+      <p className="hint">가족 전체 예산이라면 <b>역할</b> 칸에 본인 몫을 적어 두세요(예: "조업 조건 분석 · 시험 설계는 본인, 설비 개조는 설비팀") — 초안의 "본인이 기여한 몫은?" 질문이 그 자리입니다.</p>
       <details className="quant-guide-more">
         <summary>여러 경우 예시 {MORE_EXAMPLES.length}가지</summary>
         <div className="table-scroll"><table className="grid quant-guide-table">{head}<tbody>{MORE_EXAMPLES.map(row)}</tbody></table></div>

@@ -123,12 +123,12 @@ async function startServer(vault, port = PORT, extra = {}) {
 }
 
 /**
- * 팀원 PC 흉내 — 읽기 전용 공유 시험용 (TODO 191 · 206 ㉖ · 208).
+ * 구성원 PC 흉내 — 읽기 전용 공유 시험용 (TODO 191 · 206 ㉖ · 208).
  *
  * 서버는 **자기 인터페이스 주소(LAN IP)에서 온 요청도 주인**으로 본다(206 ㉖: 주인이 안내된 공유 주소로 열어도 쓸 수 있게).
  * 그래서 같은 PC 의 브라우저는 어떤 주소로 열어도 "바깥" 이 될 수 없다. 여기서는 LAN 주소에서 받아 **127.0.0.2 를 보낸 쪽
  * 주소로** 서버에 넘기는 중계를 둔다 — 127.0.0.2 는 루프백이라 어디서나 통하지만 서버 자신의 주소 목록(127.0.0.1 · LAN IP ·
- * PC 이름)에는 없다. 브라우저는 LAN 주소(`http://192.…`)로 열므로 팀원 PC 와 같은 **비보안 컨텍스트**(clipboard API 없음)다.
+ * PC 이름)에는 없다. 브라우저는 LAN 주소(`http://192.…`)로 열므로 구성원 PC 와 같은 **비보안 컨텍스트**(clipboard API 없음)다.
  */
 function teammateRelay(listenHost, listenPort, targetPort) {
   const sockets = new Set();
@@ -236,7 +236,7 @@ async function seed() {
     body: "## 정리 요약\n\n- 시제품 2차 제작 완료\n- 협력사 미팅\n\n## 다음 계획\n\n양산성 검토\n",
   });
   await api.post(`/api/projects/${b.id}/reports/draft`, {
-    report_date: "2026-09-01", audience: "팀 주간회의",
+    report_date: "2026-09-01", audience: "가족 주간회의",
   });
   return { projectA: a.id, projectB: b.id, draft: second.id };
 }
@@ -290,7 +290,7 @@ async function main() {
 
   const seeded = await seed();
 
-  /** 홈 [할 일] 의 다가오는 팀원 일정을 모두 편다 — 3줄 + "나머지 n건 ▾" (249 ④) */
+  /** 홈 [할 일] 의 다가오는 구성원 일정을 모두 편다 — 3줄 + "나머지 n건 ▾" (249 ④) */
 
   /**
    * 화면을 옮긴다. **사람이 링크를 누르는 것과 같은 방식**으로.
@@ -422,7 +422,7 @@ async function main() {
     await go("#/?tab=status");
     const labels = (await api.get("/api/meta")).statuses.map((item) => item.label);
     for (const [name, selector] of [
-      ["팀원별", ".home-members"],
+      ["구성원별", ".home-members"],
       ["속성별", ".home-slice-type"],
       ["그룹별", ".home-slice-group"],
     ]) {
@@ -451,16 +451,16 @@ async function main() {
     }
   });
 
-  await check("홈이 팀원별 성과와 담당 중복을 함께 보여 준다", async () => {
+  await check("홈이 구성원별 성과와 담당 중복을 함께 보여 준다", async () => {
     await go("#/?tab=status");
-    expect(await page.locator(".home-member-table tbody tr").count() > 0, "팀원 줄이 없습니다");
-    // 공동 담당 과제가 있으면 사람별 합이 팀 합계를 넘는다. 그 사실을 숨기면 안 된다.
+    expect(await page.locator(".home-member-table tbody tr").count() > 0, "구성원 줄이 없습니다");
+    // 공동 담당 과제가 있으면 사람별 합이 가족 합계를 넘는다. 그 사실을 숨기면 안 된다.
     const text = await page.locator(".home-members").innerText();
     expect(text.includes("담당 중복 포함"), "담당 중복을 밝히는 문구가 없습니다");
   });
 
   await check("과제별 정리 표에서 칸을 누르면 그 정리가 열린다", async () => {
-    // 홈에 있던 표를 정리 이력으로 옮겼다 — 팀이 크면 줄이 과제 수만큼 늘어난다 (TODO 79).
+    // 홈에 있던 표를 정리 이력으로 옮겼다 — 가족이 크면 줄이 과제 수만큼 늘어난다 (TODO 79).
     await go("#/history");
     const hit = page.locator(".month-grid .month-hit").first();
     expect(await hit.count() > 0, "정리가 찍힌 칸이 없습니다");
@@ -498,8 +498,8 @@ async function main() {
     await api.patch(`/api/projects/${seeded.projectA}`, { effect_expected: 3.5 });
   });
 
-  await check("홈 [팀 현황] 탭이 팀 현황과 연도별 추이를 한 줄로 놓는다", async () => {
-    // 세로로 쌓으면 오른쪽이 통째로 빈다 (TODO 78 · 123). 232 부터 [할 일] 은 탭으로 갈렸다 — 나란히 서는 것은 팀 현황 · 추이
+  await check("홈 [가족 현황] 탭이 가족 현황과 연도별 추이를 한 줄로 놓는다", async () => {
+    // 세로로 쌓으면 오른쪽이 통째로 빈다 (TODO 78 · 123). 232 부터 [할 일] 은 탭으로 갈렸다 — 나란히 서는 것은 가족 현황 · 추이
     await page.setViewportSize({ width: 1500, height: 900 });
     await go("#/?tab=status");
     // 연도별 추이는 해가 둘 이상일 때만 선다 — 이 시험 자료가 한 해뿐이면 다음 해 과제를 하나 둔다
@@ -594,9 +594,9 @@ async function main() {
 
 
 
-  // 가정용 TODO 2 — 팀원 역량 시험은 뺐다. 그 시험이 명부에 넣던 사람을 뒤의 명부 시험이 쓰므로 여기서 넣는다
+  // 가정용 TODO 2 — 구성원 역량 시험은 뺐다. 그 시험이 구성원 목록에 넣던 사람을 뒤의 구성원 목록 시험이 쓰므로 여기서 넣는다
   await api.post("/api/people", { name: "박지훈" });
-  // 뒤의 [담당과 역할] 시험(237 · 239)은 권경락을 팀장으로 쓴다 — 예전에는 역량 기록이 명부에 넣었다
+  // 뒤의 [담당과 역할] 시험(237 · 239)은 권경락을 대표로 쓴다 — 예전에는 역량 기록이 구성원 목록에 넣었다
   await api.post("/api/people", { name: "권경락" });
 
   await check("과제 번호 일괄 변경 미리보기가 바뀔 목록을 보여 준다", async () => {
@@ -698,8 +698,8 @@ async function main() {
   });
 
   await check("주소만으로도 걸러진 화면을 열 수 있다 (즐겨찾기)", async () => {
-    await go("#/history?audience=" + encodeURIComponent("팀 주간회의"));
-    equal(await page.locator(".history-filters input[list]").inputValue(), "팀 주간회의", "주소로 연 조건");
+    await go("#/history?audience=" + encodeURIComponent("가족 주간회의"));
+    equal(await page.locator(".history-filters input[list]").inputValue(), "가족 주간회의", "주소로 연 조건");
     expect(await page.locator(".history-list li").count() > 0, "걸러진 결과가 없습니다");
   });
 
@@ -1520,14 +1520,14 @@ async function main() {
     });
   });
 
-  console.log("\n[7] 유관부서 (TODO 92)");
+  console.log("\n[7] 함께하는 곳 (TODO 92)");
 
-  await check("화면에서 부서를 여럿 넣고, 팀·사람으로 찾는다", async () => {
+  await check("화면에서 부서를 여럿 넣고, 곳·사람으로 찾는다", async () => {
     await go(`#/projects/${seeded.projectA}`);
     await page.getByRole("button", { name: "과제 정보 수정" }).click();
     await page.waitForSelector(".partner-field");
 
-    // 두 팀을 넣는다 — 한 팀에는 담당자 둘, 다른 팀은 담당자 미정.
+    // 두 곳을 넣는다 — 한 곳에는 담당자 둘, 다른 곳은 담당자 미정.
     for (const [team, people] of [["설비기술팀", "김철수, 박민수"], ["구매팀", ""]]) {
       await page.getByRole("button", { name: "+ 부서 추가" }).click();
       const rows = page.locator(".partner-rows li");
@@ -1538,20 +1538,20 @@ async function main() {
     await page.locator("form").getByRole("button", { name: /저장|수정/ }).first().click();
     await page.waitForTimeout(1400);
 
-    // 저장은 (팀, 사람) 쌍으로 나뉘어야 한다 — 한 덩이로 굳으면 안 된다 (TODO 74).
+    // 저장은 (곳, 사람) 쌍으로 나뉘어야 한다 — 한 덩이로 굳으면 안 된다 (TODO 74).
     const saved = await api.get(`/api/projects/${seeded.projectA}`);
     const 설비 = saved.partners.find((row) => row.team === "설비기술팀");
     equal(설비.people.join(","), "김철수,박민수", "나뉜 담당자");
-    equal(saved.partners.find((row) => row.team === "구매팀").people.length, 0, "담당자 미정 팀");
+    equal(saved.partners.find((row) => row.team === "구매팀").people.length, 0, "담당자 미정 곳");
 
-    // 상세 화면에 팀과 사람이 보인다.
+    // 상세 화면에 곳과 사람이 보인다.
     await go(`#/projects/${seeded.projectA}`);
     const line = await page.locator(".partner-line").innerText();
     for (const word of ["설비기술팀", "김철수", "박민수", "구매팀"]) {
-      expect(line.includes(word), `유관부서 줄에 "${word}" 가 없다: ${line}`);
+      expect(line.includes(word), `함께하는 곳 줄에 "${word}" 가 없다: ${line}`);
     }
 
-    // 팀 이름을 누르면 그 팀과 일하는 과제만 남는다 (세는 수 = 거르는 수).
+    // 곳 이름을 누르면 그 곳과 일하는 과제만 남는다 (세는 수 = 거르는 수).
     await page.locator(".partner-line a", { hasText: "설비기술팀" }).first().click();
     await page.waitForTimeout(900);
     expect(page.url().includes("partner="), `조건이 주소에 없다: ${page.url()}`);
@@ -1562,7 +1562,7 @@ async function main() {
     equal(await page.locator(".grid tbody tr").count(), 1, "박민수로 거른 과제 수");
   });
 
-  await check("유관부서·담당자로 통합 검색이 된다", async () => {
+  await check("함께하는 곳·담당자로 통합 검색이 된다", async () => {
     for (const query of ["설비기술팀", "박민수"]) {
       await go("#/search?q=" + encodeURIComponent(query));
       const text = await page.locator(".search-results, main").first().innerText();
@@ -1570,10 +1570,10 @@ async function main() {
     }
   });
 
-  await check("유관부서 거르기 상자가 목록에 선다", async () => {
+  await check("함께하는 곳 거르기 상자가 목록에 선다", async () => {
     await go("#/projects");
-    const select = page.locator(".filters select").filter({ hasText: "유관부서 전체" });
-    equal(await select.count(), 1, "유관부서 선택 상자");
+    const select = page.locator(".filters select").filter({ hasText: "함께하는 곳 전체" });
+    equal(await select.count(), 1, "함께하는 곳 선택 상자");
     // 부서와 담당자를 나눠 담는다 — 어느 쪽을 기억하든 고를 수 있게.
     const groups = await select.locator("optgroup").allTextContents();
     equal(groups.length, 2, "부서·담당자 두 묶음");
@@ -2399,7 +2399,7 @@ async function main() {
       await api.put("/api/people", {
         people: [...before.people, { name: "홍길동", left_on: "2026-09-30", left_reason: "전배" }],
       });
-      // 명부를 API 로 바꿨으므로 meta 를 다시 읽게 한다
+      // 구성원 목록을 API 로 바꿨으므로 meta 를 다시 읽게 한다
       // (실제로는 설정 화면이 저장하면서 다시 읽는다).
       await page.reload({ waitUntil: "networkidle" });
       await go("#/");
@@ -2421,7 +2421,7 @@ async function main() {
     }
   });
 
-  await check("명부에서 넘기면 끝난 과제는 그대로 두고 홈의 알림이 사라진다", async () => {
+  await check("구성원 목록에서 넘기면 끝난 과제는 그대로 두고 홈의 알림이 사라진다", async () => {
     const live = await api.post("/api/projects", {
       title: "넘길 과제", status: "in_progress", owners: ["홍길동"],
     });
@@ -2461,7 +2461,7 @@ async function main() {
     }
   });
 
-  await check("명부에 찾기 칸과 스크롤이 있다 (TODO 121)", async () => {
+  await check("구성원 목록에 찾기 칸과 스크롤이 있다 (TODO 121)", async () => {
     const before = await api.get("/api/people");
     const many = Array.from({ length: 12 }, (_, i) => ({ name: `시험담당${i + 1}` }));
     try {
@@ -2536,11 +2536,11 @@ async function main() {
     }
   });
 
-  await check("홈 [팀 현황] 의 팀 현황 · 연도별 추이가 같은 줄에서 시작한다 (TODO 123 · 232)", async () => {
+  await check("홈 [가족 현황] 의 가족 현황 · 연도별 추이가 같은 줄에서 시작한다 (TODO 123 · 232)", async () => {
     await go("#/?tab=status");
     const top = page.locator(".home-status-top");
     equal(await top.count(), 1, "위쪽 줄");
-    equal(await top.locator(".home-team").count(), 1, "팀 현황");
+    equal(await top.locator(".home-team").count(), 1, "가족 현황");
     equal(await top.locator(".home-compare").count(), 1, "연도별 추이");
     const team = await page.locator(".home-team").boundingBox();
     const box = await page.locator(".home-compare").boundingBox();
@@ -2548,7 +2548,7 @@ async function main() {
     expect(box.height > 0 && team.height > 0, "두 칸 모두 그려져야 한다");
     // [할 일] 탭에는 표가 없다
     await go("#/");
-    equal(await page.locator(".home-team, .home-members, .home-slices").count(), 0, "[할 일] 에는 팀 현황 표가 없다");
+    equal(await page.locator(".home-team, .home-members, .home-slices").count(), 0, "[할 일] 에는 가족 현황 표가 없다");
     await go("#/?tab=status");
     // 속성별·그룹별은 나란히
     const slices = page.locator(".home-slices:has(.home-slice-type)");
@@ -2558,7 +2558,7 @@ async function main() {
       const [x, y] = [await page.locator(a).boundingBox(), await page.locator(b).boundingBox()];
       expect(Math.abs(x.height - y.height) <= 1, `${label} 높이: ${x.height} vs ${y.height}`);
     };
-    await same(".home-team", ".home-compare", "팀 현황 · 연도별 추이");
+    await same(".home-team", ".home-compare", "가족 현황 · 연도별 추이");
     if (await page.locator(".home-slice-group").count()) {
       await same(".home-slice-type", ".home-slice-group", "속성별 · 그룹별");
       const t1 = await page.locator(".home-slice-type table").boundingBox();
@@ -2670,7 +2670,7 @@ async function main() {
       expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === false, "지웠다");
       // 역할을 바꾸고 저장
       await row.locator(".person-role-cell select").selectOption("viewer");
-      await page.getByRole("button", { name: "명부 저장" }).click();
+      await page.getByRole("button", { name: "구성원 목록 저장" }).click();
       await page.waitForTimeout(1200);
       equal((await api.get("/api/people")).people.find((p) => p.name === "비번시험").role, "viewer", "역할 저장");
     } finally {
@@ -2678,10 +2678,10 @@ async function main() {
     }
   });
 
-  await check("명부 표가 카드 밖으로 밀리지 않는다 (TODO 134)", async () => {
+  await check("구성원 목록 표가 카드 밖으로 밀리지 않는다 (TODO 134)", async () => {
     await go("#/settings");
     const box = page.locator(".people-scroll");
-    equal(await box.count(), 1, "명부 표 상자");
+    equal(await box.count(), 1, "구성원 목록 표 상자");
 
     // ① 가로 스크롤이 없어야 한다
     const size = await box.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
@@ -2718,7 +2718,7 @@ async function main() {
   console.log("\n[21] 홈에서 간 화면에서 돌아오는 길 (TODO 127)");
   await check("홈의 숫자를 누르면 목록에 ← 홈 이 선다", async () => {
     await go("#/?tab=status");
-    // 팀 현황의 [과제] — 홈에서 목록으로 가는 22곳 중 하나
+    // 가족 현황의 [과제] — 홈에서 목록으로 가는 22곳 중 하나
     await page.locator(".home-team a.home-stat").first().click();
     await page.waitForTimeout(900);
     const back = page.locator(".project-list a.back").first();
@@ -2726,14 +2726,14 @@ async function main() {
     equal((await back.innerText()).trim(), "← 홈", "문구");
     await back.click();
     await page.waitForTimeout(900);
-    // 보던 탭 그대로 — [팀 현황] (TODO 232)
+    // 보던 탭 그대로 — [가족 현황] (TODO 232)
     expect((page.url().split("#")[1] ?? "").replace(/^\//, "") === "?tab=status", `홈의 그 탭으로 안 왔습니다: ${page.url()}`);
   });
 
-  await check("연도별 추이와 팀원별·속성별·그룹별도 같다", async () => {
+  await check("연도별 추이와 구성원별·속성별·그룹별도 같다", async () => {
     for (const [name, selector] of [
       ["연도별 추이", ".home-compare a.bar-col"],
-      ["팀원별 성과", ".home-members tbody a"],
+      ["구성원별 성과", ".home-members tbody a"],
       ["속성별", ".home-slice-type tbody a"],
     ]) {
       await go("#/?tab=status");
@@ -2992,7 +2992,7 @@ async function main() {
     await go("#/?tab=status");
     expect((await page.locator(".home-team").innerText()).includes("3.0") ||
       (await page.locator(".home-team").innerText()).includes(".0") ||
-      /\d\.\d/.test(await page.locator(".home-team").innerText()), "홈 팀 현황의 예산이 첫째 자리");
+      /\d\.\d/.test(await page.locator(".home-team").innerText()), "홈 가족 현황의 예산이 첫째 자리");
     await api.patch(`/api/projects/${seeded.projectA}`, { effect_expected: 3.5 });
   });
 
@@ -3230,7 +3230,7 @@ async function main() {
 
   console.log("\n[31] 쓰다 만 글을 데이터 폴더에 · 다른 창에서도 표시 · 홈 목록 · 한글 번호 (TODO 170)");
 
-  await check("팀 코드에 한글이 든 과제에서도 쓰다 만 기록이 표시된다 (170 — v7 B-6 의 원인)", async () => {
+  await check("번호 앞 코드에 한글이 든 과제에서도 쓰다 만 기록이 표시된다 (170 — v7 B-6 의 원인)", async () => {
     // 주소의 한글은 브라우저가 %ED… 로 바꿔 돌려준다 — 전에는 표시가 그 바뀐 번호로 찾아 못 찾았다
     const before = await api.get("/api/settings");
     await api.put("/api/settings", { project_code: "시험팀" });
@@ -3454,7 +3454,7 @@ async function main() {
     await go("#/?tab=status");
     await page.waitForTimeout(900);
     const stats = await page.locator(".home-team .home-stat-label").allInnerTexts();
-    expect(stats.includes("신규 착수"), `팀 현황 칸: ${stats}`);
+    expect(stats.includes("신규 착수"), `가족 현황 칸: ${stats}`);
     expect(stats.some((text) => text.includes("끝나는 해 기준")), "금액 기준");
     equal(stats.filter((text) => text.includes("끝낸 과제")).length, 0, "완료 숫자는 하나");
     await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
@@ -3538,7 +3538,7 @@ async function main() {
   const shareProject = await api.post("/api/projects", {
     title: "공유 확인 과제", type: shareMeta.classified_type, body: "## 과제 개요\n\n공유 화면 확인용\n",
   });
-  const shareDraft = await api.post(`/api/projects/${shareProject.id}/reports/draft`, { report_date: dayFromToday(5), audience: "팀 주간회의" });
+  const shareDraft = await api.post(`/api/projects/${shareProject.id}/reports/draft`, { report_date: dayFromToday(5), audience: "가족 주간회의" });
   {
     const { execFileSync } = await import("node:child_process");
     const sheet = join(tmpdir(), `md-mgmt-ui-${Date.now()}.xlsx`);
@@ -3684,8 +3684,8 @@ async function main() {
     });
 
     await check("정리 편집기 [닫기] · 다른 정리 누르기 — 고친 것이 있으면 묻고, 닫으면 주소의 ?report= 도 뗀다 (211 ④ · 210 ⑥)", async () => {
-      const first = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(3), audience: "팀장" });
-      const second = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(10), audience: "팀장" });
+      const first = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(3), audience: "대표" });
+      const second = await api.post(`/api/projects/${f1Project.id}/reports/draft`, { report_date: dayFromToday(10), audience: "대표" });
       await go(`#/projects/${f1Project.id}?report=${first.id}`);
       await page.waitForTimeout(600);
       const editor = page.locator(".report-editor");
@@ -3878,7 +3878,7 @@ async function main() {
 
 
 
-  await check("352 — 명부의 [넘기기] 는 과제마다 받을 사람을 고르고, 메모는 진행일지에 남는다 (214 F6 · 352)", async () => {
+  await check("352 — 구성원 목록의 [넘기기] 는 과제마다 받을 사람을 고르고, 메모는 진행일지에 남는다 (214 F6 · 352)", async () => {
     const before = await api.get("/api/people");
     const one = await api.post("/api/projects", { title: "넘기기 창 시험 가", status: "in_progress", owners: ["떠난시험인"] });
     const two = await api.post("/api/projects", { title: "넘기기 창 시험 나", status: "in_progress", owners: ["떠난시험인"] });
@@ -3927,15 +3927,15 @@ async function main() {
     }
   });
 
-  await check("과제 번호 체계 카드는 '팀-2' 를 칸 옆에서 막고, 미리보기에 틀린 번호를 세우지 않는다 (214 D16)", async () => {
+  await check("과제 번호 체계 카드는 '가족-2' 를 칸 옆에서 막고, 미리보기에 틀린 번호를 세우지 않는다 (214 D16)", async () => {
     await go("#/settings");
     const card = page.locator(".project-code-card");
     const input = card.locator('input[placeholder^="예: 소재"]');
     const original = await input.inputValue();
-    await input.fill("팀-2");
+    await input.fill("가족-2");
     expect((await card.innerText()).includes("한글 · 영문 · 숫자만"), `규칙 안내: ${await card.innerText()}`);
     expect(await card.getByRole("button", { name: "저장" }).isDisabled(), "[저장] 이 꺼진다");
-    expect(!(await card.locator(".effect-hint").innerText()).includes("팀-2"), "미리보기에 틀린 번호가 없다");
+    expect(!(await card.locator(".effect-hint").innerText()).includes("가족-2"), "미리보기에 틀린 번호가 없다");
     await input.fill("12");
     expect(await card.getByRole("button", { name: "저장" }).isDisabled(), "숫자만이면 꺼진다");
     await input.fill(original);
@@ -4014,31 +4014,31 @@ async function main() {
     await page.waitForTimeout(300);
   });
 
-  await check("명부에 없는 담당자는 저장 전에 묻는다 — [취소] 면 폼으로, [확인] 이면 명부에 넣고 저장 (214 D6)", async () => {
+  await check("구성원 목록에 없는 담당자는 저장 전에 묻는다 — [취소] 면 폼으로, [확인] 이면 구성원 목록에 넣고 저장 (214 D6)", async () => {
     const roster = await api.get("/api/people");
     if (roster.people.length === 0) await api.post("/api/people", { name: "박지훈" });
-    const stranger = "명부밖이름";
+    const stranger = "구성원 목록밖이름";
     let made = null;
     try {
       await go("#/projects");
       await page.getByRole("button", { name: "과제 추가", exact: true }).click();
       const form = page.locator(".project-form");
-      await form.locator("input").first().fill("214 명부 확인 과제");
+      await form.locator("input").first().fill("214 구성원 목록 확인 과제");
       await form.locator('input[list="owner-options"]').fill(stranger);
       let asked = "";
       nextDialog((d) => { asked = d.message(); d.dismiss(); });
       await form.getByRole("button", { name: "만들기" }).click();
       await page.waitForTimeout(800);
-      expect(asked.includes("명부에 없는 이름") && asked.includes(stranger), `묻지 않았다: ${asked}`);
+      expect(asked.includes("구성원 목록에 없는 이름") && asked.includes(stranger), `묻지 않았다: ${asked}`);
       equal(await page.locator(".project-form").count(), 1, "취소했는데 폼이 닫혔다");
-      expect(!(await api.get("/api/people")).people.some((person) => person.name === stranger), "취소했는데 명부에 들어갔다");
-      // 이번에는 받는다 — 명부에 넣고 저장
+      expect(!(await api.get("/api/people")).people.some((person) => person.name === stranger), "취소했는데 구성원 목록에 들어갔다");
+      // 이번에는 받는다 — 구성원 목록에 넣고 저장
       nextDialog((d) => d.accept());
       await form.getByRole("button", { name: "만들기" }).click();
       await page.waitForFunction(() => /#\/projects\/[^?]+/.test(location.hash), null, { timeout: 5000 });
       await page.waitForTimeout(600);
       made = page.url().split("#/projects/")[1].split("?")[0];
-      expect((await api.get("/api/people")).people.some((person) => person.name === stranger), "명부에 들어가지 않았다");
+      expect((await api.get("/api/people")).people.some((person) => person.name === stranger), "구성원 목록에 들어가지 않았다");
       equal(JSON.stringify((await api.get(`/api/projects/${made}`)).owners), JSON.stringify([stranger]), "저장된 담당자");
     } finally {
       if (made) await fetch(`${BASE}/api/projects/${made}/archive`, { method: "POST" });
@@ -4293,7 +4293,7 @@ async function main() {
     }
   }
 
-  console.log("\n[50] 다가오는 팀원 일정의 남은 날 — 오늘 · 진행 중 띠지 (TODO 226)");
+  console.log("\n[50] 다가오는 구성원 일정의 남은 날 — 오늘 · 진행 중 띠지 (TODO 226)");
   page.removeAllListeners("dialog");
   page.on("dialog", (dialog) => dialog.accept());
 
@@ -4305,7 +4305,7 @@ async function main() {
   page.removeAllListeners("dialog");
   page.on("dialog", (dialog) => dialog.accept());
 
-  console.log("\n[54] 팀원 PC — 등록한 IP 로 알아보고 담당 과제의 진행일지 · 개요만 고친다 (TODO 233)");
+  console.log("\n[54] 구성원 PC — 등록한 IP 로 알아보고 담당 과제의 진행일지 · 개요만 고친다 (TODO 233)");
 
   {
     const before = (await api.get("/api/people")).people;
@@ -4330,8 +4330,8 @@ async function main() {
         const card = page.locator("[data-contributions]");
         equal(await card.locator(".contrib-row").count(), 2, "줄 수");
         const text = await card.locator(`[data-person="${leader.name}"]`).innerText();
-        expect(text.includes("2026-03-02 ~ 지금") && text.includes("시작일부터") && text.includes("회고 비어 있음"), `팀장 줄: ${text}`);
-        equal(await card.locator(`[data-person="${leader.name}"] .leader-tag`).count(), 1, "팀장 딱지");
+        expect(text.includes("2026-03-02 ~ 지금") && text.includes("시작일부터") && text.includes("회고 비어 있음"), `대표 줄: ${text}`);
+        equal(await card.locator(`[data-person="${leader.name}"] .leader-tag`).count(), 1, "대표 딱지");
       });
       await check("담당자를 바꾸면 기간이 따라 적힌다 — 빠진 사람은 '예전 담당' · 오늘까지 (237 A2)", async () => {
         await api.patch(`/api/projects/${made.id}`, { owners: [leader.name, "이수진"] });
@@ -4384,7 +4384,7 @@ async function main() {
 
   console.log("\n[57] 내보내기 백업 항목 (TODO 238)");
   {
-    await check("팀장 PC 의 [내보내기]에는 과제 폴더 백업이 그대로 (238 ③)", async () => {
+    await check("대표 PC 의 [내보내기]에는 과제 폴더 백업이 그대로 (238 ③)", async () => {
       await page.getByRole("button", { name: "내보내기" }).click();
       equal(await page.locator(".export-panel").getByText("과제 폴더 백업 (zip)").filter({ visible: true }).count(), 1, "백업 항목");
       await page.getByRole("button", { name: "내보내기" }).click();
@@ -4394,7 +4394,7 @@ async function main() {
   console.log("\n[58] 이름 옆 [이력] 모양 · 기술 · 도구 · 다듬기 프롬프트 · 담당 기간 기본값 (TODO 239)");
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
-    await check("[담당과 역할]에 기술 · 도구 — 쉼표로 · 팀에서 쓴 것 골라 넣기 · 줄에 딱지 (239 ②)", async () => {
+    await check("[담당과 역할]에 기술 · 도구 — 쉼표로 · 가족에서 쓴 것 골라 넣기 · 줄에 딱지 (239 ②)", async () => {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
       const row = page.locator('[data-contributions] [data-person="권경락"]');
@@ -4403,7 +4403,7 @@ async function main() {
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
       equal((await row.locator(".skill-chip").allInnerTexts()).join(","), "Python,SQL", "딱지");
-      // 다른 줄의 양식에서 팀에서 쓴 것을 눌러 넣는다
+      // 다른 줄의 양식에서 가족에서 쓴 것을 눌러 넣는다
       const other = page.locator('[data-contributions] [data-person="이수진"]');
       await other.getByRole("button", { name: "적기" }).click();
       await other.locator(".contrib-skill-suggest").getByRole("button", { name: "SQL" }).click();
@@ -4420,7 +4420,7 @@ async function main() {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
     const longDid = ["- 설비 로그 8종을 매일 모으는 집계 스크립트를 설계하고 작성함", "- 현장 담당자 12명에게 사용법 교육을 두 차례 진행함",
       "- 집계 오류 알림과 점검 절차를 만들어 운영 문서로 정리함", "- 월말 정리 서식을 표준화해 공용 폴더에 올림",
-      "- 다른 두 팀에 같은 방식을 소개함", "- 석 달 동안 운영하며 지적 사항 9건을 고침"].join("\n");
+      "- 다른 두 가족에 같은 방식을 소개함", "- 석 달 동안 운영하며 지적 사항 9건을 고침"].join("\n");
     await check("양식의 두 칸은 위아래 · 글에 맞춰 자라고 · 공백 포함 글자 수 (240 ① ② ③)", async () => {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
@@ -4443,31 +4443,31 @@ async function main() {
       const row = page.locator('[data-contributions] [data-person="권경락"]');
       const result = row.getByLabel("결과");
       await result.fill("");
-      const pasted = "### 결과\n\n* **주 4시간 → 30분**으로 줄임\n* 오류 **0건**\n\n\n\n> 다른 팀도 씀";
+      const pasted = "### 결과\n\n* **주 4시간 → 30분**으로 줄임\n* 오류 **0건**\n\n\n\n> 다른 가족도 씀";
       await result.evaluate((el, text) => {
         const dt = new DataTransfer();
         dt.setData("text/plain", text);
         el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
       }, pasted);
       await page.waitForTimeout(200);
-      equal(await result.inputValue(), "결과\n\n- 주 4시간 → 30분으로 줄임\n- 오류 0건\n\n다른 팀도 씀", "정리된 글");
+      equal(await result.inputValue(), "결과\n\n- 주 4시간 → 30분으로 줄임\n- 오류 0건\n\n다른 가족도 씀", "정리된 글");
       await row.getByRole("button", { name: "되돌리기" }).click();
       equal(await result.inputValue(), pasted, "되돌린 글");
-      await result.fill("- 주 4시간 → 30분으로 줄임\n- 오류 0건\n- 다른 두 팀도 같은 방식\n- 정리 준비 절반\n- 만족도 4.6점\n- 압연 공정으로 넓힘");
+      await result.fill("- 주 4시간 → 30분으로 줄임\n- 오류 0건\n- 다른 두 가족도 같은 방식\n- 정리 준비 절반\n- 만족도 4.6점\n- 압연 공정으로 넓힘");
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(900);
     });
   }
 
-  console.log("\n[60] 팀장의 인정 한 줄 · 이력 채움 · 정리 횟수 (TODO 242)");
+  console.log("\n[60] 대표의 인정 한 줄 · 이력 채움 · 정리 횟수 (TODO 242)");
   {
     const made = (await api.get("/api/projects")).find((p) => p.title === "회고 시험 과제");
-    await check("팀장 양식에 인정 한 줄 — 명부의 팀장 자신의 줄에는 없다 · 저장하면 줄에 보인다 (242 A2)", async () => {
+    await check("대표 양식에 인정 한 줄 — 구성원 목록의 대표 자신의 줄에는 없다 · 저장하면 줄에 보인다 (242 A2)", async () => {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
       const other = page.locator('[data-contributions] [data-person="이수진"]');
       await other.getByRole("button", { name: /적기|고치기/ }).click();
-      await other.getByLabel("팀장의 인정 한 줄").fill("현장 일정을 끝까지 챙김");
+      await other.getByLabel("대표의 인정 한 줄").fill("현장 일정을 끝까지 챙김");
       await other.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
       expect((await other.locator(".praise-line").innerText()).includes("현장 일정을 끝까지 챙김"), "인정 한 줄");
@@ -4814,7 +4814,7 @@ async function main() {
     expect(gap >= 0 && gap < 60, `사유 상자와 [빼기] 사이: ${gap}px`);
   });
 
-  console.log("\n[76] 표 폭 다시 · 명부 두 단 · 설정 반영 작은 보완 (TODO 278 · 276)");
+  console.log("\n[76] 표 폭 다시 · 구성원 목록 두 단 · 설정 반영 작은 보완 (TODO 278 · 276)");
 
 
 
@@ -4843,7 +4843,7 @@ async function main() {
 
 
 
-  console.log("\n[81] 팀 역량 · 기술 스택 (TODO 284)");
+  console.log("\n[81] 가족 역량 · 기술 스택 (TODO 284)");
 
 
 
@@ -4854,7 +4854,7 @@ async function main() {
 
   console.log("\n[82] 자동 백업 띠는 관리자(서버 PC)만 (TODO 289)");
 
-  await check("홈의 자동 백업 노란 띠 — 서버 PC 에는 뜨고, 팀장 PC 에는 뜨지 않는다 (289)", async () => {
+  await check("홈의 자동 백업 노란 띠 — 서버 PC 에는 뜨고, 대표 PC 에는 뜨지 않는다 (289)", async () => {
     const failing = { enabled: true, reachable: true, every_hours: 24, last: { at: "2026-10-10T09:00:00", ok: false, reason: "auto", error: "시험" } };
     await page.route("**/api/settings/backup/status", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(failing) }));
     try {
@@ -4866,7 +4866,7 @@ async function main() {
       await page.reload({ waitUntil: "networkidle" });
       await go("#/");
       await page.waitForTimeout(800);
-      equal(await page.locator(".home-backup-warn").count(), 0, "팀장 PC — 띠 없음");
+      equal(await page.locator(".home-backup-warn").count(), 0, "대표 PC — 띠 없음");
     } finally {
       await page.unroute("**/api/me");
       await page.unroute("**/api/settings/backup/status");
@@ -4901,7 +4901,7 @@ async function main() {
       expect((await band.innerText()).includes("체험 모드"), "체험 띠");
       for (const name of ["처음 자료로 되돌리기", "내 자료로 시작하기"]) equal(await band.getByRole("button", { name }).count(), 1, name);
       equal(await page.locator("[data-testid=mode-choose]").count(), 0, "고르기 화면은 없음");
-      // 다른 PC(팀장)에서는 안내만
+      // 다른 PC(대표)에서는 안내만
       const me = await api.get("/api/me");
       await page.route("**/api/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...me, role: "leader", name: "시험팀장" }) }));
       await page.reload({ waitUntil: "networkidle" });
@@ -5024,7 +5024,7 @@ async function main() {
 
 
 
-  await check("홈 '팀원이 고친 것' — [바뀐 곳] 미리보기 · 눌러 가면 띠와 바뀐 줄 · 본 것은 흐리게 (305)", async () => {
+  await check("홈 '구성원이 고친 것' — [바뀐 곳] 미리보기 · 눌러 가면 띠와 바뀐 줄 · 본 것은 흐리게 (305)", async () => {
     const pid = seeded.projectA;
     const item = { at: "2026-11-17T09:30:00", name: "가팀원", action: "개요 수정", project_id: pid, project_title: "고친 곳 시험 과제", entry_id: null,
       count: 2, first_at: "2026-11-17T09:10:00", first_real: "2026-11-17_091000", first_base: "2026-11-17_091000", key: `가팀원|${pid}||개요 수정|${Date.now()}` };
@@ -5237,7 +5237,7 @@ async function main() {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  await check("떠난 사람 띠지 (323) — 홈 팀원별 성과 · 과제목록 담당자 거르기", async () => {
+  await check("떠난 사람 띠지 (323) — 홈 구성원별 성과 · 과제목록 담당자 거르기", async () => {
     const before = (await api.get("/api/people")).people;
     const owner = (await api.get("/api/projects")).flatMap((p) => p.owners)[0];
     try {
@@ -5246,7 +5246,7 @@ async function main() {
       await go("#/?tab=status&year=all");
       const row = page.locator(".home-member-table tbody tr", { has: page.getByRole("link", { name: owner, exact: true }) }).first();
       await row.waitFor({ timeout: 8000 });
-      equal((await row.locator(".left-tag").innerText()).trim(), "퇴사", "팀원별 성과의 퇴사 띠지");
+      equal((await row.locator(".left-tag").innerText()).trim(), "퇴사", "구성원별 성과의 퇴사 띠지");
       await go("#/projects?year=all");
       const label = await page.locator(".filters select").filter({ has: page.locator("option", { hasText: "담당자 전체" }) }).first().locator(`option[value="${owner}"]`).innerText();
       equal(label.trim(), `${owner} (퇴사)`, "거르기 칸의 떠난 사람 표시");
@@ -5498,7 +5498,7 @@ async function main() {
     }
   });
 
-  await check("355 — 명부 카드: [찾기] 한 줄 · 명부 | 명부에 없는 이름 두 단 · 오늘 접속한 주소는 없다(가정용 TODO 5)", async () => {
+  await check("355 — 구성원 목록 카드: [찾기] 한 줄 · 구성원 목록 | 구성원 목록에 없는 이름 두 단 · 오늘 접속한 주소는 없다(가정용 TODO 5)", async () => {
     const many = Array.from({ length: 10 }, (_, i) => ({ name: `배치시험${i + 1}` }));
     const before = await api.get("/api/people");
     await api.put("/api/people", { people: [...before.people, ...many] });
@@ -5512,7 +5512,7 @@ async function main() {
       expect(find.height < 44, `찾기가 두 줄: ${find.height}px`);
       const main = await box(card.locator(".people-main"));
       const unreg = await box(card.locator("[data-testid=unregistered]"));
-      expect(Math.abs(main.top - unreg.top) < 2, "명부와 명부에 없는 이름이 같은 줄");
+      expect(Math.abs(main.top - unreg.top) < 2, "구성원 목록과 구성원 목록에 없는 이름이 같은 줄");
       equal(await card.locator(".people-visitors").count(), 0, "오늘 접속한 주소 칸은 없다(로그인으로 알아본다)");
     } finally {
       await api.put("/api/people", { people: before.people });

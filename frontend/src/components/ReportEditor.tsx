@@ -450,7 +450,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                   setAudience(event.target.value);
                   setDirty(true);
                 }}
-                placeholder="예: 팀장, 주간회의체"
+                placeholder="예: 대표, 주간회의체"
               />
               <datalist id="audience-options">
                 {audiences.map((name) => (

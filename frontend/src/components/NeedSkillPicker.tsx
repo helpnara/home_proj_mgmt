@@ -39,7 +39,7 @@ export default function NeedSkillPicker({ value, onChange, dictionary, title = "
   const chosenNames = new Set(chosen.map((c) => index.get(skillKey(c)) ?? c));
   const full = chosen.length >= MAX;
 
-  // 가정용 TODO 2 — 팀원 역량에서 고르던 제안은 뺐다(역량 기능이 없다). 사전도 비어 있어 칸은 글자 그대로 받는다
+  // 가정용 TODO 2 — 구성원 역량에서 고르던 제안은 뺐다(역량 기능이 없다). 사전도 비어 있어 칸은 글자 그대로 받는다
   const suggest: { name: string; why: string[] }[] = [];
 
   const toggle = (name: string) => {

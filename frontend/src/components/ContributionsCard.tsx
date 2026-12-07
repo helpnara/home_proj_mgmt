@@ -12,10 +12,10 @@ import { DoneCard } from "./DoneCard";
  * 담당과 역할 (TODO 237 · 239) — 사람마다 역할 · 맡은 부분 · 보유 기술(도구) · 담당 기간 · 회고(내가 한 일 · 결과).
  * 회고는 둘 — 배경 · 목적은 과제 개요에 있어 담당자마다 적지 않는다(239 ⑤).
  *
- * 팀원이 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료다. 업무 이력 한 줄은 **과제 · 기간 · 내 역할 · 내가 한 일 · 성과**인데,
+ * 구성원이 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료다. 업무 이력 한 줄은 **과제 · 기간 · 내 역할 · 내가 한 일 · 성과**인데,
  * 담당자 명단만으로는 셋을 알 수 없다. 화면 · 내보내기는 나중에 붙여도 되지만 **기록은 지금부터 쌓지 않으면 되살릴 수 없다.**
  *
- * * 팀장은 누구 줄이든, 팀원은 **자기 줄만** 고친다(담당 기간은 팀장). 숨기는 것은 편의 — 막는 것은 서버다.
+ * * 대표는 누구 줄이든, 구성원은 **자기 줄만** 고친다(담당 기간은 대표). 숨기는 것은 편의 — 막는 것은 서버다.
  * * 담당 기간은 담당자를 바꾸면 저절로 적힌다. 기록이 없는 담당자는 시작일부터로 읽는다(흐린 "시작일부터").
  * * 완료로 바꾸는 순간 상세 화면이 내 줄의 양식을 열어 준다(`openFor`).
  */
@@ -29,7 +29,7 @@ const RETRO = [
 
 type RetroKey = (typeof RETRO)[number]["key"];
 
-/** 지금의 나 — 팀원 PC 면 그 사람, 서버 PC 면 명부의 팀장 */
+/** 지금의 나 — 구성원 PC 면 그 사람, 서버 PC 면 구성원 목록의 대표 */
 export function myName(meta: Meta): string {
   const me = getMe();
   if (me.role === "member") return me.name;
@@ -97,7 +97,7 @@ export default function ContributionsCard({
         lead={<>사람마다 <b>역할 · 맡은 부분 · 보유 기술(도구) · 담당 기간 · 회고</b>를 남깁니다 — 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료입니다.</>}
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
-        팀원은 자기 줄의 역할 · 맡은 부분 · 회고를 고치고, 담당 기간은 팀장이 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
+        구성원은 자기 줄의 역할 · 맡은 부분 · 회고를 고치고, 담당 기간은 대표가 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
       </Explain>
       {rows.length === 0 ? (
         <p className="muted">담당자가 없습니다 — [과제 정보 수정]에서 담당자를 정하면 여기에 줄이 생깁니다.</p>
@@ -108,7 +108,7 @@ export default function ContributionsCard({
               <div className="contrib-main">
                 <span className="contrib-name">
                   <a href={listLink({ owner: row.name, year: "all" })} title={`${row.name} — 맡은 과제`}>{row.name}</a>
-                  {isLeader(meta, row.name) && <span className="tag leader-tag">팀장</span>}
+                  {isLeader(meta, row.name) && <span className="tag leader-tag">대표</span>}
                   {!row.current && <span className="tag former-tag">예전 담당</span>}
                   {leftLabel(meta, row.name) && <span className="tag left-tag">{leftLabel(meta, row.name)}</span>}
                 </span>
@@ -141,12 +141,12 @@ export default function ContributionsCard({
                   ))}
                 </ul>
               )}
-              {/* 팀장의 인정 한 줄 (TODO 242 A2) — 서버가 그 사람과 팀장에게만 준다 */}
+              {/* 대표의 인정 한 줄 (TODO 242 A2) — 서버가 그 사람과 대표에게만 준다 */}
               {row.praise && editing !== row.name && (
                 <p className="praise-line">
-                  <span className="praise-label">팀장</span>“{row.praise}”
+                  <span className="praise-label">대표</span>“{row.praise}”
                   {row.praise_at && <span className="muted"> · {row.praise_at}</span>}
-                  <span className="muted praise-private"> · 이 사람과 팀장만 봅니다</span>
+                  <span className="muted praise-private"> · 이 사람과 대표만 봅니다</span>
                 </p>
               )}
               {hasRetro(row) && editing !== row.name && (
@@ -166,7 +166,7 @@ export default function ContributionsCard({
                   project={project}
                   row={row}
                   ownerView={isManager(me)}
-                  // 인정 한 줄은 팀장이 팀원에게 — 명부의 팀장 자신의 줄에는 두지 않는다
+                  // 인정 한 줄은 대표가 구성원에게 — 구성원 목록의 대표 자신의 줄에는 두지 않는다
                   praiseEditable={isManager(me) && !isLeader(meta, row.name)}
                   justDone={justDone}
                   onCancel={() => {
@@ -207,13 +207,13 @@ export function ContributionForm({
 }) {
   const [role, setRole] = useState(row.role);
   const [part, setPart] = useState(row.part);
-  // 보유 기술(도구) (TODO 239) — 쉼표로. 팀에서 쓴 것을 골라 넣을 수 있다
+  // 보유 기술(도구) (TODO 239) — 쉼표로. 가족에서 쓴 것을 골라 넣을 수 있다
   const [skills, setSkills] = useState(row.skills.join(", "));
   const chosenSkills = skills.split(",").map((item) => item.trim()).filter(Boolean);
   const chosenKeys = new Set(chosenSkills.map((item) => item.toLowerCase()));
   const suggestions = (project.known_skills ?? []).filter((item) => !chosenKeys.has(item.toLowerCase())).slice(0, 12);
   // 담당 기간의 기본값 = 과제 수행 기간 (TODO 239 ④) — 비어 있는 칸만 채운다. 끝은 완료한 과제면 완료일, 아니면 마감일.
-  // 팀장 양식에서만 — 팀원은 기간을 저장하지 않으므로(서버가 막는다) 채워 보이면 저장된 값으로 오해한다.
+  // 대표 양식에서만 — 구성원은 기간을 저장하지 않으므로(서버가 막는다) 채워 보이면 저장된 값으로 오해한다.
   // 시작보다 빠른 끝(마감이 지난 과제에 오늘 든 사람)은 채우지 않는다 — 그대로 저장하면 400 이다.
   const defaultFrom = row.from ?? project.start_date ?? "";
   const projectEnd = (project.status === "done" ? project.completed_at : project.due_date) ?? "";
@@ -246,7 +246,7 @@ export function ContributionForm({
         ...(praiseEditable ? { praise: praise.trim() } : {}),
         milestones: milestones.filter((item) => item.date || item.text.trim()),
         ...retro,
-        // 팀원은 기간을 보내지 않는다(서버가 막는다 — 팀장이 고친다)
+        // 구성원은 기간을 보내지 않는다(서버가 막는다 — 대표가 고친다)
         ...(ownerView ? { from: from || null, to: to || null } : {}),
         ...(base.current ? { base_updated_at: base.current } : {}),
         ...(baseRev.current ? { base_rev: baseRev.current } : {}),
@@ -299,7 +299,7 @@ export function ContributionForm({
       </div>
       {suggestions.length > 0 && (
         <div className="tag-suggest contrib-skill-suggest">
-          <span className="muted">팀에서 쓴 것</span>
+          <span className="muted">가족에서 쓴 것</span>
           {suggestions.map((item) => (
             <button key={item} type="button" className="tag-pick" onClick={() => setSkills([...chosenSkills, item].join(", "))}>
               {item}
@@ -318,7 +318,7 @@ export function ContributionForm({
           <input type="date" value={to} onChange={(event) => setTo(event.target.value)} disabled={!ownerView}
                  aria-label="담당 끝" />
         </label>
-        {!ownerView && <p className="hint contrib-period-hint">담당 기간은 팀장이 고칩니다.</p>}
+        {!ownerView && <p className="hint contrib-period-hint">담당 기간은 대표가 고칩니다.</p>}
         {filledFromProject && <p className="hint contrib-period-hint">빈 칸은 과제 기간으로 채워 두었습니다 — 저장하면 그대로 남습니다.</p>}
       </div>
       {/* 중간 성과 (TODO 243 B2) — 진행 중에 분기 · 반기마다 한 줄. 끝날 때 회고의 재료 */}
@@ -370,10 +370,10 @@ export function ContributionForm({
       {praiseEditable && (
         <label className="praise-field">
           <span>
-            팀장의 인정 한 줄 <span className="muted">(팀장만 적고, {row.name} 님과 팀장에게만 보입니다 · 200자)</span>
+            대표의 인정 한 줄 <span className="muted">(대표만 적고, {row.name} 님과 대표에게만 보입니다 · 200자)</span>
           </span>
           <input value={praise} maxLength={200} onChange={(event) => setPraise(event.target.value)}
-                 placeholder="예: 현장 반장님들을 설득해 가이드가 자리 잡게 한 것이 결정적이었음" aria-label="팀장의 인정 한 줄" />
+                 placeholder="예: 현장 반장님들을 설득해 가이드가 자리 잡게 한 것이 결정적이었음" aria-label="대표의 인정 한 줄" />
         </label>
       )}
       {error && <p className="error">{error}</p>}

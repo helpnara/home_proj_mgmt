@@ -38,7 +38,7 @@ export interface Props {
   edit?: boolean;
   /** 홈의 "작성 중이던 글" 에서 왔다 — 그 편집기를 열어 둔다 (TODO 170): entry-new · entry-<번호> · overview */
   openDraft?: string | null;
-  /** 홈 "팀원이 고친 것" 에서 왔다 — 바뀐 곳을 표시한다 (TODO 305) */
+  /** 홈 "구성원이 고친 것" 에서 왔다 — 바뀐 곳을 표시한다 (TODO 305) */
   changed?: ChangeMark;
 }
 
@@ -48,7 +48,7 @@ export interface Props {
  */
 export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed }: Props) {
   const [project, setProject] = useState<Project | null>(null);
-  // 305 — 팀원이 고친 곳. [표시 끄기] 까지 남긴다(바뀐 줄을 읽을 시간). 도착하면 그 자리로 내려가 잠깐 반짝
+  // 305 — 구성원이 고친 곳. [표시 끄기] 까지 남긴다(바뀐 줄을 읽을 시간). 도착하면 그 자리로 내려가 잠깐 반짝
   const [change, setChange] = useState<EditDiff | null>(null);
   const [changeOn, setChangeOn] = useState(Boolean(changed));
   const [showBefore, setShowBefore] = useState(false);
@@ -58,7 +58,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     api.editDiff(diffQuery(projectId, changed)).then((diff) => live && setChange(diff)).catch(() => live && setChange(null));
     return () => { live = false; };
   }, [projectId, changed]);
-  // 팀원 PC 에서 연 **담당 과제** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 팀장만 하는 단추([data-owner-only])와
+  // 구성원 PC 에서 연 **담당 과제** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 대표만 하는 단추([data-owner-only])와
   // 정리 · 첨부 칸(.readonly-zone)은 그대로 숨긴다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.py)
   const memberEdit = isMember() && project !== null && canEditProject(project.id);
   useEffect(() => {

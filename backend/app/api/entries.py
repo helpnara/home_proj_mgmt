@@ -86,7 +86,7 @@ def create_entry(
     data = payload.model_dump()
     user = who.of(request)
     if user.author:
-        # 팀원 PC 에서 쓴 진행일지의 작성자는 **그 사람** — 화면이 보낸 작성자 · 설정의 작성자(팀장)를 쓰지 않는다 (TODO 233 R9)
+        # 구성원 PC 에서 쓴 진행일지의 작성자는 **그 사람** — 화면이 보낸 작성자 · 설정의 작성자(대표)를 쓰지 않는다 (TODO 233 R9)
         # 가정용 TODO 5 — 로그인한 관리자 · 구성원도 그 사람
         data["author"] = user.author
     try:
@@ -152,7 +152,7 @@ class MemoText(BaseModel):
 
 @router.post("/api/entries/{entry_id}/memo")
 def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """370 (D8) — 팀장이 일지에 메모(질문)를 남긴다. 본문 끝 인용 줄 — 팀원 내 할 일에 "답할 메모"."""
+    """370 (D8) — 대표가 일지에 메모(질문)를 남긴다. 본문 끝 인용 줄 — 구성원 내 할 일에 "답할 메모"."""
     from ..services import entry_memos
     from ..services import settings as settings_service
 
@@ -169,7 +169,7 @@ def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depe
 
 @router.post("/api/entries/{entry_id}/memo/answer")
 def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """370 (D8) — 담당자가 메모에 답한다. 팀원 PC 면 작성자는 그 사람."""
+    """370 (D8) — 담당자가 메모에 답한다. 구성원 PC 면 작성자는 그 사람."""
     from ..services import entry_memos
     from ..services import settings as settings_service
 
@@ -215,14 +215,14 @@ def _memo_change(entry_id: int, index: int, text: str | None, expect: str | None
 @router.patch("/api/entries/{entry_id}/memo/{index}")
 def edit_memo(entry_id: RowId, index: int, payload: MemoChange, request: Request,
               conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """383 — 메모 · 답 한 줄의 글을 고친다(날짜 · 쓴 사람은 그대로). 팀원은 자기 답만."""
+    """383 — 메모 · 답 한 줄의 글을 고친다(날짜 · 쓴 사람은 그대로). 구성원은 자기 답만."""
     return _memo_change(entry_id, index, payload.text, payload.expect, request, conn)
 
 
 @router.delete("/api/entries/{entry_id}/memo/{index}")
 def delete_memo(entry_id: RowId, index: int, request: Request, expect: str | None = None,
                 conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """383 — 메모 · 답 한 줄을 지운다. 팀원은 자기 답만."""
+    """383 — 메모 · 답 한 줄을 지운다. 구성원은 자기 답만."""
     return _memo_change(entry_id, index, None, expect, request, conn)
 
 
@@ -232,7 +232,7 @@ class MoveTarget(BaseModel):
 
 
 def _member_target(request: Request, conn: sqlite3.Connection, project_id: str) -> None:
-    """팀원 PC 는 옮겨 갈 과제도 담당이어야 한다(옮겨 오는 쪽은 허용 목록이 본다)."""
+    """구성원 PC 는 옮겨 갈 과제도 담당이어야 한다(옮겨 오는 쪽은 허용 목록이 본다)."""
     from ..permissions import owns
 
     user = who.of(request)

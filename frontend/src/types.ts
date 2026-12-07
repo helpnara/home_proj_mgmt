@@ -27,24 +27,24 @@ export interface Meta {
   owners: string[];
   /** 지금 돌고 있는 배포본 — 배포본-정보.txt (TODO 117). 저장소에서 실행하면 null */
   build?: { name: string; built?: string; source?: string } | null;
-  /** 명부에서 떠난 사람 — 딱지와 자동완성 순서에 쓴다 (TODO 122) */
+  /** 구성원 목록에서 떠난 사람 — 딱지와 자동완성 순서에 쓴다 (TODO 122) */
   people_left?: Person[];
-  /** 명부의 팀장 (TODO 235) — "팀장" 딱지 · 면담 상대에서 뺀다. 고르지 않았으면 빈칸 */
+  /** 구성원 목록의 대표 (TODO 235) — "대표" 딱지 · 면담 상대에서 뺀다. 고르지 않았으면 빈칸 */
   leader?: string;
-  /** 지금까지 적어 둔 유관부서와 그쪽 담당자 — 자동완성과 거르기에 쓴다 (TODO 92) */
+  /** 지금까지 적어 둔 함께하는 곳과 그쪽 담당자 — 자동완성과 거르기에 쓴다 (TODO 92) */
   partner_teams: string[];
   partner_people: string[];
   audiences: string[];
-  /** 담당자 명부 — 자동완성이 먼저 쓰는 표준 이름 목록 */
+  /** 가족 구성원 — 자동완성이 먼저 쓰는 표준 이름 목록 */
   people: string[];
-  /** 과제 번호의 팀·부문 코드 (비면 2026-001) */
+  /** 과제 번호의 번호 앞 코드 (비면 2026-001) */
   project_code: string;
   /** 가족 주간 정리 요일 (0=월 … 6=일) */
   report_weekday: number;
   vault: string;
   /** 읽기 전용 공유로 보고 있는가 — 바깥에서 온 브라우저 (TODO 191). 서버가 쓰기를 막고, 화면은 쓰기 단추를 숨긴다 */
   readonly?: boolean;
-  /** 공유를 켠 주인(서버 PC)에게만 — 팀원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */
+  /** 공유를 켠 주인(서버 PC)에게만 — 구성원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */
   share?: { url: string; visitors: number; requests: number } | null;
   report_cycle_days: number;
   /** 과제 분류 넷 — 성격 · 분류 · 수행 방식 · 비용구분 (TODO 136). 목록은 설정에서 고친다 */
@@ -63,10 +63,10 @@ export interface ClassificationInfo {
   items: string[];
 }
 
-/** 함께 일하는 팀 하나와 그쪽 담당자들 (TODO 92). */
+/** 함께 일하는 곳 하나와 그쪽 담당자들 (TODO 92). */
 export interface Partner {
   team: string;
-  /** 아직 정해지지 않았으면 빈 목록 — 팀만 정해진 상태도 사실이다 */
+  /** 아직 정해지지 않았으면 빈 목록 — 가족만 정해진 상태도 사실이다 */
   people: string[];
 }
 
@@ -84,7 +84,7 @@ export interface Project {
   type: string | null;
   group: string | null;
   owners: string[];
-  /** 유관부서와 그쪽 담당자 (TODO 92) */
+  /** 함께하는 곳과 그쪽 담당자 (TODO 92) */
   partners: Partner[];
   start_date: string | null;
   due_date: string | null;
@@ -280,7 +280,7 @@ export interface Person {
   left_on?: string;
   /** 전배 · 퇴사 (TODO 122) */
   left_reason?: string;
-  /** 팀장 (TODO 235) — 명부에 한 명 */
+  /** 대표 (TODO 235) — 구성원 목록에 한 명 */
   leader?: boolean;
   /** 이 사람의 PC 주소 (TODO 233) — 여기서 연 화면은 이 사람으로 본다(담당 과제의 진행일지 · 첨부 · 개요를 고친다) */
   ips?: string[];
@@ -296,21 +296,21 @@ export interface Person {
 
 /** 지금 누구인가 (TODO 233) — `/api/me` */
 export interface Me {
-  /** owner = 관리자(서버 PC) · leader = 팀장(명부의 팀장 IP, TODO 247) · member = 팀원 · viewer = 읽기 */
+  /** owner = 관리자(서버 PC) · leader = 대표(구성원 목록의 대표 IP, TODO 247) · member = 구성원 · viewer = 읽기 */
   /** 가정용 TODO 5 — leader = 로그인한 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전 */
   role: "owner" | "leader" | "member" | "family" | "viewer" | "guest";
   /** 로그인해서 들어왔나 — 머리에 [로그아웃] */
   login?: boolean;
   name: string;
-  /** 팀원이면 담당인 과제 번호 — 그 과제에서만 [수정] 이 선다 */
+  /** 구성원이면 담당인 과제 번호 — 그 과제에서만 [수정] 이 선다 */
   projects: string[];
-  /** 팀장 · 팀원 PC 의 주소 — 머리의 "팀장 · 10.x.x.x" (TODO 247) */
+  /** 대표 · 구성원 PC 의 주소 — 머리의 "대표 · 10.x.x.x" (TODO 247) */
   ip?: string;
   /** 공유를 켰나 — 켰을 때만 서버 PC 머리에 "관리자" 를 보인다 */
   share?: boolean;
 }
 
-/** 오늘 바깥에서 접속한 주소 (TODO 233) — 설정 → 명부 */
+/** 오늘 바깥에서 접속한 주소 (TODO 233) — 설정 → 구성원 목록 */
 export interface Visitor {
   ip: string;
   last_at: string;
@@ -319,7 +319,7 @@ export interface Visitor {
   name: string;
 }
 
-/** 팀원이 고친 것 한 줄 (TODO 233 ⑥) — 같은 날 같은 사람 · 과제 · 무엇은 묶어 횟수로 */
+/** 구성원이 고친 것 한 줄 (TODO 233 ⑥) — 같은 날 같은 사람 · 과제 · 무엇은 묶어 횟수로 */
 export interface EditItem {
   at: string;
   name: string;
@@ -328,7 +328,7 @@ export interface EditItem {
   project_title: string | null;
   entry_id: number | null;
   count: number;
-  /** 팀장이 노트북 IP 로 고친 것 (TODO 235 ②) */
+  /** 대표가 노트북 IP 로 고친 것 (TODO 235 ②) */
   leader?: boolean;
   /** 305 — 이 줄의 첫 수정(시각 · 실제 시각 · 그 직전 보관본) · 본 것 표시의 열쇠 */
   first_at?: string;
@@ -337,7 +337,7 @@ export interface EditItem {
   key?: string;
 }
 
-/** 팀원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */
+/** 구성원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */
 export interface EditDiffLine { op: "same" | "add" | "del" | "old" | "new" | "gap"; text: string }
 export interface EditDiff {
   kind: "diff" | "new" | "none" | "gone" | "files";
@@ -352,9 +352,9 @@ export interface EditDiff {
 }
 
 export interface AppSettings {
-  /** 설정의 작성자 칸 — 명부에서 팀장을 고르면 쓰지 않는다 (TODO 235) */
+  /** 설정의 작성자 칸 — 구성원 목록에서 대표를 고르면 쓰지 않는다 (TODO 235) */
   author: string;
-  /** 명부의 팀장 (TODO 235). 있으면 서버 PC 에서 쓴 기록의 작성자는 이 이름 */
+  /** 구성원 목록의 대표 (TODO 235). 있으면 서버 PC 에서 쓴 기록의 작성자는 이 이름 */
   leader?: string;
   /** 설정 파일에서 읽지 못해 기본값을 쓰는 열쇠 — "*" 는 파일 전체 (TODO 163, 읽을 때만 온다) */
   unreadable?: string[];
@@ -362,9 +362,9 @@ export interface AppSettings {
   entry_templates: Record<string, string>;
   /** 정리 초안 서식. {summary} 자리에 미정리 진행일지가 들어간다. */
   report_template: string;
-  /** 담당자 명부 (설정 파일에 저장되는 원본) */
+  /** 가족 구성원 (설정 파일에 저장되는 원본) */
   people: Person[];
-  /** 과제 번호의 팀·부문 코드. 비우면 2026-001. */
+  /** 과제 번호의 번호 앞 코드. 비우면 2026-001. */
   project_code: string;
   /** 가족 주간 정리 요일 (0=월 … 6=일). 정리 예정일과 알림이 함께 따라간다. */
   report_weekday: number;
@@ -684,7 +684,7 @@ export interface HomeSlice {
   key: string;
   label: string;
   count: number;
-  /** 팀원별과 **같은 모양**이다. 한 화면에서 같은 것을 다르게 세지 않는다. */
+  /** 구성원별과 **같은 모양**이다. 한 화면에서 같은 것을 다르게 세지 않는다. */
   by_status: Record<string, number>;
   done: number;
   effect_expected: number;
@@ -735,7 +735,7 @@ export interface Home {
     owner_gaps_total: number;
     /** 334 — 답하지 않은 지시사항(오래된 것 먼저, 앞 몇 건) */
     feedback_open?: OpenFeedback;
-    /** 365 — 답하지 않은 팀원의 완료 · 보류 요청 */
+    /** 365 — 답하지 않은 구성원의 완료 · 보류 요청 */
     member_requests?: MemberRequestItem[];
     /** 345 — 일지 속 남은 할 일(끝나지 않은 과제) */
     open_tasks?: { total: number; projects: number; items: OpenTask[] };
@@ -953,7 +953,7 @@ export interface Project {
 }
 
 // ── TODO 237 — 담당과 역할 · 금액 아닌 성과 ─────────────────────────────────────
-/** 한 사람의 역할 · 맡은 부분 · 담당 기간 · 회고(내가 한 일 · 결과). 팀원이 나중에 업무 이력 · 성과를 정리할 재료 */
+/** 한 사람의 역할 · 맡은 부분 · 담당 기간 · 회고(내가 한 일 · 결과). 구성원이 나중에 업무 이력 · 성과를 정리할 재료 */
 export interface Contribution {
   name: string;
   /** 주관 · 참여 · 지원, 비어 있을 수 있다 */
@@ -975,7 +975,7 @@ export interface Project {
   outcome?: string | null;
   /** 상세 조회에서만 */
   contributions?: Contribution[];
-  /** 팀 안에서 쓴 기술 · 도구 — 많이 쓴 것부터 (상세 조회에서만, TODO 239) */
+  /** 가족 안에서 쓴 기술 · 도구 — 많이 쓴 것부터 (상세 조회에서만, TODO 239) */
   known_skills?: string[];
 }
 export interface RetroDue {
@@ -1005,9 +1005,9 @@ export interface PersonProject {
   effect_verified: number | null;
   no_effect: boolean;
 }
-// ── TODO 242 — 팀원의 내 할 일 · 인정 한 줄 · 정리 횟수 ──────────────────────────
+// ── TODO 242 — 구성원의 내 할 일 · 인정 한 줄 · 정리 횟수 ──────────────────────────
 export interface Contribution {
-  /** 팀장의 인정 한 줄 — 그 사람과 팀장에게만 온다(다른 사람에게는 빈 글) */
+  /** 대표의 인정 한 줄 — 그 사람과 대표에게만 온다(다른 사람에게는 빈 글) */
   praise?: string;
   praise_at?: string | null;
   /** 중간 성과 — 날짜 + 한 줄, 날짜 순 (TODO 243) */
@@ -1083,11 +1083,11 @@ export interface MyWork {
   recent_done?: { id: string; title: string; completed_at: string }[];
   /** 334 — 내 과제에 받은 지시 중 아직 답하지 않은 것 */
   feedback_open?: OpenFeedback;
-  /** 370 — 내 과제 일지에 팀장이 남긴, 아직 답하지 않은 메모 */
+  /** 370 — 내 과제 일지에 대표가 남긴, 아직 답하지 않은 메모 */
   memos_open?: EntryMemoItem[];
 }
 
-/** 370 — 답을 기다리는 팀장 메모 */
+/** 370 — 답을 기다리는 대표 메모 */
 export interface EntryMemoItem {
   entry_id: number;
   project_id: string;
@@ -1141,7 +1141,7 @@ export interface RestoreResult {
   backup_dir_missing: string | null;
 }
 
-// ── 팀원별 경험 (TODO 257 · 253 의 2단계) ─────────────────────────────────────
+// ── 구성원별 경험 (TODO 257 · 253 의 2단계) ─────────────────────────────────────
 export interface ExperienceQuant {
   metric: string;
   value: string;
@@ -1157,7 +1157,7 @@ export interface SkillEntry {
   axis: ExperienceSkill["axis"];
   name: string;
   aliases: string[];
-  /** 축 아래 중분류 (TODO 284 2단계) — 팀 역량 지도가 묶어 보인다 */
+  /** 축 아래 중분류 (TODO 284 2단계) — 가족 역량 지도가 묶어 보인다 */
   group?: string;
 }
 /** 연말 회고 카드 (TODO 285) */
@@ -1254,7 +1254,7 @@ export interface SuccessionPlan {
   rev?: string;
 }
 
-/** 365 — 답하지 않은 팀원 요청 */
+/** 365 — 답하지 않은 구성원 요청 */
 export interface MemberRequestItem {
   entry_id: number;
   project_id: string;

@@ -18,7 +18,7 @@ import { useNotifyError } from "../notify";
 type Asking = { kind: "handover"; from: string; unfinished: number } | { kind: "rename"; from: string };
 
 /**
- * 담당자 명부.
+ * 가족 구성원.
  *
  * 담당자가 그냥 문자열이라 `권경락` / `권 경락` / `권경락 책임` 이 따로 쌓인다.
  * **지금도 문제이고**, 나중에 계정을 붙일 때는 더 큰 문제가 된다.
@@ -30,7 +30,7 @@ type Asking = { kind: "handover"; from: string; unfinished: number } | { kind: "
 /** 가정용 TODO 5 — 역할(로그인했을 때) */
 const ROLES: [string, string][] = [["admin", "관리자"], ["member", "구성원"], ["viewer", "보기만"]];
 
-/** 비밀번호 칸 — [비밀번호 정하기] 를 누르면 그 자리에서 적는다. 저장은 바로(명부 저장과 따로) */
+/** 비밀번호 칸 — [비밀번호 정하기] 를 누르면 그 자리에서 적는다. 저장은 바로(구성원 목록 저장과 따로) */
 function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boolean; savedName: boolean; onDone: (message: string) => void }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -50,7 +50,7 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
       setBusy(false);
     }
   };
-  if (!savedName) return <span className="muted" title="명부를 먼저 저장해야 비밀번호를 정할 수 있습니다">저장 뒤</span>;
+  if (!savedName) return <span className="muted" title="구성원 목록을 먼저 저장해야 비밀번호를 정할 수 있습니다">저장 뒤</span>;
   if (!open)
     return (
       <div className="cell-row">
@@ -94,13 +94,13 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
   );
 }
 
-const LEADER_LOCKED = "팀장 줄의 이름 · PC 주소 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
+const LEADER_LOCKED = "대표 줄의 이름 · PC 주소 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
 export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
-  // 팀장 PC 에서는 팀장 지정 · 팀장 줄을 잠근다 — 서버가 403 으로 지키고, 화면은 미리 잠가 헛걸음을 막는다 (TODO 247)
+  // 대표 PC 에서는 대표 지정 · 대표 줄을 잠근다 — 서버가 403 으로 지키고, 화면은 미리 잠가 헛걸음을 막는다 (TODO 247)
   const admin = isAdmin();
   const [people, setPeople] = useState<Person[]>([]);
-  // 마지막으로 불러온 명부 — 이것과 다르면 "저장 안 함" (TODO 211 ②). 여러 명의 떠난 날을 고치다 메뉴를 누르면 사라졌다
+  // 마지막으로 불러온 구성원 목록 — 이것과 다르면 "저장 안 함" (TODO 211 ②). 여러 명의 떠난 날을 고치다 메뉴를 누르면 사라졌다
   const [saved, setSaved] = useState<Person[] | null>(null);
   const [unregistered, setUnregistered] = useState<{ name: string; used: number; records?: number }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -147,33 +147,33 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
   }
 
   const save = () => {
-    // 275 — 이름 칸을 고친 줄: 명부만 바뀌면 과제는 옛 이름으로 남는다. 함께 바꿀지 묻는다
+    // 275 — 이름 칸을 고친 줄: 구성원 목록만 바뀌면 과제는 옛 이름으로 남는다. 함께 바꿀지 묻는다
     const renamed = people.filter((p) => p.former && p.name.trim() && p.former !== p.name.trim());
     const withRecords = renamed.filter((p) => (p.used ?? 0) + (p.records ?? 0) > 0);
     let follow = false;
     if (withRecords.length) {
       const list = withRecords.map((p) => `${p.former} → ${p.name.trim()} (과제 ${p.used ?? 0} · 다른 기록 ${p.records ?? 0})`).join("\n");
-      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 과제의 이름도 함께 바꿉니다(권장).\n[취소] 명부의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
+      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 과제의 이름도 함께 바꿉니다(권장).\n[취소] 구성원 목록의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
     }
     return run(async () => {
       if (follow) {
         for (const p of withRecords) await api.renameOwner(p.former!, p.name.trim());
       }
       await api.savePeople(people);
-      return follow ? `명부를 저장하고 기록의 이름도 함께 바꿨습니다(${withRecords.length}명).` : "명부를 저장했습니다.";
+      return follow ? `구성원 목록을 저장하고 기록의 이름도 함께 바꿨습니다(${withRecords.length}명).` : "구성원 목록을 저장했습니다.";
     });
   };
 
   const add = (name: string) =>
     run(async () => {
       await api.addPerson(name);
-      return `${name} 을(를) 명부에 넣었습니다.`;
+      return `${name} 을(를) 구성원 목록에 넣었습니다.`;
     });
 
   // 브라우저 prompt() 대신 이름 창 (TODO 214 F6) — 새 이름을 검사하고, 결과를 종류별로 보인다
   const unify = (from: string) => setAsking({ kind: "rename", from });
 
-  /** 이름 창이 서버에 보내고, 끝나면 명부를 다시 읽는다 */
+  /** 이름 창이 서버에 보내고, 끝나면 구성원 목록을 다시 읽는다 */
   async function changeName(work: () => Promise<unknown>, head: string): Promise<string[]> {
     const result = await work();
     load();
@@ -183,7 +183,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
 
   /** `"권경락,김현우"` 처럼 한 칸에 여러 명이 들어간 줄을 사람마다 한 줄로 푼다.
    *
-   *  역량 이력에서 이름을 쉼표로 적었다가 그대로 명부에 들어간 적이 있다 (TODO 74).
+   *  역량 이력에서 이름을 쉼표로 적었다가 그대로 구성원 목록에 들어간 적이 있다 (TODO 74).
    *  지금은 서버가 나눠 주지만, 그 전에 들어간 이름은 여기서 풀어야 한다. */
   const splitRow = (index: number) =>
     setPeople((prev) => {
@@ -196,7 +196,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       return [...rest, ...added].sort((a, b) => a.name.localeCompare(b.name, "ko"));
     });
 
-  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **명부는 그대로** 둔다. */
+  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **구성원 목록은 그대로** 둔다. */
   const handover = (from: string, unfinished: number) => {
     if (unfinished === 0) return;
     setAsking({ kind: "handover", from, unfinished });
@@ -204,7 +204,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
 
   const glued = people.filter((person) => splitPeople(person.name).length > 1);
   const needle = find.trim();
-  // 찾기는 **보여 주는 것만** 거른다 — 저장은 늘 명부 전체를 보낸다.
+  // 찾기는 **보여 주는 것만** 거른다 — 저장은 늘 구성원 목록 전체를 보낸다.
   const shown = needle
     ? people.filter((person) => person.name.includes(needle) || (person.employee_id ?? "").includes(needle))
     : people;
@@ -238,11 +238,11 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
   const rowProblems = people.map((person) => ({
     name:
       personNameProblem(person.name) ??
-      ((nameCount.get(person.name.trim()) ?? 0) > 1 ? "같은 이름이 명부에 둘 있습니다." : null),
+      ((nameCount.get(person.name.trim()) ?? 0) > 1 ? "같은 이름이 구성원 목록에 둘 있습니다." : null),
     id: (idCount.get((person.employee_id ?? "").trim()) ?? 0) > 1 ? "같은 사번이 둘 있습니다." : null,
     left:
       dateProblem(person.left_on, "떠난 날") ??
-      (person.leader && person.left_on && isDeparted(person) ? "팀장은 떠난 사람이 될 수 없습니다 — 팀장을 먼저 옮기세요." : null),
+      (person.leader && person.left_on && isDeparted(person) ? "대표는 떠난 사람이 될 수 없습니다 — 대표를 먼저 옮기세요." : null),
   }));
   const problemCount = rowProblems.filter((row) => row.name || row.left).length;
   // 277 — 칸 폭을 글자 수에 맞춘다(열마다 가장 긴 값). 남는 폭은 맨 오른쪽으로
@@ -250,7 +250,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
     name: fitWidth(people.map((p) => p.name), 5, 16),
     id: fitWidth([...people.map((p) => p.employee_id), "나중에"], 5, 14),
   };
-  // 팀장 (TODO 235) — 한 명. 고르면 다른 사람의 표시는 풀린다
+  // 대표 (TODO 235) — 한 명. 고르면 다른 사람의 표시는 풀린다
   const setLeader = (index: number) => setPeople((prev) => prev.map((p, i) => ({ ...p, leader: i === index })));
   const leaderRow = people.find((person) => person.leader);
   const dupIds = [...idCount.entries()].filter(([, count]) => count > 1).map(([id]) => id);
@@ -277,16 +277,16 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       </div>
       <CardIntro id="people">
         집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 목록에 없는 이름도 <b>쓸 수는 있고</b>,
-        오른쪽 <b>명부에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
+        오른쪽 <b>구성원 목록에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
         <br />
         <b>역할</b> — 다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).{" "}
         <b>관리자</b>: 설정 · 가족 구성원까지 모두 · <b>구성원</b>: 과제 · 기록 · 정리를 모두 고침(설정 · 백업 · 업데이트는 아님) ·{" "}
         <b>보기만</b>: 읽기만.
         <br />
         <b>로그인</b> — [비밀번호 정하기] 로 정한 사람만 로그인할 수 있습니다. 비밀번호를 바꾸거나 지우면 그 사람의 다른 기기는 로그아웃됩니다.
-        역할을 바꾼 뒤에는 <b>[명부 저장]</b>을 눌러야 적용됩니다.
+        역할을 바꾼 뒤에는 <b>[구성원 목록 저장]</b>을 눌러야 적용됩니다.
         <br />
-        집을 떠난 사람(독립 · 이사)은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 그 사람이 했던 일이 &ldquo;명부에 없는 이름&rdquo;이 되지 않고,
+        집을 떠난 사람(독립 · 이사)은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 그 사람이 했던 일이 &ldquo;구성원 목록에 없는 이름&rdquo;이 되지 않고,
         떠난 날부터는 로그인할 수 없습니다.
         <br />
         <b>대표</b> — 이름 왼쪽 동그라미로 <b>한 명</b>을 고릅니다. 서버 PC 에서 쓴 기록의 작성자가 그 이름이 됩니다.
@@ -294,14 +294,14 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
 
 
       {people.length > 0 && !leaderRow && (
-        <p className="hint warn-text leader-missing">아직 팀장을 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자가 따라갑니다.</p>
+        <p className="hint warn-text leader-missing">아직 대표를 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자가 따라갑니다.</p>
       )}
-      {/* 278 · 355 — 첫 줄 두 단: 왼쪽 명부(칸 폭이 글자에 맞음 — 277), 오른쪽 명부에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
+      {/* 278 · 355 — 첫 줄 두 단: 왼쪽 구성원 목록(칸 폭이 글자에 맞음 — 277), 오른쪽 구성원 목록에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
       {/* 가정용 TODO 5 — PC 주소 칸은 뺐다(로그인). 옛 값은 파일에 그대로 둔다 */}
       <div className="people-split">
       <div className="people-main people-panel">
         <div className="people-panel-head">
-          <b>명부 {people.length}명</b>
+          <b>구성원 목록 {people.length}명</b>
           <span className="muted">이름 · 역할 · 로그인 · 떠난 날</span>
           {people.length > 8 && (
         <label className="people-find">
@@ -353,7 +353,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
               >
                 <td>
                   <div className="name-with-leader">
-                  {/* 팀장 한 명 (TODO 235) — 작성자 · 딱지가 이것을 따른다 */}
+                  {/* 대표 한 명 (TODO 235) — 작성자 · 딱지가 이것을 따른다 */}
                   <input
                     type="radio"
                     name="people-leader"
@@ -361,8 +361,8 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                     checked={Boolean(person.leader)}
                     onChange={() => setLeader(index)}
                     disabled={!admin}
-                    aria-label={`${person.name || "이 사람"} 을(를) 팀장으로`}
-                    title={person.leader ? "팀장" : "팀장으로 고르기 — 한 명만"}
+                    aria-label={`${person.name || "이 사람"} 을(를) 대표로`}
+                    title={person.leader ? "대표" : "대표로 고르기 — 한 명만"}
                   />
                   <input
                     value={person.name}
@@ -454,9 +454,9 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                     disabled={!admin && Boolean(person.leader)}
                     title={!admin && person.leader ? LEADER_LOCKED : undefined}
                     onClick={() => {
-                      // 275 — 기록이 있는 사람은 빼도 기록은 남는다(명부에 없는 이름으로) — 먼저 알린다
+                      // 275 — 기록이 있는 사람은 빼도 기록은 남는다(구성원 목록에 없는 이름으로) — 먼저 알린다
                       const records = (person.used ?? 0) + (person.records ?? 0);
-                      if (records > 0 && !window.confirm(`${person.name} 의 기록(과제 ${person.used ?? 0} · 다른 기록 ${person.records ?? 0})은 그대로 남고 "명부에 없는 이름" 으로 보입니다. 떠난 사람이면 [빼기] 대신 떠난 날을 적는 것을 권합니다. 그래도 뺄까요?`)) return;
+                      if (records > 0 && !window.confirm(`${person.name} 의 기록(과제 ${person.used ?? 0} · 다른 기록 ${person.records ?? 0})은 그대로 남고 "구성원 목록에 없는 이름" 으로 보입니다. 떠난 사람이면 [빼기] 대신 떠난 날을 적는 것을 권합니다. 그래도 뺄까요?`)) return;
                       setPeople((prev) => prev.filter((_, i) => i !== index));
                     }}
                   >
@@ -474,14 +474,14 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       </div>
       <aside className="people-side">
 
-      {/* 279 — 명부에 없는 이름: 왼쪽 명부와 같은 모양의 상자(제목 줄 · 같은 높이 · 안쪽 스크롤). 줄마다 이름 · 어디에 쓰였나 · 단추 둘 */}
+      {/* 279 — 구성원 목록에 없는 이름: 왼쪽 구성원 목록과 같은 모양의 상자(제목 줄 · 같은 높이 · 안쪽 스크롤). 줄마다 이름 · 어디에 쓰였나 · 단추 둘 */}
       <div className="unregistered people-panel" data-testid="unregistered">
         <div className="people-panel-head">
-          <b className={unregistered.length ? "warn-text" : undefined}>명부에 없는 이름 {unregistered.length}건</b>
-          <span className="muted">오타이거나 명부에 넣어야 할 사람</span>
+          <b className={unregistered.length ? "warn-text" : undefined}>구성원 목록에 없는 이름 {unregistered.length}건</b>
+          <span className="muted">오타이거나 구성원 목록에 넣어야 할 사람</span>
         </div>
         {unregistered.length === 0 ? (
-          <p className="hint people-side-empty">없습니다 — 과제에 적힌 이름이 모두 명부에 있습니다.</p>
+          <p className="hint people-side-empty">없습니다 — 과제에 적힌 이름이 모두 구성원 목록에 있습니다.</p>
         ) : (
           <ul className="unregistered-list">
             {unregistered.map((item) => (
@@ -493,7 +493,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
                   </span>
                 </div>
                 <div className="unregistered-act">
-                  <button className="ghost small" disabled={busy} onClick={() => void add(item.name)}>명부에 넣기</button>
+                  <button className="ghost small" disabled={busy} onClick={() => void add(item.name)}>구성원 목록에 넣기</button>
                   <button className="ghost small" disabled={busy} onClick={() => unify(item.name)}>다른 이름으로 통일</button>
                 </div>
               </li>
@@ -521,7 +521,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
               </li>
             ))}
           </ul>
-          <p className="hint">나눈 뒤 아래 <b>[명부 저장]</b> 을 눌러야 반영됩니다.</p>
+          <p className="hint">나눈 뒤 아래 <b>[구성원 목록 저장]</b> 을 눌러야 반영됩니다.</p>
         </div>
       )}
 
@@ -554,7 +554,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
           departed={departedSet}
           message={
             <>
-              과제 담당 · 유관부서 담당의 표기를 함께 바꾸고, 명부의 이름도 바꿉니다.
+              과제 담당 · 함께하는 곳 담당의 표기를 함께 바꾸고, 구성원 목록의 이름도 바꿉니다.
               작성자는 그때의 사실이라 그대로 둡니다.
             </>
           }
@@ -565,7 +565,7 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       <div className="form-actions">
         {problemCount > 0 && <span className="form-warn">고칠 칸 {problemCount}줄 — 칸 옆의 안내를 보세요.</span>}
         <button disabled={busy || problemCount > 0} onClick={() => void save()}>
-          {busy ? "저장 중…" : "명부 저장"}
+          {busy ? "저장 중…" : "구성원 목록 저장"}
         </button>
       </div>
     </div>

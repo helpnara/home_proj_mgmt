@@ -1,4 +1,4 @@
-"""체험 자료 · 내 자료 모드 (TODO 295) — 보기는 누구나(체험 띠 · 팀원 PC 안내), 바꾸기는 관리자(서버 PC)만."""
+"""체험 자료 · 내 자료 모드 (TODO 295) — 보기는 누구나(체험 띠 · 구성원 PC 안내), 바꾸기는 관리자(서버 PC)만."""
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request

@@ -11,7 +11,7 @@ from .vault.paths import InvalidDateError
 
 
 class PartnerIn(BaseModel):
-    """유관부서 한 줄 (TODO 92).
+    """함께하는 곳 한 줄 (TODO 92).
 
     `people` 은 `"김철수, 박민수"` 한 칸으로 와도 되고 목록으로 와도 된다 —
     나누는 일은 서비스가 맡는다(normalize_partners). 화면만 고쳐서는 API 를 직접
@@ -28,7 +28,7 @@ class ProjectCreate(BaseModel):
     type: str | None = None
     group: str | None = None
     owners: list[str] = Field(default_factory=list)
-    # 함께 일하는 팀과 그쪽 담당자. 팀도 여럿, 팀마다 사람도 여럿일 수 있다.
+    # 함께 일하는 가족과 그쪽 담당자. 가족도 여럿, 가족마다 사람도 여럿일 수 있다.
     partners: list[PartnerIn] = Field(default_factory=list)
     start_date: str | None = None
     due_date: str | None = None
@@ -134,8 +134,8 @@ FIELD_LABELS: dict[str, str] = {
     "type": "속성",
     "group": "그룹",
     "owners": "담당자",
-    "partners": "유관부서",
-    "team": "팀",
+    "partners": "함께하는 곳",
+    "team": "가족",
     "start_date": "시작일",
     "due_date": "마감일",
     "review_on": "재검토일",
@@ -161,7 +161,7 @@ FIELD_LABELS: dict[str, str] = {
     "left_on": "떠난 날",
     "left_reason": "떠난 사유",
     "person": "사람",
-    "people": "명부",
+    "people": "구성원 목록",
     "name": "이름",
     "author": "작성자",
     "hours": "시간",
@@ -184,10 +184,10 @@ FIELD_LABELS: dict[str, str] = {
     "report_cycle_days": "정리 기준 주기",
     "classifications": "분류 목록",
     "entry_templates": "진행일지 서식",
-    "project_code": "팀 코드",
+    "project_code": "번호 앞 코드",
     "priority": "중요도",
     "leader": "요청자",
-    "leader_team": "요청 팀",
+    "leader_team": "요청 가족",
     "picked": "후보",
     "nature": "성격",
     "category": "분류",
@@ -406,7 +406,7 @@ class ContributionUpdate(BaseModel):
     result: str | None = None
     # 기술 · 도구 (TODO 239) — 목록이든 쉼표 글이든
     skills: list[str] | str | None = None
-    # 팀장의 인정 한 줄 (TODO 242) — 팀장만
+    # 대표의 인정 한 줄 (TODO 242) — 대표만
     praise: str | None = None
     # 중간 성과 (TODO 243) — [{date, text}], 보내면 통째로 바꾼다
     milestones: list[dict[str, Any]] | None = None

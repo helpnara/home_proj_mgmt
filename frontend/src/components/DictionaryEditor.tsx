@@ -102,7 +102,7 @@ export default function DictionaryEditor({
       {missing.length > 0 && (
         <div className="dict-nogroup" data-testid="dict-nogroup" role="status">
           <span>
-            중분류가 없는 {itemLabel} <b>{missing.length}</b>개 — [팀역량]의 역량 지도 · 중분류 표에서 "(중분류 없음)" 한 줄로 모입니다.
+            중분류가 없는 {itemLabel} <b>{missing.length}</b>개 — [가족역량]의 역량 지도 · 중분류 표에서 "(중분류 없음)" 한 줄로 모입니다.
             줄을 눌러 중분류를 고르거나 <b>제안</b>을 누르세요{suggestGroups ? "(기본 사전 · 이름이 가까운 역량의 중분류)" : ""}.
           </span>
           <span className="dict-nogroup-actions">

@@ -15,7 +15,7 @@ const LIMIT_MAX = 1_000_000;
 /**
  * 금액 확인 기준 (TODO 214 D4).
  *
- * 예산은 **만원** 이다. 원 · 백만원 단위로 잘못 적으면 한 과제가 팀 합계를 덮는다. 한 과제에 이 금액을 넘게 적으면
+ * 예산은 **만원** 이다. 원 · 백만원 단위로 잘못 적으면 한 과제가 가족 합계를 덮는다. 한 과제에 이 금액을 넘게 적으면
  * 과제 폼 · 승격 창이 저장 전에 "단위를 확인하세요" 하고 묻는다. 0 이면 묻지 않는다.
  */
 export default function EffectConfirmCard({ meta, onSaved }: { meta: Meta; onSaved: () => void }) {
@@ -69,7 +69,7 @@ export default function EffectConfirmCard({ meta, onSaved }: { meta: Meta; onSav
       <IconTitle icon={Calculator}>금액 확인</IconTitle>
       <CardIntro id="effect-confirm">
         금액은 <b>만원</b> 입니다. 한 과제에 이 금액을 넘게 적으면 저장하기 전에 <b>&ldquo;단위를 확인하세요&rdquo;</b> 하고 묻습니다 —
-        원 · 백만원 단위로 잘못 적은 숫자가 팀 합계를 덮지 않게.
+        원 · 백만원 단위로 잘못 적은 숫자가 가족 합계를 덮지 않게.
       </CardIntro>
       <div className="form-row">
         <label>

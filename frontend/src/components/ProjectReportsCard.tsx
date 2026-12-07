@@ -17,7 +17,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
 
   return (
     <>
-      {/* 정리는 팀장의 일 (TODO 233 ④) — 팀원이 담당 과제를 고칠 때도 이 칸은 읽기 전용 그대로 */}
+      {/* 정리는 대표의 일 (TODO 233 ④) — 구성원이 담당 과제를 고칠 때도 이 칸은 읽기 전용 그대로 */}
       <div className="card reports-card readonly-zone" id="detail-reports">
         <div className="card-head">
           <h2>

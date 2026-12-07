@@ -57,7 +57,7 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 추진내용
 
-> 과제 범위 · 적용 대상 · 단계별 추진계획 · 유관부서 협의
+> 과제 범위 · 적용 대상 · 단계별 추진계획 · 함께하는 곳 협의
 
 ## 산출물
 
@@ -222,17 +222,17 @@ def same_title_projects(conn: sqlite3.Connection, title: str, exclude_id: str | 
 
 
 def normalize_partners(value: object) -> list[dict]:
-    """유관부서와 그 담당자 (TODO 92).
+    """함께하는 곳과 그 담당자 (TODO 92).
 
     `[{"team": "설비기술팀", "people": "김철수, 박민수"}, …]` 을 받아
     `[{"team": "설비기술팀", "people": ["김철수", "박민수"]}, …]` 으로 맞춘다.
 
     **사람 이름을 나누는 일은 여기(서버)에서 한다.** 화면만 고치면 API 를 직접 부르는
     길로 `"김철수,박민수"` 한 덩이가 사람 하나로 굳는다 — 역량 이력에서 실제로 겪은
-    사고다 (TODO 74). 팀 이름은 나누지 않는다. 부서명에 쉼표가 들어갈 수 있고,
-    무엇보다 **팀은 줄마다 하나**라는 것이 이 구조의 약속이다.
+    사고다 (TODO 74). 가족 이름은 나누지 않는다. 부서명에 쉼표가 들어갈 수 있고,
+    무엇보다 **가족은 줄마다 하나**라는 것이 이 구조의 약속이다.
 
-    담당자가 비어 있어도 줄은 남긴다 — 팀은 정해졌는데 사람은 나중에 정해지는 일이 흔하다.
+    담당자가 비어 있어도 줄은 남긴다 — 가족은 정해졌는데 사람은 나중에 정해지는 일이 흔하다.
     """
     if not value:
         return []
@@ -257,7 +257,7 @@ def normalize_partners(value: object) -> list[dict]:
         team = str(team).strip()
         if not team:
             continue
-        # 같은 팀을 두 줄로 적었으면 한 줄로 합친다 — 표와 검색에서 두 번 세지 않는다.
+        # 같은 가족을 두 줄로 적었으면 한 줄로 합친다 — 표와 검색에서 두 번 세지 않는다.
         if team in seen:
             for name in people:
                 if name not in seen[team]["people"]:
@@ -295,8 +295,8 @@ def project_year(start_date: str | None = None) -> int:
 def next_project_id(year: int | None = None, code: str | None = None) -> str:
     """다음 과제 번호.
 
-    팀 코드를 비워 두면 `2026-001`, `소재` 를 넣으면 `2026-소재-001` 이 된다.
-    일련번호는 **코드별로 따로 센다** — 팀마다 자기 번호를 갖는 편이 자연스럽고,
+    번호 앞 코드를 비워 두면 `2026-001`, `소재` 를 넣으면 `2026-소재-001` 이 된다.
+    일련번호는 **코드별로 따로 센다** — 가족마다 자기 번호를 갖는 편이 자연스럽고,
     코드가 다르면 번호가 같아도 과제 번호는 겹치지 않는다.
     연도는 **착수년도**다 (`project_year`) — 등록한 날이 아니다.
 
@@ -377,7 +377,7 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
     outcome = contrib.clean_outcome(data.get("outcome"))  # 금액 아닌 성과 한 줄 (TODO 237)
     created_by = settings_service.current_author(rules.clean_author(data.get("created_by"))) or None  # F13
 
-    # TODO 201 — **모든 검증을 폴더 만들기 앞에.** 금액 · 완료일 · 담당자 · 유관부서 … 가 400 으로
+    # TODO 201 — **모든 검증을 폴더 만들기 앞에.** 금액 · 완료일 · 담당자 · 함께하는 곳 … 가 400 으로
     # 거절돼도 `projects/2026-031-…/{logs,assets,reports}` 가 이미 만들어져 남고 번호가 소모됐다
     # (번호는 다시 쓰지 않는다 — 146). 머리 정보를 먼저 다 만들고, 번호와 폴더는 그 다음이다.
     stamp = now_iso()
@@ -389,7 +389,7 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         "group": group,
         "tags": normalize_tags(conn, data.get("tags")),  # 쉼표 규칙 + 표기 맞추기 (TODO 205 · 214 D12)
         "owners": normalize_owners(data.get("owners") or data.get("owner")),
-        # 유관부서와 그 담당자. 팀 하나에 사람 여럿, 팀도 여럿일 수 있다 (TODO 92).
+        # 함께하는 곳과 그 담당자. 가족 하나에 사람 여럿, 가족도 여럿일 수 있다 (TODO 92).
         "partners": normalize_partners(data.get("partners")),
         "start_date": start_date,
         "due_date": due_date,
@@ -962,7 +962,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
 
 
 class NotYourRowError(PermissionError):
-    """팀원이 남의 줄 또는 담당 기간을 고치려 했다 — 403."""
+    """구성원이 남의 줄 또는 담당 기간을 고치려 했다 — 403."""
 
 
 def _milestones_of(raw: str | None) -> list[dict[str, str]]:
@@ -1028,7 +1028,7 @@ def done_summary(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | 
 
 
 def known_skills(conn: sqlite3.Connection) -> list[str]:
-    """팀 안에서 쓴 기술 · 도구 — 많이 쓴 것부터 (TODO 239). [담당과 역할] 양식이 골라 넣기로 보인다."""
+    """가족 안에서 쓴 기술 · 도구 — 많이 쓴 것부터 (TODO 239). [담당과 역할] 양식이 골라 넣기로 보인다."""
     counts: dict[str, int] = {}
     for row in conn.execute("SELECT skills FROM project_contribution WHERE skills IS NOT NULL"):
         for item in rules.split_list(row["skills"]):
@@ -1039,7 +1039,7 @@ def known_skills(conn: sqlite3.Connection) -> list[str]:
 def update_contribution(
     conn: sqlite3.Connection, project_id: str, name: str, data: dict[str, Any], *, member: str | None = None
 ) -> None:
-    """한 사람 줄을 고친다 (TODO 237). `member` 가 있으면 팀원 — **자기 줄만**, 담당 기간은 못 고친다(팀장이 고친다)."""
+    """한 사람 줄을 고친다 (TODO 237). `member` 가 있으면 구성원 — **자기 줄만**, 담당 기간은 못 고친다(대표가 고친다)."""
     directory = project_dir(conn, project_id)
     index_md = directory / "index.md"
     known = conn.execute("SELECT file_mtime FROM project WHERE id = ?", (project_id,)).fetchone()
@@ -1051,12 +1051,12 @@ def update_contribution(
         raise LookupError(f"{name} 님은 이 과제의 담당자가 아닙니다 — 담당자를 먼저 더해 주세요.")
     if member is not None:
         if member != name:
-            raise NotYourRowError("자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 팀장이 고칩니다.")
+            raise NotYourRowError("자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 대표가 고칩니다.")
         if "praise" in data and (data["praise"] or "") != (found.get("praise") or ""):
-            raise NotYourRowError("인정 한 줄은 팀장이 적습니다.")
+            raise NotYourRowError("인정 한 줄은 대표가 적습니다.")
         for key in ("from", "to"):
             if key in data and (rules.strict_day(data[key], contrib.LABELS[key]) or None) != found.get(key):
-                raise NotYourRowError("담당 기간은 팀장이 고칩니다 — 역할 · 맡은 부분 · 회고만 고칠 수 있습니다.")
+                raise NotYourRowError("담당 기간은 대표가 고칩니다 — 역할 · 맡은 부분 · 회고만 고칠 수 있습니다.")
     updated = contrib.check_update(found, data)
     rows = [updated if row["name"] == name else row for row in rows]
     meta = md.merge_meta(doc.meta, {"contributions": contrib.to_meta(rows), "updated_at": now_iso()})
@@ -1096,7 +1096,7 @@ def _day_or_none(value: object) -> str | None:
 def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
     """이 과제를 바탕으로 새 과제 — **미리 채울 값만** 돌려준다 (TODO 109 · 173).
 
-    해마다 도는 과제("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·유관부서가
+    해마다 도는 과제("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·함께하는 곳이
     같다. 지금까지는 처음부터 다시 쳤다. **가져오는 것**은 그 정보와 개요 본문이고,
     **가져오지 않는 것**은 진행일지·정리·첨부·금액·날짜다 — 새 과제의 이력은 비어
     있어야 하고, 예산과 기간은 새로 정할 일이다. 원래 과제를 **선행 과제**로 이어(172) 두 과제가

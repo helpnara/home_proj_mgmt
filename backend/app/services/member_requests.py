@@ -1,7 +1,7 @@
-"""팀원의 완료 · 보류 요청 (TODO 365 · 전수 검토 D7).
+"""구성원의 완료 · 보류 요청 (TODO 365 · 전수 검토 D7).
 
 결재가 아니라 **표시만** 한다(메일 · 결재 흐름은 뺀다 — 브레인스토밍 §7). 요청은 진행일지 한 줄로 남는다:
-`(요청) 완료 요청` · `(요청) 보류 요청` + `팀원요청` 태그. 팀장이 상태를 바꾸면(`(상태) …` 줄) 또는
+`(요청) 완료 요청` · `(요청) 보류 요청` + `구성원요청` 태그. 대표가 상태를 바꾸면(`(상태) …` 줄) 또는
 [그대로 두기]를 누르면(`(요청 답) …` 줄) 요청이 내려간다. 따로 저장하는 곳이 없다 — 파일이 원본.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ from ..config import STATUS_LABELS
 from ..vault.indexer import index_project
 from .projects import log_system_line, project_dir
 
-REQUEST_TAG = "팀원요청"
+REQUEST_TAG = "구성원요청"
 KINDS = {"done": "완료 요청", "on_hold": "보류 요청"}
 _PREFIXES = ("(요청)", "(상태)", "(요청 답)")
 
@@ -30,7 +30,7 @@ def create(conn: sqlite3.Connection, project_id: str, kind: str, note: str, auth
         raise ValueError(f"이미 {STATUS_LABELS.get(kind, kind)} 상태입니다.")
     note = (note or "").strip()
     if not note:
-        raise ValueError("요청하는 까닭을 한 줄 적어 주세요 — 팀장이 판단할 근거가 됩니다.")
+        raise ValueError("요청하는 까닭을 한 줄 적어 주세요 — 대표가 판단할 근거가 됩니다.")
     return entries_service.create_entry(conn, project_id, {
         "title": f"(요청) {KINDS[kind]}", "body": note[:2000], "tags": [REQUEST_TAG], "author": author,
     })
@@ -64,11 +64,11 @@ def pending(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def close(conn: sqlite3.Connection, project_id: str, note: str) -> None:
-    """팀장이 [그대로 두기] — 요청을 내린다. 진행일지에 `(요청 답) 그대로 둠` 한 줄(+ 까닭)."""
+    """대표가 [그대로 두기] — 요청을 내린다. 진행일지에 `(요청 답) 그대로 둠` 한 줄(+ 까닭)."""
     if not any(item["project_id"] == project_id for item in pending(conn)):
         raise ValueError("답할 요청이 없습니다.")
     note = " ".join((note or "").split())[:500]
     directory = project_dir(conn, project_id)
-    log_system_line(directory, "(요청 답) 그대로 둠", "팀원의 요청을 받았지만 상태는 그대로 둔다." + (f"\n\n까닭: {note}\n" if note else "\n"))
+    log_system_line(directory, "(요청 답) 그대로 둠", "구성원의 요청을 받았지만 상태는 그대로 둔다." + (f"\n\n까닭: {note}\n" if note else "\n"))
     index_project(conn, directory)
     conn.commit()

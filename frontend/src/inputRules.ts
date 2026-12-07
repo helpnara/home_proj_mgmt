@@ -104,7 +104,7 @@ export function sameTagAs(tag: string, known: string[]): string | null {
   return hit && hit !== tag ? hit : null;
 }
 
-/** 비슷한 팀 이름 — 띄어쓰기 · 대소문자만 다른 것 (D13). 같으면 null */
+/** 비슷한 곳 이름 — 띄어쓰기 · 대소문자만 다른 것 (D13). 같으면 null */
 export function similarTeam(name: string, known: string[]): string | null {
   const key = name.toLowerCase().replace(/\s/g, "");
   if (!key) return null;
@@ -118,8 +118,8 @@ export function isDeparted(person: Pick<Person, "left_on"> | undefined | null): 
 }
 
 /**
- * 이름들을 명부와 견준다 (D6 · D7).
- * - `unknown` — 명부에 없는 이름(명부가 비어 있으면 묻지 않으므로 빈 목록)
+ * 이름들을 구성원 목록과 견준다 (D6 · D7).
+ * - `unknown` — 구성원 목록에 없는 이름(구성원 목록이 비어 있으면 묻지 않으므로 빈 목록)
  * - `departed` — 이미 떠난 사람
  */
 export function checkPeople(names: string[], meta: Pick<Meta, "people" | "people_left">): { unknown: string[]; departed: string[] } {
@@ -136,9 +136,9 @@ export function checkPeople(names: string[], meta: Pick<Meta, "people" | "people
 }
 
 /**
- * 저장 전에 묻는다 — 명부에 없는 이름은 "추가할까요?", 떠난 사람은 "그래도 맡길까요?" (D6 · D7).
- * 돌려주는 값: 계속 저장해도 되면 true. 추가하기로 한 이름은 `addPerson` 으로 명부에 넣는다.
- * **자동으로 넣지 않는다** — 예전에 면담 · 역량 기록이 오타를 명부에 조용히 넣었다.
+ * 저장 전에 묻는다 — 구성원 목록에 없는 이름은 "추가할까요?", 떠난 사람은 "그래도 맡길까요?" (D6 · D7).
+ * 돌려주는 값: 계속 저장해도 되면 true. 추가하기로 한 이름은 `addPerson` 으로 구성원 목록에 넣는다.
+ * **자동으로 넣지 않는다** — 예전에 면담 · 역량 기록이 오타를 구성원 목록에 조용히 넣었다.
  */
 export async function confirmPeople(
   names: string[],
@@ -148,12 +148,12 @@ export async function confirmPeople(
 ): Promise<boolean> {
   const { unknown, departed } = checkPeople(names, meta);
   if (departed.length > 0) {
-    const ok = window.confirm(`${departed.join(", ")} — 명부에서 떠난 사람입니다. 그래도 ${role}(으)로 적을까요?`);
+    const ok = window.confirm(`${departed.join(", ")} — 구성원 목록에서 떠난 사람입니다. 그래도 ${role}(으)로 적을까요?`);
     if (!ok) return false;
   }
   if (unknown.length > 0) {
     const add = window.confirm(
-      `명부에 없는 이름입니다: ${unknown.join(", ")}\n\n[확인] 명부에 추가하고 저장 · [취소] 이름을 고치러 돌아가기`,
+      `구성원 목록에 없는 이름입니다: ${unknown.join(", ")}\n\n[확인] 구성원 목록에 추가하고 저장 · [취소] 이름을 고치러 돌아가기`,
     );
     if (!add) return false;
     for (const name of unknown) await addPerson(name);
@@ -210,18 +210,18 @@ export function lengthHint(value: string, limit: number = LIMITS.title): string 
   return left <= 20 ? `${left}자 남음` : null;
 }
 
-/** 과제 번호의 연도 (2026-003 · 팀2026-003 모두) — 없으면 null */
+/** 과제 번호의 연도 (2026-003 · 가족2026-003 모두) — 없으면 null */
 export function idYear(id: string | null | undefined): number | null {
   const hit = /(\d{4})-\d+$/.exec(id ?? "");
   return hit ? Number(hit[1]) : null;
 }
 
 /**
- * 명부 밖 사람이 올 수 있는 칸(유관부서 담당자 · 접수 과제리더)의 확인 (TODO 214 D6 · D7).
+ * 구성원 목록 밖 사람이 올 수 있는 칸(함께하는 곳 담당자 · 접수 과제리더)의 확인 (TODO 214 D6 · D7).
  * 떠난 사람이면 묻고, 처음 보는 이름이면 —
- *  - `addPerson` 이 있으면 "그대로(명부 밖) 적을까요?" → [취소] 면 "명부에 추가하고 저장할까요?"
- *  - 없으면 "그대로 적을까요?" 만 (다른 팀 사람을 우리 팀 명부에 넣지 않는다)
- * `known` — 명부 말고도 이미 쓰던 이름(유관부서 담당자 등). 계속 저장해도 되면 true.
+ *  - `addPerson` 이 있으면 "그대로(구성원 목록 밖) 적을까요?" → [취소] 면 "구성원 목록에 추가하고 저장할까요?"
+ *  - 없으면 "그대로 적을까요?" 만 (다른 가족 사람을 우리 가족 구성원 목록에 넣지 않는다)
+ * `known` — 구성원 목록 말고도 이미 쓰던 이름(함께하는 곳 담당자 등). 계속 저장해도 되면 true.
  */
 export async function confirmOutsiders(
   names: string[],
@@ -231,19 +231,19 @@ export async function confirmOutsiders(
   const known = new Set(options.known ?? []);
   const { unknown, departed } = checkPeople(names, meta);
   if (departed.length > 0) {
-    const ok = window.confirm(`${departed.join(", ")} — 명부에서 떠난 사람입니다. 그래도 ${options.role}(으)로 적을까요?`);
+    const ok = window.confirm(`${departed.join(", ")} — 구성원 목록에서 떠난 사람입니다. 그래도 ${options.role}(으)로 적을까요?`);
     if (!ok) return false;
   }
   const fresh = unknown.filter((name) => !known.has(name));
   if (fresh.length === 0) return true;
   const list = fresh.join(", ");
   if (options.addPerson) {
-    // [확인] 은 늘 "명부를 건드리지 않는" 쪽 — 다른 부서 사람이 우리 팀 명부에 잘못 들어가지 않게
+    // [확인] 은 늘 "구성원 목록을 건드리지 않는" 쪽 — 다른 부서 사람이 우리 가족 구성원 목록에 잘못 들어가지 않게
     const keep = window.confirm(
-      `명부에 없는 ${options.role}입니다: ${list}\n\n[확인] 다른 부서(현업) 사람 — 명부에 넣지 않고 그대로 저장 · [취소] 우리 팀원이거나 이름을 고치려면`,
+      `구성원 목록에 없는 ${options.role}입니다: ${list}\n\n[확인] 다른 부서(현업) 사람 — 구성원 목록에 넣지 않고 그대로 저장 · [취소] 우리 구성원이거나 이름을 고치려면`,
     );
     if (keep) return true;
-    const add = window.confirm(`${list} 을(를) 담당자 명부에 추가하고 저장할까요?\n\n[확인] 명부에 추가하고 저장 · [취소] 이름을 고치러 돌아가기`);
+    const add = window.confirm(`${list} 을(를) 가족 구성원에 추가하고 저장할까요?\n\n[확인] 구성원 목록에 추가하고 저장 · [취소] 이름을 고치러 돌아가기`);
     if (!add) return false;
     for (const name of fresh) await options.addPerson(name);
     return true;
@@ -260,12 +260,12 @@ export function warningList(value: unknown, skip?: RegExp): string[] {
 
 /** 저장 전에 확인한 같은 이름 알림은 저장 뒤에 다시 띄우지 않는다 (D11) */
 export const SAME_TITLE_WARNING = /같은 이름/;
-/** 과제 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 예산 · 선행 과제 연도 · 명부 (D2 · D3 · D6 · D11 · D15) */
-export const FORM_SHOWN_WARNING = /같은 이름|예산|선행 과제|명부에 없는|떠난 사람/;
+/** 과제 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 예산 · 선행 과제 연도 · 구성원 목록 (D2 · D3 · D6 · D11 · D15) */
+export const FORM_SHOWN_WARNING = /같은 이름|예산|선행 과제|구성원 목록에 없는|떠난 사람/;
 
 // ── TODO 214 · 216 사람 · 면담 · 설정 화면이 쓰는 규칙 ─────────────────────────────
 
-/** 명부의 떠난 사유 — 서버(`settings.LEFT_REASONS`)와 같은 목록 (TODO 214 D8) */
+/** 구성원 목록의 떠난 사유 — 서버(`settings.LEFT_REASONS`)와 같은 목록 (TODO 214 D8) */
 export const LEFT_REASONS = ["전배", "퇴사"] as const;
 
 /**
@@ -283,15 +283,15 @@ export function personNameProblem(name: string | null | undefined): string | nul
   return null;
 }
 
-/** 팀 코드 규칙 (TODO 214 D16) — 서버 `^[가-힣A-Za-z0-9]{1,20}$`, 숫자만은 안 됨 */
+/** 번호 앞 코드 규칙 (TODO 214 D16) — 서버 `^[가-힣A-Za-z0-9]{1,20}$`, 숫자만은 안 됨 */
 export const PROJECT_CODE_RULE = "한글 · 영문 · 숫자 20자까지, 숫자만은 안 됩니다";
 
 export function projectCodeProblem(code: string | null | undefined): string | null {
   const text = (code ?? "").trim();
   if (!text) return null;
-  if (!/^[가-힣A-Za-z0-9]+$/.test(text)) return "팀 코드에는 한글 · 영문 · 숫자만 쓸 수 있습니다 (- & # 공백 같은 기호는 안 됩니다).";
-  if (/^\d+$/.test(text)) return "팀 코드는 숫자만으로 지을 수 없습니다 — 일련번호와 구분되지 않습니다.";
-  if ([...text].length > 20) return "팀 코드는 20자까지입니다.";
+  if (!/^[가-힣A-Za-z0-9]+$/.test(text)) return "번호 앞 코드에는 한글 · 영문 · 숫자만 쓸 수 있습니다 (- & # 공백 같은 기호는 안 됩니다).";
+  if (/^\d+$/.test(text)) return "번호 앞 코드는 숫자만으로 지을 수 없습니다 — 일련번호와 구분되지 않습니다.";
+  if ([...text].length > 20) return "번호 앞 코드는 20자까지입니다.";
   return null;
 }
 

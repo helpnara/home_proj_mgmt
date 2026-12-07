@@ -2,7 +2,7 @@
  * 클립보드에 글을 넣는다 (TODO 208).
  *
  * `navigator.clipboard` 는 **보안 컨텍스트**(https · localhost · 127.0.0.1)에만 있다. 읽기 전용 공유로 연
- * `http://PC이름:8000` 에서는 undefined 라, 표 복사 · [엑셀 셀로 복사] 가 팀원 PC 에서 전부 영어 TypeError 로 죽었다.
+ * `http://PC이름:8000` 에서는 undefined 라, 표 복사 · [엑셀 셀로 복사] 가 구성원 PC 에서 전부 영어 TypeError 로 죽었다.
  * 여기서는 되는 길을 차례로 밟는다 — `navigator.clipboard` → 숨긴 textarea + `execCommand("copy")`.
  * 둘 다 안 되면 false 를 돌려 주고, 부르는 쪽은 한국어로 안내한다(`COPY_FAILED`). 예외를 밖으로 내지 않는다.
  */

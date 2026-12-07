@@ -61,8 +61,8 @@ function readRoute(): Route {
     const entryId = params.get("entry");
     return {
       name: "project",
-      // 브라우저는 주소의 한글을 `%ED%8C%80` 처럼 바꿔 돌려준다. 그대로 쓰면 팀 코드에 한글이 든 과제
-      // (`2026-ABC팀-001`)에서 화면이 쓰는 번호와 서버가 준 번호가 **서로 다른 글자**가 된다 — v7 B-6 에서
+      // 브라우저는 주소의 한글을 `%ED%8C%80` 처럼 바꿔 돌려준다. 그대로 쓰면 번호 앞 코드에 한글이 든 과제
+      // (`2026-ABC가족-001`)에서 화면이 쓰는 번호와 서버가 준 번호가 **서로 다른 글자**가 된다 — v7 B-6 에서
       // "작성 중이던 기록 있음" 이 안 뜬 까닭이 이것이었다(보관은 한글 번호로, 표시는 바뀐 번호로 찾았다). 접수처럼 풀어 쓴다.
       id: safeDecode(path.slice("projects/".length)),
       reportId: reportId ? Number(reportId) : undefined,
@@ -71,7 +71,7 @@ function readRoute(): Route {
       edit: params.get("edit") === "1",
       // 홈의 "작성 중이던 글" 에서 — 그 편집기를 연다 (TODO 170)
       draft: params.get("draft"),
-      // 홈 "팀원이 고친 것" 에서 — 바뀐 곳을 표시한다 (TODO 305)
+      // 홈 "구성원이 고친 것" 에서 — 바뀐 곳을 표시한다 (TODO 305)
       changed: changeFromParams(params),
     };
   }
@@ -242,7 +242,7 @@ export default function App() {
   }, []);
 
   const loadMeta = useCallback(() => {
-    // 지금 누구인가 (TODO 233) — meta 와 함께 받아 화면이 서기 전에 둔다. 못 받으면(옛 서버) 읽기 전용이면 읽기, 아니면 팀장
+    // 지금 누구인가 (TODO 233) — meta 와 함께 받아 화면이 서기 전에 둔다. 못 받으면(옛 서버) 읽기 전용이면 읽기, 아니면 대표
     api.me().catch(() => null)
       .then((who) => {
         // 가정용 TODO 5 — 로그인 전이면 로그인 화면만(다른 끝점은 401)
@@ -258,7 +258,7 @@ export default function App() {
         setMe(who ?? { role: loaded.readonly ? "viewer" : "owner", name: "", projects: [], ip: "", share: false });
         setMeInfo(getMe());
         // 읽기 전용 공유 (191) — 화면이 서기 **전에** body 에 건다. 자식 화면의 effect 가 부모보다 먼저 돌기 때문이다.
-        // 팀원이 담당 과제를 고치는 중이면(ProjectDetail 이 readonly 를 뗐다, TODO 233) 다시 걸지 않는다 — 저장 뒤 meta 를 다시 읽어도 단추가 사라지지 않게
+        // 구성원이 담당 과제를 고치는 중이면(ProjectDetail 이 readonly 를 뗐다, TODO 233) 다시 걸지 않는다 — 저장 뒤 meta 를 다시 읽어도 단추가 사라지지 않게
         document.body.classList.toggle("readonly", Boolean(loaded.readonly) && !document.body.classList.contains("member-editing"));
         applyServerLimits(loaded.limits); // 364 — 입력 한도는 서버의 것
         setMeta(loaded);
@@ -266,7 +266,7 @@ export default function App() {
         if (loaded.readonly) setAuthor(null);
         else if (who?.login) setAuthor(who.name);   // 가정용 TODO 5 — 로그인한 사람이 작성자
         else {
-          // 명부의 팀장이 있으면 작성자가 정해진 것이다 (TODO 235)
+          // 구성원 목록의 대표가 있으면 작성자가 정해진 것이다 (TODO 235)
           api.settings().then((settings) => setAuthor(settings.leader || settings.author)).catch(() => setAuthor(null));
           // 162 때 브라우저 안에 남은 쓰던 글을 데이터 폴더로 옮긴다 — 한 번, 조용히 (TODO 170). 바깥에서는 올릴 수 없다
           void migrateBrowserDrafts();
@@ -277,7 +277,7 @@ export default function App() {
 
   useEffect(loadMeta, [loadMeta]);
 
-  // 276 ⑦ — 다른 PC(팀장 · 팀원 · 읽기)의 열린 화면은 설정이 바뀌어도 새로 고칠 때까지 옛 목록(속성 이름 · 분류 · 면담 구분)이었다.
+  // 276 ⑦ — 다른 PC(대표 · 구성원 · 읽기)의 열린 화면은 설정이 바뀌어도 새로 고칠 때까지 옛 목록(속성 이름 · 분류 · 면담 구분)이었다.
   // 창으로 돌아올 때(포커스 · 탭 보임) 메타만 다시 읽어 바뀌었으면 바꾼다 — 30초에 한 번까지, 설정 끝점은 부르지 않는다(바깥에서 막혀 있다)
   useEffect(() => {
     let last = Date.now();
@@ -391,9 +391,9 @@ export default function App() {
             검색
           </button>
         </form>
-        {/* 공유를 켠 주인에게 — 팀원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */}
+        {/* 공유를 켠 주인에게 — 구성원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */}
         {meta.share && (
-          <span className="share-chip" title="팀원은 이 주소로 읽기 전용으로 봅니다. 이 PC 에서는 그대로 쓸 수 있습니다.">
+          <span className="share-chip" title="구성원은 이 주소로 읽기 전용으로 봅니다. 이 PC 에서는 그대로 쓸 수 있습니다.">
             공유 중 <code>{meta.share.url}</code> · 오늘 {meta.share.visitors}명
           </span>
         )}
@@ -403,7 +403,7 @@ export default function App() {
             {meta.vault}
           </span>
         )}
-        {/* 누구로 열었나 (TODO 247) — 팀장 PC 는 "팀장 · 주소", 공유를 켠 서버 PC 는 "관리자" */}
+        {/* 누구로 열었나 (TODO 247) — 대표 PC 는 "대표 · 주소", 공유를 켠 서버 PC 는 "관리자" */}
         {/* 가정용 TODO 5 — 로그인한 사람: 역할 · 이름 · [로그아웃] */}
         {meInfo.login && (
           <span className="login-chip">
@@ -424,8 +424,8 @@ export default function App() {
           </span>
         )}
         {meInfo.role === "leader" && !meInfo.login && (
-          <span className="role-chip role-leader" data-role-chip title="명부의 팀장 PC 로 알아봤습니다 — 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 팀장 지정)은 서버 PC 에서 합니다">
-            팀장{meInfo.ip ? ` · ${meInfo.ip}` : ""}
+          <span className="role-chip role-leader" data-role-chip title="구성원 목록의 대표 PC 로 알아봤습니다 — 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 대표 지정)은 서버 PC 에서 합니다">
+            대표{meInfo.ip ? ` · ${meInfo.ip}` : ""}
           </span>
         )}
         {meInfo.role === "owner" && meInfo.share && (
@@ -441,7 +441,7 @@ export default function App() {
       <UpdateCover />
       <ServerUpdatingCover />
       {meta.readonly && meInfo.role === "member" ? (
-        // 팀원 PC (TODO 233) — 누구로 알아봤는지 · 무엇을 고칠 수 있는지
+        // 구성원 PC (TODO 233) — 누구로 알아봤는지 · 무엇을 고칠 수 있는지
         <div className="readonly-band member-band" role="status">
           <b>{meInfo.name}</b> 님으로 접속 — 담당 과제 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
           다른 것은 보기만 됩니다.

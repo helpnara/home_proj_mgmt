@@ -1,6 +1,6 @@
 """누가 무엇을 고쳤나 — 쓰기 기록 (TODO 233 ⑥ · R7).
 
-팀원이 쓰기 시작하면 팀장은 **무엇이 바뀌었는지** 알아야 한다(홈 "팀원이 고친 것 — 최근 7일"). 두 사람이 같은 글을 고치다
+구성원이 쓰기 시작하면 대표는 **무엇이 바뀌었는지** 알아야 한다(홈 "구성원이 고친 것 — 최근 7일"). 두 사람이 같은 글을 고치다
 부딪히면 "누가 먼저 고쳤나" 도 말해 줘야 한다(409). 그래서 진행일지 · 첨부 · 개요의 쓰기를 한 줄씩 남긴다.
 
 * 남기는 것 — 시각 · 사람 · 역할 · 무엇(진행일지 추가 …) · 과제 번호 · 진행일지 번호. **글 내용은 남기지 않는다**(오류 기록 · 접속 기록과 같은 원칙).
@@ -51,7 +51,7 @@ def record(name: str, role: str, action: str, project_id: str | None, entry_id: 
 
 def _months_between(start: datetime, end: datetime) -> list[str]:
     """시작 달부터 끝 달까지 모든 달 — 327: 예전에는 시작 · 끝 두 달만 읽어 60일(3월 1일 → 1 · 2월)처럼
-    가운데 달 · 해 넘김의 쓰기가 "팀원이 고친 것" 에서 빠졌다."""
+    가운데 달 · 해 넘김의 쓰기가 "구성원이 고친 것" 에서 빠졌다."""
     year, month = start.year, start.month
     out = []
     while (year, month) <= (end.year, end.month):
@@ -106,7 +106,7 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | None = "member")
             titles[project_id] = row["title"] if row else None
         grouped.append({
             "at": item.get("at", ""), "name": item.get("name", ""), "action": item.get("action", ""),
-            # 팀장이 노트북 IP 를 명부 자기 줄에 적고 쓴 것 (TODO 235 ②) — 팀원 권한이지만 "팀장" 으로 따로 보인다
+            # 대표가 노트북 IP 를 구성원 목록 자기 줄에 적고 쓴 것 (TODO 235 ②) — 구성원 권한이지만 "대표" 으로 따로 보인다
             "leader": bool(leader) and item.get("name") == leader,
             "project_id": project_id, "project_title": titles.get(project_id) if project_id else None,
             "entry_id": item.get("entry_id"), "count": 1,

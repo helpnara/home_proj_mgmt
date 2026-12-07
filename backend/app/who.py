@@ -1,7 +1,7 @@
 """요청마다 "지금 누구인가".
 
 **가정용 TODO 5 — 로그인으로 바꿨다.** 서버 PC 는 로그인 없이 관리자, 다른 PC · 휴대폰은 이름 + 비밀번호(`services/auth.py`).
-명부의 역할: 관리자(admin → LEADER) · 구성원(member → FAMILY) · 보기만(viewer → VIEWER). 로그인 전은 GUEST.
+구성원 목록의 역할: 관리자(admin → LEADER) · 구성원(member → FAMILY) · 보기만(viewer → VIEWER). 로그인 전은 GUEST.
 아래는 기업용의 설명 — IP 로 알아보던 때(`identify_by_ip`).
 
 (기업용) 등록한 IP 로 사람을 알아본다 (TODO 233 · 193 · 로드맵-확산단계 3.3 의 1).
@@ -9,9 +9,9 @@
 로그인은 없다(사용자 결정 — 사내 IP 는 사람마다 부여 · 관리되고 입사 뒤 거의 바뀌지 않는다). 셋 중 하나다.
 
 * **owner (관리자)** — 서버 PC 안에서 온 요청(127.0.0.1 · 서버 자신의 주소, `share.is_local_host`). 공유를 켜지 않았으면 언제나.
-  처음(233)에는 "팀장 PC = 서버 PC" 라 팀장이라 불렀다. 서버를 운영 서버로 따로 두면서(247) 서버 운영까지 하는 **관리자**가 됐다.
-* **leader (팀장)** — 명부에서 **팀장으로 지정한 사람(235)의 IP** 에서 온 요청 (TODO 247). 서버 운영(`permissions.ADMIN_ONLY`)을 뺀 모두.
-* **member (팀원)** — 설정 → 명부에서 그 사람에게 붙인 IP 에서 온 요청. **떠난 사람은 아니다**(194).
+  처음(233)에는 "대표 PC = 서버 PC" 라 대표이라 불렀다. 서버를 운영 서버로 따로 두면서(247) 서버 운영까지 하는 **관리자**가 됐다.
+* **leader (대표)** — 구성원 목록에서 **대표로 지정한 사람(235)의 IP** 에서 온 요청 (TODO 247). 서버 운영(`permissions.ADMIN_ONLY`)을 뺀 모두.
+* **member (구성원)** — 설정 → 구성원 목록에서 그 사람에게 붙인 IP 에서 온 요청. **떠난 사람은 아니다**(194).
 * **viewer (읽기)** — 그 밖의 사내 PC. 지금(191)의 읽기 전용 그대로다. 가상 PC · 공용 PC 는 등록하지 않으므로 여기다(사용자 결정).
 
 IP 는 **연결의 실제 주소만** 본다 — `X-Forwarded-For` 같은 머리글은 누구나 적어 보낼 수 있어 믿지 않는다(TODO 233 R6).
@@ -29,8 +29,8 @@ from . import share
 
 OWNER = "owner"
 LEADER = "leader"      # 가정용 — 로그인한 **관리자**
-MEMBER = "member"      # 기업용 팀원(담당 과제만). 가정용 로그인에서는 쓰지 않는다
-FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기록 · 정리를 모두 고친다, 설정 · 명부 · 백업 · 업데이트는 아니다
+MEMBER = "member"      # 기업용 구성원(담당 과제만). 가정용 로그인에서는 쓰지 않는다
+FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기록 · 정리를 모두 고친다, 설정 · 구성원 목록 · 백업 · 업데이트는 아니다
 VIEWER = "viewer"      # 보기만
 GUEST = "guest"        # 가정용 — 바깥에서 왔는데 로그인하지 않았다: 로그인 화면만
 ROLE_OF = {"admin": LEADER, "member": FAMILY, "viewer": VIEWER}
@@ -43,12 +43,12 @@ class User:
 
     @property
     def key(self) -> str:
-        """답 나눠 쓰기(readcache) · 로그의 열쇠 — 팀원은 사람마다 다른 답(자기 면담)을 받는다."""
+        """답 나눠 쓰기(readcache) · 로그의 열쇠 — 구성원은 사람마다 다른 답(자기 면담)을 받는다."""
         return f"member:{self.name}" if self.role == MEMBER else self.role
 
     @property
     def manages(self) -> bool:
-        """팀을 맡은 쪽 — 관리자(서버 PC)와 팀장(팀장 PC). 모든 과제 · 명부 · 면담 · 설정 (TODO 247)."""
+        """가족을 맡은 쪽 — 관리자(서버 PC)와 대표(대표 PC). 모든 과제 · 구성원 목록 · 면담 · 설정 (TODO 247)."""
         return self.role in (OWNER, LEADER, FAMILY)
 
     @property
@@ -75,10 +75,10 @@ def normalize_ip(value: object) -> str:
 
 
 def check_ip(value: object) -> str:
-    """명부에 적을 IP 하나의 검사 — 모양 · 서버 PC 자신의 주소가 아닌가."""
+    """구성원 목록에 적을 IP 하나의 검사 — 모양 · 서버 PC 자신의 주소가 아닌가."""
     ip = normalize_ip(value)
     if share.is_local_host(ip):
-        raise ValueError(f"{ip} 는 서버 PC(팀장 PC) 자신의 주소입니다 — 팀원 PC 의 주소를 적어 주세요.")
+        raise ValueError(f"{ip} 는 서버 PC(대표 PC) 자신의 주소입니다 — 구성원 PC 의 주소를 적어 주세요.")
     return ip
 
 
@@ -125,14 +125,14 @@ def ip_map() -> dict[str, str]:
 
 
 def forget() -> None:
-    """시험 · 명부 저장 뒤 — 다음 요청이 다시 읽게."""
+    """시험 · 구성원 목록 저장 뒤 — 다음 요청이 다시 읽게."""
     with _lock:
         _cache.update({"stamp": None, "map": {}, "leader": ""})
 
 
 def identify(request: Request) -> User:
-    """가정용 TODO 5 — 서버 PC 안이면 관리자(로그인 없이). 바깥이면 **로그인 쿠키**로 — 명부의 역할을 따른다.
-    쿠키가 없거나 틀렸거나, 그 사람이 명부에서 빠졌거나 떠났으면 손님(로그인 화면만). IP 로 알아보기는 하지 않는다."""
+    """가정용 TODO 5 — 서버 PC 안이면 관리자(로그인 없이). 바깥이면 **로그인 쿠키**로 — 구성원 목록의 역할을 따른다.
+    쿠키가 없거나 틀렸거나, 그 사람이 구성원 목록에서 빠졌거나 떠났으면 손님(로그인 화면만). IP 로 알아보기는 하지 않는다."""
     if not share.is_remote(request):
         return THE_OWNER
     from .services import auth
@@ -162,11 +162,11 @@ def identify_by_ip(request: Request) -> User:
     name = mapping.get(ip)
     if not name:
         return A_VIEWER
-    # 명부의 팀장이면 팀장 (TODO 247) — 팀장 PC 가 서버 PC 와 다를 때
+    # 구성원 목록의 대표면 대표 (TODO 247) — 대표 PC 가 서버 PC 와 다를 때
     return User(LEADER, name) if name == leader else User(MEMBER, name)
 
 
 def of(request: Request) -> User:
-    """미들웨어가 정해 둔 사람. 미들웨어를 거치지 않은 길(시험의 함수 호출)이면 팀장."""
+    """미들웨어가 정해 둔 사람. 미들웨어를 거치지 않은 길(시험의 함수 호출)이면 대표."""
     user = getattr(request.state, "user", None)
     return user if isinstance(user, User) else THE_OWNER

@@ -24,7 +24,7 @@ export function leftLabel(meta: { people_left?: { name: string; left_reason?: st
   return found ? found.left_reason || "떠남" : "";
 }
 
-/** 명부의 팀장인가 (TODO 235) */
+/** 구성원 목록의 대표인가 (TODO 235) */
 export function isLeader(meta: { leader?: string }, name: string): boolean {
   return Boolean(meta.leader) && meta.leader === name.trim();
 }

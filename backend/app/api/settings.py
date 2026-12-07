@@ -19,7 +19,7 @@ class SettingsUpdate(BaseModel):
     entry_templates: dict[str, str] | None = None
     # 정리 초안 서식. {summary} 자리에 미정리 진행일지가 들어간다.
     report_template: str | None = None
-    # 과제 번호의 팀·부문 코드. 비우면 2026-001, "소재" 면 2026-소재-001.
+    # 과제 번호의 번호 앞 코드. 비우면 2026-001, "소재" 면 2026-소재-001.
     project_code: str | None = None
     # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 정리 예정일과 리마인더가 함께 따라간다.
     report_weekday: int | None = None
@@ -51,7 +51,7 @@ def read_settings() -> dict:
     stored = svc.load()
     return {
         **stored,
-        # 명부의 팀장 (TODO 235) — 있으면 작성자는 이 이름을 따라간다(설정의 작성자 칸은 쓰지 않는다)
+        # 구성원 목록의 대표 (TODO 235) — 있으면 작성자는 이 이름을 따라간다(설정의 작성자 칸은 쓰지 않는다)
         "leader": svc.leader_name(stored),
         # 설정 파일에서 읽지 못해 기본값을 쓰는 열쇠 — 설정 화면이 한 줄로 알린다 (TODO 163)
         "unreadable": svc.unreadable_keys(),
@@ -62,9 +62,9 @@ def read_settings() -> dict:
 
 @router.put("")
 def update_settings(payload: SettingsUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """설정 저장은 쓰기 잠금 안에서 (TODO 202 ㉓) — 기록 추가가 명부에 이름을 더하는 것과 겹치면 한쪽이 사라졌다."""
+    """설정 저장은 쓰기 잠금 안에서 (TODO 202 ㉓) — 기록 추가가 구성원 목록에 이름을 더하는 것과 겹치면 한쪽이 사라졌다."""
     changes = payload.model_dump(exclude_unset=True)
-    # 팀장 PC (TODO 247) — 자동 백업 칸은 관리자(서버 PC)만 바꾼다(명부의 팀장 줄은 /api/people 이 지킨다)
+    # 대표 PC (TODO 247) — 자동 백업 칸은 관리자(서버 PC)만 바꾼다(구성원 목록의 대표 줄은 /api/people 이 지킨다)
     from .. import permissions, who
 
     if who.of(request).role == who.LEADER:   # 구성원(FAMILY)은 미들웨어가 설정 쓰기를 막는다
@@ -113,7 +113,7 @@ def read_defaults() -> dict:
 
 # ── 과제 속성 (TODO 100) ──────────────────────────────
 #
-# 속성은 오래 코드에 박혀 있었다. 팀마다 쓰는 말이 다르고, 하나 더하려면 개발자를
+# 속성은 오래 코드에 박혀 있었다. 가족마다 쓰는 말이 다르고, 하나 더하려면 개발자를
 # 불러야 했다. 여기서 더하고 빼고 고친다.
 #
 # **쓰고 있는 속성은 뺄 수 없다.** 빼면 그 과제들이 색인에서 미지정이 된다.
@@ -168,7 +168,7 @@ def save_project_types(
     # 275 — 스마트과제(`smart`)는 분류 넷 · 홈의 스마트과제 · 접수 승격이 기대는 속성이라 뺄 수 없다(이름은 바꿀 수 있다)
     from ..config import CLASSIFIED_TYPE
 
-    # 목록을 통째로 비우는 것은 된다(속성을 안 쓰는 팀 — TODO 100). 다른 속성은 남기고 스마트과제만 빼는 것을 막는다
+    # 목록을 통째로 비우는 것은 된다(속성을 안 쓰는 가족 — TODO 100). 다른 속성은 남기고 스마트과제만 빼는 것을 막는다
     if wanted and not any(item["key"] == CLASSIFIED_TYPE for item in wanted) and CLASSIFIED_TYPE in svc.type_labels():
         raise HTTPException(status_code=400, detail="스마트과제 속성은 분류(성격 · 분류 …) 칸과 접수 승격이 쓰는 속성이라 뺄 수 없습니다 — 이름은 바꿀 수 있습니다.")
 
@@ -196,7 +196,7 @@ def save_project_types(
 
 
 class RenumberRequest(BaseModel):
-    """과제 번호를 새 팀 코드로 한 번에 맞춘다."""
+    """과제 번호를 새 번호 앞 코드로 한 번에 맞춘다."""
 
     code: str
 
@@ -214,7 +214,7 @@ def preview_renumber(
 
 @router.post("/project-code/renumber")
 def run_renumber(payload: RenumberRequest, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """미리보기대로 실제로 바꾸고, 설정의 팀 코드도 함께 맞춘다."""
+    """미리보기대로 실제로 바꾸고, 설정의 번호 앞 코드도 함께 맞춘다."""
     try:
         from ..services import running
 

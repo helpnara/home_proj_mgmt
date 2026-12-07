@@ -172,7 +172,7 @@ export function UpdateCover() {
 }
 
 /**
- * 열려 있던 화면(다른 창 · 팀원 PC)에서 업데이트 중에 요청하면 — 서버 PC 가 새 판을 적용하는 중이라는 덮개.
+ * 열려 있던 화면(다른 창 · 구성원 PC)에서 업데이트 중에 요청하면 — 서버 PC 가 새 판을 적용하는 중이라는 덮개.
  * 서버가 다시 답하면 저절로 새로 연다 (TODO 302 — v82 "업데이트가 끝나도 원래 화면이 열리지 않아").
  */
 export function ServerUpdatingCover() {
@@ -370,7 +370,7 @@ function UpdateConfirm({ name, check, onCancel, onGo }: { name: string; check: U
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="업데이트 확인" data-testid="update-confirm">
       <div className="modal update-confirm">
         <h3><b>{name}</b> (으)로 업데이트할까요?</h3>
-        <p className="hint">서버가 잠깐 꺼졌다가 새 판으로 켜집니다. 그동안 팀원 화면도 잠깐 멈춥니다. 문제가 있으면 [이전 판으로] 또는 <code>run.bat --rollback</code> 으로 되돌릴 수 있습니다.</p>
+        <p className="hint">서버가 잠깐 꺼졌다가 새 판으로 켜집니다. 그동안 구성원 화면도 잠깐 멈춥니다. 문제가 있으면 [이전 판으로] 또는 <code>run.bat --rollback</code> 으로 되돌릴 수 있습니다.</p>
         <fieldset className="update-choice">
           <legend>업데이트 전 데이터 백업</legend>
           <label className={canBackup ? undefined : "disabled"}>

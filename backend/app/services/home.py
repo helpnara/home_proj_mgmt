@@ -1,6 +1,6 @@
 """홈(첫 화면) 집계 (TODO 56 · ROADMAP R1).
 
-대시보드가 **"지금 무엇을 봐야 하는가"** 라면, 홈은 **"우리 팀이 올해 무엇을 했는가"** 다.
+대시보드가 **"지금 무엇을 봐야 하는가"** 라면, 홈은 **"우리 가족이 올해 무엇을 했는가"** 다.
 목적이 다르므로 한 함수에 담지 않는다 — 대시보드는 지표를 늘리지 않기로 한 자리다.
 
 **연도 기준이 둘이라는 점을 기억한다.**
@@ -16,8 +16,8 @@
 
 **정리 횟수는 확정된 정리만 센다.** 초안은 아직 정리한 것이 아니다.
 
-**담당자별 수의 합은 팀 합계보다 클 수 있다.** 한 과제에 담당자가 여럿이면 양쪽에 잡힌다.
-금액에서 특히 위험해서(사람별로 더하면 팀 합계를 넘는다) 팀 합계는 **과제 기준**으로
+**담당자별 수의 합은 가족 합계보다 클 수 있다.** 한 과제에 담당자가 여럿이면 양쪽에 잡힌다.
+금액에서 특히 위험해서(사람별로 더하면 가족 합계를 넘는다) 가족 합계는 **과제 기준**으로
 따로 내고, 화면은 사람별 표에 "담당 중복 포함" 이라고 적는다.
 """
 from __future__ import annotations
@@ -40,7 +40,7 @@ _DONE = "done"
 def _by_status(rows: list[sqlite3.Row], key: str) -> dict[str, dict[str, int]]:
     """`[{key, status, n}, …]` → `{key: {status: n}}`.
 
-    팀원별과 속성별이 **같은 함수를 쓴다.** 따로 짜면 언젠가 한쪽만 고치게 되고,
+    구성원별과 속성별이 **같은 함수를 쓴다.** 따로 짜면 언젠가 한쪽만 고치게 되고,
     같은 화면의 두 표가 다르게 세기 시작한다 (TODO 75).
     """
     out: dict[str, dict[str, int]] = {}
@@ -187,7 +187,7 @@ def _report_count(
 
 
 def _members(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> list[dict]:
-    """팀원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 금액 · 정리 횟수."""
+    """구성원별 성과. 사용자가 정한 네 가지 — 담당 건수 · 완료 · 금액 · 정리 횟수."""
     source, params = period_service.scope(year)
     rows = conn.execute(
         "SELECT po.name AS name, COUNT(*) AS total,"
@@ -271,7 +271,7 @@ def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
                 "key": key,
                 "label": label,
                 "count": row["n"],
-                # 팀원별과 같은 모양이다. 한 화면에서 같은 것을 다르게 세지 않는다.
+                # 구성원별과 같은 모양이다. 한 화면에서 같은 것을 다르게 세지 않는다.
                 "by_status": by_status,
                 "done": by_status[_DONE],
                 "effect_expected": round(row["ee"] or 0, 2),
@@ -605,7 +605,7 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "open_tasks": _open_tasks(conn),
             # 347 — 재검토일이 지난 보류 과제
             "hold_review": _hold_review(conn),
-            # 365 — 답하지 않은 팀원의 완료 · 보류 요청
+            # 365 — 답하지 않은 구성원의 완료 · 보류 요청
             "member_requests": _member_requests(conn),
         },
         "team": _team(conn, year, period),

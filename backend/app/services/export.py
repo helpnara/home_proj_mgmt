@@ -109,9 +109,9 @@ def _number(value: float | None) -> str | None:
 
 
 def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
-    """과제 정보 표 (TODO 241) — 면담 · 팀원 역량 말고는 모두. 과제 상세의 머리 · [과제 정보 수정] 에 있는 칸들.
+    """과제 정보 표 (TODO 241) — 면담 · 구성원 역량 말고는 모두. 과제 상세의 머리 · [과제 정보 수정] 에 있는 칸들.
 
-    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 유관부서 · 선행 · 후속 과제 · 접수 · 등록 · 정리 대상 여부.
+    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 함께하는 곳 · 선행 · 후속 과제 · 접수 · 등록 · 정리 대상 여부.
     """
     from .projects import _predecessors_of, _successors_of
 
@@ -149,7 +149,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("그룹", project["grp"]),
         ("태그", ", ".join(tags) or None),
         ("담당", project["owner"]),
-        ("유관부서", partner_text or None),
+        ("함께하는 곳", partner_text or None),
         ("예산 (만원)", effect),
         ("그 밖의 성과", project["outcome"]),
         ("선행 과제", titled(_predecessors_of(conn, project["id"])) or None),
@@ -252,7 +252,7 @@ def merged_markdown(
         "SELECT * FROM entry WHERE project_id = ? ORDER BY date ASC, COALESCE(created_at, '') ASC, id ASC", (project_id,)
     ):
         header += [f"## {entry['date']} {entry['title']}", ""]
-        # 누가 썼나 · 일지 태그 (TODO 241) — 233 뒤로는 팀원이 쓴 일지도 있다. 업무 이력을 요약할 때 "누가 한 일" 을 가른다
+        # 누가 썼나 · 일지 태그 (TODO 241) — 233 뒤로는 구성원이 쓴 일지도 있다. 업무 이력을 요약할 때 "누가 한 일" 을 가른다
         entry_tags = [row["name"] for row in conn.execute(
             "SELECT t.name FROM entry_tag et JOIN tag t ON t.id = et.tag_id WHERE et.entry_id = ? ORDER BY t.name", (entry["id"],))]
         meta_line = " · ".join(filter(None, [f"작성: {entry['author']}" if entry["author"] else None,

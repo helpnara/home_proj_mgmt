@@ -55,7 +55,7 @@ const DEFAULT_FILTERS = {
  * 고를 수 있는 연도 (TODO 96).
  *
  * 예전에는 *올해부터 5년 전까지* 를 그냥 세웠다. 그래서 **과제가 한 건도 없는 해**가
- * 목록에 서고, 골라 보면 0건이었다 — 홈과 팀원 역량은 이미 "과제가 있는 해" 만 세우고
+ * 목록에 서고, 골라 보면 0건이었다 — 홈과 구성원 역량은 이미 "과제가 있는 해" 만 세우고
  * 있었으니 화면마다 말이 달랐다.
  *
  * 세우는 것은 셋을 합친 것이다.
@@ -188,7 +188,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findText]);
-  // 353 — 여러 개 골라 한꺼번에(팀장 · 관리자만 — 팀원 · 읽기는 줄 앞 칸이 없다). 거르기를 바꾸면 고른 것을 푼다
+  // 353 — 여러 개 골라 한꺼번에(대표 · 관리자만 — 구성원 · 읽기는 줄 앞 칸이 없다). 거르기를 바꾸면 고른 것을 푼다
   const canBulk = isManager() && !isReadonly();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   useEffect(() => setPicked(new Set()), [filters]);
@@ -301,12 +301,12 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               </option>
             ))}
           </select>
-          {/* 유관부서 (TODO 92). **아직 아무 데도 안 적었으면 세우지 않는다** —
-              쓰지 않는 팀에게까지 고를 것 없는 선택 상자를 늘릴 이유가 없다.
-              팀과 그쪽 담당자를 한 상자에 담는다. 어느 쪽을 기억하든 찾힌다. */}
+          {/* 함께하는 곳 (TODO 92). **아직 아무 데도 안 적었으면 세우지 않는다** —
+              쓰지 않는 가족에게까지 고를 것 없는 선택 상자를 늘릴 이유가 없다.
+              곳과 그쪽 담당자를 한 상자에 담는다. 어느 쪽을 기억하든 찾힌다. */}
           {(meta.partner_teams?.length || meta.partner_people?.length) > 0 && (
             <select value={filters.partner} onChange={(event) => setFilter("partner", event.target.value)}>
-              <option value="">유관부서 전체</option>
+              <option value="">함께하는 곳 전체</option>
               {meta.partner_teams?.length > 0 && (
                 <optgroup label="부서">
                   {meta.partner_teams.map((team) => (
@@ -416,7 +416,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </div>
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "유관부서", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
+            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
             rows={() =>
               rows.map((project) => [
                 project.id,
@@ -490,7 +490,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       {projects !== null && view === "board" && <ProjectBoard meta={meta} projects={rows} year={filters.year === ALL_YEARS ? undefined : filters.year} />}
 
-      {/* 353 — 여러 개 골라 한꺼번에(팀장 · 관리자). 고른 것이 있을 때만 선다 */}
+      {/* 353 — 여러 개 골라 한꺼번에(대표 · 관리자). 고른 것이 있을 때만 선다 */}
       {canBulk && picked.size > 0 && view === "table" && (
         <BulkBar meta={meta} ids={[...picked]} onDone={() => { setPicked(new Set()); load(); onMetaChange(); }} onClear={() => setPicked(new Set())} />
       )}
@@ -582,7 +582,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                           {i > 0 && ", "}
                           <span className="owner-name">
                           {name}
-                          {isLeader(meta, name) && <span className="tag leader-tag">팀장</span>}
+                          {isLeader(meta, name) && <span className="tag leader-tag">대표</span>}
                           {/* 떠난 사람은 이름 옆에 딱지. 이름 자체는 지우지 않는다 (TODO 122) */}
                           {leftLabel(meta, name) && (
                             <span className="tag left-tag">{leftLabel(meta, name)}</span>

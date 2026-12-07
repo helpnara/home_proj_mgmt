@@ -52,14 +52,14 @@ def meta(request: Request, response: Response, conn: sqlite3.Connection = Depend
         body["vault"] = ""
         body["readonly"] = True
         body["share"] = None
-        # TODO 206 ⑫ — 명부(/api/people)는 막았는데 메타의 떠난 사람 목록이 사번 · 계정을 그대로 들고 있었다.
+        # TODO 206 ⑫ — 구성원 목록(/api/people)는 막았는데 메타의 떠난 사람 목록이 사번 · 계정을 그대로 들고 있었다.
         # 바깥에는 화면의 "떠남" 딱지에 필요한 것(이름 · 사유 · 날짜)만.
         body["people_left"] = [
             {"name": person.get("name"), "left_reason": person.get("left_reason"), "left_on": person.get("left_on")}
             for person in body.get("people_left") or []
         ]
     elif who.of(request).role in (who.LEADER, who.FAMILY):
-        # 팀장 PC (TODO 247) — 쓰기는 열지만 서버 폴더 경로 · 공유 접속 수는 관리자(서버 PC)의 것
+        # 대표 PC (TODO 247) — 쓰기는 열지만 서버 폴더 경로 · 공유 접속 수는 관리자(서버 PC)의 것
         body["readonly"] = False
         body["vault"] = ""
         body["share"] = None
@@ -107,7 +107,7 @@ def _meta(conn: sqlite3.Connection) -> dict:
         row["name"]
         for row in conn.execute("SELECT DISTINCT name FROM project_owner ORDER BY name")
     ]
-    # 유관부서 (TODO 92). 지금까지 적어 둔 팀·사람을 모아 자동완성과 거르기에 쓴다.
+    # 함께하는 곳 (TODO 92). 지금까지 적어 둔 가족·사람을 모아 자동완성과 거르기에 쓴다.
     partner_teams = [
         row["team"]
         for row in conn.execute(
@@ -151,19 +151,19 @@ def _meta(conn: sqlite3.Connection) -> dict:
         # 과제가 실제로 있는 해. 거르기 상자는 이것만 세운다 — 없는 해를 고르면 0건이다.
         "years": home_service.years(conn),
         "owners": owners,
-        # 유관부서 — 팀과 그쪽 담당자를 나눠 준다. 거르기는 둘 중 어느 쪽으로도 된다.
+        # 함께하는 곳 — 가족과 그쪽 담당자를 나눠 준다. 거르기는 둘 중 어느 쪽으로도 된다.
         "partner_teams": partner_teams,
         "partner_people": partner_people,
         # 지금 돌고 있는 배포본 (TODO 117). 저장소에서 실행하면 None.
         "build": buildinfo.read(),
         "audiences": audiences,
-        # 담당자 명부 — 자동완성이 이것을 먼저 쓰고, 없는 이름이면 화면에서 물어본다.
-        # **떠난 사람도 여기 남는다** — 빼면 지난해 담당자가 "명부에 없는 이름" 으로 잡힌다.
+        # 가족 구성원 — 자동완성이 이것을 먼저 쓰고, 없는 이름이면 화면에서 물어본다.
+        # **떠난 사람도 여기 남는다** — 빼면 지난해 담당자가 "구성원 목록에 없는 이름" 으로 잡힌다.
         "people": settings_service.known_names(),
         # 그중 떠난 사람 (TODO 122). 화면이 딱지를 붙이고 자동완성에서 뒤로 민다.
         # 떠난 날이 아직 오지 않은 사람(전배 예정)은 그날까지 여기 없다 (TODO 214 D8)
         "people_left": settings_service.left_people(),
-        # 명부의 팀장 (TODO 235) — 화면이 "팀장" 딱지를 붙이고 면담 상대에서 뺀다. 이름뿐이라 바깥에 보여도 된다
+        # 구성원 목록의 대표 (TODO 235) — 화면이 "대표" 딱지를 붙이고 면담 상대에서 뺀다. 이름뿐이라 바깥에 보여도 된다
         "leader": settings_service.leader_name(),
         "project_code": settings_service.project_code(),
         "vault": str(get_settings().vault_dir),

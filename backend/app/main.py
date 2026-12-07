@@ -68,7 +68,7 @@ async def lifespan(app: FastAPI):
     # 줄을 선다 (TODO 190 실측). 넉넉히 둔다 — SQLite 읽기는 서로 막지 않는다.
     anyio.to_thread.current_default_thread_limiter().total_tokens = THREAD_POOL_SIZE
     backup_task = asyncio.create_task(_backup_loop())
-    # 414 — 경험 파일을 미리 한 번 읽어 둔다(뒤에서). 켜진 뒤 처음 [팀역량]을 연 사람이 수백 건을 읽는 값을 치르지 않게.
+    # 414 — 경험 파일을 미리 한 번 읽어 둔다(뒤에서). 켜진 뒤 처음 [가족역량]을 연 사람이 수백 건을 읽는 값을 치르지 않게.
     try:
         yield
     finally:
@@ -190,7 +190,7 @@ async def shared_reads(request: Request, call_next):
             readcache.bump()
     if request.method != "GET" or not readcache.cacheable(path) or "if-none-match" in request.headers:
         return await call_next(request)
-    # 열쇠에 **사람**을 넣는다 (TODO 233 R12) — 팀원은 자기 면담처럼 사람마다 다른 답을 받는다. 팀장 · 읽기는 지금처럼 하나씩
+    # 열쇠에 **사람**을 넣는다 (TODO 233 R12) — 구성원은 자기 면담처럼 사람마다 다른 답을 받는다. 대표 · 읽기는 지금처럼 하나씩
     key = (path, request.url.query, who.of(request).key)
     hit = readcache.get(key)
     if hit is not None:
@@ -226,10 +226,10 @@ async def shared_reads(request: Request, call_next):
 async def readonly_share(request: Request, call_next):
     """누가 무엇을 할 수 있나 — 지키는 곳은 여기 하나 (TODO 191 · 233). 규칙은 `share.py` · `who.py` · `permissions.py`.
 
-    * 관리자(서버 PC 안) — 모두. 읽기 전용 공유 전에도 지금도 같다(247 전에는 "팀장" 이라 불렀다).
-    * 팀장(명부의 팀장 IP, TODO 247) — 서버 운영(`permissions.ADMIN_ONLY_*`)을 뺀 모두.
-    * 팀원(명부에 등록한 IP) — 읽기는 읽기 전용과 같고(막힌 것도 같다, 자기 쓰다 만 글만 열린다), 쓰기는 **허용 목록**(담당 과제의
-      진행일지 · 첨부 · 개요)만. 고친 것은 쓰기 기록(edits)에 남는다 — 팀장 홈의 "팀원이 고친 것".
+    * 관리자(서버 PC 안) — 모두. 읽기 전용 공유 전에도 지금도 같다(247 전에는 "대표" 이라 불렀다).
+    * 대표(구성원 목록의 대표 IP, TODO 247) — 서버 운영(`permissions.ADMIN_ONLY_*`)을 뺀 모두.
+    * 구성원(구성원 목록에 등록한 IP) — 읽기는 읽기 전용과 같고(막힌 것도 같다, 자기 쓰다 만 글만 열린다), 쓰기는 **허용 목록**(담당 과제의
+      진행일지 · 첨부 · 개요)만. 고친 것은 쓰기 기록(edits)에 남는다 — 대표 홈의 "구성원이 고친 것".
     * 그 밖(등록 안 한 사내 PC · 가상 PC · 공용 PC) — 읽기만 (191).
     * 누구든 — 다른 사이트에서 온 쓰기(Origin 이 이 서버가 아님)는 받지 않는다 (233 R5).
     """
@@ -290,7 +290,7 @@ async def readonly_share(request: Request, call_next):
     if (path.startswith("/api/") and path not in SWITCH_OPEN_PATHS and mode_service.switching()
             and request.headers.get(mode_service.SEED_HEADER) != mode_service.seed_token()):
         return JSONResponse({"detail": SWITCHING_DETAIL}, status_code=503)
-    # 295 — 체험 중에는 서버 PC 만 쓴다. 팀원 · 팀장 PC 가 가상 자료를 실제로 알고 쓰지 않게(화면은 안내만 보인다)
+    # 295 — 체험 중에는 서버 PC 만 쓴다. 구성원 · 대표 PC 가 가상 자료를 실제로 알고 쓰지 않게(화면은 안내만 보인다)
     if user.role != who.OWNER and path.startswith("/api/") and path not in DEMO_OPEN_PATHS and get_settings().mode == "demo":
         return JSONResponse({"detail": DEMO_DETAIL}, status_code=403)
     if user.role == who.OWNER:
@@ -299,8 +299,8 @@ async def readonly_share(request: Request, call_next):
             _record_edit(user, request.method, path)
         return response
     if user.role in (who.LEADER, who.FAMILY):
-        # 팀장 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
-        # 가정용 TODO 5 — 구성원은 그에 더해 설정 · 명부 · 백업 · 업데이트를 바꾸지 못한다(permissions.family_denied)
+        # 대표 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
+        # 가정용 TODO 5 — 구성원은 그에 더해 설정 · 구성원 목록 · 백업 · 업데이트를 바꾸지 못한다(permissions.family_denied)
         blocked = ""
         if permissions.admin_only(path):
             response = JSONResponse({"detail": permissions.ADMIN_ONLY_DETAIL}, status_code=403)
@@ -340,7 +340,7 @@ async def readonly_share(request: Request, call_next):
 
 
 def _record_edit(user: "who.User", method: str, path: str) -> None:
-    """팀장의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 에 쓴다(홈의 "팀원이 고친 것" 에는 들지 않는다)."""
+    """대표의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 에 쓴다(홈의 "구성원이 고친 것" 에는 들지 않는다)."""
     action = permissions.action_of(method, path)
     if action is None:
         return
@@ -554,7 +554,7 @@ app.include_router(linkfix.router)
 app.include_router(drafts.router)
 # 다년도 과제 로드맵 (TODO 174)
 app.include_router(roadmap.router)
-# 팀원 면담 (TODO 182)
+# 구성원 면담 (TODO 182)
 app.include_router(edits.router)
 app.include_router(restore.router)  # 전체 백업에서 되살리기 (TODO 246)
 app.include_router(mode.router)  # 체험 · 내 자료 (TODO 295)

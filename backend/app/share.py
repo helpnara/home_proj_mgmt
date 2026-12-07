@@ -6,9 +6,9 @@
 바깥에서 온 요청은 **읽기만**. 로그인 · 사용자 개념 없이도 안전하다(그것은 2단계, 로드맵-확산단계 3.3).
 
 * GET · HEAD · OPTIONS 만 통과. 나머지 53개 쓰기 끝점은 403 — "읽기 전용으로 공유 중입니다".
-* 읽기여도 보여 주면 안 되는 것은 403: 서버 PC 의 폴더 목록(folders) · vault 전체 zip(backup) · 설정(백업 경로 · 명부) ·
-  오류 기록 · 삭제 보관함 · 이전 버전 · 남이 쓰다 만 글(drafts) · 깨진 링크 · health(폴더 경로) · 명부(people — 사번 칸).
-* 면담 기록은 **빈 목록** — 있는지조차 보이지 않게 (182: 팀장 본인만). 팀원역량 요약의 면담 칸도 비운다.
+* 읽기여도 보여 주면 안 되는 것은 403: 서버 PC 의 폴더 목록(folders) · vault 전체 zip(backup) · 설정(백업 경로 · 구성원 목록) ·
+  오류 기록 · 삭제 보관함 · 이전 버전 · 남이 쓰다 만 글(drafts) · 깨진 링크 · health(폴더 경로) · 구성원 목록(people — 사번 칸).
+* 면담 기록은 **빈 목록** — 있는지조차 보이지 않게 (182: 대표 본인만). 구성원역량 요약의 면담 칸도 비운다.
 * 바깥에서 온 요청은 주소 · 시각 · 끝점 · 결과만 하루 파일로 남긴다(`.logs/access-<날짜>.jsonl`). 누가 무엇을 봤는지의 내용은 적지 않는다.
   설정 → 점검이 "오늘 N명" 을 보인다.
 * **주인 PC 는 자기 주소 어느 것으로 열어도 주인이다** (TODO 206 ㉖). 127.0.0.1 · ::1 · localhost 뿐 아니라 서버의
@@ -82,7 +82,7 @@ def is_local_host(host: str | None) -> bool:
 BLOCKED_PREFIXES = (
     "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash",
     "/api/versions", "/api/drafts", "/api/maintenance", "/api/health", "/api/people",  # maintenance = 링크 점검 (TODO 220)
-    "/api/edits",  # 누가 무엇을 고쳤나 — 팀장의 홈 (TODO 233)
+    "/api/edits",  # 누가 무엇을 고쳤나 — 대표의 홈 (TODO 233)
     "/api/update",
     # API 문서 — 끝점 전체 · 스키마 필드명이 보인다 (TODO 206 ㉘)
     "/openapi.json", "/docs", "/redoc",
@@ -105,7 +105,7 @@ def is_remote(request: Request) -> bool:
     return client is None or not is_local_host(client.host)
 
 
-# 팀원(등록한 IP, TODO 233)에게는 열리는 것 — 자기 쓰다 만 글(사람마다 따로 둔다)
+# 구성원(등록한 IP, TODO 233)에게는 열리는 것 — 자기 쓰다 만 글(사람마다 따로 둔다)
 MEMBER_OPEN_PREFIXES = ("/api/drafts",)
 
 
@@ -150,7 +150,7 @@ def origin_ok(origin: str | None) -> bool:
 # 서버 PC 의 브라우저를 거쳐 화면 내용을 읽어 갈 수 있었다(Origin 검사는 쓰기만 본다). 브라우저는 Host 를 바꿔 보낼 수 없다.
 # 받는 이름 — localhost · 이 PC 의 IP · PC 이름(짧은 이름 · 사내 DNS 의 긴 이름). 따로 쓰는 별칭이 있으면
 # 환경 변수 MD_MGMT_ALLOWED_HOSTS(쉼표)로 더한다.
-FOREIGN_HOST = "이 주소로는 열 수 없습니다 — 팀장이 알려 준 주소(http://PC이름:포트)로 접속해 주세요."
+FOREIGN_HOST = "이 주소로는 열 수 없습니다 — 대표가 알려 준 주소(http://PC이름:포트)로 접속해 주세요."
 _TEST_HOSTS = frozenset({"testserver", "testclient"})
 
 
@@ -173,21 +173,21 @@ def host_ok(host_header: str | None) -> bool:
 
 
 def share_url(port: int | None) -> str:
-    """팀원에게 알려 줄 주소 — IP 는 바뀔 수 있으니 PC 이름으로."""
+    """구성원에게 알려 줄 주소 — IP 는 바뀔 수 있으니 PC 이름으로."""
     return f"http://{socket.gethostname()}:{port or 8000}"
 
 
 # ── 접속 기록 — 바깥에서 온 요청만, 내용 없이 ────────────────────────────────
 _lock = threading.Lock()
 _today: dict[str, Any] = {"date": None, "ips": set(), "requests": 0}
-# 오늘 접속한 주소마다 마지막 시각 · 요청 수 (TODO 233) — 설정 → 명부에서 등록 안 된 주소를 골라 사람에게 붙인다
+# 오늘 접속한 주소마다 마지막 시각 · 요청 수 (TODO 233) — 설정 → 구성원 목록에서 등록 안 된 주소를 골라 사람에게 붙인다
 _seen: dict[str, dict[str, Any]] = {}
 
 
 def record_access(ip: str, method: str, path: str, status: int, name: str = "", *,
                   ms: int | None = None, role: str = "", blocked: str = "") -> None:
     today = date.today().isoformat()
-    # 팀원(등록한 IP)이면 누구인지도 (TODO 233) — 내용은 여전히 적지 않는다
+    # 구성원(등록한 IP)이면 누구인지도 (TODO 233) — 내용은 여전히 적지 않는다
     # 375 — 걸린 시간(ms) · 역할(leader · member · viewer) · 막힌 까닭(host · origin · admin · permission · readonly)
     extra: dict[str, Any] = {}
     if ms is not None:

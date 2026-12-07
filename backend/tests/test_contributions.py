@@ -118,7 +118,7 @@ def test_member_writes_only_own_row_and_not_the_period(team):
     other = member.put(f"/api/projects/{pid}/contributions/나팀원", json={"did": "남의 회고"})
     assert other.status_code == 403 and "자기 줄만" in other.json()["detail"]
     period = member.put(f"/api/projects/{pid}/contributions/가팀원", json={"from": "2026-05-01"})
-    assert period.status_code == 403 and "팀장" in period.json()["detail"]
+    assert period.status_code == 403 and "대표" in period.json()["detail"]
     # 지금 값 그대로 보내는 것은 된다(화면이 양식 전체를 보낼 때)
     same = member.put(f"/api/projects/{pid}/contributions/가팀원", json={"from": "2026-03-02", "result": "수집 2주 단축"})
     assert same.status_code == 200, same.text

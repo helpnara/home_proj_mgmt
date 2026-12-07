@@ -75,7 +75,7 @@ export default function HandoverDialog({
         <h2>{title}</h2>
         <div className="hint name-dialog-message">
           과제마다 받을 사람을 고를 수 있습니다. 칸을 비워 두면 그 과제는 넘기지 않습니다. 끝난 과제는 그대로 둡니다 — 그때 그 사람이 한
-          것은 사실이기 때문입니다. 명부에서 이름이 사라지지는 않습니다.
+          것은 사실이기 때문입니다. 구성원 목록에서 이름이 사라지지는 않습니다.
         </div>
         {done ? (
           <div className="name-dialog-done" role="status">

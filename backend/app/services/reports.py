@@ -42,7 +42,7 @@ DRAFT_TEMPLATE = """## 정리 요약
 def default_report_date(today: date_cls | None = None) -> str:
     """다음 정리 예정일. 오늘이 정리 요일이면 오늘, 아니면 돌아오는 그 요일.
 
-    정리 요일은 팀마다 다르므로 설정에서 읽는다 (기본값 화요일).
+    정리 요일은 가족마다 다르므로 설정에서 읽는다 (기본값 화요일).
     리마인더도 **같은 값**을 본다 — 따로 두면 "내일 정리입니다" 안내가
     실제 정리 예정일과 어긋난다.
     """
@@ -134,7 +134,7 @@ def create_draft(
     # 정리일 이후에 쓴 기록은 이 정리에 담지 않는다 (TODO 81).
     entries = unreported_entries(conn, project_id, until=report_date)
     # 지난 정리에서 받고 아직 답하지 않은 지시가 있으면 초안 맨 위에 딸려 들어간다 (TODO 107).
-    # 답했는지는 팀장 머릿속에만 있었다 — 다음 초안이 먼저 물어보게 한다.
+    # 답했는지는 대표 머릿속에만 있었다 — 다음 초안이 먼저 물어보게 한다.
     pending = open_feedback(conn, project_id)
     meta: dict[str, Any] = {
         "report_date": report_date,
@@ -192,8 +192,8 @@ def open_feedback(conn: sqlite3.Connection, project_id: str) -> list[sqlite3.Row
 
 
 def open_feedback_list(conn: sqlite3.Connection, project_ids: list[str] | None = None, limit: int = 5) -> dict[str, Any]:
-    """334 — 답하지 않은 지시사항, 팀 전체(또는 그 과제들). 오래된 것 먼저 · 건수는 자르기 전 수.
-    예전에는 정리 이력에서 거르기를 켜야만 보였다 — 홈 · 팀원 내 할 일에 세운다."""
+    """334 — 답하지 않은 지시사항, 가족 전체(또는 그 과제들). 오래된 것 먼저 · 건수는 자르기 전 수.
+    예전에는 정리 이력에서 거르기를 켜야만 보였다 — 홈 · 구성원 내 할 일에 세운다."""
     # 정리 이력의 "답하지 않은 지시만" 거르기와 같은 조건 — 두 곳의 건수가 늘 같다
     where = ("r.frozen_at IS NOT NULL AND r.feedback IS NOT NULL AND TRIM(r.feedback) <> ''"
              " AND (r.feedback_done IS NULL OR r.feedback_done = '')")
@@ -299,7 +299,7 @@ def update_report(conn: sqlite3.Connection, report_id: int, updates: dict[str, A
     if body is not None and body != doc.body:
         rules.check_body(body)  # TODO 214 D14
     if "audience" in updates:
-        # 받는 사람 — 만들 때처럼 앞뒤 공백을 걷는다. "팀장" 과 "팀장 " 이 따로 쌓였다 (TODO 214 F11)
+        # 받는 사람 — 만들 때처럼 앞뒤 공백을 걷는다. "대표" 과 "대표 " 이 따로 쌓였다 (TODO 214 F11)
         updates["audience"] = rules.clean_text(updates["audience"]) or None
 
     # 정리일을 바꾸면 폴더도 함께 옮긴다.
@@ -413,7 +413,7 @@ def last_report_info(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row |
     """마지막으로 **확정한** 정리 한 건.
 
     `project.last_reported_at` 은 날짜만 들고 있어 "언제"까지만 답한다. 정작 알고 싶은 것은
-    **누구에게 정리했는가**다 — 팀 주간회의에 올린 것과 전사 정리에 올린 것은 같은 날짜라도
+    **누구에게 정리했는가**다 — 가족 주간회의에 올린 것과 전사 정리에 올린 것은 같은 날짜라도
     수준이 다르다. 여기서 그 한 건을 통째로 집어 온다.
     """
     return conn.execute(
@@ -1040,7 +1040,7 @@ def month_grid(conn: sqlite3.Connection, year: str | None) -> dict:
     화면이 몇 건을 뺐는지 밝힐 수 있게 `skipped` 로 함께 알려 준다.
 
     **홈이 아니라 정리 이력 화면의 것이다** (TODO 79). 과제가 늘면 줄이 그만큼 늘어
-    홈의 "한눈에" 성격과 어긋난다 — 50명 팀이면 과제가 수백 건이다.
+    홈의 "한눈에" 성격과 어긋난다 — 50명 가족이면 과제가 수백 건이다.
     """
     if not year:
         return {"projects": [], "reports": [], "skipped": 0}

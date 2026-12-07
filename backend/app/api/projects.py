@@ -140,10 +140,10 @@ def _owners(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def _partners(conn: sqlite3.Connection, project_id: str) -> list[dict]:
-    """유관부서를 팀 단위로 묶어 돌려준다 (TODO 92).
+    """함께하는 곳을 가족 단위로 묶어 돌려준다 (TODO 92).
 
-    저장은 (팀, 사람) 한 쌍이 한 줄이지만, 화면과 문서는 **팀 하나에 사람 여럿**으로 본다.
-    담당자가 없는 팀은 `person` 이 빈 줄 하나로 들어 있으므로 사람 목록이 비어 나간다.
+    저장은 (가족, 사람) 한 쌍이 한 줄이지만, 화면과 문서는 **가족 하나에 사람 여럿**으로 본다.
+    담당자가 없는 가족은 `person` 이 빈 줄 하나로 들어 있으므로 사람 목록이 비어 나간다.
     """
     grouped: dict[str, dict] = {}
     for row in conn.execute(
@@ -159,7 +159,7 @@ def _partners(conn: sqlite3.Connection, project_id: str) -> list[dict]:
 class _Batch:
     """목록을 그릴 때 **과제마다 묻지 않고** 한 번에 모아 둔 것 (TODO 190).
 
-    담당자 · 유관부서 · 태그 · 선행 과제 · 기록 수 — 과제 200건이면 1,000 문장이 5 문장이 된다.
+    담당자 · 함께하는 곳 · 태그 · 선행 과제 · 기록 수 — 과제 200건이면 1,000 문장이 5 문장이 된다.
     한 건만 그릴 때(`_serialize(conn, row)`)는 쓰지 않고 그 과제만 묻는다.
     """
 
@@ -199,7 +199,7 @@ def _serialize(
         "type": row["type"],
         "group": row["grp"],
         "owners": batch.owners.get(pid, []) if batch else _owners(conn, pid),
-        # 함께 일하는 팀과 그쪽 담당자 (TODO 92)
+        # 함께 일하는 가족과 그쪽 담당자 (TODO 92)
         "partners": list(batch.partners.get(pid, {}).values()) if batch else _partners(conn, pid),
         "start_date": row["start_date"],
         "due_date": row["due_date"],
@@ -345,7 +345,7 @@ def list_projects(
         where.append("p.type = ?")
         params.append(type)
     if partner:
-        # 팀 이름으로도, 그쪽 담당자 이름으로도 걸린다 — 어느 쪽을 기억하고 있든 찾힌다.
+        # 가족 이름으로도, 그쪽 담당자 이름으로도 걸린다 — 어느 쪽을 기억하고 있든 찾힌다.
         where.append(
             "p.id IN (SELECT pp.project_id FROM project_partner pp"
             "          WHERE pp.team = ? OR pp.person = ?)"
@@ -427,7 +427,7 @@ def create_project(payload: ProjectCreate, conn: sqlite3.Connection = Depends(ge
 def retro_due(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """회고를 적을 과제 (TODO 237 A3) — **내 것**, 끝난 지 1년 안, 회고(내가 한 일 · 결과)가 모두 빈 것. 홈 [할 일] 이 그린다.
 
-    나 = 팀원 PC 면 그 사람, 서버 PC 면 명부의 팀장(없으면 설정의 작성자). 읽기 전용(누군지 모름)은 빈 목록.
+    나 = 구성원 PC 면 그 사람, 서버 PC 면 구성원 목록의 대표(없으면 설정의 작성자). 읽기 전용(누군지 모름)은 빈 목록.
     """
     name = _me(request)
     if not name:
@@ -436,7 +436,7 @@ def retro_due(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> d
 
 
 def _me(request: Request) -> str:
-    """나 = 팀원 PC 면 그 사람, 서버 PC 면 명부의 팀장(없으면 설정의 작성자), 읽기 전용은 아무도 아님."""
+    """나 = 구성원 PC 면 그 사람, 서버 PC 면 구성원 목록의 대표(없으면 설정의 작성자), 읽기 전용은 아무도 아님."""
     user = who.of(request)
     if user.author:
         return user.author
@@ -515,7 +515,7 @@ class RequestClose(BaseModel):
 
 @router.get("/requests/pending")
 def pending_requests(conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """365 (D7) — 답하지 않은 팀원의 완료 · 보류 요청. 팀장 홈이 쓴다."""
+    """365 (D7) — 답하지 않은 구성원의 완료 · 보류 요청. 대표 홈이 쓴다."""
     from ..services import member_requests
 
     return {"items": member_requests.pending(conn)}
@@ -524,7 +524,7 @@ def pending_requests(conn: sqlite3.Connection = Depends(get_db)) -> dict:
 @router.post("/{project_id}/request", status_code=201)
 def make_request(project_id: str, payload: MemberRequest, request: Request,
                  conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """365 (D7) — 팀원이 [완료 요청] · [보류 요청]. 결재가 아니라 진행일지 한 줄 + 팀장 홈 표시."""
+    """365 (D7) — 구성원이 [완료 요청] · [보류 요청]. 결재가 아니라 진행일지 한 줄 + 대표 홈 표시."""
     from ..services import member_requests
 
     user = who.of(request)
@@ -540,7 +540,7 @@ def make_request(project_id: str, payload: MemberRequest, request: Request,
 
 @router.post("/{project_id}/request/close")
 def close_request(project_id: str, payload: RequestClose, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """365 — 팀장이 [그대로 두기]. 상태를 바꾸면 이것 없이도 저절로 내려간다."""
+    """365 — 대표가 [그대로 두기]. 상태를 바꾸면 이것 없이도 저절로 내려간다."""
     from ..services import member_requests
 
     try:
@@ -552,7 +552,7 @@ def close_request(project_id: str, payload: RequestClose, conn: sqlite3.Connecti
 
 @router.get("/my-work")
 def my_work(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """내 할 일 (TODO 242 C1 · C3) — 내 진행 과제(마지막 일지 · 마감) · 회고를 적을 과제 · 팀장의 인정 한 줄. 팀원 PC 의 홈 [할 일] 이 그린다."""
+    """내 할 일 (TODO 242 C1 · C3) — 내 진행 과제(마지막 일지 · 마감) · 회고를 적을 과제 · 대표의 인정 한 줄. 구성원 PC 의 홈 [할 일] 이 그린다."""
     name = _me(request)
     if not name:
         return {"name": "", "projects": [], "retro_due": [], "praises": [], "stale_days": my_work_service.STALE_DAYS,
@@ -582,7 +582,7 @@ def next_id(start_date: str | None = Query(None)) -> dict:
 
 
 def _praise_visible(user: "who.User", name: str) -> bool:
-    """인정 한 줄을 볼 수 있나 (TODO 242 A2) — 관리자 · 팀장(247)과 그 사람만. 읽기 전용 · 다른 팀원에게는 빼고 준다."""
+    """인정 한 줄을 볼 수 있나 (TODO 242 A2) — 관리자 · 대표(247)과 그 사람만. 읽기 전용 · 다른 구성원에게는 빼고 준다."""
     return user.manages or (user.role == who.MEMBER and user.name == name)
 
 
@@ -645,7 +645,7 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     data["moved_entries"] = entry_move.moved_trail(conn, project_id)
     # 마친 과제 (TODO 244 A4) — 완료된 과제의 [담당과 역할] 위 띠
     data["done_summary"] = svc.done_summary(conn, project_id) if data["status"] == "done" else None
-    # 팀 안에서 쓴 기술 · 도구 — 양식의 골라 넣기 (TODO 239)
+    # 가족 안에서 쓴 기술 · 도구 — 양식의 골라 넣기 (TODO 239)
     data["known_skills"] = svc.known_skills(conn)
     return data
 
@@ -695,7 +695,7 @@ def update_contribution(
     project_id: str, name: str, payload: ContributionUpdate, request: Request,
     conn: sqlite3.Connection = Depends(get_db),
 ) -> dict:
-    """한 사람의 역할 · 맡은 부분 · 담당 기간 · 회고 (TODO 237). 팀원은 자기 줄만, 기간은 팀장만."""
+    """한 사람의 역할 · 맡은 부분 · 담당 기간 · 회고 (TODO 237). 구성원은 자기 줄만, 기간은 대표만."""
     user = who.of(request)
     current = conn.execute("SELECT updated_at FROM project WHERE id = ?", (project_id,)).fetchone()
     if current is None:
@@ -727,7 +727,7 @@ def update_project(
     project_id: str, payload: ProjectUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
     changes = payload.changes()
-    # 팀원은 개요 본문만 (TODO 233 ②) — 담당인지는 미들웨어(permissions.check)가 이미 봤다
+    # 구성원은 개요 본문만 (TODO 233 ②) — 담당인지는 미들웨어(permissions.check)가 이미 봤다
     if who.of(request).role == who.MEMBER and not permissions.member_fields_ok(changes):
         raise HTTPException(status_code=403, detail=permissions.PROJECT_FIELDS_DENIED)
     current = conn.execute("SELECT updated_at, body FROM project WHERE id = ?", (project_id,)).fetchone()

@@ -76,7 +76,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     <span key={name}>
                       {i > 0 && ", "}
                       {name}
-                      {isLeader(meta, name) && <span className="tag leader-tag">팀장</span>}
+                      {isLeader(meta, name) && <span className="tag leader-tag">대표</span>}
                       {/* 떠난 사람이면 딱지. 이름은 지우지 않는다 (TODO 122) */}
                       {leftLabel(meta, name) && (
                         <span className="tag left-tag">{leftLabel(meta, name)}</span>
@@ -87,14 +87,14 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               )}
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
-            {/* 292 D — 필요 역량 · [후보 보기](팀장 화면만) */}
+            {/* 292 D — 필요 역량 · [후보 보기](대표 화면만) */}
             <NeedSkillsLine skills={project.need_skills ?? []} />
             {/* 다년도 과제의 줄기 (TODO 172) — 이어진 과제를 단계별로. 한 단계에 여럿일 수 있다 */}
-            {/* 유관부서 (TODO 92). 누르면 그 팀·사람과 함께 하는 과제만 걸러 본다 —
+            {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 과제만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
             {(project.partners ?? []).length > 0 && (
               <div className="meta-line partner-line">
-                <span className="muted">유관부서</span>
+                <span className="muted">함께하는 곳</span>
                 {project.partners.map((partner) => (
                   <span key={partner.team} className="partner-chip">
                     <a href={listLink({ partner: partner.team })}>{partner.team}</a>
@@ -114,7 +114,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           </div>
           <div className="detail-actions">
             <ExportMenu projectId={project.id} />
-            {/* 365 (D7) — 팀원은 상태를 바꾸지 못한다. 대신 팀장에게 완료 · 보류를 요청한다(진행일지 한 줄 + 팀장 홈) */}
+            {/* 365 (D7) — 구성원은 상태를 바꾸지 못한다. 대신 대표에게 완료 · 보류를 요청한다(진행일지 한 줄 + 대표 홈) */}
             {memberEdit && !["done", "dropped"].includes(project.status) && (
               <>
                 {(["done", "on_hold"] as const).filter((kind) => kind !== project.status).map((kind) => (
@@ -124,11 +124,11 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     data-testid={`request-${kind}`}
                     onClick={async () => {
                       const label = kind === "done" ? "완료" : "보류";
-                      const note = window.prompt(`팀장에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
+                      const note = window.prompt(`대표에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
                       if (note === null) return;
                       try {
                         await api.memberRequest(project.id, kind, note);
-                        notifyInfo(`${label} 요청을 남겼습니다 — 팀장 홈에 보입니다.`);
+                        notifyInfo(`${label} 요청을 남겼습니다 — 대표 홈에 보입니다.`);
                         void load();
                       } catch (err) {
                         notifyError((err as Error).message);
@@ -238,7 +238,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           <div className="card clone-panel">
             <h2>새 과제 — {project.id} 를 바탕으로</h2>
             <p className="hint">
-              과제명 · 담당자 · 유관부서 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 과제가 <b>선행 과제</b>로 이어집니다. 진행일지 ·
+              과제명 · 담당자 · 함께하는 곳 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 과제가 <b>선행 과제</b>로 이어집니다. 진행일지 ·
               정리 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
               남지 않습니다.
             </p>
@@ -260,7 +260,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
 
 
 
-        {/* 번호의 연도가 시작일과 어긋났으면 여기서 알린다 (TODO 95) — 번호를 옮기는 것은 팀장 (233) */}
+        {/* 번호의 연도가 시작일과 어긋났으면 여기서 알린다 (TODO 95) — 번호를 옮기는 것은 대표 (233) */}
         {!memberEdit && <YearFixNote
           project={project}
           onMoved={(newId) => {
@@ -443,7 +443,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
         )}
       </div>
 
-      {/* 305 — 홈 "팀원이 고친 것" 에서 왔다: 누가 · 언제 · 무엇, 바뀐 줄 수, [고치기 전 전체 보기] · [표시 끄기] */}
+      {/* 305 — 홈 "구성원이 고친 것" 에서 왔다: 누가 · 언제 · 무엇, 바뀐 줄 수, [고치기 전 전체 보기] · [표시 끄기] */}
       {changed && changeOn && (
         <div className="card edit-band" role="status" data-testid="edit-band">
           <div className="edit-band-head">

@@ -84,7 +84,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     error.status = response.status;   // 333 — 권한(403)으로 숨기는 카드와 못 불러온 카드를 가린다
     throw error;
   }
-  // 354 — 지우기가 삭제 보관함으로 옮겼으면 [되돌리기] 알림(보관함을 다룰 수 있는 팀장 · 관리자만)
+  // 354 — 지우기가 삭제 보관함으로 옮겼으면 [되돌리기] 알림(보관함을 다룰 수 있는 대표 · 관리자만)
   const trashed = response.headers.get("x-trash-name");
   if (trashed && isManager()) offerUndo(decodeURIComponent(trashed));
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
@@ -172,7 +172,7 @@ export const api = {
     request<{ items: { id: string; title: string; status: string; relation: string }[] }>(`/api/projects/${encodeURIComponent(id)}/move-targets`),
   updateProject: (id: string, payload: Partial<Project> & { base_updated_at?: string; base_body_rev?: string }) =>
     invalidating(request<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(payload) })),
-  /** 담당과 역할 한 사람 줄 (TODO 237) — 보낸 칸만 바뀐다. 팀원은 자기 줄만, 기간은 팀장만 */
+  /** 담당과 역할 한 사람 줄 (TODO 237) — 보낸 칸만 바뀐다. 구성원은 자기 줄만, 기간은 대표만 */
   updateContribution: (
     id: string,
     name: string,
@@ -191,7 +191,7 @@ export const api = {
   presenceLeave: (target: string, client: string) =>
     request<void>("/api/presence/leave", { method: "POST", body: JSON.stringify({ target, client }), keepalive: true }),
   presenceList: (client: string) => request<{ items: { target: string; people: PresencePerson[] }[] }>(`/api/presence?client=${encodeURIComponent(client)}`),
-  // 팀 역량 · 기술 스택 (TODO 284) — 팀장 · 관리자만
+  // 가족 역량 · 기술 스택 (TODO 284) — 대표 · 관리자만
   // 업데이트 (TODO 298) — 서버 PC 만
   updateStatus: () => request<UpdateStatus>("/api/update"),
   applyUpdate: (name: string, backup: boolean) => request<UpdateJob>("/api/update", { method: "POST", body: JSON.stringify({ name, backup }) }),
@@ -277,9 +277,9 @@ export const api = {
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   setPassword: (name: string, password: string | null) =>
     request<{ name: string; has_password: boolean }>("/api/people/password", { method: "POST", body: JSON.stringify({ name, password }) }),
-  // 팀원이 고친 것 — 팀장 홈 (TODO 233 ⑥)
+  // 구성원이 고친 것 — 대표 홈 (TODO 233 ⑥)
   recentEdits: () => request<{ days: number; items: EditItem[] }>("/api/edits/recent"),
-  // 305 — 팀원이 고친 곳(고치기 전 보관본 ↔ 지금)
+  // 305 — 구성원이 고친 곳(고치기 전 보관본 ↔ 지금)
   editDiff: (params: Record<string, string | number | undefined>) => {
     const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return request<EditDiff>(`/api/edits/diff?${query.toString()}`);
@@ -288,13 +288,13 @@ export const api = {
     request<{ people: Person[] }>("/api/people", { method: "PUT", body: JSON.stringify({ people }) }),
   addPerson: (name: string) =>
     request<{ people: Person[] }>("/api/people", { method: "POST", body: JSON.stringify({ name }) }),
-  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **명부는 그대로** 두고, 끝난 과제는 뺀다. */
+  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **구성원 목록은 그대로** 두고, 끝난 과제는 뺀다. */
   handover: (old: string, next: string, includeFinished = false, more?: { assignments?: Record<string, string>; memo?: string }) =>
     request<{ count: number; changed: string[] }>("/api/people/handover", {
       method: "POST",
       body: JSON.stringify({ old, new: next, include_finished: includeFinished, ...(more ?? {}) }),
     }),
-  /** 370 — 일지에 팀장 메모 · 담당자의 답 */
+  /** 370 — 일지에 대표 메모 · 담당자의 답 */
   addEntryMemo: (entryId: number, text: string) =>
     request<Entry>(`/api/entries/${entryId}/memo`, { method: "POST", body: JSON.stringify({ text }) }),
   answerEntryMemo: (entryId: number, text: string) =>
@@ -312,7 +312,7 @@ export const api = {
   applyProjectRestore: (token: string, key: string, mode: "new" | "overwrite") =>
     request<{ id: string; title: string; from_id: string; renumbered: boolean; replaced: string | null }>(
       "/api/backup/restore/project", { method: "POST", body: JSON.stringify({ token, key, mode }) }),
-  /** 365 — 팀원의 완료 · 보류 요청 */
+  /** 365 — 구성원의 완료 · 보류 요청 */
   memberRequest: (projectId: string, kind: "done" | "on_hold", note: string) =>
     request<{ entry_id: number }>(`/api/projects/${encodeURIComponent(projectId)}/request`, {
       method: "POST", body: JSON.stringify({ kind, note }),
@@ -322,7 +322,7 @@ export const api = {
     request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(projectId)}/request/close`, {
       method: "POST", body: JSON.stringify({ note }),
     }),
-  /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 유관부서 담당) */
+  /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 함께하는 곳 담당) */
   handoverTargets: (old: string) =>
     request<{ projects: { id: string; title: string; status: string; role: string }[] }>(
       `/api/people/handover?old=${encodeURIComponent(old)}`,
@@ -416,7 +416,7 @@ export const api = {
       "/api/settings/project-types",
       { method: "PUT", body: JSON.stringify({ types }) },
     ),
-  /** 과제 번호를 새 팀 코드로 한 번에 맞춘다. preview 는 파일을 건드리지 않는다. */
+  /** 과제 번호를 새 번호 앞 코드로 한 번에 맞춘다. preview 는 파일을 건드리지 않는다. */
   renumberPreview: (code: string) =>
     request<RenumberPlan>("/api/settings/project-code/renumber/preview", {
       method: "POST",

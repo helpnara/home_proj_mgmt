@@ -326,7 +326,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       <div className="card picked">
         <div className="card-head">
           <h2>이번 주 정리 묶음 ({picked.length})</h2>
-          {/* 묶음은 이 브라우저의 localStorage 뿐이다 — 읽기 전용 공유에서 담아 봐야 팀장 PC 에는 없다. 헷갈리지 않게 뺀다 (TODO 208) */}
+          {/* 묶음은 이 브라우저의 localStorage 뿐이다 — 읽기 전용 공유에서 담아 봐야 대표 PC 에는 없다. 헷갈리지 않게 뺀다 (TODO 208) */}
           {picks.length > 0 && !readonly && (
             <button
               className="ghost"
@@ -414,7 +414,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                 )}
               </td>
               <td>
-                {/* 같은 날짜라도 팀 주간회의와 전사 정리는 수준이 다르다.
+                {/* 같은 날짜라도 가족 주간회의와 전사 정리는 수준이 다르다.
                     누른 곳에서 그때 무엇을 정리했는지 바로 열어 볼 수 있게 한다. */}
                 {item.last_report_audience ? (
                   item.last_report_id ? (

@@ -14,7 +14,7 @@ export default function ProjectFilesCard({ v }: { v: DetailView }) {
 
   return (
     <>
-      {/* 첨부 자료 묶음 — 정리 · 지우기는 팀장 (233). 팀원은 기록 · 개요 편집기 안에서 붙이고 뗀다 */}
+      {/* 첨부 자료 묶음 — 정리 · 지우기는 대표 (233). 구성원은 기록 · 개요 편집기 안에서 붙이고 뗀다 */}
       <div className="card readonly-zone" id="detail-files">
         <div className="card-head">
           <h2>

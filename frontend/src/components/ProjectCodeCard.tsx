@@ -10,9 +10,9 @@ import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
 
 /**
- * 과제 번호의 팀·부문 코드.
+ * 과제 번호의 번호 앞 코드.
  *
- * 지금은 `2026-001`. 팀장이 여럿이 되면 번호가 겹친다.
+ * 지금은 `2026-001`. 대표가 여럿이 되면 번호가 겹친다.
  * 코드를 넣어 두면 이후 만드는 과제가 `2026-소재-001` 이 된다.
  *
  * 코드를 나중에 정하면 이미 만든 과제(`2026-001`)와 새 과제(`2026-소재-001`)의 형태가 갈린다.
@@ -38,7 +38,7 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
   }, []);
 
   const year = new Date().getFullYear();
-  // 팀 코드는 한글 · 영문 · 숫자만 (TODO 214 D16) — `팀-2` 는 번호 나누기가 깨지고 `&` 는 임시 보관이 늘 실패했다.
+  // 번호 앞 코드는 한글 · 영문 · 숫자만 (TODO 214 D16) — `가족-2` 는 번호 나누기가 깨지고 `&` 는 임시 보관이 늘 실패했다.
   // 틀린 코드로 된 번호는 미리보기에도 세우지 않는다
   const problem = projectCodeProblem(code);
   const preview = problem ? null : code.trim() ? `${year}-${code.trim()}-001` : `${year}-001`;
@@ -100,8 +100,8 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
     <div className="card project-code-card" onKeyDown={enterToSave(() => void save(), canSave)}>
       <IconTitle icon={Hash}>과제 번호 체계</IconTitle>
       <CardIntro id="project-code">
-        비워 두면 지금처럼 <code>{year}-001</code> 입니다. 팀·부문 코드를 넣으면{" "}
-        <code>{year}-소재-001</code> 처럼 붙습니다. 여러 팀장이 함께 쓰게 될 때 번호가 겹치지 않게
+        비워 두면 지금처럼 <code>{year}-001</code> 입니다. 번호 앞 코드를 넣으면{" "}
+        <code>{year}-소재-001</code> 처럼 붙습니다. 여러 대표가 함께 쓰게 될 때 번호가 겹치지 않게
         하는 자리입니다.
         <br />
         저장은 <b>다음에 만드는 과제부터</b> 적용됩니다. 이미 만든 과제까지 같은 형태로 맞추려면
@@ -110,7 +110,7 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
       </CardIntro>
       <div className="form-row">
         <label>
-          팀·부문 코드
+          번호 앞 코드
           <input
             value={code}
             onChange={(event) => setCode(event.target.value)}

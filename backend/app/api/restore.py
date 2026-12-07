@@ -1,4 +1,4 @@
-"""전체 백업 ZIP 에서 되살리기 (TODO 246). `/api/backup` 밑이라 공유 바깥(팀원 포함)에는 막혀 있다."""
+"""전체 백업 ZIP 에서 되살리기 (TODO 246). `/api/backup` 밑이라 공유 바깥(구성원 포함)에는 막혀 있다."""
 
 from __future__ import annotations
 

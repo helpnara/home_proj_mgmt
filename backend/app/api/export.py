@@ -158,7 +158,7 @@ def export_project(
     """
     from .. import who
 
-    # 팀장 PC(TODO 247)는 팀의 자료를 맡은 쪽이라 연다 — 전체 백업을 내려받을 수 있는 것과 같다
+    # 대표 PC(TODO 247)는 가족의 자료를 맡은 쪽이라 연다 — 전체 백업을 내려받을 수 있는 것과 같다
     if format == "backup" and share.is_remote(request) and not who.of(request).manages:
         raise HTTPException(status_code=403, detail=share.READONLY_DETAIL)
     from ..services import running, workspace

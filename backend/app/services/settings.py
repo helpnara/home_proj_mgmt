@@ -1,6 +1,6 @@
 """도구 설정.
 
-지금은 팀장 한 명이 쓰므로 '작성자'를 설정에서 한 번 정해 두고 쓴다.
+지금은 대표 한 명이 쓰므로 '작성자'를 설정에서 한 번 정해 두고 쓴다.
 나중에 로그인이 생기면, 이 값 대신 로그인한 사용자를 작성자로 넘기면 된다.
 (그래서 API는 요청마다 작성자를 직접 지정하는 길도 열어 둔다)
 """
@@ -22,23 +22,23 @@ DEFAULTS: dict[str, Any] = {
     "author": "",
     "entry_templates": {},
     "report_template": "",
-    # 담당자 명부. 표기 흔들림(권경락 / 권 경락)을 막고, 나중에 계정을 붙일 자리다.
+    # 가족 구성원. 표기 흔들림(권경락 / 권 경락)을 막고, 나중에 계정을 붙일 자리다.
     # [{"name": "권경락", "employee_id": "", "account": ""}]
     "people": [],
     # 과제 속성 (TODO 100). **null 이면 아직 정한 적이 없다는 뜻**이고, 그때는 코드에 든
     # 기본 여섯을 쓴다. 빈 목록 `[]` 은 "속성을 쓰지 않는다" 는 **정한 값**이라 다르다 —
-    # 둘을 같게 두면 속성을 다 뺀 팀에게 다음 실행에서 여섯이 되살아난다.
+    # 둘을 같게 두면 속성을 다 뺀 가족에게 다음 실행에서 여섯이 되살아난다.
     # [{"key": "smart", "label": "스마트과제"}, …]
     "project_types": None,
-    # 과제 번호의 팀·부문 코드. 비우면 2026-001, "소재" 를 넣으면 2026-소재-001.
-    # 여러 팀장이 함께 쓰게 될 때 번호가 겹치지 않게 하는 자리다.
+    # 과제 번호의 번호 앞 코드. 비우면 2026-001, "소재" 를 넣으면 2026-소재-001.
+    # 여러 대표가 함께 쓰게 될 때 번호가 겹치지 않게 하는 자리다.
     "project_code": "",
-    # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 팀마다 다르다.
+    # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 가족마다 다르다.
     # 이 값 하나가 정리 예정일·리마인더·초안 기본 날짜를 모두 정한다.
     "report_weekday": 1,
     # 자동 백업 (바깥쪽 안전망). 폴더를 비워 두면 꺼진다.
     "backup_dir": "",
-    # 업데이트 폴더 (TODO 298) — 비우면 설치 폴더의 updates. 사내 공유 폴더를 적으면 여러 팀이 같은 곳에서 받는다
+    # 업데이트 폴더 (TODO 298) — 비우면 설치 폴더의 updates. 사내 공유 폴더를 적으면 여러 가족이 같은 곳에서 받는다
     "update_dir": "",
     # 층을 나눠 남긴다 — GFS(Grandfather-Father-Son), TODO 119.
     # 하루 한 벌씩 열흘치만 남기면 **되돌릴 수 있는 범위가 열흘**이다. 2주 전에 잘못 지운
@@ -66,7 +66,7 @@ DEFAULTS: dict[str, Any] = {
     "effect_confirm_over": 10000,   # 가정용 TODO 6 — 만원(1억). 기업용 판의 기본값 100(억원/년)은 load 가 바꾼다
 }
 # 문자열로 다루는 항목. 나머지는 형태를 그대로 지킨다.
-# 팀 코드(project_code)는 여기서 빼 저장할 때도 검사한다 (TODO 214 D16).
+# 번호 앞 코드(project_code)는 여기서 빼 저장할 때도 검사한다 (TODO 214 D16).
 _TEXT_KEYS = ("author", "report_template", "update_dir",
               "ai_prompt_prefix", "ai_prompt_suffix")
 
@@ -92,7 +92,7 @@ def _shape_ok(key: str, value: Any) -> bool:
     if key == "effect_confirm_over":
         return _confirm_over_ok(value)
     if key == "project_code":
-        # TODO 214 F3 — 손으로 고친 팀 코드(`a/b`)를 그대로 쓰면 폴더가 두 단으로 생겼다. 틀리면 빈 코드로 읽고 알린다.
+        # TODO 214 F3 — 손으로 고친 번호 앞 코드(`a/b`)를 그대로 쓰면 폴더가 두 단으로 생겼다. 틀리면 빈 코드로 읽고 알린다.
         if not isinstance(value, str):
             return False
         try:
@@ -161,7 +161,7 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
         elif key in _TEXT_KEYS:
             current[key] = str(updates[key]).strip()
         elif key == "people":
-            # 화면 · API 로 들어온 명부는 엄격히 — 틀린 떠난 날 · 겹친 이름은 400 (TODO 205 ㉞).
+            # 화면 · API 로 들어온 구성원 목록은 엄격히 — 틀린 떠난 날 · 겹친 이름은 400 (TODO 205 ㉞).
             # 읽을 때(손으로 고친 파일)는 지금처럼 너그럽게 거른다(normalize_people).
             check_people(updates[key])
             current[key] = normalize_people(updates[key])
@@ -218,7 +218,7 @@ def _unknown_stored() -> dict[str, Any]:
 def write_atomic(path, text: str) -> None:
     """임시 파일에 다 쓴 뒤 `os.replace` 로 바꿔 끼운다 (TODO 202 ㉓).
 
-    통째로 `write_text` 하다 도중에 꺼지면 **반쯤 쓴 settings.json** 이 남아, 다음 실행에서 명부 · 백업 폴더 ·
+    통째로 `write_text` 하다 도중에 꺼지면 **반쯤 쓴 settings.json** 이 남아, 다음 실행에서 구성원 목록 · 백업 폴더 ·
     서식이 전부 기본값이 됐다. replace 는 같은 폴더 안에서 한 번에 일어난다 — 옛 파일이든 새 파일이든 온전한 것만 남는다.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -241,14 +241,14 @@ def write_atomic(path, text: str) -> None:
 
 
 def check_people(value: Any) -> None:
-    """화면 · API 로 보낸 명부의 검사 (TODO 205 ㉞). 빈 이름 줄은 지금처럼 버린다(새 줄을 비워 둔 것).
+    """화면 · API 로 보낸 구성원 목록의 검사 (TODO 205 ㉞). 빈 이름 줄은 지금처럼 버린다(새 줄을 비워 둔 것).
 
     TODO 214 — 새 이름은 사람 이름 규칙(F6) · 같은 사번 둘은 막음(D10) · 떠난 사유는 고를 수 있는 것만.
-    이미 명부에 있던 이름은 규칙을 다시 따지지 않는다 — 예전 표기 하나 때문에 명부 전체를 저장 못 하면 안 된다
+    이미 구성원 목록에 있던 이름은 규칙을 다시 따지지 않는다 — 예전 표기 하나 때문에 구성원 목록 전체를 저장 못 하면 안 된다
     ([다른 이름으로 통일] 로 고치면 된다).
     """
     if not isinstance(value, list):
-        raise ValueError("명부는 목록으로 보내야 합니다.")
+        raise ValueError("구성원 목록은 목록으로 보내야 합니다.")
     stored = {person["name"] for person in normalize_people(load()["people"])}
     seen: set[str] = set()
     ids: dict[str, str] = {}
@@ -256,7 +256,7 @@ def check_people(value: Any) -> None:
     leaders = [rules.clean_text((raw if isinstance(raw, dict) else {}).get("name")) for raw in value
                if isinstance(raw, dict) and raw.get("leader") and rules.clean_text(raw.get("name"))]
     if len(leaders) > 1:
-        raise ValueError(f"팀장은 한 명입니다: {' · '.join(leaders)}")
+        raise ValueError(f"대표는 한 명입니다: {' · '.join(leaders)}")
     for raw in value:
         item = raw if isinstance(raw, dict) else {"name": raw}
         name = rules.clean_text(item.get("name"))
@@ -265,7 +265,7 @@ def check_people(value: Any) -> None:
         if name not in stored:
             name = person_name(name)
         if name in seen:
-            raise ValueError(f"명부에 같은 이름이 둘 있습니다: {name}")
+            raise ValueError(f"구성원 목록에 같은 이름이 둘 있습니다: {name}")
         seen.add(name)
         if item.get("role") not in (None, "") and item.get("role") not in ROLES:
             raise ValueError(f"역할은 관리자 · 구성원 · 보기만 가운데 하나입니다: {name}")
@@ -284,7 +284,7 @@ def check_people(value: Any) -> None:
                 raise ValueError(f"같은 사번({employee_id})이 두 사람에게 있습니다: {ids[employee_id]} · {name}")
             ids[employee_id] = name
         if item.get("leader") and has_left({"left_on": str(item.get("left_on") or "")}):
-            raise ValueError(f"{name}: 떠난 사람은 팀장이 될 수 없습니다 — 팀장을 다른 사람으로 옮긴 뒤 떠난 날을 적어 주세요.")
+            raise ValueError(f"{name}: 떠난 사람은 대표가 될 수 없습니다 — 대표를 다른 사람으로 옮긴 뒤 떠난 날을 적어 주세요.")
         # PC 주소 (TODO 233) — 모양 · 서버 PC 자신의 주소가 아닌가 · **한 주소에 두 사람은 안 된다**(공용 PC 가 잘못 등록되지 않게)
         raw_ips = item.get("ips")
         if raw_ips is None:
@@ -310,14 +310,14 @@ def check_people(value: Any) -> None:
             raise ValueError(f"{name}: IP 는 한 사람에 {MAX_IPS}개까지입니다.")
 
 
-# 사람 이름 하나 (TODO 214 F6 · D14) — 명부 · 면담 · 역량 · [다른 이름으로 통일] · [넘기기] 가 같은 규칙.
+# 사람 이름 하나 (TODO 214 F6 · D14) — 구성원 목록 · 면담 · 역량 · [다른 이름으로 통일] · [넘기기] 가 같은 규칙.
 PERSON_NAME_MAX = 40
 
 
 def person_name(value: object, field: str = "person") -> str:
     """앞뒤 공백을 걷고, 경로 기호(`/` `\\` `..`) · 줄바꿈 · 쉼표 · 40자 넘는 이름은 400.
 
-    쉼표가 든 이름(`"가, 나"`)은 담당 · 유관부서 칸에서 두 사람으로 갈라져 한 사람으로 굳지 못한다.
+    쉼표가 든 이름(`"가, 나"`)은 담당 · 함께하는 곳 칸에서 두 사람으로 갈라져 한 사람으로 굳지 못한다.
     """
     name = rules.plain_name(value, field)
     if not name:
@@ -331,7 +331,7 @@ def person_name(value: object, field: str = "person") -> str:
 
 # ── 역량 사전 (TODO 260) ────────────────────
 
-# ── 팀원 면담 (TODO 182) ────────────────────
+# ── 구성원 면담 (TODO 182) ────────────────────
 
 DEFAULT_MEETING_KINDS = ["정기", "목표 설정", "중간 점검", "수시", "고충"]
 
@@ -345,8 +345,8 @@ def report_cycle_days() -> int:
 
 
 def leader_name(stored: dict[str, Any] | None = None) -> str:
-    """팀장 (TODO 235) — 명부에서 [팀장] 으로 고른 사람(떠나지 않은). 아직 고르지 않았으면 **설정의 작성자가 명부에 있는 이름일 때 그 사람**
-    (옮겨 오기 — 예전에는 작성자 칸이 팀장 이름이었다). 둘 다 아니면 빈칸."""
+    """대표 (TODO 235) — 구성원 목록에서 [대표] 으로 고른 사람(떠나지 않은). 아직 고르지 않았으면 **설정의 작성자가 구성원 목록에 있는 이름일 때 그 사람**
+    (옮겨 오기 — 예전에는 작성자 칸이 대표 이름이었다). 둘 다 아니면 빈칸."""
     data = stored or load()
     roster = normalize_people(data["people"])
     for person in roster:
@@ -359,9 +359,9 @@ def leader_name(stored: dict[str, Any] | None = None) -> str:
 
 
 def current_author(explicit: str | None = None) -> str:
-    """요청이 작성자를 지정했으면 그것을, 아니면 **명부의 팀장**(235), 그도 없으면 설정의 작성자.
+    """요청이 작성자를 지정했으면 그것을, 아니면 **구성원 목록의 대표**(235), 그도 없으면 설정의 작성자.
 
-    서버 PC(팀장)에서 쓴 진행일지 · 면담 · 접수 기록의 작성자다. 팀원 PC 에서 쓴 것은 그 사람(233, api/entries).
+    서버 PC(대표)에서 쓴 진행일지 · 면담 · 접수 기록의 작성자다. 구성원 PC 에서 쓴 것은 그 사람(233, api/entries).
     """
     # TODO 214 F13 — 요청이 보낸 작성자도 작성자 규칙(한 줄 · 40자)을 거친다. 틀리면 ValueError → 400
     text = rules.clean_author(explicit) if explicit else ""
@@ -479,10 +479,10 @@ def ai_prompt_suffix() -> str:
     return str(load()["ai_prompt_suffix"]).strip() or ai_prompt.DEFAULT_SUFFIX
 
 
-# ── 담당자 명부 ───────────────────────────────────────
+# ── 가족 구성원 ───────────────────────────────────────
 
 def normalize_people(value: object) -> list[dict[str, str]]:
-    """명부를 정리한다. 이름이 비었거나 겹치는 줄은 버린다.
+    """구성원 목록을 정리한다. 이름이 비었거나 겹치는 줄은 버린다.
 
     사번 칸은 지금 비어 있는 것이 정상이다 — 로그인이 생길 때 채운다.
     `account` 는 **화면에서 뺐지만**(TODO 126) 값은 그대로 읽고 쓴다 — 사내 인증 연동을
@@ -503,19 +503,19 @@ def normalize_people(value: object) -> list[dict[str, str]]:
                 "account": str(item.get("account", "")).strip(),
                 # 떠난 날 (TODO 122). 비어 있으면 지금 있는 사람이다.
                 # **지우지 않고 날짜를 적는다** — 그해에 그 사람이 한 일은 사실이므로
-                # 명부에서 지우면 지난 성과가 "명부에 없는 이름" 이 되어 오타와 뒤섞인다.
+                # 구성원 목록에서 지우면 지난 성과가 "구성원 목록에 없는 이름" 이 되어 오타와 뒤섞인다.
                 "left_on": _left_on(item.get("left_on")),
                 "left_reason": _left_reason(item.get("left_reason")),
                 # 이 사람의 PC 주소 (TODO 233) — 여기서 온 요청은 이 사람으로 본다(담당 과제를 고칠 수 있다).
                 # 손으로 고친 파일의 틀린 값은 말없이 뺀다(읽기는 멈추지 않는다) — 저장할 때의 검사는 check_people
                 "ips": _ips(item.get("ips")),
-                # 팀장 (TODO 235) — 명부에 **한 명**. 손으로 고친 파일에 둘이면 먼저 나온 사람만
+                # 대표 (TODO 235) — 구성원 목록에 **한 명**. 손으로 고친 파일에 둘이면 먼저 나온 사람만
                 "leader": bool(item.get("leader")) and not any(person.get("leader") for person in people),
-                # 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인했을 때의 역할. 없으면 팀장 표시는 관리자, 나머지는 구성원
+                # 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인했을 때의 역할. 없으면 대표 표시는 관리자, 나머지는 구성원
                 "role": _role(item),
             }
         )
-    # 떠난 사람은 아래로. 자동완성·고르기에서 지금 있는 사람이 먼저 보여야 한다. 팀장은 맨 위 (TODO 235)
+    # 떠난 사람은 아래로. 자동완성·고르기에서 지금 있는 사람이 먼저 보여야 한다. 대표는 맨 위 (TODO 235)
     people.sort(key=lambda person: (has_left(person), not person.get("leader"), person["name"]))
     return people
 
@@ -569,8 +569,8 @@ def _left_reason(value: object) -> str:
 def people() -> list[dict[str, Any]]:
     data = load()
     roster = normalize_people(data["people"])
-    # 옮겨 오기 (TODO 235) — 팀장을 아직 고르지 않았고 설정의 작성자가 명부에 있으면 그 사람을 팀장으로 보인다.
-    # 명부를 한 번 저장하면 파일에도 그렇게 남는다(화면이 받은 그대로 보내므로)
+    # 옮겨 오기 (TODO 235) — 대표를 아직 고르지 않았고 설정의 작성자가 구성원 목록에 있으면 그 사람을 대표로 보인다.
+    # 구성원 목록을 한 번 저장하면 파일에도 그렇게 남는다(화면이 받은 그대로 보내므로)
     if not any(person.get("leader") for person in roster):
         author = str(data.get("author") or "").strip()
         for person in roster:
@@ -594,7 +594,7 @@ def has_left(person: dict[str, Any], today: str | None = None) -> bool:
 
 
 def known_names(include_left: bool = True) -> list[str]:
-    """명부의 이름. `include_left=False` 면 **지금 있는 사람만** (자동완성용, TODO 122)."""
+    """구성원 목록의 이름. `include_left=False` 면 **지금 있는 사람만** (자동완성용, TODO 122)."""
     return [p["name"] for p in people() if include_left or not has_left(p)]
 
 
@@ -609,20 +609,20 @@ def left_people() -> list[dict[str, str]]:
 
 
 def roster_warnings(names: list[str], *, departed: bool = True) -> list[str]:
-    """명부에 없는 이름 · 떠난 사람 — 막지 않고 알린다 (TODO 214 D6 · D7). 면담 · 역량 · 승격이 같은 문구."""
+    """구성원 목록에 없는 이름 · 떠난 사람 — 막지 않고 알린다 (TODO 214 D6 · D7). 면담 · 역량 · 승격이 같은 문구."""
     roster = {person["name"]: person for person in people()}
     out: list[str] = []
     for name in names:
         person = roster.get(name)
         if person is None:
-            out.append(f"명부에 없는 이름입니다: {name}")
+            out.append(f"구성원 목록에 없는 이름입니다: {name}")
         elif departed and has_left(person):
             out.append(f"떠난 사람입니다: {name}")
     return out
 
 
 def add_person(name: str) -> list[dict[str, str]]:
-    """명부에 없는 이름을 그 자리에서 추가한다 (화면에서 물어본 뒤 부른다)."""
+    """구성원 목록에 없는 이름을 그 자리에서 추가한다 (화면에서 물어본 뒤 부른다)."""
     name = person_name(name)  # 경로 기호 · 쉼표 · 40자 (TODO 214 F6)
     current = people()
     if any(person["name"] == name for person in current):
@@ -634,27 +634,27 @@ def add_person(name: str) -> list[dict[str, str]]:
 # ── 과제 번호 코드 ────────────────────────────────────
 
 def project_code() -> str:
-    """과제 번호에 넣을 팀·부문 코드. 비어 있으면 번호는 지금 형태 그대로다.
+    """과제 번호에 넣을 번호 앞 코드. 비어 있으면 번호는 지금 형태 그대로다.
 
     손으로 고친 설정 파일의 틀린 코드는 load() 가 빈 코드로 읽고 `unreadable` 에 적는다 (TODO 214 F3).
     """
     return str(load()["project_code"]).strip()
 
 
-# 팀 코드는 **그대로 폴더 이름에 들어간다** (`2026-소재-001-제목`).
+# 번호 앞 코드는 **그대로 폴더 이름에 들어간다** (`2026-소재-001-제목`).
 # 과제명은 슬러그로 다듬어지지만 코드는 다듬지 않으므로, 여기서 막지 않으면
 # 윈도우에서 폴더를 아예 만들지 못하는 이름이 된다.
 _CODE_FORBIDDEN = '/\\:*?"<>| \t\r\n'
 MAX_CODE_LEN = 20
 
 
-# TODO 214 D16 — 한글 · 영문 · 숫자만. `팀-2` 는 번호 분해(renumber.split_id)가 `-숫자` 를 일련번호로 잘못 읽고,
-# `&` · `#` 은 임시 보관 열쇠 · 주소에서 늘 실패했다. 사용자 확인: 지금 쓰는 팀 코드에 특수문자 없음.
+# TODO 214 D16 — 한글 · 영문 · 숫자만. `가족-2` 는 번호 분해(renumber.split_id)가 `-숫자` 를 일련번호로 잘못 읽고,
+# `&` · `#` 은 임시 보관 열쇠 · 주소에서 늘 실패했다. 사용자 확인: 지금 쓰는 번호 앞 코드에 특수문자 없음.
 _CODE_SHAPE = __import__("re").compile(r"[가-힣A-Za-z0-9]+")
 
 
 def validate_project_code(code: str) -> str:
-    """과제 번호에 쓸 팀 코드를 검사한다 — 한글 · 영문 · 숫자 1~20자, 숫자만은 안 됨 (TODO 214 D16).
+    """과제 번호에 쓸 번호 앞 코드를 검사한다 — 한글 · 영문 · 숫자 1~20자, 숫자만은 안 됨 (TODO 214 D16).
 
     막는 것:
       · 숫자만  — 일련번호와 구분되지 않는다
@@ -665,13 +665,13 @@ def validate_project_code(code: str) -> str:
     if not code:
         return ""
     if code.isdigit():
-        raise ValueError("팀 코드는 숫자만으로 지을 수 없습니다. 일련번호와 구분되지 않습니다.")
+        raise ValueError("번호 앞 코드는 숫자만으로 지을 수 없습니다. 일련번호와 구분되지 않습니다.")
     if not _CODE_SHAPE.fullmatch(code):
         bad = sorted({ch for ch in code if not _CODE_SHAPE.fullmatch(ch)})
         shown = " ".join("공백" if not ch.strip() else ch for ch in bad)
-        raise ValueError(f"팀 코드에 쓸 수 없는 문자가 있습니다: {shown} — 한글 · 영문 · 숫자만 쓸 수 있습니다.")
+        raise ValueError(f"번호 앞 코드에 쓸 수 없는 문자가 있습니다: {shown} — 한글 · 영문 · 숫자만 쓸 수 있습니다.")
     if len(code) > MAX_CODE_LEN:
-        raise ValueError(f"팀 코드는 {MAX_CODE_LEN}자 이내여야 합니다. 폴더 이름이 너무 길어집니다.")
+        raise ValueError(f"번호 앞 코드는 {MAX_CODE_LEN}자 이내여야 합니다. 폴더 이름이 너무 길어집니다.")
     return code
 
 
@@ -795,7 +795,7 @@ def effect_confirm_over() -> float | int:
 # ── 과제 속성 (TODO 100) ──────────────────────────────
 #
 # 속성은 오래 **코드에 박힌 다섯**이었다 (스마트과제·R&D·투자·기획보고·국책과제).
-# 팀마다 쓰는 말이 다르고, 하나 더하려면 개발자를 불러야 했다. 설정으로 옮긴다.
+# 가족마다 쓰는 말이 다르고, 하나 더하려면 개발자를 불러야 했다. 설정으로 옮긴다.
 #
 # 다루는 규칙 셋.
 #
@@ -874,7 +874,7 @@ def validate_project_types(items: Any) -> list[dict[str, str]]:
     """
     if not isinstance(items, list):
         raise ValueError("과제 속성 목록의 형태가 올바르지 않습니다.")
-    # 빈 목록은 **정한 값**이다 — 속성을 아예 안 쓰는 팀(TODO 100, 사용자 결정). 205 에서 막자는 안이 나왔으나 그 결정을 따른다.
+    # 빈 목록은 **정한 값**이다 — 속성을 아예 안 쓰는 가족(TODO 100, 사용자 결정). 205 에서 막자는 안이 나왔으나 그 결정을 따른다.
     if len(items) > MAX_TYPES:
         raise ValueError(f"과제 속성은 {MAX_TYPES}개까지 둘 수 있습니다.")
 

@@ -1,13 +1,13 @@
-"""팀원이 쓸 수 있는 것 — 한 곳에서 (TODO 233).
+"""구성원이 쓸 수 있는 것 — 한 곳에서 (TODO 233).
 
 사용자 결정(2026-11-03):
 
-* 팀원은 **본인이 담당인 과제**만 고친다 — 그중 **진행일지 · 첨부 · 과제 개요 본문** 만(②).
-  상태 · 일정 · 금액 · 담당자 · 속성 · 분류 · 그룹 · 번호 · 보관 · 지우기 · 정리는 팀장만(④).
+* 구성원은 **본인이 담당인 과제**만 고친다 — 그중 **진행일지 · 첨부 · 과제 개요 본문** 만(②).
+  상태 · 일정 · 금액 · 담당자 · 속성 · 분류 · 그룹 · 번호 · 보관 · 지우기 · 정리는 대표만(④).
 * 같은 과제라도 **남이 쓴 진행일지는 보기만**(③) — 고치고 지우는 것은 본인이 쓴 것만.
-* 본인 면담은 **보기만**(⑤ — 고치는 것은 팀장), 팀원역량 기록도 보기만(⑦).
+* 본인 면담은 **보기만**(⑤ — 고치는 것은 대표), 구성원역량 기록도 보기만(⑦).
 
-규칙은 **허용 목록**이다 — 여기 없는 쓰기는 모두 403. 끝점이 늘어도 팀원에게 저절로 열리지 않는다.
+규칙은 **허용 목록**이다 — 여기 없는 쓰기는 모두 403. 끝점이 늘어도 구성원에게 저절로 열리지 않는다.
 담당인지 · 본인이 썼는지는 **서버가 색인에서** 본다(화면이 보낸 값을 믿지 않는다).
 과제 개요 PATCH 의 "본문만" 은 몸통을 읽어야 알 수 있어 `api/projects.py` 가 한 번 더 본다(`member_fields_ok`).
 """
@@ -21,15 +21,15 @@ from urllib.parse import unquote
 from .who import MEMBER, User
 
 DENIED = "담당 과제의 진행일지 · 첨부 · 개요 · 자기 역할과 회고만 고칠 수 있습니다."
-NOT_YOURS = "남이 쓴 진행일지는 고치거나 지울 수 없습니다 — 쓴 사람이나 팀장에게 말해 주세요."
+NOT_YOURS = "남이 쓴 진행일지는 고치거나 지울 수 없습니다 — 쓴 사람이나 대표에게 말해 주세요."
 NOT_OWNER = "담당 과제만 고칠 수 있습니다 — 이 과제의 담당자가 아닙니다."
-NOT_YOUR_ROW = "자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 팀장이 고칩니다."
-PROJECT_FIELDS_DENIED = "팀원은 과제 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 팀장이 고칩니다."
+NOT_YOUR_ROW = "자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 대표가 고칩니다."
+PROJECT_FIELDS_DENIED = "구성원은 과제 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 대표가 고칩니다."
 
-# 팀원이 PATCH /api/projects/{id} 로 보낼 수 있는 칸
+# 구성원이 PATCH /api/projects/{id} 로 보낼 수 있는 칸
 MEMBER_PROJECT_FIELDS = frozenset({"body", "base_updated_at", "base_body_rev"})
 
-# (방법, 경로, 이름) — 이름은 쓰기 기록(edits)과 홈 "팀원이 고친 것" 의 말이 된다
+# (방법, 경로, 이름) — 이름은 쓰기 기록(edits)과 홈 "구성원이 고친 것" 의 말이 된다
 _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/entries$"), "진행일지 추가"),
     ("PATCH", re.compile(r"^/api/entries/(?P<entry>\d+)$"), "진행일지 수정"),
@@ -38,9 +38,9 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments$"), "첨부 추가"),
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), "첨부 삭제"),
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
-    # 370 — 팀장 메모에 답하기 — 담당 과제의 일지면(남이 쓴 일지여도) 답할 수 있다
+    # 370 — 대표 메모에 답하기 — 담당 과제의 일지면(남이 쓴 일지여도) 답할 수 있다
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/answer$"), "메모에 답"),
-    # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 팀장 메모는 403)
+    # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 대표 메모는 403)
     ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
     ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
     # 389 — 앞 단계에서 넘어온 할 일 닫기(체크 · 넘기지 않음) — **뒤 단계** 담당이면(원본이 앞 단계 파일이어도, 끝점이 앞 단계인지 본다)
@@ -82,7 +82,7 @@ def member_projects(conn: sqlite3.Connection, name: str) -> list[str]:
 
 
 def check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:
-    """팀원의 쓰기 하나를 판정한다. 팀장 · 읽기는 여기 오지 않는다(미들웨어가 가른다)."""
+    """구성원의 쓰기 하나를 판정한다. 대표 · 읽기는 여기 오지 않는다(미들웨어가 가른다)."""
     if user.role != MEMBER:
         return Decision(False, DENIED)
     if _DRAFTS.match(path) or _PRESENCE.match(path):
@@ -136,7 +136,7 @@ def check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decis
 
 
 def action_of(method: str, path: str) -> tuple[str, str | None, int | None] | None:
-    """허용 목록의 이름만 — 팀장의 쓰기를 쓰기 기록에 남길 때 (권한은 따지지 않는다)."""
+    """허용 목록의 이름만 — 대표의 쓰기를 쓰기 기록에 남길 때 (권한은 따지지 않는다)."""
     for rule_method, pattern, action in _RULES:
         found = pattern.match(path) if method == rule_method else None
         if found:
@@ -152,10 +152,10 @@ def member_fields_ok(changes: dict) -> bool:
 
 
 # ── 관리자(서버 PC)만 — 서버 운영 (TODO 247) ───────────────────────────────
-# 팀장 PC(명부의 팀장 IP)는 팀을 맡은 일은 모두 하지만, 서버를 다루는 일은 서버 PC 에 남긴다 — 데이터 통째로 바꾸기 ·
-# 서버 폴더 훑기 · 자동 백업 폴더, 그리고 **팀장 지정 · 팀장 PC 주소**(팀장 PC 에서 바꾸면 스스로 잠기거나 다른 PC 를 팀장으로 만든다).
+# 대표 PC(구성원 목록의 대표 IP)는 가족을 맡은 일은 모두 하지만, 서버를 다루는 일은 서버 PC 에 남긴다 — 데이터 통째로 바꾸기 ·
+# 서버 폴더 훑기 · 자동 백업 폴더, 그리고 **대표 지정 · 대표 PC 주소**(대표 PC 에서 바꾸면 스스로 잠기거나 다른 PC 를 대표로 만든다).
 ADMIN_ONLY_DETAIL = ("서버 PC(관리자)에서만 할 수 있습니다 — 데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · "
-                     "팀장 지정과 팀장 PC 주소는 서버를 맡은 쪽의 일입니다.")
+                     "대표 지정과 대표 PC 주소는 서버를 맡은 쪽의 일입니다.")
 ADMIN_ONLY_PREFIXES = ("/api/backup/restore", "/api/folders")
 ADMIN_SETTINGS_KEYS = frozenset({"backup_dir", "backup_keep", "backup_keep_weekly", "backup_keep_monthly",
                                  "backup_every_hours", "backup_skip_assets", "update_dir"})
@@ -166,12 +166,12 @@ def admin_only(path: str) -> bool:
 
 
 def settings_change_denied(changes: dict, stored: dict) -> bool:
-    """팀장이 보낸 설정 저장에 **바뀐** 자동 백업 칸이 있나. 화면이 그대로 실어 보낸 같은 값은 괜찮다."""
+    """대표가 보낸 설정 저장에 **바뀐** 자동 백업 칸이 있나. 화면이 그대로 실어 보낸 같은 값은 괜찮다."""
     return any(key in changes and changes[key] != stored.get(key) for key in ADMIN_SETTINGS_KEYS)
 
 
 def leader_signature(people: list[dict]) -> tuple | None:
-    """명부의 팀장 줄 — 이름 · PC 주소 · 떠난 날. 팀장 PC 에서 저장한 명부는 이것이 그대로여야 한다 (TODO 247)."""
+    """구성원 목록의 대표 줄 — 이름 · PC 주소 · 떠난 날. 대표 PC 에서 저장한 구성원 목록은 이것이 그대로여야 한다 (TODO 247)."""
     from .who import normalize_ip
 
     for person in people:
@@ -188,8 +188,8 @@ def leader_signature(people: list[dict]) -> tuple | None:
 
 
 # ── 가정용 TODO 5 — 구성원(로그인한 가족, who.FAMILY) ───────────────────────
-# 과제 · 진행일지 · 정리 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(명부 · 비밀번호) · 백업 · 업데이트 ·
-# 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 명부)이 있다.
+# 과제 · 진행일지 · 정리 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
+# 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 구성원 목록)이 있다.
 FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 관리자에게 말해 주세요."
 FAMILY_BLOCKED_PREFIXES = ("/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",
                            "/openapi.json", "/docs", "/redoc")

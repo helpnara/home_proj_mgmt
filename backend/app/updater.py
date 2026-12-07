@@ -283,7 +283,7 @@ def latest_rollback(root: Path) -> Path | None:
 
 def is_local(root: Path, folder: Path) -> bool:
     """설치 폴더의 `updates` 인가 — 아니면(설정에서 정한 사내 공유 폴더) 그 안의 zip 은 옮기지도 지우지도 않는다.
-    여러 팀장 서버가 같은 공유 폴더를 볼 때 먼저 적용한 서버가 zip 을 옮겨 다른 서버에 새 판이 안 보이던 일을 막는다."""
+    여러 대표 서버가 같은 공유 폴더를 볼 때 먼저 적용한 서버가 zip 을 옮겨 다른 서버에 새 판이 안 보이던 일을 막는다."""
     try:
         return folder.resolve() == (root / "updates").resolve()
     except OSError:

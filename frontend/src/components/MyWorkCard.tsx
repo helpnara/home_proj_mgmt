@@ -5,12 +5,12 @@ import type { Meta, MyWork, MyWorkProject } from "../types";
 import StatusBadge from "./StatusBadge";
 
 /**
- * 팀원의 내 할 일 (TODO 242 C1 · C2 · C3) — 팀원 PC 의 홈 [할 일] 자리. 팀장 PC 는 지금처럼 팀 중심(242-3).
+ * 구성원의 내 할 일 (TODO 242 C1 · C2 · C3) — 구성원 PC 의 홈 [할 일] 자리. 대표 PC 는 지금처럼 가족 중심(242-3).
  *
  * * 내 진행 과제 — 일지가 필요한 것 먼저, 그다음 마감이 가까운 것. 줄마다 [일지 쓰기] 로 새 일지 편집기가 열린 채 간다.
  * * **일지 쓸 때가 됐어요** — 진행중 · 검토중인데 마지막 일지가 2주를 넘었으면 흐린 안내(빨간 경고가 아니다).
- * * 팀장의 인정 한 줄 — 이 사람과 팀장에게만 보인다. 2주 안의 것은 "새" 딱지.
- * * 순위 · 다른 팀원과의 비교는 만들지 않는다(242 지키는 선).
+ * * 대표의 인정 한 줄 — 이 사람과 대표에게만 보인다. 2주 안의 것은 "새" 딱지.
+ * * 순위 · 다른 구성원과의 비교는 만들지 않는다(242 지키는 선).
  */
 export default function MyWorkCard({ meta }: { meta: Meta }) {
   const [work, setWork] = useState<MyWork | null>(null);
@@ -36,7 +36,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {work.praises.length > 0 && (
         <div className="my-praise">
           <p className="hint">
-            <b>팀장이 남긴 한 줄</b> — 나와 팀장에게만 보입니다.
+            <b>대표가 남긴 한 줄</b> — 나와 대표에게만 보입니다.
           </p>
           <ul>
             {work.praises.map((item) => (
@@ -53,7 +53,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
 
       <p className="hint">
         <b>내 진행 과제 {work.projects.length}건</b> — 지금 담당인 끝나지 않은 과제. 진행중인데 일지가 {work.stale_days}일 넘게 없으면 알려 드립니다.
-        {/* 337 — 팀장이 정리 초안을 쓰기 전에 일지를 채울 수 있게 */}
+        {/* 337 — 대표가 정리 초안을 쓰기 전에 일지를 채울 수 있게 */}
         {work.next_report_date && (
           <> 다음 정리일은 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 정리할 내용을 일지에 남겨 주세요.</>
         )}
@@ -96,11 +96,11 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </ul>
       )}
 
-      {/* 370 — 내 과제 일지에 팀장이 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
+      {/* 370 — 내 과제 일지에 대표가 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
       {(work.memos_open?.length ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답할 메모 {work.memos_open!.length}건</b> — 팀장이 일지에 남긴 질문입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
+            <b>답할 메모 {work.memos_open!.length}건</b> — 대표가 일지에 남긴 질문입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
           </p>
           <ul className="home-stale my-memos" data-testid="my-memos">
             {work.memos_open!.map((item) => (
