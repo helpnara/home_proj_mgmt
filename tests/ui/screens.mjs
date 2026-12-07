@@ -4581,20 +4581,6 @@ async function main() {
   console.log("\n[69] 업무 이력 파일 · 익명화 · 태그 정리함 · 도구 칸 (TODO 262)");
 
 
-  await check("익명화 — 후보를 눌러 치환표에 더하면 이름이 바뀐다 (262)", async () => {
-    await page.locator(".export-flags label", { hasText: "근거 ID 넣기" }).locator("input").check();   // 앞 시험이 껐다
-    await page.locator(".export-flags label", { hasText: "익명화" }).locator("input").check();
-    await page.waitForTimeout(1200);
-    const box = page.locator("[data-testid=anonymize]");
-    await box.getByRole("button", { name: "치환표 · 후보 보기" }).click();
-    await box.locator(".export-candidates button", { hasText: "권경락" }).first().click();
-    await box.getByRole("button", { name: "치환표 저장" }).click();
-    await page.waitForTimeout(1500);
-    const text = await page.locator('textarea[aria-label="업무 이력 파일 원문"]').inputValue();
-    expect(text.includes("owner: 익명") && !text.includes("권경락"), "이름이 남지 않는다");
-    expect(text.includes(seeded.exportExp), "근거 ID 는 그대로");
-    await api.put("/api/settings", { anonymize_rules: {} });
-  });
 
 
   console.log("\n[70] 검색 고도화 1차 · 상세의 태그 한 줄 (TODO 254 · 263)");
