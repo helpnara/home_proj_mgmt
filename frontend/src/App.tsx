@@ -299,7 +299,7 @@ export default function App() {
       <header className="app-header" ref={headerRef}>
         <a className="brand" href="#/">
           <img className="brand-mark" src="/favicon.svg" alt="" width="22" height="22" />
-          느린 나이테
+          느린 가족
         </a>
         {/* 373 (C15) — 좁은 창(1100px 아래)에서는 메뉴를 [메뉴 ▾] 하나로 접는다. 넓으면 이 단추는 숨는다 */}
         <button type="button" className="ghost nav-toggle" aria-expanded={menuOpen} aria-controls="main-nav"

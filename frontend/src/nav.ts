@@ -239,6 +239,6 @@ export const SCREEN_TITLES: Record<string, string> = {
 
 /** 브라우저 탭 제목 — 과제를 여러 탭으로 열어도 구분되게 (TODO 169). */
 export function setPageTitle(text: string): void {
-  document.title = text ? `${text} · 느린 나이테` : "느린 나이테";
+  document.title = text ? `${text} · 느린 가족` : "느린 가족";
 }
 

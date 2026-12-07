@@ -21,7 +21,7 @@ function invalidating<T>(work: Promise<T>): Promise<T> {
 
 /** 서버에 닿지 못했을 때 (TODO 165) — 브라우저의 영어 `Failed to fetch` 대신 */
 export const OFFLINE_MESSAGE =
-  "프로그램에 연결하지 못했습니다 — 느린 나이테 창(run.bat)이 켜져 있는지 확인하세요.";
+  "프로그램에 연결하지 못했습니다 — 느린 가족 창(run.bat)이 켜져 있는지 확인하세요.";
 
 /**
  * 서버가 돌려준 실패를 사람이 읽을 한 줄로 (TODO 165).

@@ -313,7 +313,7 @@ export function UpdateCard() {
         <br />새 배포본 zip(과 같은 이름의 .sha256)을 이 폴더에 넣으면 여기와 화면 위에 알림이 뜹니다.
       </p>
       <div className="update-folder">
-        <input aria-label="업데이트 폴더" value={folder ?? data.configured} placeholder="비우면 설치 폴더의 updates — 예: \\파일서버\느린나이테\updates"
+        <input aria-label="업데이트 폴더" value={folder ?? data.configured} placeholder="비우면 설치 폴더의 updates — 예: \\파일서버\느린가족\updates"
           onChange={(e) => setFolder(e.target.value)} />
         <button type="button" className="ghost" disabled={folder === null || folder === data.configured} onClick={() => void saveFolder()}>폴더 저장</button>
       </div>

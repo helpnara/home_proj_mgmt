@@ -2804,12 +2804,12 @@ async function main() {
 
   console.log("\n[23] 이름과 나이테 표시 (TODO 132)");
 
-  await check("탭 제목과 화면 머리가 «느린 나이테» 다", async () => {
+  await check("탭 제목과 화면 머리가 «느린 가족» 다", async () => {
     await go("#/");
     // 탭 제목은 화면 이름 · 도구 이름 (TODO 169 — 탭 여러 개를 구분하려고)
-    equal(await page.title(), "홈 · 느린 나이테", "탭 제목");
+    equal(await page.title(), "홈 · 느린 가족", "탭 제목");
     const brand = page.locator(".app-header .brand");
-    equal((await brand.innerText()).trim(), "느린 나이테", "화면 머리의 이름");
+    equal((await brand.innerText()).trim(), "느린 가족", "화면 머리의 이름");
     // 표시가 글자 옆에 실제로 그려졌는가 — 주소만 맞고 안 뜨는 경우를 잡는다.
     const mark = brand.locator("img.brand-mark");
     equal(await mark.count(), 1, "나이테 표시");

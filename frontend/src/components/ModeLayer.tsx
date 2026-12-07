@@ -76,7 +76,7 @@ export default function ModeLayer() {
     return (
       <div className="mode-cover" data-testid="mode-choose">
         <div className="mode-box wide">
-          <h2>느린 나이테를 어떻게 시작할까요?</h2>
+          <h2>느린 가족을 어떻게 시작할까요?</h2>
           <div className="mode-choices">
             <section>
               <h3>체험 자료로 둘러보기</h3>
