@@ -15,6 +15,35 @@ type Row = DictRow;
 /** 280 — 정리함 · 다른 길로 사전이 바뀌었다는 알림. 이 카드가 옛 사전을 들고 [저장]으로 덮지 않게 다시 읽는다 */
 export const SKILL_DICTIONARY_CHANGED = "skill-dictionary-changed";
 
+const keyOf = (text: string) => text.replace(/[\s·・‧•_\-,]+/g, "").toLowerCase();
+const bigrams = (text: string) => { const k = keyOf(text); const out = new Set<string>(); for (let i = 0; i < k.length - 1; i += 1) out.add(k.slice(i, i + 2)); return out; };
+const likeness = (a: string, b: string) => {
+  const x = bigrams(a), y = bigrams(b);
+  if (!x.size || !y.size) return 0;
+  let both = 0;
+  x.forEach((g) => { if (y.has(g)) both += 1; });
+  return (2 * both) / (x.size + y.size);
+};
+
+/**
+ * 407 — 중분류가 빈 역량에 권할 중분류(많아야 3개): ① 기본 사전에 같은 이름 · 다른 이름이 있으면 그 중분류
+ * ② 같은 축에서 이름이 가까운 역량의 중분류 ③ 그래도 없으면 같은 축에서 가장 많이 쓴 중분류.
+ */
+export function suggestGroupsFor(row: Row, rows: Row[], defaults: Record<string, string>): string[] {
+  const out: string[] = [];
+  const add = (g: string) => { if (g && !out.includes(g)) out.push(g); };
+  for (const label of [row.name, ...row.aliases]) add(defaults[keyOf(label)] ?? "");
+  const peers = rows.filter((r) => r !== row && r.axis === row.axis && (r.group ?? "").trim());
+  peers.map((r) => ({ g: (r.group ?? "").trim(), s: Math.max(...[r.name, ...r.aliases].map((l) => likeness(row.name, l))) }))
+    .filter((p) => p.s >= 0.25).sort((a, b) => b.s - a.s).forEach((p) => add(p.g));
+  if (!out.length) {
+    const count = new Map<string, number>();
+    peers.forEach((r) => count.set((r.group ?? "").trim(), (count.get((r.group ?? "").trim()) ?? 0) + 1));
+    [...count.entries()].sort((a, b) => b[1] - a[1]).forEach(([g]) => add(g));
+  }
+  return out.slice(0, 3);
+}
+
 const toRows = (entries: SkillEntry[]): Row[] =>
   entries.map((e) => ({ axis: e.axis, group: e.group ?? "", name: e.name, aliases: [...e.aliases], origin: `${e.axis}|${e.name}` }));
 
@@ -29,6 +58,9 @@ export default function SkillDictionaryCard() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  // 408 — 정리함이 이 카드 아래로 갔다: 정리할 태그가 있으면 머리에 한 줄(눌러 내려감)
+  const [unknownCount, setUnknownCount] = useState(0);
+  useEffect(() => { api.unknownTags().then((res) => setUnknownCount(res.items.length)).catch(() => setUnknownCount(0)); }, [data]);
 
   const load = () =>
     api.experienceSkills().then((next) => {
@@ -121,12 +153,21 @@ export default function SkillDictionaryCard() {
       <div className="card-head">
         <IconTitle icon={Tags}>역량 사전 {rows.length}개{data && !data.custom ? " (기본)" : ""}</IconTitle>
       </div>
+      {unknownCount > 0 && (
+        <p className="dict-cleanup-line" data-testid="dict-cleanup-line">
+          경험에 사전에 없는 태그 <b>{unknownCount}</b>개 —{" "}
+          <button type="button" className="link-button" onClick={() => document.getElementById("skill-cleanup")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            아래 역량 태그 정리함에서 정리 ↓
+          </button>
+        </p>
+      )}
       <CardIntro id="skill-dictionary">
         경험의 <b>역량 태그</b>(무엇을 할 줄 아는가 — 분석 기법 · 방법 포함)를 맞추는 사전입니다 — 저장하거나 AI 응답을 되받을 때 다른 이름을 대표 이름 · 축으로 바꿉니다.
         쓰는 역량은 지우지 않고 <b>다른 역량으로 합치기</b>로 정리합니다. [기본으로]는 처음 46개로 돌아갑니다.
       </CardIntro>
       <DictionaryEditor rows={rows} saved={savedRows} setRows={setRows} axes={AXES} usage={usage} itemLabel="역량"
         groups={[...new Set(rows.map((r) => r.group ?? "").filter(Boolean))]}
+        suggestGroups={(row) => suggestGroupsFor(row, rows, data?.default_groups ?? {})}
         removable={(row) => !usage(row)}
         extraActions={(row) => usage(row) > 0 && row.origin ? (
           <select aria-label="다른 역량으로 합치기" value="" disabled={busy || dirty} title={dirty ? "고친 것을 먼저 저장하세요" : ""}

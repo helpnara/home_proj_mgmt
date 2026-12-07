@@ -1681,6 +1681,8 @@ export interface SkillDictionary {
   dictionary: SkillEntry[];
   usage: Record<string, number>;
   custom: boolean;
+  /** 407 — 기본 사전의 이름 · 다른 이름(열쇠) → 기본 중분류 */
+  default_groups?: Record<string, string>;
 }
 export interface Experience {
   id: string;

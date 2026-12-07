@@ -70,6 +70,21 @@ function tabFrom(params: URLSearchParams): SettingsTab {
  */
 export default function Settings({ meta, onSaved, back, query = "" }: { meta: Meta; onSaved: () => void; back?: string | null; query?: string }) {
   const [tab, setTab] = useState<SettingsTab>(() => tabFrom(new URLSearchParams(query)));
+  // 408 — `card=<카드 id>` 로 들어오면 그 카드로 내려간다(경험 카드의 [정리함] 링크 — 카드가 늦게 그려져 잠깐 기다린다)
+  useEffect(() => {
+    const card = new URLSearchParams(query).get("card");
+    if (!card) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(card);
+      tries += 1;
+      if (el || tries > 30) {
+        window.clearInterval(timer);
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // 372 (C16) — 설정 찾기: 적으면 모든 묶음의 카드를 펼쳐 놓고 제목 · 설명 · 칸 이름에 그 말이 든 카드만 남긴다
   const [find, setFind] = useState("");
   const [found, setFound] = useState(0);
@@ -287,10 +302,10 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           <IntakeSettingsCard meta={meta} onSaved={onSaved} />
           {/* 341 — 그룹 · 과제 태그 이름 바꾸기 · 합치기 */}
           <LabelValuesCard onChanged={onSaved} />
-          {/* 역량 태그 정리함 (TODO 262 · 282 H — 사전 카드 위로: 정리할 것이 먼저 보이게) */}
-          <SkillCleanupCard />
           {/* 역량 사전 (TODO 260) — 경험의 역량 태그를 맞추는 표 */}
           <SkillDictionaryCard />
+          {/* 역량 태그 정리함 (TODO 262 · 408 — 사전 아래로: "기준(사전) → 맞추기(정리함)". 정리할 것이 있으면 사전 카드 머리에 한 줄 · 바로 가는 링크) */}
+          <SkillCleanupCard />
           {/* 보유 기술 사전 (TODO 273) — 역량과 보유 기술을 가르는 기준 · 표기 맞춤 */}
           <ToolDictionaryCard />
         </div>

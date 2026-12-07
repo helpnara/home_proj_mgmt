@@ -128,6 +128,18 @@ _GROUPS: dict[str, tuple[str, ...]] = {
 DEFAULT_GROUP: dict[str, str] = {name: group for group, names in _GROUPS.items() for name in names}
 
 
+def default_group_keys() -> dict[str, str]:
+    """407 — 기본 사전의 이름 · 다른 이름(열쇠) → 기본 중분류. 중분류가 빈 역량에 "이것 아닐까" 를 제안할 때 쓴다."""
+    out: dict[str, str] = {}
+    for _axis, name, aliases in DEFAULT_SKILLS:
+        group = DEFAULT_GROUP.get(name, "")
+        if not group:
+            continue
+        for label in (name, *aliases):
+            out.setdefault(key(label), group)
+    return out
+
+
 def default_dictionary() -> list[dict[str, Any]]:
     return [{"axis": axis, "name": name, "aliases": list(aliases), "group": DEFAULT_GROUP.get(name, "")} for axis, name, aliases in DEFAULT_SKILLS]
 

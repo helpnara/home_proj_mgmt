@@ -6910,6 +6910,77 @@ async function main() {
     expect((await page.locator("[data-testid=experience-skills]").innerText()).includes("가설 검증·파일럿"), "사람별 역량 칩");
   });
 
+  await check("409 — 경험 역량 태그: 긴 목록 대신 적으면 좁혀 보기(많아야 8개) · ↑↓ Enter · [사전에서 고르기] 칩", async () => {
+    const made = await api.post("/api/experiences", { person: "권경락", title: "409 데이터 수집 자동화", kind: "업무", start: "2026-03", skills: [], tools: [] });
+    try {
+      await go(`#/experience/${encodeURIComponent(made.id)}`);
+      const side = page.locator(".experience-side").first();
+      await side.waitFor({ timeout: 8000 });
+      equal(await page.locator("datalist#exp-skill-names").count(), 0, "브라우저 긴 목록(datalist) 없음");
+      await side.getByRole("button", { name: "+ 역량 태그" }).click();
+      const input = side.locator('input[aria-label="역량 태그"]').last();
+      await input.click();
+      const box = side.locator("[data-testid=skill-tag-suggest]");
+      await box.waitFor({ timeout: 5000 });
+      const empty = await box.locator("li[role=option]").count();
+      expect(empty >= 1 && empty <= 8, `비었을 때 맞을 만한 것 1 ~ 8개: ${empty}`);
+      expect((await box.innerText()).includes("데이터"), "제목에 나온 말(데이터)이 든 역량이 먼저");
+      await input.fill("데이터");
+      const typed = await box.locator("li[role=option]").allInnerTexts();
+      expect(typed.length >= 1 && typed.length <= 8 && typed[0].includes("데이터 파이프라인"), `적으면 좁혀 보기: ${typed}`);
+      expect(typed[0].includes("데이터 · 시스템"), "줄마다 축 · 중분류");
+      await input.press("Enter");
+      equal(await input.inputValue(), "데이터 파이프라인", "Enter 로 고르기");
+      await input.fill("ㅇㅊ");
+      expect((await box.locator("li[role=option]").count()) >= 1, "초성으로도 찾는다");
+      await input.press("Escape");
+      equal(await box.count(), 0, "Esc 로 닫기");
+      await side.locator('input[aria-label="역량 태그"]').last().locator("xpath=../..").getByRole("button", { name: "빼기" }).click();
+      // [사전에서 고르기] — 축 탭 · 중분류 묶음 · 칩: 누르면 넣고 다시 누르면 뺀다
+      await side.locator("[data-testid=skill-browse]").click();
+      const browser = side.locator("[data-testid=skill-tag-browser]");
+      await browser.waitFor({ timeout: 5000 });
+      equal(await browser.getByRole("tab").count(), 4, "축 넷");
+      const chip = browser.locator(".skill-tag-chips .chip").first();
+      const name = (await chip.innerText()).trim();
+      await chip.click();
+      expect((await side.locator('input[aria-label="역량 태그"]').evaluateAll((els) => els.map((el) => el.value))).includes(name), `칩으로 넣기: ${name}`);
+      await chip.click();
+      expect(!(await side.locator('input[aria-label="역량 태그"]').evaluateAll((els) => els.map((el) => el.value))).includes(name), "다시 누르면 뺀다");
+    } finally {
+      await fetch(`${BASE}/api/experiences/${encodeURIComponent(made.id)}`, { method: "DELETE" });
+    }
+  });
+
+  await check("407 · 408 — 역량 사전: 중분류 없는 역량 알림 · 제안 / 정리함은 사전 아래 · [정리함] 링크는 그 카드로", async () => {
+    await go("#/settings?tab=class");
+    const dict = page.locator("[data-testid=skill-dictionary]");
+    await dict.waitFor({ timeout: 8000 });
+    const order = await page.locator("[data-testid=skill-dictionary], [data-testid=skill-cleanup], [data-testid=tool-dictionary]")
+      .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
+    equal(order.join(","), "skill-dictionary,skill-cleanup,tool-dictionary", "408 — 사전 → 정리함 → 보유 기술 사전");
+    const unknown = (await api.get("/api/experiences/skills/unknown")).items.length;
+    equal(await dict.locator("[data-testid=dict-cleanup-line]").count(), unknown > 0 ? 1 : 0, `정리할 태그 ${unknown}개면 사전 머리에 한 줄`);
+    // 407 — 새 역량(중분류 없음) → 알림 · 줄 딱지 · 제안 칩 → 누르면 채워지고 알림이 사라진다
+    const before = await dict.locator("[data-testid=dict-nogroup]").count();
+    await dict.getByRole("button", { name: "+ 역량" }).click();
+    await dict.locator('input[aria-label="역량 대표 이름"]').first().fill("407 데이터 파이프 점검");
+    await dict.locator("[data-testid=dict-nogroup]").waitFor({ timeout: 5000 });
+    expect((await dict.locator("[data-testid=dict-nogroup]").innerText()).includes("중분류가 없는"), "알림");
+    const suggest = dict.locator("[data-testid=dict-group-suggest] .chip");
+    expect((await suggest.allInnerTexts()).includes("데이터 · 시스템"), `이름이 가까운 역량의 중분류 제안: ${await suggest.allInnerTexts()}`);
+    await suggest.filter({ hasText: "데이터 · 시스템" }).click();
+    equal(await dict.locator('input[aria-label="중분류"]').first().inputValue(), "데이터 · 시스템", "제안을 누르면 채움");
+    equal(await dict.locator("[data-testid=dict-nogroup]").count(), before, "채우면 알림이 원래대로");
+    await dict.locator(".dict-item.open").getByRole("button", { name: "빼기" }).click();
+    // 408 — 경험 카드의 [정리함] 링크 주소는 정리함 카드로 바로
+    await go("#/settings?tab=class&card=skill-cleanup");
+    await page.waitForFunction(() => {
+      const el = document.getElementById("skill-cleanup");
+      return !!el && Math.abs(el.getBoundingClientRect().top) < 200;
+    }, null, { timeout: 8000 });
+  });
+
   await check("설정 → 분류 · 접수의 역량 사전 — 더한 것이 보이고 [기본으로] 되돌린다 (260)", async () => {
     await go("#/settings?tab=class");
     await page.waitForTimeout(900);

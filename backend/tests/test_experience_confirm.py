@@ -24,6 +24,8 @@ def test_default_dictionary_and_settings_roundtrip(team):  # noqa: F811
     data = owner.get("/api/experiences/skills").json()
     assert len(data["dictionary"]) == 46 and data["custom"] is False      # 원본 9절의 표(글은 50개라 적었다)
     assert {d["axis"] for d in data["dictionary"]} == set(skill_rules.AXES)
+    # 407 — 중분류가 빈 역량에 제안할 기본 중분류(이름 · 다른 이름의 열쇠 → 중분류)
+    assert data["default_groups"]["예측모델링"] == "AI 모델" and data["default_groups"]["가설검증파일럿"] == "실행 · 검증"
     mine = [{"axis": "기술", "name": "이미지 판정", "aliases": ["비전 검사", "이미지 판정"]}]
     assert owner.put("/api/settings", json={"skill_dictionary": mine}).status_code == 200
     data = owner.get("/api/experiences/skills").json()

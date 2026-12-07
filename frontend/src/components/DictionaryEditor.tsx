@@ -14,7 +14,7 @@ const norm = (text: string) => text.replace(/[\s·・‧•_\-,]+/g, "").toLower
  * ④ 줄을 누르면 그 아래에 **고치는 칸**(이름 · 축 · 다른 이름을 칩으로 — 엔터로 더하고 ×로 뺀다) ⑤ 고친 줄은 ● 표시 — [저장]은 카드 아래 한 번.
  */
 export default function DictionaryEditor({
-  rows, saved: savedRows, setRows, axes, usage, itemLabel, extraActions, removable, axisName = "축", axisFree = false, groups,
+  rows, saved: savedRows, setRows, axes, usage, itemLabel, extraActions, removable, axisName = "축", axisFree = false, groups, suggestGroups,
 }: {
   rows: DictRow[];
   /** 저장된 줄 — 고친 줄(●)을 가리는 기준 */
@@ -35,6 +35,8 @@ export default function DictionaryEditor({
   axisFree?: boolean;
   /** 중분류 칸을 둔다(역량 사전 — TODO 284 2단계). 값은 고를 목록 */
   groups?: string[];
+  /** 407 — 중분류가 빈 줄에 권할 중분류(가까운 것부터, 많아야 3개) */
+  suggestGroups?: (row: DictRow) => string[];
 }) {
   const NONE = "\u0000none";
   const label = (a: string) => (axisFree ? a || `${axisName} 없음` : axisLabel(a));
@@ -42,13 +44,19 @@ export default function DictionaryEditor({
   const [axis, setAxis] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const [alias, setAlias] = useState("");
+  // 407 — 중분류가 빈 역량: 알림 · 그것만 보기 · 제안
+  const [onlyNoGroup, setOnlyNoGroup] = useState(false);
+  const noGroup = (row: DictRow) => Boolean(groups) && Boolean(row.name.trim()) && !(row.group ?? "").trim();
+  const missing = rows.filter(noGroup);
+  const fillable = suggestGroups ? missing.filter((row) => suggestGroups(row).length > 0) : [];
   const saved = useMemo(() => new Map(savedRows.map((r) => [r.origin, r])), [savedRows]);
 
   const q = norm(query);
   const shown = rows
     .map((row, index) => ({ row, index }))
     .filter(({ row }) => !axis || (axis === NONE ? !row.axis : row.axis === axis))
-    .filter(({ row }) => !q || norm(row.name).includes(q) || row.aliases.some((a) => norm(a).includes(q)) || !row.name.trim());
+    .filter(({ row }) => !q || norm(row.name).includes(q) || row.aliases.some((a) => norm(a).includes(q)) || !row.name.trim())
+    .filter(({ row }) => !onlyNoGroup || noGroup(row));
   const counts = [
     ...(axes ?? []).map((a) => ({ axis: a, n: rows.filter((r) => r.axis === a).length })),
     ...(axisFree ? [{ axis: NONE, n: rows.filter((r) => !r.axis).length }] : []),
@@ -91,6 +99,26 @@ export default function DictionaryEditor({
           ))}
         </div>
       )}
+      {missing.length > 0 && (
+        <div className="dict-nogroup" data-testid="dict-nogroup" role="status">
+          <span>
+            중분류가 없는 {itemLabel} <b>{missing.length}</b>개 — [팀역량]의 역량 지도 · 중분류 표에서 "(중분류 없음)" 한 줄로 모입니다.
+            줄을 눌러 중분류를 고르거나 <b>제안</b>을 누르세요{suggestGroups ? "(기본 사전 · 이름이 가까운 역량의 중분류)" : ""}.
+          </span>
+          <span className="dict-nogroup-actions">
+            <button type="button" className={onlyNoGroup ? "chip on" : "chip"} aria-pressed={onlyNoGroup} onClick={() => setOnlyNoGroup(!onlyNoGroup)}>
+              중분류 없는 것만 보기
+            </button>
+            {fillable.length > 0 && (
+              <button type="button" className="ghost small" data-testid="dict-fill-groups"
+                title="줄마다 첫 제안으로 채웁니다 — 고친 줄(●)을 보고 [저장]"
+                onClick={() => setRows(rows.map((row) => (noGroup(row) && suggestGroups!(row)[0] ? { ...row, group: suggestGroups!(row)[0] } : row)))}>
+                제안대로 채우기 ({fillable.length}개)
+              </button>
+            )}
+          </span>
+        </div>
+      )}
       <ul className="dict-list" aria-label={`${itemLabel} 목록`}>
         {shown.length === 0 && <li className="muted dict-empty">찾는 {itemLabel}이(가) 없습니다.</li>}
         {shown.map(({ row, index }) => {
@@ -103,6 +131,7 @@ export default function DictionaryEditor({
                 <span className="dict-name">{row.name || <i className="muted">(이름 없음)</i>}</span>
                 {axes && !axis && <span className="dict-axis muted">{label(row.axis ?? "")}</span>}
                 {groups && row.group && <span className="dict-axis muted">· {row.group}</span>}
+                {noGroup(row) && <span className="dict-nogroup-tag">중분류 없음</span>}
                 <span className="dict-aliases muted">{row.aliases.join(", ")}</span>
                 <span className={used ? "dict-used" : "dict-used zero"} title="쓰는 곳 수">{used || "-"}</span>
               </button>
@@ -131,6 +160,14 @@ export default function DictionaryEditor({
                     <input aria-label={`${itemLabel} 대표 이름`} value={row.name} maxLength={60} placeholder="대표 이름"
                       onChange={(event) => set(index, { name: event.target.value })} autoFocus={!row.name} />
                   </div>
+                  {noGroup(row) && suggestGroups && suggestGroups(row).length > 0 && (
+                    <div className="dict-group-suggest" data-testid="dict-group-suggest">
+                      <span className="muted">중분류 제안</span>
+                      {suggestGroups(row).map((g) => (
+                        <button key={g} type="button" className="chip" onClick={() => set(index, { group: g })}>{g}</button>
+                      ))}
+                    </div>
+                  )}
                   <div className="dict-alias-chips">
                     {row.aliases.map((a) => (
                       <span key={a} className="exp-chip">

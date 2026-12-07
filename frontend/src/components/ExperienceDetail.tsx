@@ -4,10 +4,11 @@ import { api } from "../api";
 import { getMe, isManager, isMember } from "../me";
 import { notifyError } from "../notify";
 import { backTarget, personLink, projectLink, setPageTitle } from "../nav";
-import type { ConsistencyWarning, Experience, ExperienceQuant, ExperienceResponseFile, ExperienceSkill, SkillDictionary } from "../types";
+import type { ConsistencyWarning, Experience, ExperienceQuant, ExperienceResponseFile, ExperienceSkill, SkillDictionary, SkillEntry } from "../types";
 import { ConfirmBar, ConsistencyCard, QuestionAnswers, guessKind, type AnswerTarget } from "./ExperienceConfirm";
 import IconTitle from "./IconTitle";
 import QuantGuide from "./QuantGuide";
+import { SkillTagBrowser, SkillTagInput, tagKey } from "./SkillTagPicker";
 import { useEditedUnsaved, axisLabel } from "../util";
 
 const AXES: ExperienceSkill["axis"][] = ["기술", "업무", "리더십", "문제해결"];
@@ -43,6 +44,8 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
   const [notice, setNotice] = useState("");
   const [raw, setRaw] = useState<ExperienceResponseFile | null>(null);
   const [dictionary, setDictionary] = useState<SkillDictionary | null>(null);
+  // 409 — [사전에서 고르기] 펼침: 더하기 · "사전에 없음" 줄 바꾸기
+  const [browser, setBrowser] = useState<{ kind: "add" } | { kind: "replace"; index: number } | null>(null);
   const manager = isManager();
   // 팀원 보완 (TODO 262 · 5단계.md ⑦) — 팀원 PC 는 자기 경험의 초안 · 구조화만 고친다(확정 · 확인함 · 지우기는 팀장)
   // 296 — 확정한 경험은 누구도 바로 고치지 않는다(팀장도 [확정 풀기] 뒤에)
@@ -84,6 +87,18 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
     set("quants", form.quants.map((quant, i) => (i === index ? { ...quant, ...patch } : quant)));
   const setSkill = (index: number, patch: Partial<ExperienceSkill>) =>
     set("skills", form.skills.map((skill, i) => (i === index ? { ...skill, ...patch } : skill)));
+  // 409 — 칸이 비었을 때 보일 "이 경험에 맞을 만한" 것: ① 이 경험 글(제목 · 상황 · 한 일 · 결과 …)에 이름 · 다른 이름이 나온 역량
+  // ② 팀에서 많이 쓰는 역량. 이미 넣은 것은 뺀다
+  const hints = (index: number): SkillEntry[] => {
+    const all = dictionary?.dictionary ?? [];
+    const taken = new Set(form.skills.filter((_, i) => i !== index).map((sk) => `${sk.axis}|${sk.name}`));
+    const text = tagKey(Object.values(form).filter((v): v is string => typeof v === "string").join(" "));
+    const inText = all.filter((d) => [d.name, ...d.aliases].some((label) => tagKey(label).length >= 2 && text.includes(tagKey(label))));
+    const used = [...all].sort((a, b) => (dictionary?.usage[`${b.axis}|${b.name}`] ?? 0) - (dictionary?.usage[`${a.axis}|${a.name}`] ?? 0));
+    const out: SkillEntry[] = [];
+    for (const d of [...inText, ...used]) if (!taken.has(`${d.axis}|${d.name}`) && !out.includes(d)) out.push(d);
+    return out.slice(0, 8);
+  };
 
   async function save() {
     if (!form || !item) return;
@@ -321,11 +336,13 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
                 <select aria-label="축" disabled={!editable} value={skill.axis} onChange={(event) => setSkill(index, { axis: event.target.value as ExperienceSkill["axis"] })}>
                   {AXES.map((axis) => <option key={axis} value={axis}>{axisLabel(axis)}</option>)}
                 </select>
-                <input aria-label="역량 태그" list="exp-skill-names" disabled={!editable} value={skill.name}
-                  onChange={(event) => {
-                    // 사전의 이름 · 다른 이름을 고르면 축도 사전의 것으로(역량태그입력.md — 입력할 때 맞추기)
-                    const hit = dictionary?.dictionary.find((d) => d.name === event.target.value || d.aliases.includes(event.target.value));
-                    setSkill(index, hit ? { name: hit.name, axis: hit.axis } : { name: event.target.value });
+                {/* 409 — 긴 브라우저 목록 대신 적으면 좁혀 보기(많아야 8개 · 축 · 중분류). 고르면 축도 사전의 것으로 */}
+                <SkillTagInput value={skill.name} disabled={!editable} dictionary={dictionary?.dictionary ?? []} hints={hints(index)}
+                  onPick={(entry) => setSkill(index, { name: entry.name, axis: entry.axis })}
+                  onText={(text) => {
+                    // 사전의 이름 · 다른 이름을 그대로 적으면 축도 사전의 것으로(역량태그입력.md — 입력할 때 맞추기)
+                    const hit = dictionary?.dictionary.find((d) => d.name === text || d.aliases.includes(text));
+                    setSkill(index, hit ? { name: hit.name, axis: hit.axis } : { name: text });
                   }} />
                 {editable && <button type="button" className="ghost small danger" onClick={() => set("skills", form.skills.filter((_, i) => i !== index))}>빼기</button>}
                 {item.skills_unknown.includes(skill.name) && item.skills.some((s) => s.name === skill.name && s.axis === skill.axis) && (
@@ -334,13 +351,7 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
                     {editable && dictionary && (
                       <>
                         {manager && <button type="button" className="link-button" onClick={() => void addToDictionary(skill)}>사전에 추가</button>}
-                        <select aria-label="기존 역량으로" value="" onChange={(event) => {
-                          const [axis, name] = event.target.value.split("|");
-                          if (name) setSkill(index, { axis: axis as ExperienceSkill["axis"], name });
-                        }}>
-                          <option value="">기존 역량으로 ▾</option>
-                          {dictionary.dictionary.filter((d) => d.axis === skill.axis).map((d) => <option key={d.name} value={`${d.axis}|${d.name}`}>{d.name}</option>)}
-                        </select>
+                        <button type="button" className="link-button" aria-label="기존 역량으로" onClick={() => setBrowser({ kind: "replace", index })}>기존 역량으로 ▾</button>
                       </>
                     )}
                   </span>
@@ -348,11 +359,27 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
               </li>
             ))}
           </ul>
-          {editable && <button type="button" className="ghost small" onClick={() => set("skills", [...form.skills, { axis: "기술", name: "" }])}>+ 역량 태그</button>}
-          {dictionary && (
-            <datalist id="exp-skill-names">
-              {dictionary.dictionary.flatMap((d) => [d.name, ...d.aliases]).map((name) => <option key={name} value={name} />)}
-            </datalist>
+          {editable && (
+            <div className="exp-skill-add">
+              <button type="button" className="ghost small" onClick={() => set("skills", [...form.skills, { axis: "기술", name: "" }])}>+ 역량 태그</button>
+              {dictionary && <button type="button" className="ghost small" data-testid="skill-browse" aria-expanded={browser?.kind === "add"}
+                onClick={() => setBrowser(browser?.kind === "add" ? null : { kind: "add" })}>사전에서 고르기</button>}
+            </div>
+          )}
+          {editable && dictionary && browser && (browser.kind === "add" || form.skills[browser.index]) && (
+            <SkillTagBrowser dictionary={dictionary.dictionary} chosen={form.skills.filter((sk) => sk.name.trim())}
+              mode={browser.kind === "add" ? { kind: "add" } : { kind: "replace", axis: form.skills[browser.index].axis, name: form.skills[browser.index].name }}
+              onToggle={(entry) => {
+                const has = form.skills.some((sk) => sk.axis === entry.axis && sk.name === entry.name);
+                // 넣기 — 빈 줄이 있으면 그 줄을 채우고, 없으면 줄을 더한다 / 빼기 — 그 줄을 뺀다
+                if (has) set("skills", form.skills.filter((sk) => !(sk.axis === entry.axis && sk.name === entry.name)));
+                else {
+                  const blank = form.skills.findIndex((sk) => !sk.name.trim());
+                  set("skills", blank >= 0 ? form.skills.map((sk, i) => (i === blank ? { axis: entry.axis, name: entry.name } : sk)) : [...form.skills, { axis: entry.axis, name: entry.name }]);
+                }
+              }}
+              onReplace={(entry) => { if (browser.kind === "replace") setSkill(browser.index, { axis: entry.axis, name: entry.name }); setBrowser(null); }}
+              onClose={() => setBrowser(null)} />
           )}
           <label className="exp-tools">보유 기술(도구) <span className="muted">— 무엇으로 했는가: 프로그래밍 언어 · 소프트웨어 · 장비(쉼표로, 사전의 대표 이름으로 맞춰집니다). 분석 기법 · 방법은 위의 역량 태그에. 역량 태그와 따로 업무 이력 파일에 들어갑니다</span>
             <input aria-label="보유 기술(도구)" disabled={!editable} value={form.tools} placeholder="Python, SQL" onChange={(event) => set("tools", event.target.value)} />

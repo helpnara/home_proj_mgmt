@@ -171,7 +171,7 @@ export default function ExperienceCard({
           })}
           {/* 282 H — 정리함으로 바로 */}
           {manager && data.skills.some((skill) => !skill.known) && (
-            <a className="link-button cleanup-link" href="#/settings?tab=class" data-testid="cleanup-link"
+            <a className="link-button cleanup-link" href="#/settings?tab=class&card=skill-cleanup" data-testid="cleanup-link"
               title="설정 → 분류 · 접수의 역량 태그 정리함 — 팀 전체의 사전에 없는 태그를 한 번에 정리합니다">
               사전에 없는 태그 {data.skills.filter((skill) => !skill.known).length}개 — 정리함에서 정리
             </a>

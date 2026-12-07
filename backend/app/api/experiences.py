@@ -209,8 +209,12 @@ def skills(conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """지금 쓰는 역량 사전 + 태그마다 쓰는 경험 수(사전 카드의 "쓰는 경험")."""
     from ..services import settings as settings_service
 
+    from ..experience import skills as skill_rules
+
     return {"dictionary": settings_service.skill_dictionary(), "usage": svc.skill_usage(conn),
-            "custom": settings_service.load().get("skill_dictionary") is not None}
+            "custom": settings_service.load().get("skill_dictionary") is not None,
+            # 407 — 중분류가 빈 역량에 기본 사전의 중분류를 제안(이름 · 다른 이름의 열쇠 → 중분류)
+            "default_groups": skill_rules.default_group_keys()}
 
 
 @router.post("/skills/merge")
