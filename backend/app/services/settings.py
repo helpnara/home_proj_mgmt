@@ -199,10 +199,13 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             current[key] = updates[key]
     # 가정용 TODO 3 — 이 판이 모르는 값(기업용 판의 역량 사전 · 면담 종류 · 접수 서식 …)은 파일에 있던 그대로 둔다.
     # 아는 값만 다시 쓰면 가정용 판에서 한 번 저장하는 순간 사라져, 되돌리기로 기업용 판에 돌아갔을 때 잃는다.
-    if not _path().exists() and not isinstance(current.get("project_types"), list):
-        # 가정용 TODO 6 — 새로 설치한 집의 첫 저장: 가족용 기본 속성을 적어 둔다(뒤로 파일이 있어도 가족용 그대로)
-        current["project_types"] = default_project_types(fresh=True)
-    write_atomic(_path(), json.dumps({**_unknown_stored(), **current}, ensure_ascii=False, indent=2) + "\n")
+    first: dict[str, Any] = {}
+    if not _path().exists():
+        if not isinstance(current.get("project_types"), list):
+            # 가정용 TODO 6 — 새로 설치한 집의 첫 저장: 가족용 기본 속성을 적어 둔다(뒤로 파일이 있어도 가족용 그대로)
+            current["project_types"] = default_project_types(fresh=True)
+        first["money_unit"] = "만원"   # 가정용 TODO 7 — 처음부터 만원으로 적는 집은 억원 → 만원 바꾸기를 하지 않는다(money_unit.py)
+    write_atomic(_path(), json.dumps({**_unknown_stored(), **current, **first}, ensure_ascii=False, indent=2) + "\n")
     return current
 
 

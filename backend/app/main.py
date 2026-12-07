@@ -53,6 +53,7 @@ async def lifespan(app: FastAPI):
     if rebuilt:
         print("\n  프로그램이 새 버전으로 바뀌어 검색 색인을 다시 만듭니다.")
         print("  (색인은 md 파일에서 다시 만들어지므로 작성한 내용은 그대로입니다)")
+    _money_unit_once()
     # 외부 편집기로 바뀐 내용을 기동 시점에 반영한다.
     indexed, problems = _startup_reindex(conn)
     readcache.bump()
@@ -74,6 +75,21 @@ async def lifespan(app: FastAPI):
     finally:
         backup_task.cancel()
         deps.teardown()
+
+
+def _money_unit_once() -> None:
+    """가정용 TODO 7 — 기업용 판에서 갈아탄 집의 금액을 억원 → 만원으로 한 번만. 실패해도 켜진다."""
+    from .services import money_unit
+
+    try:
+        result = money_unit.convert_once()
+    except Exception as exc:  # noqa: BLE001
+        print(f"\n  [주의] 금액 단위(억원 → 만원)를 바꾸지 못했습니다 — {type(exc).__name__}: {exc}")
+        return
+    if result["converted"]:
+        print(f"\n  금액 단위를 억원 → 만원으로 바꿨습니다(× 10000) — 과제 {result['converted']}건. 바꾸기 전 내용은 이전 버전에 있습니다.")
+    for item in result["failed"][:10]:
+        print(f"  [주의] 금액을 바꾸지 못한 과제 — {item}")
 
 
 def _startup_reindex(conn):

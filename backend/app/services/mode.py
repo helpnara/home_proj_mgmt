@@ -97,6 +97,12 @@ def reopen() -> int:
     get_settings.cache_clear()
     settings = get_settings()
     settings.ensure_dirs()
+    from . import money_unit
+
+    try:
+        money_unit.convert_once()   # 가정용 TODO 7 — 이 폴더가 기업용 판의 억원 자료면 한 번만 만원으로
+    except Exception:  # noqa: BLE001 — 폴더 바꾸기를 막지 않는다
+        pass
     conn = deps.swap()          # 297 — 닫고 여는 사이의 빈틈 없이 바꿔 끼운다
     reset_index(conn)
     indexed, _problems = reindex_all(conn)
