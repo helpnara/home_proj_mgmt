@@ -217,7 +217,9 @@ export default function ExperienceDetail({ id, back }: { id: string; back?: stri
 
   // 412 — 칸 표시 · 남은 곳
   const needs = confirmNeeds(form, item);
-  const left = needs.targets.length;
+  // 정합성 경고(⑤)는 서버가 **저장된 글**로 센다 — 고친 것이 있으면 그 경고가 이미 풀렸을 수 있으니 [저장하고 확정]을 막지 않는다
+  // (저장한 뒤 서버가 다시 세고, 남으면 저장만 하고 그 카드로 — saveAndConfirm)
+  const left = dirty ? needs.targets.filter((t) => t !== "exp-consistency").length : needs.targets.length;
   const markOf = (key: string) => needs.marks.get(key);
   const needCls = (key: string, base = "") => [base, markOf(key) ? "need-fill" : ""].filter(Boolean).join(" ") || undefined;
   const needTag = (key: string) => markOf(key) ? <span className="need-tag">{markOf(key)}</span> : null;

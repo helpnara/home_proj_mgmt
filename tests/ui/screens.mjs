@@ -6883,7 +6883,8 @@ async function main() {
     await row.getByRole("button", { name: "반영" }).click();
     equal(await detail.locator(".exp-answers li").count(), 0, "질문이 지워졌다");
     // 412 — 저장하기 전에도 숫자 · 테두리가 바로 바뀐다
-    equal(await detail.getByRole("button", { name: /확정하기 \(1곳 남음\)/ }).count(), 1, "고치는 대로 1곳");
+    // 남은 것은 정합성(서버가 저장된 글로 셈)뿐 — 고친 것이 있으니 막지 않고 [저장하고 확정](저장 뒤 다시 셈)
+    equal(await detail.getByRole("button", { name: "저장하고 확정" }).count(), 1, "고치는 대로 — [저장하고 확정]");
     expect(!(await detail.locator("#exp-questions").getAttribute("class")).includes("need-fill"), "질문을 지우면 테두리가 사라진다");
     await detail.locator("[data-testid=exp-save-top]").click();
     await page.waitForTimeout(900);
@@ -6927,8 +6928,9 @@ async function main() {
       await bar.waitFor({ timeout: 8000 });
       const names = await bar.getByRole("button").allInnerTexts();
       expect(names[0].includes("저장") && /확정하기/.test(names[1]) && names[2].includes("지우기"), `단추 줄 [저장] · [확정하기] | [지우기]: ${names}`);
-      const goto = bar.getByRole("button", { name: /확정하기 \(3곳 남음\)/ });
-      equal(await goto.count(), 1, "역할 · 구분 · 정량 종류 — 3곳");
+      const goto = bar.getByRole("button", { name: /확정하기 \(\d+곳 남음\)/ });
+      equal(await goto.count(), 1, "확정하기 (n곳 남음)");
+      for (const id of ["exp-f-role", "exp-f-kind"]) expect((await page.locator(`#${id}`).evaluate((el) => el.closest("label")?.className ?? "")).includes("need-fill"), `${id} 테두리`);
       expect((await page.locator("#exp-f-quant-0").getAttribute("class")).includes("need-fill"), "정량 종류 칸 테두리");
       await goto.click();
       await page.waitForFunction(() => document.activeElement?.id === "exp-f-role", null, { timeout: 5000 });
