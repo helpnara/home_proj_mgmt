@@ -48,6 +48,20 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
   const problemCount = Object.values(listProblems).filter(Boolean).length;
   const canSave = !busy && problemCount === 0;
 
+  // 가정용 TODO 12 — 가족용 기본 목록(체험 자료와 같은 값)으로 채운다. [저장] 을 눌러야 바뀌고, 저장할 때 쓰는 값이 빠지면 묻는다
+  async function fillDefaults() {
+    try {
+      const { classifications: family } = await api.settingsDefaults();
+      setLists((prev) => ({
+        ...prev,
+        ...Object.fromEntries(Object.entries(family).map(([key, items]) => [key, items.join("\n")])),
+      }));
+      setNotice("기본 목록으로 채웠습니다. [저장] 을 눌러야 바뀝니다.");
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function save() {
     if (!canSave) return;
     // 275 — 쓰는 값을 목록에서 빼면(이름만 고친 경우 포함) 기존 과제에는 옛 값이 남는다 — 먼저 묻는다
@@ -82,7 +96,7 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
     <div className="card wide intake-settings" onKeyDown={enterToSave(() => void save(), canSave)}>
       <IconTitle icon={Inbox}>과제 분류</IconTitle>
       <CardIntro id="intake">
-        과제의 <b>성격 · 분류 · 수행 방식 · 비용구분</b> 목록입니다. <b>한 줄에 하나</b>씩, 목록마다{" "}
+        과제의 <b>성격 · 분류 · 하는 방법 · 돈 구분</b> 목록입니다. <b>한 줄에 하나</b>씩, 목록마다{" "}
         <b>
           {CLASS_MAX_LEN}자 {CLASS_MAX_ITEMS}개까지
         </b>{" "}
@@ -107,6 +121,10 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
       <ClassValuesPanel meta={meta} onChanged={onSaved} />
       {notice && <p className="hint notice">{notice}</p>}
       <div className="form-actions">
+        <button data-write className="ghost" disabled={busy} onClick={() => void fillDefaults()}
+                title="체험 자료와 같은 가족용 목록으로 채웁니다">
+          기본값으로
+        </button>
         {problemCount > 0 && <span className="form-warn">고칠 칸 {problemCount}곳 — 칸 옆의 안내를 보세요.</span>}
         <button disabled={!canSave} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}

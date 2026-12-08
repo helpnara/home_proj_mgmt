@@ -21,10 +21,13 @@ import { DoneCard } from "./DoneCard";
  */
 
 export const ROLES = ["주관", "참여", "지원"] as const;
+/** 가정용 TODO 11 — 파일에는 주관 · 참여 · 지원 그대로 두고 화면에만 가족 말로 보인다. */
+const ROLE_LABELS: Record<string, string> = { 주관: "맡음", 참여: "함께", 지원: "도움" };
+export const roleLabel = (role: string) => ROLE_LABELS[role] ?? role;
 
 const RETRO = [
   { key: "did", label: "내가 한 일", placeholder: "예: 업체 세 곳에서 견적을 받아 비교하고 정함" },
-  { key: "result", label: "결과", placeholder: "예: 주 4시간 → 30분, 집계 오류 0건" },
+  { key: "result", label: "결과", placeholder: "예: 견적 300만원 → 240만원, 물 새는 곳 없어짐" },
 ] as const;
 
 type RetroKey = (typeof RETRO)[number]["key"];
@@ -94,10 +97,10 @@ export default function ContributionsCard({
       {project.done_summary && <DoneCard summary={project.done_summary} fresh={celebrate} />}
       <Explain
         id="contributions"
-        lead={<>사람마다 <b>역할 · 맡은 부분 · 쓴 도구 · 담당 기간 · 회고</b>를 남깁니다 — 나중에 무엇을 했는지 돌아볼 때의 재료입니다.</>}
+        lead={<>사람마다 <b>역할 · 맡은 부분 · 쓴 도구 · 담당 기간 · 돌아보기</b>를 남깁니다 — 나중에 무엇을 했는지 돌아볼 때의 재료입니다.</>}
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
-        구성원은 자기 줄의 역할 · 맡은 부분 · 회고를 고치고, 담당 기간은 대표가 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
+        구성원은 자기 줄의 역할 · 맡은 부분 · 돌아보기를 고치고, 담당 기간은 관리자가 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
       </Explain>
       {rows.length === 0 ? (
         <p className="muted">담당자가 없습니다 — [과제 정보 수정]에서 담당자를 정하면 여기에 줄이 생깁니다.</p>
@@ -112,14 +115,14 @@ export default function ContributionsCard({
                   {!row.current && <span className="tag former-tag">예전 담당</span>}
                   {leftLabel(meta, row.name) && <span className="tag left-tag">{leftLabel(meta, row.name)}</span>}
                 </span>
-                <span className={row.role ? "contrib-role" : "contrib-role muted"}>{row.role || "역할 미정"}</span>
+                <span className={row.role ? "contrib-role" : "contrib-role muted"}>{row.role ? roleLabel(row.role) : "역할 미정"}</span>
                 <span className="contrib-part">{row.part || <span className="muted">맡은 부분 —</span>}</span>
                 <span className="contrib-period" title={row.derived ? "기록이 없어 과제 시작일부터로 읽었습니다" : undefined}>
                   {row.from ?? "?"} ~ {endText(row, project)}
                   {row.derived && <span className="muted"> · 시작일부터</span>}
                 </span>
                 <span className={hasRetro(row) ? "retro-state retro-written" : "retro-state retro-missing"}>
-                  {hasRetro(row) ? "회고 ✓" : "회고 비어 있음"}
+                  {hasRetro(row) ? "돌아보기 ✓" : "돌아보기 비어 있음"}
                 </span>
                 {canEdit(row.name) && editing !== row.name && (
                   <button data-write className="ghost" onClick={() => setEditing(row.name)}>
@@ -269,7 +272,7 @@ export function ContributionForm({
     >
       {justDone && (
         <p className="contrib-done-note">
-          과제가 끝났습니다 — 기억이 생생할 때 <b>회고</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [할 일]에 1년 동안 남습니다).
+          과제가 끝났습니다 — 기억이 생생할 때 <b>돌아보기</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [할 일]에 1년 동안 남습니다).
         </p>
       )}
       <div className="contrib-form-row">
@@ -279,7 +282,7 @@ export function ContributionForm({
             <option value="">정하지 않음</option>
             {ROLES.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {roleLabel(item)}
               </option>
             ))}
           </select>
@@ -287,7 +290,7 @@ export function ContributionForm({
         <label className="contrib-part-label">
           <span>맡은 부분 <span className="muted">(한 줄)</span></span>
           <input value={part} maxLength={100} onChange={(event) => setPart(event.target.value)}
-                 placeholder="예: 데이터 수집 · 분석 모델" aria-label="맡은 부분" />
+                 placeholder="예: 업체 알아보기 · 견적 비교" aria-label="맡은 부분" />
         </label>
       </div>
       <div className="contrib-form-row">
@@ -299,7 +302,7 @@ export function ContributionForm({
       </div>
       {suggestions.length > 0 && (
         <div className="tag-suggest contrib-skill-suggest">
-          <span className="muted">가족에서 쓴 것</span>
+          <span className="muted">가족이 쓴 도구</span>
           {suggestions.map((item) => (
             <button key={item} type="button" className="tag-pick" onClick={() => setSkills([...chosenSkills, item].join(", "))}>
               {item}
@@ -318,13 +321,13 @@ export function ContributionForm({
           <input type="date" value={to} onChange={(event) => setTo(event.target.value)} disabled={!ownerView}
                  aria-label="담당 끝" />
         </label>
-        {!ownerView && <p className="hint contrib-period-hint">담당 기간은 대표가 고칩니다.</p>}
+        {!ownerView && <p className="hint contrib-period-hint">담당 기간은 관리자가 고칩니다.</p>}
         {filledFromProject && <p className="hint contrib-period-hint">빈 칸은 과제 기간으로 채워 두었습니다 — 저장하면 그대로 남습니다.</p>}
       </div>
       {/* 중간 결과 (TODO 243 B2) — 진행 중에 분기 · 반기마다 한 줄. 끝날 때 회고의 재료 */}
       <div className="milestone-fields">
         <span className="milestone-head">
-          중간 결과 <span className="muted">(날짜 + 한 줄 · 진행 중에 분기 · 반기마다 적어 두면 끝날 때 회고가 쉽습니다)</span>
+          중간 결과 <span className="muted">(날짜 + 한 줄 · 진행 중에 틈틈이 적어 두면 끝날 때 돌아보기가 쉽습니다)</span>
         </span>
         {milestones.map((item, index) => (
           <div key={index} className="milestone-row">
@@ -343,7 +346,7 @@ export function ContributionForm({
       {/* 성과 후보 일지 (TODO 243 B3) — ★성과 태그가 붙은 일지. 회고 쓸 때 다시 찾지 않게 */}
       {stars.length > 0 && (
         <div className="star-entries">
-          <span className="milestone-head">★ 성과 후보 일지 <span className="muted">— 회고를 쓸 때 보세요</span></span>
+          <span className="milestone-head">★ 성과 후보 일지 <span className="muted">— 돌아보기를 쓸 때 보세요</span></span>
           <ul>
             {stars.map((entry) => (
               <li key={entry.id}>
@@ -370,10 +373,10 @@ export function ContributionForm({
       {praiseEditable && (
         <label className="praise-field">
           <span>
-            대표의 인정 한 줄 <span className="muted">(대표만 적고, {row.name} 님과 대표에게만 보입니다 · 200자)</span>
+            대표의 칭찬 한 줄 <span className="muted">(대표만 적고, {row.name} 님과 대표에게만 보입니다 · 200자)</span>
           </span>
           <input value={praise} maxLength={200} onChange={(event) => setPraise(event.target.value)}
-                 placeholder="예: 아이가 스스로 정리 순서를 정한 것이 컸음" aria-label="대표의 인정 한 줄" />
+                 placeholder="예: 아이가 스스로 정리 순서를 정한 것이 컸음" aria-label="대표의 칭찬 한 줄" />
         </label>
       )}
       {error && <p className="error">{error}</p>}

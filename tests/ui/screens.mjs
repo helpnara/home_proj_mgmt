@@ -601,7 +601,7 @@ async function main() {
 
   await check("과제 번호 일괄 변경 미리보기가 바뀔 목록을 보여 준다", async () => {
     await go("#/settings");
-    await page.fill('input[placeholder^="예: 소재"]', "소재");
+    await page.fill('input[placeholder^="예: 우리집"]', "소재");
     await page.getByRole("button", { name: "기존 과제 번호도 맞추기…" }).click();
     await page.waitForTimeout(600);
     const rows = await page.locator(".renumber-list li").count();
@@ -641,7 +641,7 @@ async function main() {
     await go("#/reports");
     await page.locator(".grid tbody tr .plain-link").first().click();
     await page.waitForTimeout(700);
-    equal((await backLabel()).trim(), "← 주간 정리", "뒤로 가기 문구");
+    equal((await backLabel()).trim(), "← 주간정리", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
     expect(page.url().includes("#/reports"), `정리 대상으로 안 갔습니다: ${page.url()}`);
@@ -651,7 +651,7 @@ async function main() {
     await go("#/history");
     await page.locator(".history-list a").first().click();
     await page.waitForTimeout(900);
-    equal((await backLabel()).trim(), "← 정리 이력", "뒤로 가기 문구");
+    equal((await backLabel()).trim(), "← 정리이력", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
     expect(page.url().includes("#/history"), `정리 이력으로 안 갔습니다: ${page.url()}`);
@@ -723,7 +723,7 @@ async function main() {
     await page.waitForTimeout(800);
     expect(await page.locator(".report-editor").count() > 0, "정리가 열리지 않았습니다");
 
-    equal((await backLabel()).trim(), "← 주간 정리", "정리를 연 뒤 뒤로 가기");
+    equal((await backLabel()).trim(), "← 주간정리", "정리를 연 뒤 뒤로 가기");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
     expect(page.url().includes("#/reports"), `정리 대상으로 안 갔습니다: ${page.url()}`);
@@ -733,7 +733,7 @@ async function main() {
 
   await check("가족 주간 정리 요일을 바꾸면 정리 예정일이 따라온다", async () => {
     await go("#/settings?tab=report");
-    const card = page.locator(".card").filter({ hasText: "가족 주간 정리 요일" });
+    const card = page.locator(".card").filter({ hasText: "가족 주간정리 요일" });
     expect(await card.count() > 0, "요일 설정 칸이 없습니다");
     await card.locator("select").selectOption("4"); // 금요일
     await card.getByRole("button", { name: /저장/ }).click();
@@ -747,8 +747,8 @@ async function main() {
     equal(day, 5, `정리 예정일의 요일 (${candidates.default_report_date})`);
 
     await go("#/settings?tab=report");
-    await page.locator(".card").filter({ hasText: "가족 주간 정리 요일" }).locator("select").selectOption("1");
-    await page.locator(".card").filter({ hasText: "가족 주간 정리 요일" }).getByRole("button", { name: /저장/ }).click();
+    await page.locator(".card").filter({ hasText: "가족 주간정리 요일" }).locator("select").selectOption("1");
+    await page.locator(".card").filter({ hasText: "가족 주간정리 요일" }).getByRole("button", { name: /저장/ }).click();
     await page.waitForTimeout(700);
   });
 
@@ -860,7 +860,7 @@ async function main() {
   await check("정리 대상이 기본 순서로 선다 (정리 이력 없음 먼저)", async () => {
     await go("#/reports");
     const first = await page.locator(".grid tbody tr").first().innerText();
-    expect(first.includes("정리 이력 없음"), `맨 위가 정리 이력 없음이 아닙니다: ${first}`);
+    expect(first.includes("정리한 적 없음"), `맨 위가 정리한 적 없음이 아닙니다: ${first}`);
     expect(await page.locator(".sort-note").count() > 0, "기본 순서 표시가 없습니다");
     // 점수 열은 없앴다 — 기본 순서가 더는 점수순이 아니라 쓰이지 않는 숫자가 된다.
     expect(!(await page.locator(".grid thead").innerText()).includes("점수"), "점수 열이 남아 있습니다");
@@ -2384,7 +2384,7 @@ async function main() {
     await go("#/settings?tab=check");
     const line = await page.locator('[data-testid="build-line"]').innerText();
     // 시험은 저장소에서 돌므로 "배포본 아님". 배포본에서는 배포본-정보.txt 의 이름이 선다.
-    expect(line.includes("저장소에서 바로 실행") || line.includes("지금 실행 중인 배포본"), `줄: ${line}`);
+    expect(line.includes("저장소에서 바로 실행") || line.includes("지금 실행 중인 판"), `줄: ${line}`);
     const html = await (await fetch(`${BASE}/`)).headers.get("cache-control");
     expect(String(html).includes("no-cache"), `index.html 의 Cache-Control: ${html}`);
   });
@@ -3454,7 +3454,7 @@ async function main() {
     await go("#/?tab=status");
     await page.waitForTimeout(900);
     const stats = await page.locator(".home-team .home-stat-label").allInnerTexts();
-    expect(stats.includes("신규 착수"), `가족 현황 칸: ${stats}`);
+    expect(stats.includes("새로 시작"), `가족 현황 칸: ${stats}`);
     expect(stats.some((text) => text.includes("끝나는 해 기준")), "금액 기준");
     equal(stats.filter((text) => text.includes("끝낸 과제")).length, 0, "완료 숫자는 하나");
     await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
@@ -3930,7 +3930,7 @@ async function main() {
   await check("과제 번호 체계 카드는 '가족-2' 를 칸 옆에서 막고, 미리보기에 틀린 번호를 세우지 않는다 (214 D16)", async () => {
     await go("#/settings");
     const card = page.locator(".project-code-card");
-    const input = card.locator('input[placeholder^="예: 소재"]');
+    const input = card.locator('input[placeholder^="예: 우리집"]');
     const original = await input.inputValue();
     await input.fill("가족-2");
     expect((await card.innerText()).includes("한글 · 영문 · 숫자만"), `규칙 안내: ${await card.innerText()}`);
@@ -4330,7 +4330,7 @@ async function main() {
         const card = page.locator("[data-contributions]");
         equal(await card.locator(".contrib-row").count(), 2, "줄 수");
         const text = await card.locator(`[data-person="${leader.name}"]`).innerText();
-        expect(text.includes("2026-03-02 ~ 지금") && text.includes("시작일부터") && text.includes("회고 비어 있음"), `대표 줄: ${text}`);
+        expect(text.includes("2026-03-02 ~ 지금") && text.includes("시작일부터") && text.includes("돌아보기 비어 있음"), `대표 줄: ${text}`);
         equal(await card.locator(`[data-person="${leader.name}"] .leader-tag`).count(), 1, "대표 딱지");
       });
       await check("담당자를 바꾸면 기간이 따라 적힌다 — 빠진 사람은 '예전 담당' · 오늘까지 (237 A2)", async () => {
@@ -4370,7 +4370,7 @@ async function main() {
         await page.locator(".contrib-form").getByRole("button", { name: "저장", exact: true }).click();
         await page.waitForTimeout(900);
         const row = await page.locator(`[data-person="${leader.name}"]`).innerText();
-        expect(row.includes("주관") && row.includes("집계 자동화 설계") && row.includes("주 4시간 → 30분"), `저장 뒤 줄: ${row}`);
+        expect(row.includes("맡음") && row.includes("집계 자동화 설계") && row.includes("주 4시간 → 30분"), `저장 뒤 줄: ${row}`);
         equal((await api.get("/api/projects/retro-due")).items.some((item) => item.id === made.id), false, "홈 목록에서 내려감");
       });
       await check("과제 [내보내기] 에 담당과 역할 · 회고 · 그 밖의 결과가 함께 나간다 (237)", async () => {
@@ -4467,7 +4467,7 @@ async function main() {
       await page.reload(); await page.waitForTimeout(900);
       const other = page.locator('[data-contributions] [data-person="이수진"]');
       await other.getByRole("button", { name: /적기|고치기/ }).click();
-      await other.getByLabel("대표의 인정 한 줄").fill("현장 일정을 끝까지 챙김");
+      await other.getByLabel("대표의 칭찬 한 줄").fill("현장 일정을 끝까지 챙김");
       await other.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
       expect((await other.locator(".praise-line").innerText()).includes("현장 일정을 끝까지 챙김"), "인정 한 줄");

@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
     errorlog.clear_trail()
     for ext, before, after in MIME_FIXED:
         print(f"\n  [알림] 이 PC 의 파일 종류 설정이 {ext} → {before or '없음'} 이라 프로그램이 {after} 로 바로잡았습니다.")
-        print("  (그대로 두어도 화면은 정상입니다 — 예전 판이 흰 화면이던 원인, TODO 245)")
+        print("  (그대로 두어도 화면은 정상입니다 — 예전 판이 흰 화면이던 원인)")
     conn, rebuilt = deps.setup()
     if rebuilt:
         print("\n  프로그램이 새 버전으로 바뀌어 검색 색인을 다시 만듭니다.")

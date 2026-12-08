@@ -69,7 +69,7 @@ def move_entry(conn: sqlite3.Connection, entry_id: int, target_id: str) -> dict[
     reported = _reported(conn, entry_id)
     if reported:
         raise ReportedEntryError(
-            f"{reported} 정리에 들어간 일지라 옮기지 않습니다 — 앞 과제의 정리 이력과 근거가 어긋납니다. "
+            f"{reported} 정리에 들어간 일지라 옮기지 않습니다 — 앞 과제의 정리이력과 근거가 어긋납니다. "
             "[다음 단계로 이어 쓰기]로 새 과제에 이어 쓰세요.")
     source_dir = project_dir(conn, source_id)
     target_dir = project_dir(conn, target_id)

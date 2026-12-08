@@ -39,6 +39,25 @@ PROJECTS: list[tuple] = [
     ("자동차 정기검사", "in_progress", [DAD], 1, 1, None, 5, None, "papers", None, ["자동차"]),
     ("거실 소파 바꾸기", "dropped", [MOM, DAD], 5, -1, None, 150, None, "chores", None, ["가구"]),
 ]
+# 가정용 TODO 12 — 과제 분류(성격 · 분류 · 하는 방법 · 돈 구분). 설정의 [기본값으로] 목록과 같은 값 — 과제 번호마다
+CLASSES = {
+    0: ("한 번", "집", "업체에 맡김", "한 번 드는 돈"),
+    1: ("한 번", "집", "직접", "한 번 드는 돈"),
+    2: ("한 번", "돈", "직접", "한 번 드는 돈"),
+    3: ("해마다", "돈", "가족이 함께", ""),
+    4: ("해마다", "여가", "가족이 함께", "한 번 드는 돈"),
+    5: ("해마다", "여가", "가족이 함께", "한 번 드는 돈"),
+    6: ("한 번", "돈", "직접", "늘 드는 돈"),
+    7: ("해마다", "돈", "직접", "늘 드는 돈"),
+    8: ("한 번", "배움", "가족이 함께", "그때그때 드는 돈"),
+    9: ("해마다", "배움", "가족이 함께", "늘 드는 돈"),
+    10: ("철마다", "집", "가족이 함께", ""),
+    11: ("한 번", "집", "직접", ""),
+    12: ("철마다", "집", "직접", "그때그때 드는 돈"),
+    13: ("해마다", "건강", "직접", "그때그때 드는 돈"),
+    14: ("해마다", "돈", "업체에 맡김", "그때그때 드는 돈"),
+    15: ("한 번", "집", "가족이 함께", "한 번 드는 돈"),
+}
 # 따로 나간 사람이 맡다 넘긴 과제 — (과제 번호, 떠난 사람)
 HANDOVER = [(11, "김민수")]
 
@@ -105,6 +124,13 @@ def build(progress: Callable[[int, int, str], None] | None = None) -> dict[str, 
     def type_of(i: int, key: str) -> str | None:
         return key if key in known else known[i % len(known)]
 
+    listed = {c["key"]: set(c["items"]) for c in meta.get("classifications", [])}
+
+    def classes_of(i: int) -> dict[str, str]:
+        """목록에 있는 값만 — 기업용 옛 목록을 쓰는 집에서는 적지 않는다."""
+        values = dict(zip(("nature", "category", "delivery", "cost_kind"), CLASSES.get(i, ())))
+        return {k: v for k, v in values.items() if v and v in listed.get(k, set())}
+
     # 1 가족 구성원 · 작성자
     say(1, steps, "가족 구성원")
     people = [{"name": LEADER, "leader": True, "role": "admin"}] + [{"name": n, "role": r} for n, r in MEMBERS] + [
@@ -121,7 +147,7 @@ def build(progress: Callable[[int, int, str], None] | None = None) -> dict[str, 
             owners = [handed[i], *owners]      # 나가기 전에는 함께 맡았다 — 담당과 역할을 남긴 뒤 담당에서 뺀다(3)
         made = call("POST", "/api/projects", json={
             "title": title, "start_date": iso(_months(today, -start)), "due_date": iso(_months(today, due)), "tags": tags,
-            "owners": owners, "status": "in_progress", "type": type_of(i, kind), "effect_expected": exp,
+            "owners": owners, "status": "in_progress", "type": type_of(i, kind), "effect_expected": exp, **classes_of(i),
             "body": f"## 왜 하나\n\n{title} — 미루던 일을 이번에 마친다.\n\n## 목표\n\n가족 모두 편하게.\n"})
         ids.append(made["id"])
     for i, (title, status, owners, start, due, done, exp, ver, _kind, pred, _tags) in enumerate(PROJECTS):
@@ -172,7 +198,7 @@ def build(progress: Callable[[int, int, str], None] | None = None) -> dict[str, 
                 "body": f"- {title}\n- 다음: 가족회의에서 이야기하기"})
 
     # 5 정리(초안 → 확정) — 진행 중 넷
-    say(5, steps, "정리 이력")
+    say(5, steps, "정리이력")
     for i in (1, 3, 6, 8):
         draft = call("POST", f"/api/projects/{ids[i]}/reports/draft", json={"report_date": iso(today - timedelta(days=14)), "audience": "가족회의"})
         rid = (draft or {}).get("id")

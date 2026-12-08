@@ -79,7 +79,7 @@ def create_entry(conn: sqlite3.Connection, project_id: str, data: dict[str, Any]
         (project_id, target.relative_to(directory).as_posix()),
     ).fetchone()
     if row is None:  # 인덱싱이 실패했다면 조용히 넘어가지 않는다
-        raise RuntimeError(f"진행일지를 인덱싱하지 못했습니다: {target.name}")
+        raise RuntimeError(f"진행일지를 색인하지 못했습니다: {target.name}")
     return int(row["id"])
 
 

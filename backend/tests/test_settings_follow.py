@@ -32,17 +32,22 @@ def test_roster_keeps_account_when_renamed_and_counts_other_records(team):  # no
     # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
-# ── 빈틈 4 — 스마트과제 속성은 뺄 수 없다 ────────────────────────────────────────
-def test_smart_type_cannot_be_removed(team):  # noqa: F811
+# ── 빈틈 4 — 스마트과제 속성 (가정용 TODO 12 — 이제 뺄 수 있고, 빼면 분류 칸은 모든 과제의 칸) ─────────────
+def test_smart_type_can_be_removed_and_classes_apply_to_all(team):  # noqa: F811
     owner = team["owner"]
+    assert owner.get("/api/meta").json()["classified_type"] == "smart"
     types = owner.get("/api/settings/project-types").json()["types"]
-    without = [t for t in types if t["key"] != "smart"]
-    r = owner.put("/api/settings/project-types", json={"types": [{"key": t["key"], "label": t["label"]} for t in without]})
-    assert r.status_code == 400 and "스마트과제" in r.json()["detail"]
     renamed = [{"key": t["key"], "label": "스마트 과제" if t["key"] == "smart" else t["label"]} for t in types]
     assert owner.put("/api/settings/project-types", json={"types": renamed}).status_code == 200
-    # 속성을 안 쓰는 팀(목록을 통째로 비움 — TODO 100)은 되고, 그때 승격한 과제는 속성 없음
-    assert owner.put("/api/settings/project-types", json={"types": []}).status_code == 200
+    without = [t for t in types if t["key"] != "smart"]
+    r = owner.put("/api/settings/project-types", json={"types": [{"key": t["key"], "label": t["label"]} for t in without]})
+    assert r.status_code == 200
+    assert owner.get("/api/meta").json()["classified_type"] == ""
+    owner.post("/api/projects", json={"title": "분류 과제", "type": "rnd", "nature": "기타"})
+    natures = {row["key"]: row["count"] for row in owner.get("/api/home").json()["natures"]}
+    assert natures.get("기타") == 1
+    # 쓰는 속성(rnd)이 남아 있으면 목록을 통째로 비울 수 없다
+    assert owner.put("/api/settings/project-types", json={"types": []}).status_code == 400
     # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
 
 
@@ -77,3 +82,22 @@ def test_add_and_unify_touch_only_that_person(team):  # noqa: F811
 
 
     # 가정용 TODO 2 — 여기부터는 뺀 기능(접수 · 역량 · 면담 · 경험 · 사람별 이력)을 보던 부분이라 덜어 냈다
+
+
+# ── 가정용 TODO 12 — [기본값으로] 가 채울 가족용 목록 · 새 설치의 분류 목록 ─────────────────────
+import pytest  # noqa: E402
+
+
+@pytest.mark.family_types
+def test_defaults_are_family_lists(team):  # noqa: F811
+    owner = team["owner"]
+    data = owner.get("/api/settings/defaults").json()
+    assert [t["key"] for t in data["project_types"]][:2] == ["chores", "repair"]
+    assert "업체에 맡김" in data["classifications"]["delivery"]
+    assert "entry_template" in data
+
+
+def test_old_settings_keep_old_class_lists(team):  # noqa: F811
+    owner = team["owner"]
+    natures = next(c for c in owner.get("/api/meta").json()["classifications"] if c["key"] == "nature")
+    assert "현장적용" in natures["items"]   # 설정 파일이 있는 집(기업용에서 갈아탐)은 옛 목록 그대로

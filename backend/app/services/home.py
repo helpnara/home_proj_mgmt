@@ -26,7 +26,7 @@ import sqlite3
 from datetime import date as date_cls
 
 from .. import clock
-from ..config import CLASSIFICATION_KEYS, CLASSIFIED_TYPE, FINISHED_STATUSES, STATUS_KEYS, STATUSES
+from ..config import CLASSIFICATION_KEYS, FINISHED_STATUSES, STATUS_KEYS, STATUSES
 from . import period as period_service
 from . import reports as reports_service
 from . import settings as settings_service
@@ -340,7 +340,10 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
         raise ValueError(column)
     source, params = period_service.scope(year)
     value = f"COALESCE(NULLIF(TRIM(p.{column}), ''), '')"
-    scope = f"(p.type = ? OR {value} <> '')"
+    classified = settings_service.classified_type()
+    # 가정용 TODO 12 — 스마트과제 속성이 없으면 분류 칸은 모든 과제의 칸: 미지정도 모든 과제에서 센다
+    scope = f"(p.type = ? OR {value} <> '')" if classified else "1 = 1"
+    extra = (classified,) if classified else ()
     rows = {
         row["v"]: row
         for row in conn.execute(
@@ -348,14 +351,14 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
             "       COALESCE(SUM(y_ee), 0) AS ee,"
             "       COALESCE(SUM(y_ev), 0) AS ev"
             f" FROM {source} WHERE {scope} GROUP BY v",
-            (*params, CLASSIFIED_TYPE),
+            (*params, *extra),
         )
     }
     statuses = _by_status(
         conn.execute(
             f"SELECT {value} AS v, y_status AS status, COUNT(*) AS n"
             f" FROM {source} WHERE {scope} GROUP BY v, y_status",
-            (*params, CLASSIFIED_TYPE),
+            (*params, *extra),
         ).fetchall(),
         "v",
     )
@@ -377,7 +380,7 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
             "done": by_status[_DONE],
             "effect_expected": round(row["ee"] or 0, 2),
             "effect_verified": round(row["ev"] or 0, 2),
-            "filter": {column: key} if key else {column: "none", "type": CLASSIFIED_TYPE},
+            "filter": {column: key} if key else {column: "none", **({"type": classified} if classified else {})},
         })
     return out
 
@@ -423,10 +426,12 @@ def _classified_outside(conn: sqlite3.Connection, year: str | None) -> dict[str,
     """스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229) — 성격별 · 분류별 합이 스마트과제 수보다 큰 까닭."""
     source, params = period_service.scope(year)
     out: dict[str, int] = {}
+    if not settings_service.classified_type():
+        return {"nature": 0, "category": 0}   # 가정용 TODO 12 — 모든 과제가 분류 칸을 가지면 '밖' 이 없다
     for column in ("nature", "category"):
         row = conn.execute(
             f"SELECT COUNT(*) AS n FROM {source} WHERE COALESCE(p.type, '') <> ? AND COALESCE(NULLIF(TRIM(p.{column}), ''), '') <> ''",
-            (*params, CLASSIFIED_TYPE),
+            (*params, settings_service.classified_type()),
         ).fetchone()
         out[column] = int(row["n"] or 0)
     return out

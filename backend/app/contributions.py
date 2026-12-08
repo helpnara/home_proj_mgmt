@@ -18,6 +18,12 @@ from typing import Any
 from . import schemas as rules
 
 ROLES = ("주관", "참여", "지원")
+# 가정용 TODO 11 — 파일 값은 그대로, 사람에게 보일 때만 가족 말로
+ROLE_LABELS = {"주관": "맡음", "참여": "함께", "지원": "도움"}
+
+
+def role_label(role: str) -> str:
+    return ROLE_LABELS.get(role, role)
 # 회고는 둘 — "무엇이 문제였나" 는 239 ⑤ 에서 없앴다(과제 개요의 배경 · 목적과 겹치고 담당자마다 같은 말이 된다 — 사용자).
 # 적힌 기록이 없어 남길 것도 없다 — 읽지도 적지도 않는다(손으로 적어 두었으면 다음 저장에서 빠진다).
 RETRO_KEYS = ("did", "result")
@@ -39,7 +45,7 @@ OUTCOME_MAX = 200
 LABELS = {
     "role": "역할", "part": "맡은 부분", "from": "담당 시작", "to": "담당 끝",
     "did": "내가 한 일", "result": "결과", "outcome": "그 밖의 결과",
-    "skills": "쓴 도구", "praise": "인정 한 줄", "milestones": "중간 결과",
+    "skills": "쓴 도구", "praise": "칭찬 한 줄", "milestones": "중간 결과",
 }
 
 
@@ -211,7 +217,7 @@ def check_update(row: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     if "role" in data:
         role = _text(data["role"])
         if role and role not in ROLES:
-            raise ValueError(f"역할은 {' · '.join(ROLES)} 중 하나이거나 비워 두세요 (받은 값: {role[:20]})")
+            raise ValueError(f"역할은 맡음(주관) · 함께(참여) · 도움(지원) 중 하나이거나 비워 두세요 (받은 값: {role[:20]})")
         out["role"] = role
     if "part" in data:
         out["part"] = rules.one_line(data["part"], LABELS["part"], PART_MAX)
@@ -235,7 +241,7 @@ def check_update(row: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         if key in data:
             text = rules.check_body(_text(data[key]), LABELS[key]) or ""
             if len(text) > RETRO_MAX:
-                raise ValueError(f"{LABELS[key]}는 {RETRO_MAX}자까지입니다 (지금 {len(text)}자).")
+                raise ValueError(f"{LABELS[key]}: {RETRO_MAX}자까지입니다 (지금 {len(text)}자).")
             out[key] = text
     return out
 
@@ -252,7 +258,7 @@ def clean_skills(value: object) -> list[str]:
     for item in items:
         rules.one_line(item, LABELS["skills"], SKILL_MAX)
     if len(items) > SKILLS_MAX:
-        raise ValueError(f"보유 기술은 {SKILLS_MAX}개까지입니다 (지금 {len(items)}개).")
+        raise ValueError(f"쓴 도구는 {SKILLS_MAX}개까지입니다 (지금 {len(items)}개).")
     return items
 
 

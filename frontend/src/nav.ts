@@ -31,8 +31,8 @@ const LABELS: Record<string, string> = {
   [HOME_BACK]: "홈",
   // 313 — 메뉴 이름과 같게(붙여 씀)
   projects: "과제목록",
-  reports: "주간 정리",
-  history: "정리 이력",
+  reports: "주간정리",
+  history: "정리이력",
   roadmap: "로드맵",
   search: "검색 결과",
   help: "도움말",
@@ -229,8 +229,8 @@ export function useAddressBar(
 export const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
   list: "과제목록",
-  reports: "주간 정리",
-  history: "정리 이력",
+  reports: "주간정리",
+  history: "정리이력",
   roadmap: "로드맵",
   settings: "설정",
   help: "도움말",

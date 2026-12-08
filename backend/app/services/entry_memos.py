@@ -62,7 +62,7 @@ def _append(conn: sqlite3.Connection, entry_id: int, line: str) -> None:
 
 def add_memo(conn: sqlite3.Connection, entry_id: int, text: str, author: str) -> None:
     text = _clean(text)
-    by = rules.clean_author(author) or "대표"
+    by = rules.clean_author(author) or "관리자"
     _append(conn, entry_id, f"> {MEMO_MARK} ({clock.today().isoformat()} · {by}) {text}")
 
 
@@ -127,7 +127,7 @@ def change(conn: sqlite3.Connection, entry_id: int, index: int, text: str | None
     if expect is not None and " ".join(expect.split()) != found.group(4).strip():
         raise LookupError("그 사이 이 메모가 바뀌었습니다 — 화면을 새로 고친 뒤 다시 해 주세요.")
     if member and (kind == "memo" or (author or "") != found.group(3).strip()):
-        raise PermissionError("자기가 쓴 답만 고치거나 지울 수 있습니다 — 대표 메모는 대표가 고칩니다.")
+        raise PermissionError("자기가 쓴 답만 고치거나 지울 수 있습니다 — 메모는 관리자가 고칩니다.")
     if text is None:
         del lines[line_no]
         # 메모 덩어리 앞에 남은 빈 줄 정리 — 마지막 메모를 지우면 본문 끝의 빈 줄도 걷는다

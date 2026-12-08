@@ -42,11 +42,11 @@ import { useNotifyError } from "../notify";
 type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
   { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 가족 구성원 · 과제 속성 · 번호 체계 · 금액" },
-  { key: "class", label: "분류", title: "과제의 성격 · 분류 · 수행 방식 · 비용구분 목록 · 그룹 · 태그 이름 정리" },
+  { key: "class", label: "분류", title: "과제의 성격 · 분류 · 하는 방법 · 돈 구분 목록 · 그룹 · 태그 이름 정리" },
   { key: "report", label: "정리", title: "언제 정리하는가 · 무엇을 후보로 올리는가" },
   { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 정리 초안 · AI 프롬프트" },
   { key: "backup", label: "보관과 백업", title: "어디에 쌓이는가 · 잘못됐을 때 어디서 되찾는가" },
-  { key: "check", label: "점검", title: "뭔가 안 됐을 때 볼 자리 — 실행 중인 배포본 · 최근 오류 · 첨부 링크 · 붙여넣기" },
+  { key: "check", label: "점검", title: "뭔가 안 됐을 때 볼 자리 — 실행 중인 판 · 최근 오류 · 첨부 링크 · 붙여넣기" },
   // 375 — 서버 PC(관리자)만 보이는 탭
 ];
 /** 375 — 접속 현황 탭은 관리자(서버 PC)에게만 */
@@ -193,7 +193,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
       <div className="page-head">
         <h1>설정</h1>
-        <p className="hint page-desc">작성자·가족 구성원·과제 속성과 분류·정리 요일·서식·백업과 보관·점검을 정합니다.</p>
+        <p className="hint page-desc">작성자 · 가족 구성원 · 과제 속성과 분류 · 정리 요일 · 서식 · 보관과 백업 · 점검을 정합니다.</p>
       </div>
       {loadError && <LoadError message={loadError} onRetry={load} />}
       {unreadable.length > 0 && (
@@ -245,7 +245,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
                   list="owner-options"
                   value={author}
                   onChange={(event) => setAuthor(event.target.value)}
-                  placeholder="예: 권경락"
+                  placeholder="예: 김민호"
                   aria-invalid={authorProblem ? true : undefined}
                 />
                 {authorProblem ? (
@@ -360,12 +360,12 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         <p className="hint build-line" data-testid="build-line">
           {meta.build ? (
             <>
-              지금 실행 중인 배포본 <b>{meta.build.name}</b>
+              지금 실행 중인 판 <b>{meta.build.name}</b>
               {meta.build.source && <span className="muted"> · 소스 {meta.build.source}</span>}
               {meta.build.built && <span className="muted"> · 만든 날 {meta.build.built}</span>}
             </>
           ) : (
-            <>저장소에서 바로 실행 중입니다 (배포본 아님).</>
+            <>저장소에서 바로 실행 중입니다 (빌드한 판 아님).</>
           )}
           {" "}업데이트(또는 덮어쓰기)한 뒤에도 이 이름이 그대로면 도구를 껐다 켜고 브라우저를 Ctrl+F5 로 새로고침하세요.
         </p>

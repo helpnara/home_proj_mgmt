@@ -78,7 +78,7 @@ def check_ip(value: object) -> str:
     """구성원 목록에 적을 IP 하나의 검사 — 모양 · 서버 PC 자신의 주소가 아닌가."""
     ip = normalize_ip(value)
     if share.is_local_host(ip):
-        raise ValueError(f"{ip} 는 서버 PC(대표 PC) 자신의 주소입니다 — 구성원 PC 의 주소를 적어 주세요.")
+        raise ValueError(f"{ip} 는 서버 PC 자신의 주소입니다 — 구성원 PC 의 주소를 적어 주세요.")
     return ip
 
 

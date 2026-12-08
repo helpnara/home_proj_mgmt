@@ -3,6 +3,7 @@ import { api } from "../api";
 import { listLink, projectLink } from "../nav";
 import type { Meta, MyWork, MyWorkProject } from "../types";
 import StatusBadge from "./StatusBadge";
+import { roleLabel } from "./ContributionsCard";
 
 /**
  * 구성원의 내 할 일 (TODO 242 C1 · C2 · C3) — 구성원 PC 의 홈 [할 일] 자리. 대표 PC 는 지금처럼 가족 중심(242-3).
@@ -66,7 +67,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
             <li key={item.id} className={item.stale ? "my-project stale" : "my-project"} data-project={item.id}>
               <StatusBadge status={item.status} meta={meta} />
               <a href={projectLink(item.id)} className="my-project-title">{item.title}</a>
-              {item.role && <span className="muted">{item.role}</span>}
+              {item.role && <span className="muted">{roleLabel(item.role)}</span>}
               <span className="grow" />
               <span className="muted my-last-entry">
                 {item.last_entry ? `마지막 일지 ${item.days_since_entry === 0 ? "오늘" : `${item.days_since_entry}일 전`}` : "일지 없음"}
@@ -150,7 +151,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {work.retro_due.length > 0 && (
         <>
           <p className="hint">
-            <b>회고를 적을 과제 {work.retro_due.length}건</b> — 끝난 내 과제(1년 안) 가운데 회고(내가 한 일 · 결과)가 빈 것.
+            <b>돌아보기를 적을 과제 {work.retro_due.length}건</b> — 끝난 내 과제(1년 안) 가운데 돌아보기(내가 한 일 · 결과)가 빈 것.
           </p>
           <ul className="home-stale home-retro">
             {work.retro_due.slice(0, 5).map((item) => (

@@ -124,7 +124,7 @@ export default function HandoverDialog({
               ))}
             </ul>
             <label className="stack-label">
-              인수인계 메모 (선택 — 넘긴 과제마다 진행일지에 남습니다)
+              넘겨주는 메모 (선택 — 넘긴 과제마다 진행일지에 남습니다)
               <textarea value={memo} maxLength={500} rows={3} onChange={(event) => setMemo(event.target.value)} />
             </label>
           </>

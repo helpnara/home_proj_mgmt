@@ -346,10 +346,10 @@ export default function App() {
             로드맵
           </a>
           <a href="#/reports" className={route.name === "reports" ? "active" : undefined}>
-            주간 정리
+            주간정리
           </a>
           <a href="#/history" className={route.name === "history" ? "active" : undefined}>
-            정리 이력
+            정리이력
           </a>
           {!meta.readonly && canSettings(meInfo) && (
             <a href="#/settings" className={route.name === "settings" ? "active" : undefined}>

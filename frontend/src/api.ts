@@ -260,6 +260,8 @@ export const api = {
       entry_template: string;
       report_template: string;
       ai_prompt_prefix: string;
+      project_types: { key: string; label: string }[];   // 가정용 TODO 12 — [기본값으로]
+      classifications: Record<string, string[]>;
     }>(
       "/api/settings/defaults",
     ),

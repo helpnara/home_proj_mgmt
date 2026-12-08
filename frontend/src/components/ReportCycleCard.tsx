@@ -31,7 +31,7 @@ export default function ReportCycleCard({ current, onSaved }: { current: number;
     try {
       await api.saveSettings({ report_cycle_days: number });
       setSaved(number);
-      setNotice("저장했습니다. 홈과 주간 정리가 이 주기를 따릅니다.");
+      setNotice("저장했습니다. 홈과 주간정리가 이 주기를 따릅니다.");
       window.setTimeout(() => setNotice(null), 4000);
       onSaved();
     } catch (err) {
@@ -45,9 +45,9 @@ export default function ReportCycleCard({ current, onSaved }: { current: number;
     <div className="card" data-testid="report-cycle-card">
       <IconTitle icon={Gauge}>정리 기준 주기</IconTitle>
       <CardIntro id="report-cycle">
-        마지막 정리에서 <b>이 날수가 지나면 "정리가 밀렸다"</b>고 봅니다. 가족 주간 정리면 7일, 격주면 14일이 맞습니다.
+        마지막 정리에서 <b>이 날수가 지나면 "정리가 밀렸다"</b>고 봅니다. 매주 정리하면 7일, 격주면 14일이 맞습니다.
         <br />
-        홈의 <b>오래 정리되지 않은 과제</b>에는 이 날수를 넘긴 과제만 서고, 주간 정리의 <b>마지막 정리</b> 칸은 이 날수를 넘기면 노랗게,
+        홈의 <b>오래 정리되지 않은 과제</b>에는 이 날수를 넘긴 과제만 서고, 주간정리의 <b>마지막 정리</b> 칸은 이 날수를 넘기면 노랗게,
         두 배를 넘기면 빨갛게 보입니다.
       </CardIntro>
       <div className="form-row">

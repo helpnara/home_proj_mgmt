@@ -21,7 +21,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
       <div className="card reports-card readonly-zone" id="detail-reports">
         <div className="card-head">
           <h2>
-            정리 이력 {reports.length}건
+            정리이력 {reports.length}건
             {project.last_reported_at && (
               <span className="muted"> · 마지막 정리 {formatDate(project.last_reported_at)}</span>
             )}
@@ -64,7 +64,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
           </div>
         </div>
         {reports.length === 0 ? (
-          <p className="hint">아직 정리 이력이 없습니다. 마지막 정리 이후의 진행일지로 초안을 만들 수 있습니다.</p>
+          <p className="hint">아직 정리한 것이 없습니다. 마지막 정리 이후의 진행일지로 초안을 만들 수 있습니다.</p>
         ) : (
           <ul className="report-list">
             {reports.map((report) => (

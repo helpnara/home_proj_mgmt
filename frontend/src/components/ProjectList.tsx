@@ -125,7 +125,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 조건은 주소에서 시작한다. 처음 열 때든, 과제를 정리 돌아왔을 때든 같은 길이다.
   const [filters, setFilters] = useState(() => readFilters(new URLSearchParams(query)));
   const showClasses =
-    filters.type === meta.classified_type || meta.classifications.some((info) => Boolean(filters[info.key]));
+    (!!meta.classified_type && filters.type === meta.classified_type) || meta.classifications.some((info) => Boolean(filters[info.key]));
   const [view, setView] = useState<"table" | "board">(
     () => (storageGet("md-mgmt:view") === "board" ? "board" : "table"), // 막힌 PC 에서도 넘어지지 않게 (TODO 212)
   );
@@ -362,13 +362,13 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </select>
           {/* 연도는 그 해에 수행한 과제 전부(다년도 과제는 해마다). 그중 그 해에 시작한 것만 (TODO 181) */}
           {filters.year !== ALL_YEARS && (
-            <label className="roadmap-check list-new-check" title="과제 번호의 연도가 이 해인 과제 — 그 해에 새로 착수한 과제">
+            <label className="roadmap-check list-new-check" title="과제 번호의 연도가 이 해인 과제 — 그 해에 새로 시작한 과제">
               <input
                 type="checkbox"
                 checked={filters.new === "1"}
                 onChange={(event) => setFilter("new", event.target.checked ? "1" : "")}
               />
-              신규 착수만
+              새로 시작한 과제만
             </label>
           )}
           <select value={filters.due} onChange={(event) => setFilter("due", event.target.value)}>

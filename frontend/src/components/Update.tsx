@@ -308,16 +308,16 @@ export function UpdateCard() {
       {asking && <UpdateConfirm name={asking.name} check={asking.check} onCancel={() => setAsking(null)} onGo={(backup, skip) => void go(asking.name, backup, skip)} />}
       <div className="card-head"><h3>업데이트</h3></div>
       <p className="hint">
-        지금 판 <b>{data.current || "개발판(배포본 정보 없음)"}</b> · 업데이트 폴더 <code>{data.folder}</code>
+        지금 판 <b>{data.current || "개발판(판 정보 없음)"}</b> · 업데이트 폴더 <code>{data.folder}</code>
         {!data.reachable && <span className="warn-text"> — 폴더에 닿지 않습니다</span>}
-        <br />새 배포본 zip(과 같은 이름의 .sha256)을 이 폴더에 넣으면 여기와 화면 위에 알림이 뜹니다.
+        <br />새 판 zip(과 같은 이름의 .sha256)을 이 폴더에 넣으면 여기와 화면 위에 알림이 뜹니다.
       </p>
       <div className="update-folder">
-        <input aria-label="업데이트 폴더" value={folder ?? data.configured} placeholder="비우면 설치 폴더의 updates — 예: \\파일서버\느린가족\updates"
+        <input aria-label="업데이트 폴더" value={folder ?? data.configured} placeholder="비우면 설치 폴더의 updates — 예: \\NAS\느린가족\updates"
           onChange={(e) => setFolder(e.target.value)} />
         <button type="button" className="ghost" disabled={folder === null || folder === data.configured} onClick={() => void saveFolder()}>폴더 저장</button>
       </div>
-      {data.items.length === 0 ? <p className="muted">폴더에 배포본 zip 이 없습니다.</p> : (
+      {data.items.length === 0 ? <p className="muted">폴더에 새 판 zip 이 없습니다.</p> : (
         <ul className="update-list">
           {data.items.map((item) => (
             <li key={item.file} className={item.newer ? "newer" : undefined}>

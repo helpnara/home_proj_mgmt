@@ -70,7 +70,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
               className="attach-button"
               disabled={uploading !== null}
               onClick={() => overviewFileRef.current?.click()}
-              title="예산 산출 근거 등 과제에 딸린 자료를 붙입니다 (엑셀·PPT·PDF·이미지)"
+              title="견적서 · 영수증 등 과제에 딸린 자료를 붙입니다 (엑셀 · PDF · 사진)"
             >
               {uploading ? `올리는 중… ${uploading}` : "📎 파일 첨부"}
             </button>

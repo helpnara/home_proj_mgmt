@@ -72,16 +72,25 @@ TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
 # 이 넷은 주로 스마트과제 안에서 거르고 세는 축이다: 성격 · 기술 분류 · 수행 방식 · 예산의 비용 구분.
 # 값은 **글자 그대로** 파일에 적는다(키를 따로 두지 않는다). 목록은 설정에서 고치고,
 # 목록에서 빠진 값도 파일에서 지우지 않는다 — 구성원 목록에 없는 담당자 이름을 지우지 않는 것과 같다.
+# 가정용 TODO 12 — 새로 설치한 집의 기본 목록은 가족 말(체험 자료와 같은 값). 이름표도 가족 말(수행 방식 → 하는 방법 · 비용구분 → 돈 구분).
+# 기업용 판에서 갈아탄 집(설정 파일에 목록이 없는 집)은 아래 LEGACY_CLASSIFICATIONS 의 목록을 그대로 쓴다 — services/settings.classifications
 CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
+    ("nature", "성격", ["한 번", "철마다", "해마다", "기타"]),
+    ("category", "분류", ["집", "돈", "건강", "배움", "여가", "기타"]),
+    ("delivery", "하는 방법", ["직접", "가족이 함께", "업체에 맡김", "지인 도움"]),
+    ("cost_kind", "돈 구분", ["늘 드는 돈", "그때그때 드는 돈", "한 번 드는 돈"]),
+]
+LEGACY_CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
     ("nature", "성격", ["연구과제/PoC", "현장적용", "확대전개", "기타"]),
     ("category", "분류", ["스마트 센싱", "원인분석/이상탐지", "예측/분류모델 개발", "가이던스/제어", "기타"]),
-    ("delivery", "수행 방식", ["현업 자체 개발", "전문부서 개발", "외부 전문업체 협업"]),
+    ("delivery", "하는 방법", ["현업 자체 개발", "전문부서 개발", "외부 전문업체 협업"]),
     # KPI 가 여럿이면 고정비·변동비가 섞일 수 있다. 과제 칸은 대표값 하나다 — 그래서 '혼합'.
-    ("cost_kind", "비용구분", ["고정비", "변동비", "혼합"]),
+    ("cost_kind", "돈 구분", ["고정비", "변동비", "혼합"]),
 ]
 CLASSIFICATION_KEYS: list[str] = [key for key, _, _ in CLASSIFICATIONS]
 CLASSIFICATION_LABELS: dict[str, str] = {key: label for key, label, _ in CLASSIFICATIONS}
 # 이 칸들을 입력 화면에 세우는 속성. 다른 속성에는 의미가 없어 칸만 늘어난다.
+# 가정용 TODO 12 — 속성 목록에 이 속성이 없으면(가족용 속성) 분류 칸은 **모든 과제**의 칸이다 — services/settings.classified_type
 CLASSIFIED_TYPE = "smart"
 
 # 접수 상태 (TODO 136). 세 번째 값은 **풀에 담겨 있는가** — 아직 판정이 안 났거나 보류된 것.

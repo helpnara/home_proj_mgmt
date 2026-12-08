@@ -172,7 +172,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       )}
       <div className="card-head page-head">
         <div>
-          <h1>주간 정리</h1>
+          <h1>주간정리</h1>
           <p className="hint page-desc">
             정리 대상 후보 — 한 번도 정리하지 않은 과제가 맨 위, 그다음은 마지막 정리가 오래된 것부터입니다.
             열 이름을 누르면 그 열로 정렬합니다.
@@ -273,7 +273,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               기본 순서로
             </button>
           ) : (
-            <span className="sort-note">기본 순서 · 정리 이력 없음 → 오래된 정리 순</span>
+            <span className="sort-note">기본 순서 · 정리한 적 없음 → 오래된 정리 순</span>
           )}
         </div>
       </div>
@@ -372,7 +372,7 @@ export default function ReportCandidates({ meta, query }: Props) {
             <SortHeader sortKey="last_reported_at" current={sortState} onSort={onSort}>
               마지막 정리
             </SortHeader>
-            <SortHeader sortKey="audience" current={sortState} onSort={onSort}>정리처</SortHeader>
+            <SortHeader sortKey="audience" current={sortState} onSort={onSort}>받는 사람</SortHeader>
             {/* "마지막 정리" 와 다른 열쇠 — 오래 지난 것부터 (TODO 212) */}
             <SortHeader sortKey={ELAPSED_SORT} current={sortState} onSort={onSort} first="desc">
               정리 경과
@@ -408,7 +408,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               </td>
               <td>
                 {item.never_reported ? (
-                  <span className="never">정리 이력 없음</span>
+                  <span className="never">정리한 적 없음</span>
                 ) : (
                   item.last_reported_at ? formatDate(item.last_reported_at) : DASH
                 )}
@@ -439,8 +439,8 @@ export default function ReportCandidates({ meta, query }: Props) {
               <td>
                 {item.not_started ? (
                   /* 착수일이 아직 오지 않았다. `D+-27` 로는 읽히지 않는다 (TODO 70). */
-                  <span className="muted" title="착수일이 아직 오지 않았습니다.">
-                    착수 전
+                  <span className="muted" title="시작일이 아직 오지 않았습니다.">
+                    시작 전
                   </span>
                 ) : item.days_since_report === null ? (
                   DASH

@@ -476,7 +476,7 @@ def predecessor_year_warnings(conn: sqlite3.Connection, start_or_id: str | None,
             continue
         theirs = str(row["start_date"] or row["id"])[:4]
         if theirs.isdigit() and theirs > mine:
-            out.append(f"선행 과제 {pred} 의 착수년도({theirs})가 이 과제({mine})보다 늦습니다 — 순서를 확인하세요.")
+            out.append(f"선행 과제 {pred} 의 시작 연도({theirs})가 이 과제({mine})보다 늦습니다 — 순서를 확인하세요.")
     return out
 
 
@@ -1051,12 +1051,12 @@ def update_contribution(
         raise LookupError(f"{name} 님은 이 과제의 담당자가 아닙니다 — 담당자를 먼저 더해 주세요.")
     if member is not None:
         if member != name:
-            raise NotYourRowError("자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 대표가 고칩니다.")
+            raise NotYourRowError("자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 돌아보기는 그 사람이나 관리자가 고칩니다.")
         if "praise" in data and (data["praise"] or "") != (found.get("praise") or ""):
-            raise NotYourRowError("인정 한 줄은 대표가 적습니다.")
+            raise NotYourRowError("칭찬 한 줄은 관리자가 적습니다.")
         for key in ("from", "to"):
             if key in data and (rules.strict_day(data[key], contrib.LABELS[key]) or None) != found.get(key):
-                raise NotYourRowError("담당 기간은 대표가 고칩니다 — 역할 · 맡은 부분 · 회고만 고칠 수 있습니다.")
+                raise NotYourRowError("담당 기간은 관리자가 고칩니다 — 역할 · 맡은 부분 · 돌아보기만 고칠 수 있습니다.")
     updated = contrib.check_update(found, data)
     rows = [updated if row["name"] == name else row for row in rows]
     meta = md.merge_meta(doc.meta, {"contributions": contrib.to_meta(rows), "updated_at": now_iso()})

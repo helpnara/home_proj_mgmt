@@ -32,6 +32,7 @@ def _enterprise_types_unless_family(request, monkeypatch):
     from app import config
 
     monkeypatch.setattr(config, "PROJECT_TYPES", config.LEGACY_PROJECT_TYPES)
+    monkeypatch.setattr(config, "CLASSIFICATIONS", config.LEGACY_CLASSIFICATIONS)  # 가정용 TODO 12 — 분류 목록도 옛 기본값으로
     yield
 
 

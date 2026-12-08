@@ -127,7 +127,7 @@ export default function BackupCard() {
             <input
               value={dir}
               onChange={(event) => setDir(event.target.value)}
-              placeholder={"예: D:\\백업\\과제이력  또는  \\\\공유서버\\백업"}
+              placeholder={"예: D:\\백업\\과제이력  또는  \\\\NAS\\백업"}
               spellCheck={false}
             />
             {/* 경로를 손으로 치면 오타 한 글자에 막힌다. 눌러서 고르는 길을 연다 (TODO 97). */}
@@ -190,7 +190,7 @@ export default function BackupCard() {
         <span>
           <b>자동 백업에서 첨부 빼기 (문서만)</b>
           <span className="hint">
-            첨부(그림 · 엑셀 · PPT)가 많아 한 벌이 너무 크거나 오래 걸리면 켭니다. 진행일지 · 정리 · 개요 같은 문서만 남습니다 —
+            첨부(사진 · 영상 · 문서)가 많아 한 벌이 너무 크거나 오래 걸리면 켭니다. 진행일지 · 정리 · 개요 같은 문서만 남습니다 —
             첨부는 따로 복사해 두세요.
           </span>
         </span>

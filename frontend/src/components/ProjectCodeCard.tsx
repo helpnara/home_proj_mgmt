@@ -101,12 +101,12 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
       <IconTitle icon={Hash}>과제 번호 체계</IconTitle>
       <CardIntro id="project-code">
         비워 두면 지금처럼 <code>{year}-001</code> 입니다. 번호 앞 코드를 넣으면{" "}
-        <code>{year}-소재-001</code> 처럼 붙습니다. 여러 대표가 함께 쓰게 될 때 번호가 겹치지 않게
+        <code>{year}-우리집-001</code> 처럼 붙습니다. 다른 집의 기록과 한데 모을 때 번호가 겹치지 않게
         하는 자리입니다.
         <br />
         저장은 <b>다음에 만드는 과제부터</b> 적용됩니다. 이미 만든 과제까지 같은 형태로 맞추려면
         아래 <b>[기존 과제 번호도 맞추기]</b> 를 쓰세요 — 연도와 일련번호는 그대로 두고 가운데
-        코드만 바꿉니다 (<code>2026-001</code> → <code>{year}-소재-001</code>).
+        코드만 바꿉니다 (<code>2026-001</code> → <code>{year}-우리집-001</code>).
       </CardIntro>
       <div className="form-row">
         <label>
@@ -114,7 +114,7 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
           <input
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            placeholder="예: 소재 (비워 두어도 됩니다)"
+            placeholder="예: 우리집 (비워 두어도 됩니다)"
             aria-invalid={problem ? true : undefined}
           />
           {problem ? (
@@ -168,7 +168,7 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
                 과제 폴더 이름과 문서 안의 <code>id</code> 를 함께 바꾸고 색인을 다시 만듭니다.
                 진행일지·정리·첨부는 폴더째 따라갑니다.
                 <br />
-                <b>바꾸기 전에 vault 폴더를 한 번 복사해 두시길 권합니다.</b> 엑셀·탐색기에서
+                <b>바꾸기 전에 데이터 폴더를 한 번 복사해 두시길 권합니다.</b> 엑셀·탐색기에서
                 과제 폴더를 열어 두었다면 먼저 닫아 주세요 — 열려 있으면 옮기지 못합니다.
               </p>
             </>

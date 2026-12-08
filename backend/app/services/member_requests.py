@@ -30,7 +30,7 @@ def create(conn: sqlite3.Connection, project_id: str, kind: str, note: str, auth
         raise ValueError(f"이미 {STATUS_LABELS.get(kind, kind)} 상태입니다.")
     note = (note or "").strip()
     if not note:
-        raise ValueError("요청하는 까닭을 한 줄 적어 주세요 — 대표가 판단할 근거가 됩니다.")
+        raise ValueError("요청하는 까닭을 한 줄 적어 주세요 — 관리자가 판단할 근거가 됩니다.")
     return entries_service.create_entry(conn, project_id, {
         "title": f"(요청) {KINDS[kind]}", "body": note[:2000], "tags": [REQUEST_TAG], "author": author,
     })

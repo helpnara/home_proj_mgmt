@@ -35,7 +35,7 @@ export function YearFixNote({ project, onMoved }: { project: Project; onMoved: (
     <div className="year-fix">
       <span className="year-fix-text">
         과제 번호는 <b>{plan.from_year}년</b>인데 시작일은 <b>{plan.to_year}년</b>입니다.
-        번호의 연도는 <b>착수년도</b>라, 이대로 두면 이 과제가 {plan.from_year}년 것으로 세입니다.
+        번호의 연도는 <b>시작 연도</b>라, 이대로 두면 이 과제가 {plan.from_year}년 것으로 세입니다.
         {plan.renumbered && (
           <> 옮기면 일련번호도 {plan.to_year}년의 다음 번호로 다시 붙습니다.</>
         )}

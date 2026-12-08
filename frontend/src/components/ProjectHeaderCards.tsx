@@ -124,11 +124,11 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     data-testid={`request-${kind}`}
                     onClick={async () => {
                       const label = kind === "done" ? "완료" : "보류";
-                      const note = window.prompt(`대표에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
+                      const note = window.prompt(`관리자에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
                       if (note === null) return;
                       try {
                         await api.memberRequest(project.id, kind, note);
-                        notifyInfo(`${label} 요청을 남겼습니다 — 대표 홈에 보입니다.`);
+                        notifyInfo(`${label} 요청을 남겼습니다 — 관리자 홈에 보입니다.`);
                         void load();
                       } catch (err) {
                         notifyError((err as Error).message);
@@ -340,8 +340,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             </dd>
           </div>
           <div>
-            <dt>정리 이력</dt>
-            <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-reports")} title="정리 이력으로 내려가기">{project.report_count ?? 0}건</button></dd>
+            <dt>정리이력</dt>
+            <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-reports")} title="정리이력으로 내려가기">{project.report_count ?? 0}건</button></dd>
           </div>
           <div>
             <dt>마지막 정리</dt>

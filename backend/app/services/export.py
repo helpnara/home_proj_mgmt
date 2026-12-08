@@ -14,6 +14,7 @@ import zipfile
 from pathlib import Path
 from typing import BinaryIO
 
+from ..contributions import role_label
 from ..config import CLASSIFICATION_KEYS, CLASSIFICATION_LABELS, STATUS_LABELS
 from . import settings as settings_service
 from .attachments import ENTRY_DOC_DIR, PROJECT_DOC_DIR, resolve_link, link_target
@@ -177,10 +178,10 @@ def _contribution_lines(conn: sqlite3.Connection, project: sqlite3.Row) -> list[
     lines = ["## 담당과 역할", ""]
     for row in rows:
         period = f"{row['from'] or '?'} ~ {row['to'] or end_of_project or '지금'}"
-        head = " · ".join(filter(None, [f"**{row['name']}**", row["role"], row["part"], period]))
+        head = " · ".join(filter(None, [f"**{row['name']}**", role_label(row["role"]), row["part"], period]))
         lines.append(f"- {head}")
         if row["skills"]:
-            lines.append(f"  - 보유 기술(도구): {', '.join(row['skills'])}")
+            lines.append(f"  - 쓴 도구: {', '.join(row['skills'])}")
         if row["milestones"]:
             lines.append("  - 중간 결과:")
             lines += [f"    - {item['date']} {item['text']}" for item in row["milestones"]]
@@ -265,7 +266,7 @@ def merged_markdown(
         "SELECT * FROM report WHERE project_id = ? ORDER BY report_date ASC", (project_id,)
     ).fetchall()
     if reports:
-        header += ["---", "", "# 정리 이력", ""]
+        header += ["---", "", "# 정리이력", ""]
         for report in reports:
             state = "확정" if report["frozen_at"] else "작성 중"
             summary = (report["body"] or "").strip().splitlines()

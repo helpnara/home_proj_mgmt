@@ -59,6 +59,25 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
     setRows(next);
   };
 
+  // 가정용 TODO 12 — 가족용 기본 속성(체험 자료와 같은 것)으로 채운다. 쓰는 속성은 남긴다. [저장] 을 눌러야 바뀐다
+  async function fillDefaults() {
+    try {
+      const { project_types: family } = await api.settingsDefaults();
+      const current = rows ?? [];
+      const count = (key: string) => current.find((row) => row.key === key)?.count ?? 0;
+      const familyKeys = new Set(family.map((item) => item.key));
+      const kept = current.filter((row) => row.count > 0 && !familyKeys.has(row.key));
+      setRows([...family.map((item) => ({ key: item.key, label: item.label, count: count(item.key) })), ...kept]);
+      setNotice(
+        kept.length
+          ? `기본 속성으로 채웠습니다 — 쓰는 과제가 있는 ${kept.map((row) => row.label).join(" · ")} 은(는) 남겼습니다. [저장] 을 눌러야 바뀝니다.`
+          : "기본 속성으로 채웠습니다. [저장] 을 눌러야 바뀝니다.",
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function save() {
     setBusy(true);
     setError(null);
@@ -85,7 +104,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
     <div className="card project-type-card" onKeyDown={enterToSave(() => void save(), !busy && changed)}>
       <IconTitle icon={Tags}>과제 속성</IconTitle>
       <CardIntro id="project-type">
-        과제를 만들 때 고르는 <b>성격</b>입니다. 가족에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
+        과제를 만들 때 고르는 <b>성격</b>입니다. 우리 집에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
         <br />
         <b>이름을 고쳐도 이미 만든 과제는 속성을 잃지 않습니다</b> — 과제 파일에 남는 것은
         이름이 아니라 속성 자체이기 때문입니다. <b>쓰고 있는 속성은 뺄 수 없습니다.</b>
@@ -98,7 +117,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
             <input
               value={row.label}
               onChange={(event) => update(index, event.target.value)}
-              placeholder="예: 설비투자"
+              placeholder="예: 집수리"
               maxLength={20}
             />
             <span className={row.count > 0 ? "type-used" : "muted type-used"}>
@@ -124,11 +143,9 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
             </span>
             <button data-write
               className="ghost small danger"
-              disabled={row.count > 0 || (row.key === "smart" && rows.length > 1)}
+              disabled={row.count > 0}
               title={
-                row.key === "smart" && rows.length > 1
-                  ? "스마트과제는 분류(성격 · 분류 …) 칸이 쓰는 속성이라 뺄 수 없습니다 — 이름은 바꿀 수 있습니다. 속성을 아예 안 쓰려면 다른 속성을 먼저 모두 빼세요 (TODO 275)"
-                  : row.count > 0
+                row.count > 0
                   ? `${row.count}건이 쓰고 있어 뺄 수 없습니다. 그 과제들의 속성을 먼저 바꿔 주세요.`
                   : "이 속성을 뺍니다"
               }
@@ -152,6 +169,10 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
           onClick={() => setRows([...rows, { key: "", label: "", count: 0 }])}
         >
           + 속성 추가
+        </button>
+        <button data-write className="ghost small" onClick={() => void fillDefaults()}
+                title="집안일 · 수리 · 서류 · 재정 · 학교 · 여행 — 체험 자료와 같은 목록. 쓰는 과제가 있는 속성은 남깁니다">
+          기본값으로
         </button>
       </div>
 

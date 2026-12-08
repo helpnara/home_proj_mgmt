@@ -226,7 +226,7 @@ def handover(
             continue
         to = picked[project_id] if picked is not None else new
         log_system_line(project_dir(conn, project_id), f"(담당) {old} → {to}",
-                        f"담당을 **{old}** 에서 **{to}** 에게 넘겼다.\n" + (f"\n인수인계 메모: {memo}\n" if memo else ""))
+                        f"담당을 **{old}** 에서 **{to}** 에게 넘겼다.\n" + (f"\n넘겨주는 메모: {memo}\n" if memo else ""))
     reindex = {project_id for project_id, owners_changed, _ in changes if owners_changed}
     for project_id in reindex:
         index_project(conn, project_dir(conn, project_id))

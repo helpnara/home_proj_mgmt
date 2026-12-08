@@ -93,7 +93,7 @@ export default function ReportHistory({ meta, query }: Props) {
         </a>
       )}
       <div className="page-head">
-        <h1>정리 이력</h1>
+        <h1>정리이력</h1>
         <p className="hint page-desc">과제를 가로질러 지난 정리를 찾습니다 — 받는 사람·기간·검색어. 과제 × 월 표에서 기간에 든 정리가 붉게 섭니다.</p>
       </div>
       <div className="card">

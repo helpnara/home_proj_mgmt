@@ -238,7 +238,7 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
               {grid.skipped > 0 && (
                 <>
                   {" "}<b>별도 정리 불필요</b>로 표시한 과제 {grid.skipped}건은 이 표에서 빠져 있습니다 —
-                  빈 줄로 세우면 관리 공백처럼 읽히기 때문입니다.
+                  빈 줄로 세우면 손 놓은 과제처럼 읽히기 때문입니다.
                 </>
               )}
             </p>

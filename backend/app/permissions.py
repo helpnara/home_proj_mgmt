@@ -20,11 +20,11 @@ from urllib.parse import unquote
 
 from .who import MEMBER, User
 
-DENIED = "담당 과제의 진행일지 · 첨부 · 개요 · 자기 역할과 회고만 고칠 수 있습니다."
-NOT_YOURS = "남이 쓴 진행일지는 고치거나 지울 수 없습니다 — 쓴 사람이나 대표에게 말해 주세요."
+DENIED = "담당 과제의 진행일지 · 첨부 · 개요 · 자기 역할과 돌아보기만 고칠 수 있습니다."
+NOT_YOURS = "남이 쓴 진행일지는 고치거나 지울 수 없습니다 — 쓴 사람이나 관리자에게 말해 주세요."
 NOT_OWNER = "담당 과제만 고칠 수 있습니다 — 이 과제의 담당자가 아닙니다."
-NOT_YOUR_ROW = "자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 회고는 그 사람이나 대표가 고칩니다."
-PROJECT_FIELDS_DENIED = "구성원은 과제 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 대표가 고칩니다."
+NOT_YOUR_ROW = "자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 돌아보기는 그 사람이나 관리자가 고칩니다."
+PROJECT_FIELDS_DENIED = "구성원은 과제 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 관리자가 고칩니다."
 
 # 구성원이 PATCH /api/projects/{id} 로 보낼 수 있는 칸
 MEMBER_PROJECT_FIELDS = frozenset({"body", "base_updated_at", "base_body_rev"})

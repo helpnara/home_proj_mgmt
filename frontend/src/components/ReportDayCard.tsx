@@ -63,7 +63,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
 
   return (
     <div className="card">
-      <IconTitle icon={CalendarDays}>가족 주간 정리 요일</IconTitle>
+      <IconTitle icon={CalendarDays}>가족 주간정리 요일</IconTitle>
       <CardIntro id="report-day">
         가족이 <b>한 주를 정리하는 요일</b>입니다. 정리 예정일, 정리 초안의 기본 날짜,
         그리고 알림이 모두 이 요일을 따라갑니다.

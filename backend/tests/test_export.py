@@ -121,7 +121,7 @@ def test_export_includes_report_history(client):
     client.post(f"/api/reports/{report['id']}/freeze")
 
     text = client.get(f"/api/projects/{project['id']}/export", params={"format": "md"}).text
-    assert "# 정리 이력" in text
+    assert "# 정리이력" in text
     assert "2026-09-08" in text and "확정" in text
     assert "[정리] 2026-09-08" not in text  # 기본은 요약만
 

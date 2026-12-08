@@ -204,6 +204,9 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(current.get("project_types"), list):
             # 가정용 TODO 6 — 새로 설치한 집의 첫 저장: 가족용 기본 속성을 적어 둔다(뒤로 파일이 있어도 가족용 그대로)
             current["project_types"] = default_project_types(fresh=True)
+        if not isinstance(current.get("classifications"), dict):
+            # 가정용 TODO 12 — 분류 목록도 같은 갈림: 새로 설치한 집은 가족용 목록을 적어 둔다
+            current["classifications"] = default_classifications(fresh=True)
         first["money_unit"] = "만원"   # 가정용 TODO 7 — 처음부터 만원으로 적는 집은 억원 → 만원 바꾸기를 하지 않는다(money_unit.py)
     write_atomic(_path(), json.dumps({**_unknown_stored(), **current, **first}, ensure_ascii=False, indent=2) + "\n")
     return current
@@ -409,17 +412,33 @@ CLASSIFICATION_MAX_ITEMS = 20
 CLASSIFICATION_MAX_LEN = 30
 
 
+def default_classifications(fresh: bool) -> dict[str, list[str]]:
+    """가정용 TODO 12 — 새로 설치한 집(설정 파일이 아직 없음)은 가족용 목록, 기업용 판에서 갈아탄 집은 그때의 기본 목록."""
+    from .. import config
+
+    source = config.CLASSIFICATIONS if fresh else config.LEGACY_CLASSIFICATIONS
+    return {key: list(items) for key, _, items in source}
+
+
 def classifications() -> dict[str, list[str]]:
     """분류 넷의 목록. 정한 적이 없거나 한 칸만 빠져 있으면 그 칸은 기본 목록을 쓴다."""
     from ..config import CLASSIFICATIONS
 
     stored = load().get("classifications")
     stored = stored if isinstance(stored, dict) else {}
+    defaults = default_classifications(fresh=not _path().exists())
     out: dict[str, list[str]] = {}
-    for key, _, defaults in CLASSIFICATIONS:
+    for key, _, _ in CLASSIFICATIONS:
         items = stored.get(key)
-        out[key] = list(items) if isinstance(items, list) and items else list(defaults)
+        out[key] = list(items) if isinstance(items, list) and items else list(defaults[key])
     return out
+
+
+def classified_type() -> str:
+    """분류 칸을 세우는 속성. 가정용 TODO 12 — 속성 목록에 스마트과제(`smart`)가 없으면 빈 글: 모든 과제가 분류 칸을 가진다."""
+    from ..config import CLASSIFIED_TYPE
+
+    return CLASSIFIED_TYPE if CLASSIFIED_TYPE in type_keys() else ""
 
 
 def validate_classifications(value: Any) -> dict[str, list[str]]:
@@ -433,7 +452,9 @@ def validate_classifications(value: Any) -> dict[str, list[str]]:
     if not isinstance(value, dict):
         raise ValueError("분류 목록 형식이 올바르지 않습니다.")
     out: dict[str, list[str]] = {}
-    for key, _, defaults in CLASSIFICATIONS:
+    fallback = default_classifications(fresh=not _path().exists())
+    for key, _, _ in CLASSIFICATIONS:
+        defaults = fallback[key]
         raw = value.get(key)
         if raw is None:
             continue

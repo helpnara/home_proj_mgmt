@@ -435,6 +435,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   // 가정용 TODO 7 — 성격 · 분류 칸을 가지는 속성의 이름(기업용은 스마트과제). 가족용 속성에는 없어 표가 서지 않는다
   const smartLabel = meta.types.find((row) => row.key === meta.classified_type)?.label ?? meta.classified_type;
   const outside = data.classified_outside ?? { nature: 0, category: 0 };
+  // 가정용 TODO 12 — 스마트과제 속성이 없으면 성격 · 분류는 모든 과제의 칸이다. 값이 하나라도 적힌 과제가 있을 때만 표를 세운다
+  const allTyped = !meta.classified_type;
+  const anyClassed = [...data.natures, ...data.categories].some((row) => row.key !== "none");
   const outsideNote = outside.nature || outside.category ? (
     <> 다른 속성인데 성격이 적힌 과제 {outside.nature}건 · 분류가 적힌 과제 {outside.category}건도 그 줄에 셉니다.</>
   ) : null;
@@ -454,7 +457,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </p>
           <ol className="home-steps">
             <li>
-              <b>작성자와 가족 구성원를 정합니다</b>
+              <b>작성자와 가족 구성원을 정합니다</b>
               <span className="hint">
                 진행일지·정리에 누가 썼는지 남고, 담당자 칸에서 이름을 눌러 넣게 됩니다.
               </span>
@@ -534,7 +537,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <a
           className={statClass(week.drafts, week.drafts_overdue ? "danger" : "")}
           href={screenLink("reports")}
-          title="주간 정리 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
+          title="주간정리 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
         >
           <span className="home-stat-label">작성 중인 정리</span>
           <strong>{week.drafts}건</strong>
@@ -624,7 +627,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {retroDue.length > 0 && (
         <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>회고를 적을 과제 {retroDue.length}건</b> 내가 담당한 끝난 과제(1년 안)에서 회고(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 과제의 양식이 열립니다.
+            <b>돌아보기를 적을 과제 {retroDue.length}건</b> 내가 담당한 끝난 과제(1년 안)에서 돌아보기(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 과제의 양식이 열립니다.
           </p>
           <ul className="home-stale home-retro">
             {lines("retro", retroDue).map((item) => (
@@ -674,7 +677,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {week.drafts > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>아직 확정하지 않은 정리</b> 확정해야 정리 이력에 남고, 그 진행일지가
+            <b>아직 확정하지 않은 정리</b> 확정해야 정리이력에 남고, 그 진행일지가
             미정리에서 빠집니다.
             {week.drafts_overdue > 0 && (
               <>
@@ -702,7 +705,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.drafts > week.draft_items.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.drafts - week.draft_items.length}건도 주간 정리 화면에서 보기 →
+                나머지 {week.drafts - week.draft_items.length}건도 주간정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -721,7 +724,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   {sinceText(item.days_since_report)}
                 </span>
                 <span className="muted">
-                  {item.never_reported ? "정리 이력 없음" : `마지막 정리 ${item.last_reported_at}`}
+                  {item.never_reported ? "정리한 적 없음" : `마지막 정리 ${item.last_reported_at}`}
                 </span>
               </li>
             ))}
@@ -731,7 +734,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.stale_total > week.stale.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.stale_total - week.stale.length}건도 주간 정리 화면에서 보기 →
+                나머지 {week.stale_total - week.stale.length}건도 주간정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -810,7 +813,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
             <b>답하지 않은 부탁 {week.feedback_open!.total}건</b> 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
-            <a href={screenLink("history", { feedback: "open" })}>정리 이력에서 모두 보기 →</a>
+            <a href={screenLink("history", { feedback: "open" })}>정리이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
             {lines("feedback", week.feedback_open!.items).map((item) => (
@@ -899,8 +902,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <strong>{team.total}건</strong>
             </a>
             {yearParam && (
-              <a className="home-stat" href={listLink({ year: yearParam, new: "1" })} title="그 해에 새로 착수한 과제(과제 번호의 연도)">
-                <span className="home-stat-label">신규 착수</span>
+              <a className="home-stat" href={listLink({ year: yearParam, new: "1" })} title="그 해에 새로 시작한 과제(과제 번호의 연도)">
+                <span className="home-stat-label">새로 시작</span>
                 <strong>{team.new ?? 0}건</strong>
               </a>
             )}
@@ -1002,7 +1005,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               {(team.on_time?.done_with_due ?? 0) > 0 && (
                 <span className="home-stat-note" data-testid="home-on-time"
                   title="그 해에 끝낸 과제 중 마감일이 있던 것 가운데, 처음 정한 마감일까지 끝낸 비율입니다. 마감을 미룬 과제는 처음 마감일로 셉니다.">
-                  기한 준수율 <b>{Math.round((team.on_time!.on_time / team.on_time!.done_with_due) * 100)}%</b>
+                  마감 지킨 비율 <b>{Math.round((team.on_time!.on_time / team.on_time!.done_with_due) * 100)}%</b>
                   {" "}({team.on_time!.on_time}/{team.on_time!.done_with_due}건
                   {team.on_time!.moved > 0 ? ` · 마감을 미룬 과제 ${team.on_time!.moved}건` : ""})
                 </span>
@@ -1012,7 +1015,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {/* 잘못 읽으면 숫자가 틀리게 정리되는 한 문장은 늘 보이게, 세는 규칙은 접는다 (TODO 232 ④) */}
           <Explain id="home-team" lead={<b>쓴 돈은 끝난 과제에서만 나오므로 예산 대비 비율이 아닙니다.</b>}>
             과제 수는 <b>그 해에 수행한 과제</b>(여러 해에 걸친 과제는 해마다), 완료는 <b>그 해에 끝낸 과제</b>, 신규는{" "}
-            <b>그 해에 착수한 과제</b>, 금액은 <b>끝나는 해</b>(예산 · 쓴 돈을 같은 해에), 정리 횟수는 <b>정리한 날의 연도</b>로 셉니다.
+            <b>그 해에 시작한 과제</b>, 금액은 <b>끝나는 해</b>(예산 · 쓴 돈을 같은 해에), 정리 횟수는 <b>정리한 날의 연도</b>로 셉니다.
             {" "}정리 횟수는 <b>확정된 정리</b>만 셉니다 — 초안은 아직 정리한 것이 아닙니다.
           </Explain>
         </div>
@@ -1152,7 +1155,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 {/* 사람별로 더하므로 **담당 중복이 들어 있다** — 이름표에 밝힌다. 가족 합계는 위의 가족 현황이다 (TODO 157) */}
                 <TotalRow
                   label={
-                    <span title="한 과제에 담당자가 여럿이면 양쪽에 잡힙니다. 가족 합계는 위의 가족 현황을 쓰십시오.">
+                    <span title="한 과제에 담당자가 여럿이면 양쪽에 잡힙니다. 가족 합계는 위의 가족 현황을 보세요.">
                       합계 <span className="total-note">중복 포함</span>
                     </span>
                   }
@@ -1189,7 +1192,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               }
             >
               <b>금액도 마찬가지로 중복 합산</b>되므로, 가족 합계는 위의 &ldquo;가족 현황&rdquo;에 있는
-              과제 기준 숫자를 쓰십시오.
+              과제 기준 숫자를 보세요.
             </Explain>
           </>
         )}
@@ -1228,16 +1231,22 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>
 
       {/* ── 성격별 · 분류별 (TODO 136) — 스마트과제 안의 두 축. 따로 묶어 밝힌다 (TODO 229) ── */}
-      {smartCount + outside.nature + outside.category > 0 && (data.natures.length > 0 || data.categories.length > 0) && (
+      {(allTyped ? anyClassed : smartCount + outside.nature + outside.category > 0) && (data.natures.length > 0 || data.categories.length > 0) && (
         <div className="home-smart">
-          <h2>
-            {smartLabel} · 성격 · 분류
-            <span className="hint"> · {smartLabel} {smartCount}건 기준</span>
-          </h2>
-          <p className="hint">
-            성격과 분류는 <b>{smartLabel}만</b> 가지는 칸이라, 이 두 표의 합은 위의 <b>가족 과제 수와 다릅니다.</b>
-            {outsideNote}
-          </p>
+          {allTyped ? (
+            <h2>성격 · 분류</h2>
+          ) : (
+            <h2>
+              {smartLabel} · 성격 · 분류
+              <span className="hint"> · {smartLabel} {smartCount}건 기준</span>
+            </h2>
+          )}
+          {!allTyped && (
+            <p className="hint">
+              성격과 분류는 <b>{smartLabel}만</b> 가지는 칸이라, 이 두 표의 합은 위의 <b>가족 과제 수와 다릅니다.</b>
+              {outsideNote}
+            </p>
+          )}
           <div className="home-slices">
             <SliceTable
               meta={meta}
@@ -1246,7 +1255,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               rows={data.natures}
               param="nature"
               yearParam={yearParam}
-              note={<>미지정은 {smartLabel}인데 비어 있는 것입니다.</>}
+              note={allTyped ? <>미지정은 성격이 비어 있는 과제입니다.</> : <>미지정은 {smartLabel}인데 비어 있는 것입니다.</>}
             />
             <SliceTable
               meta={meta}

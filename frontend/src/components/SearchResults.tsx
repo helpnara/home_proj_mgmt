@@ -7,6 +7,7 @@ import StatusBadge from "./StatusBadge";
 import StageBand from "./StageBand";
 import LoadError from "./LoadError";
 import LeftTag from "./LeftTag";
+import { roleLabel } from "./ContributionsCard";
 
 /** 검색어와 일치하는 부분을 강조한다 — 낱말이 여럿이면 모두(TODO 254). */
 function Highlight({ text, query }: { text: string; query: string | string[] }) {
@@ -93,7 +94,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         /* 잘린 줄 모르면 "이게 전부" 라고 믿게 된다. 흔한 낱말일수록 그렇다. */
         <p className="hint search-cut">
           찾은 것이 많아 <b>일부만 보여 주고 있습니다.</b> 낱말을 더 붙이거나
-          <b> 정리 이력</b>·<b>과제목록</b>의 조건으로 좁혀 보세요.
+          <b> 정리이력</b>·<b>과제목록</b>의 조건으로 좁혀 보세요.
         </p>
       )}
 
@@ -223,7 +224,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
                   <span className="project-id">{item.project_id} · {item.project_title}</span>
                   <strong><Highlight text={item.name} query={words} /></strong>
                   <LeftTag name={item.name} />
-                  {item.role && <span className="muted"> {item.role}</span>}
+                  {item.role && <span className="muted"> {roleLabel(item.role)}</span>}
                 </a>
                 <p className="snippet"><Highlight text={item.snippet} query={words} /></p>
               </li>

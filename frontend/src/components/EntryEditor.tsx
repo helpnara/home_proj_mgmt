@@ -449,7 +449,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
               setTitle(event.target.value);
               markDirty();
             }}
-            placeholder="예: 1차 측정 결과"
+            placeholder="예: 철물점에서 견적 받음"
             aria-invalid={titleError ? true : undefined}
           />
           {titleError ? (
@@ -466,7 +466,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
               setTags(event.target.value);
               markDirty();
             }}
-            placeholder="측정, 분석"
+            placeholder="견적, 병원"
           />
           {/* 성과 후보 (TODO 243 B3) — 예약 태그 ★성과. 회고 쓸 때 이 일지만 모아 보인다 */}
           {(() => {
@@ -477,7 +477,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
                 type="button"
                 className={starred ? "star-toggle on" : "star-toggle"}
                 aria-pressed={starred}
-                title="성과 후보로 표시합니다 — 회고를 쓸 때 이 일지만 모아 보입니다"
+                title="성과 후보로 표시합니다 — 돌아보기를 쓸 때 이 일지만 모아 보입니다"
                 onClick={() => {
                   setTags((starred ? list.filter((item) => item !== STAR_TAG) : [...list, STAR_TAG]).join(", "));
                   markDirty();

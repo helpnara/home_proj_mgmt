@@ -85,7 +85,7 @@ function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminde
   }
   return (
     <a className="reminder-go" href="#/reports">
-      주간 정리 고르러 가기 →
+      주간정리 고르러 가기 →
     </a>
   );
 }
@@ -165,7 +165,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
     <section className={`dashboard${open ? "" : " closed"}`}>
       {reminder && (
         <div className={`report-reminder ${reminder.phase}`}>
-          <span className="reminder-mark">{reminder.phase === "report" ? "오늘 정리" : "오늘 선정"}</span>
+          <span className="reminder-mark">{reminder.phase === "report" ? "오늘 정리" : "오늘 고르기"}</span>
           <span className="reminder-text">
             {reminder.phase === "report" ? (
               <>

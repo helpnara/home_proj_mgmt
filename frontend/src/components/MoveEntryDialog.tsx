@@ -84,7 +84,7 @@ export default function MoveEntryDialog({ entry, projectId, onClose, onDone }: {
       {chosen && !chosen.relation && <p className="hint">같은 줄기(선행 · 후속)가 아닌 과제입니다 — 잘못 쓴 일지를 바로잡을 때 씁니다.</p>}
       {reported && (
         <p className="hint warn-text">
-          {entry.reported_on} 정리에 들어간 일지라 옮기지 않습니다(앞 과제의 정리 이력과 근거가 어긋납니다). 원문은 두고
+          {entry.reported_on} 정리에 들어간 일지라 옮기지 않습니다(앞 과제의 정리이력과 근거가 어긋납니다). 원문은 두고
           <b> [이어 쓰기]</b>로 고른 과제에 새 일지를 만듭니다 — 맨 위에 원문 링크가 붙습니다.
         </p>
       )}

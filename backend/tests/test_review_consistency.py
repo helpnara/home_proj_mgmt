@@ -369,9 +369,9 @@ def test_inverted_year_order_is_a_warning(client):
     earlier = client.post("/api/projects", json={
         "title": "2025 과제", "start_date": "2025-02-01", "predecessors": [later["id"]]})
     assert earlier.status_code == 201
-    assert any("착수년도" in text for text in earlier.json()["warnings"])
+    assert any("시작 연도" in text for text in earlier.json()["warnings"])
     again = client.patch(f"/api/projects/{earlier.json()['id']}", json={"predecessors": [later["id"]]}).json()
-    assert any("착수년도" in text for text in again["warnings"])
+    assert any("시작 연도" in text for text in again["warnings"])
 
 
 # ── D18 · F4 · F7 손으로 고친 파일 ─────────────────────────────────────────

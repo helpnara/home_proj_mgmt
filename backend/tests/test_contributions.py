@@ -118,7 +118,7 @@ def test_member_writes_only_own_row_and_not_the_period(team):
     other = member.put(f"/api/projects/{pid}/contributions/나팀원", json={"did": "남의 회고"})
     assert other.status_code == 403 and "자기 줄만" in other.json()["detail"]
     period = member.put(f"/api/projects/{pid}/contributions/가팀원", json={"from": "2026-05-01"})
-    assert period.status_code == 403 and "대표" in period.json()["detail"]
+    assert period.status_code == 403 and "관리자" in period.json()["detail"]
     # 지금 값 그대로 보내는 것은 된다(화면이 양식 전체를 보낼 때)
     same = member.put(f"/api/projects/{pid}/contributions/가팀원", json={"from": "2026-03-02", "result": "수집 2주 단축"})
     assert same.status_code == 200, same.text
@@ -186,7 +186,7 @@ def test_export_carries_roles_retro_and_outcome(team):
     owner.put(f"/api/projects/{pid}/contributions/가팀원", json={"role": "주관", "did": "원인 분석\n개선안 적용"})
     text = owner.get(f"/api/projects/{pid}/export?format=md").text
     assert "## 담당과 역할" in text and "불량 12건 → 3건" in text
-    assert "**가팀원** · 주관 · 2026-03-02 ~ 지금" in text
+    assert "**가팀원** · 맡음 · 2026-03-02 ~ 지금" in text
     assert "  - 내가 한 일:\n    - 원인 분석\n    - 개선안 적용" in text  # 여러 줄은 아래로 목록 (TODO 241)
     # 적은 것이 없는 과제는 절째 빠진다
     plain = owner.post("/api/projects", json={"title": "빈 과제", "owners": ["나팀원"]}).json()["id"]

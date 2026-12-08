@@ -96,8 +96,8 @@ def _refs_for(
 # 여러 낱말 = 모두 들어간 것 · "따옴표" = 한 구절 · -낱말 = 빼기 · 칸:값 = 칸 지정
 FIELD_NAMES = {"담당": "owner", "담당자": "owner", "사람": "owner", "태그": "tag", "상태": "status",
                "연도": "year", "해": "year", "종류": "kind"}
-KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "정리": "reports", "첨부": "attachments",
-              "회고": "contributions", "역할": "contributions", "담당과역할": "contributions"}
+KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "정리": "reports", "주간정리": "reports", "정리이력": "reports", "첨부": "attachments",
+              "회고": "contributions", "돌아보기": "contributions", "역할": "contributions", "담당과역할": "contributions"}
 GROUPS = ("projects", "entries", "reports", "attachments", "contributions")
 _TOKEN = re.compile(r'(-?)(?:([^\s"]+?)[:：])?"([^"]*)"|(\S+)')
 BIG = 2000

@@ -230,7 +230,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       {dueChanged && effectChanged ? "마감 · 예산을 바꾼 까닭" : dueChanged ? "마감을 바꾼 까닭" : "예산을 바꾼 까닭"}{" "}
       <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
       <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
-        placeholder="예: 설비 납기 지연" aria-label="바꾼 까닭" />
+        placeholder="예: 업체 시공 일정 밀림" aria-label="바꾼 까닭" />
     </label>
   );
   // 저장을 막는 까닭 — 단추 바로 위에 첫째 것을 (TODO 214 U2 · U5)
@@ -366,7 +366,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <label className="grow reason-appear">
             {form.status === "on_hold" ? "보류 사유" : "중단 사유"} <span className="muted">(선택)</span>
             <input value={form.hold_reason} maxLength={200} onChange={(event) => update("hold_reason", event.target.value)}
-              placeholder="예: 예산 재편성 대기" aria-label={form.status === "on_hold" ? "보류 사유" : "중단 사유"} />
+              placeholder="예: 다음 달 돈 들어올 때까지" aria-label={form.status === "on_hold" ? "보류 사유" : "중단 사유"} />
           </label>
         )}
         {form.status === "on_hold" && (
@@ -389,7 +389,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           </select>
         </label>
         <div className="label-like predecessor-field">
-          <span>선행 과제 (다년도 과제의 앞 단계 — 여럿이면 하나씩 추가)</span>
+          <span>선행 과제 (여러 해에 걸친 과제의 앞 단계 — 여럿이면 하나씩 추가)</span>
           <div className="predecessor-chips">
             {predecessors.map((id) => {
               // 목록에 없는 번호 — 저장돼 있던 것은 "찾을 수 없음"(그대로 둔다), 새로 넣은 것은 고칠 것 (D15)
@@ -485,7 +485,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             list="owner-options"
             value={form.owners}
             onChange={(event) => update("owners", event.target.value)}
-            placeholder="예: 권경락, 홍길동"
+            placeholder="예: 김민호, 이수진"
           />
           <datalist id="owner-options">
             {ownerOptions.map((name) => (
@@ -502,7 +502,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       </div>
       {/* ── 과제 분류 넷 (TODO 136) ─────────────────────────────────────
           스마트과제일 때만 선다. 다른 속성에 이미 값이 있으면(예전에 적어 둔 것) 그대로 보인다. */}
-      {(form.type === meta.classified_type || Object.values(classes).some(Boolean)) && (
+      {(!meta.classified_type || form.type === meta.classified_type || Object.values(classes).some(Boolean)) && (
         <div className="form-row class-row">
           {meta.classifications.map((info) => (
             <ClassSelect
@@ -629,11 +629,11 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
 
 
         <label>
-          태그(예 : 공정, 쉼표 구분)
+          태그(예 : 욕실, 쉼표 구분)
           <input
             value={form.tags}
             onChange={(event) => update("tags", event.target.value)}
-            placeholder="예: 공정, 수명평가"
+            placeholder="예: 욕실, 셀프 수리"
           />
           <TagSuggestions
             known={meta.tags}
@@ -718,7 +718,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <b>소수점 둘째 자리까지</b> 적을 수 있습니다 (만원 단위라 둘째 자리가 100원).
           <br />
           예산을 어떻게 잡았는지(견적 · 비교) 같은 메모는 <b>과제 개요</b>에 적습니다.
-          근거 자료(엑셀·PPT)는 개요의 [파일 첨부]로 붙일 수 있습니다.
+          근거 자료(견적서 · 영수증 사진)는 개요의 [파일 첨부]로 붙일 수 있습니다.
         </p>
       </div>
       {/* 금액 아닌 성과 한 줄 (TODO 237 A4) — 예산 비대상이어도 적는다. 업무 이력의 "성과" 칸이 된다 */}
@@ -729,7 +729,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             value={form.outcome}
             maxLength={200}
             onChange={(event) => update("outcome", event.target.value)}
-            placeholder="예: 작업 시간 40% 단축 · 불량 12건 → 3건"
+            placeholder="예: 전기요금 한 달 2만원 줄임 · 석 달째 곰팡이 없음"
             aria-label="그 밖의 결과"
           />
         </label>
@@ -745,7 +745,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <span>
             <b>예산 관리 안 함 과제</b>
             <span className="hint">
-              유지보수처럼 <b>금액으로 재지 않는</b> 과제입니다. 체크하면 홈의{" "}
+              늘 하는 집안일처럼 <b>금액으로 재지 않는</b> 과제입니다. 체크하면 홈의{" "}
               <b>[완료했는데 쓴 돈 미입력]</b> 에서 빠지고, 금액의 분모에도 들어가지 않습니다.
               과제 자체는 그대로 관리됩니다.
             </span>
@@ -763,7 +763,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <span>
             <b>별도 정리 불필요</b>
             <span className="hint">
-              단순 현황 관리처럼 가족 주간 정리에 올리지 않는 과제입니다. 체크하면{" "}
+              단순 현황 관리처럼 주간정리에 올리지 않는 과제입니다. 체크하면{" "}
               <b>정리 대상 후보에서 빠집니다</b> — 필요할 때 손으로 정리를 남기는 길은 그대로입니다.
             </span>
           </span>
