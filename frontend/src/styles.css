@@ -4012,11 +4012,11 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 
 /* 가정용 TODO 13 — 진행일지 쓴 돈 · 예산 대비 % */
 .entry-spent input { width: 9em; }
-.entry-spent-tag { background: var(--surface-alt, #f4f1ea); }
-.entry-spent-tag.income { color: var(--success-700, #2f6b3a); }
+.entry-spent-tag { background: var(--neutral-100); }
+.entry-spent-tag.income { color: var(--success-700); }
 .budget-pct { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.budget-pct.near { color: var(--warn-700, #8a5a00); }
-.budget-pct.over { color: var(--danger-600, #b3261e); font-weight: 600; }
+.budget-pct.near { color: var(--warning-700); }
+.budget-pct.over { color: var(--danger-600); font-weight: 600; }
 .home-budget-alerts .budget-pct { min-width: 3.2em; display: inline-block; }
 
 /* 가정용 TODO 14 (기업용 419) — 설정 격자의 한 칸에 짧은 카드 둘을 쌓는다 · 정리 대상의 빈 묶음은 한 줄 띠 */
