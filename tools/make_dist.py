@@ -127,8 +127,27 @@ def next_version(stamp: str, out_dir: Path | None = None, releases: Path | None 
     "방금 받은 그것" 을 파일 이름으로 구분할 수 없었다.
 
     그다음에는 `dist/` 만 세어, 새 환경에서는 이미 전달한 번호를 다시 붙였다(TODO 186) — 기록도 함께 센다.
+
+    그리고 가정용(TODO 10 · 2026-12-08 사용자 *"v104 도"*)은 **날짜와 상관없이 이어지는 번호**다 — 기업용처럼 날마다 다시 세면
+    어제의 v101(다리 판)과 오늘의 v101 이 둘이 되어 체크리스트 · 대화에서 헷갈린다. 날짜가 앞에 있으므로 업데이트의 새 판 판정
+    (날짜, 번호)은 어느 쪽이든 맞다. 101 아래(기업용 번호)는 세지 않는다.
     """
-    return max(used_versions(stamp, out_dir, releases), default=FIRST_VERSION - 1) + 1
+    used = set(all_home_versions(out_dir, releases)) | used_versions(stamp, out_dir, releases)
+    return max((n for n in used if n >= FIRST_VERSION), default=FIRST_VERSION - 1) + 1
+
+
+def all_home_versions(out_dir: Path | None = None, releases: Path | None = None) -> list[int]:
+    """날짜와 상관없이 이 PC 의 `dist/` 와 저장소 기록에 있는 판 번호 — 두 이름 모두."""
+    found: list[int] = []
+    names = [path.stem for path in (out_dir or OUT_DIR).glob("*.zip")] + released_names(releases)
+    for name in names:
+        for base in (NAME, OLD_NAME):
+            head = f"{base}-"
+            if name.startswith(head):
+                parts = name[len(head):].split("-")
+                if len(parts) >= 2 and parts[0].isdigit() and parts[1].startswith("v") and parts[1][1:].isdigit():
+                    found.append(int(parts[1][1:]))
+    return found
 
 
 def record_release(name: str, releases: Path | None = None) -> None:

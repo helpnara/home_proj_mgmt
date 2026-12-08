@@ -32,21 +32,22 @@ def test_a_fresh_clone_continues_from_the_record(make_dist, tmp_path):
     """빈 dist/ — 예전에는 v1 이 붙었다. 기록에 v2 까지 있으면 v3."""
     out = tmp_path / "dist"
     out.mkdir()
-    releases = write(tmp_path / "releases.txt", "느린나이테-20261002-v1", "느린나이테-20261002-v2")
-    assert make_dist.next_version("20261002", out, releases) == 3
-    # 다른 날의 기록은 세지 않는다 — 가정용 첫 번호는 101 (가정용 TODO 3)
-    assert make_dist.next_version("20261004", out, releases) == 101
+    releases = write(tmp_path / "releases.txt", "느린나이테-20261002-v101", "느린나이테-20261002-v102")
+    assert make_dist.next_version("20261002", out, releases) == 103
+    # 다른 날에도 번호는 이어진다 (가정용 TODO 10) — 기업용 번호(101 아래)는 세지 않는다
+    assert make_dist.next_version("20261004", out, releases) == 103
+    assert make_dist.next_version("20261004", out, write(tmp_path / "기업용.txt", "느린나이테-20261002-v2")) == 101
 
 
 def test_local_zips_still_count(make_dist, tmp_path):
     """기록에 아직 안 적힌(커밋 전) 로컬 ZIP 도 센다. `-no-vendor` 도 같은 날의 판."""
     out = tmp_path / "dist"
     out.mkdir()
-    (out / "느린나이테-20261004-v1.zip").write_bytes(b"")
-    (out / "느린나이테-20261004-v3-no-vendor.zip").write_bytes(b"")
-    releases = write(tmp_path / "releases.txt", "느린나이테-20261004-v2")
-    assert make_dist.used_versions("20261004", out, releases) == {1, 2, 3}
-    assert make_dist.next_version("20261004", out, releases) == 4
+    (out / "느린나이테-20261004-v101.zip").write_bytes(b"")
+    (out / "느린가족-20261004-v103-no-vendor.zip").write_bytes(b"")
+    releases = write(tmp_path / "releases.txt", "느린나이테-20261004-v102")
+    assert make_dist.used_versions("20261004", out, releases) == {101, 102, 103}
+    assert make_dist.next_version("20261005", out, releases) == 104
 
 
 def test_recording_adds_once(make_dist, tmp_path):
@@ -109,3 +110,11 @@ def test_numbers_continue_across_the_rename(make_dist, tmp_path):
     releases = write(tmp_path / "releases.txt", "느린나이테-20261207-v101", "느린나이테-20261207-v102")
     assert make_dist.next_version("20261207", out, releases) == 103
     assert make_dist.NAME == "느린가족" and make_dist.OLD_NAME == "느린나이테"
+
+
+def test_numbers_continue_across_days(make_dist, tmp_path):
+    """가정용 TODO 10 — 어제 v103 이면 오늘 첫 판은 v104(예전처럼 날마다 101 부터 다시 세지 않는다)."""
+    out = tmp_path / "dist"
+    out.mkdir()
+    releases = write(tmp_path / "releases.txt", "느린나이테-20261207-v101", "느린나이테-20261207-v102", "느린가족-20261207-v103")
+    assert make_dist.next_version("20261208", out, releases) == 104
