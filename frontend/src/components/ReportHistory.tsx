@@ -178,7 +178,7 @@ export default function ReportHistory({ meta, query }: Props) {
               checked={feedback === "open"}
               onChange={(event) => setFeedback(event.target.checked ? "open" : "")}
             />
-            답하지 않은 지시만
+            답하지 않은 부탁만
           </label>
           {filtered && (
             <button
@@ -228,7 +228,7 @@ export default function ReportHistory({ meta, query }: Props) {
               </span>
               <span className="history-side">
                 {item.audience && <span className="history-audience">{item.audience}</span>}
-                {item.feedback_open && <span className="tag feedback-tag">지시 답 안 함</span>}
+                {item.feedback_open && <span className="tag feedback-tag">부탁 답 안 함</span>}
                 <span className="muted">
                   {item.frozen ? "확정" : "작성 중"} · 진행일지 {item.entry_count}건
                 </span>

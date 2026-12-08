@@ -217,11 +217,11 @@ def _feedback_head(pending: list[sqlite3.Row]) -> str:
     """초안 맨 위에 붙는 '지난 정리 지시사항' 절. 없으면 빈 문자열."""
     if not pending:
         return ""
-    lines = ["## 지난 정리 지시사항", ""]
+    lines = ["## 지난 정리에서 받은 부탁", ""]
     for row in pending:
         head = f"{row['report_date']}" + (f" · {row['audience']}" if row["audience"] else "")
         lines.append(f"- **{head}** — {str(row['feedback']).strip()}")
-    lines += ["", "> 위 지시에 답한 뒤 그 정리의 [답변함] 을 눌러 두세요. 다음 초안에 다시 나오지 않습니다.", ""]
+    lines += ["", "> 위 부탁에 답한 뒤 그 정리의 [답변함] 을 눌러 두세요. 다음 초안에 다시 나오지 않습니다.", ""]
     return "\n".join(lines) + "\n"
 
 

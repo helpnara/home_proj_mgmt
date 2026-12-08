@@ -273,7 +273,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
         {/* 지난 정리에서 받고 아직 답하지 않은 지시 (TODO 107). 다음 초안이 이것을 맨 위에 문다. */}
         {(project.open_feedback?.length ?? 0) > 0 && (
           <div className="feedback-band" data-testid="open-feedback">
-            <b>답하지 않은 지시 {project.open_feedback!.length}건</b>
+            <b>답하지 않은 부탁 {project.open_feedback!.length}건</b>
             <ul>
               {project.open_feedback!.map((item) => (
                 <li key={item.id}>

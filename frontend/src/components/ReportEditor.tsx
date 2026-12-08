@@ -231,7 +231,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   async function confirmClose(): Promise<boolean> {
     if (readonly) return true;
     if (frozen) {
-      if (feedbackDirty && !window.confirm(discardQuestion({ what: "지시사항을" }))) return false;
+      if (feedbackDirty && !window.confirm(discardQuestion({ what: "부탁을" }))) return false;
       if (feedbackDirty) dropDraft(draftKey);
       return true;
     }
@@ -529,7 +529,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           {frozen && readonly && (
             <section className="feedback-box" data-testid="report-feedback">
               <div className="feedback-head">
-                <b>정리 결과 · 지시사항</b>
+                <b>정리 결과 · 부탁</b>
                 {report.feedback?.trim() ? (
                   report.feedback_done ? (
                     <span className="feedback-state done">답변함 · {report.feedback_done}</span>
@@ -537,7 +537,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                     <span className="feedback-state open">답하지 않음</span>
                   )
                 ) : (
-                  <span className="hint">적힌 지시사항이 없습니다.</span>
+                  <span className="hint">적힌 부탁이 없습니다.</span>
                 )}
               </div>
               {report.feedback?.trim() && <p className="feedback-text snapshot-text">{report.feedback}</p>}
@@ -546,7 +546,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           {frozen && !readonly && (
           <section className="feedback-box" data-testid="report-feedback">
             <div className="feedback-head">
-              <b>정리 결과 · 지시사항</b>
+              <b>정리 결과 · 부탁</b>
               {report.feedback?.trim() ? (
                 report.feedback_done ? (
                   <span className="feedback-state done">답변함 · {report.feedback_done}</span>
@@ -561,7 +561,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               className="feedback-text"
               rows={3}
               value={feedback}
-              placeholder="정리 자리에서 받은 지시·질문·결정 사항"
+              placeholder="가족회의에서 나온 부탁 · 질문 · 정한 것"
               onChange={(event) => {
                 setFeedback(event.target.value);
                 setFeedbackDirty(true);
@@ -596,13 +596,13 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                   }
                 }}
               >
-                지시사항 저장
+                부탁 저장
               </button>
               {report.feedback?.trim() && (
                 <button
                   className="ghost small"
                   disabled={busy || feedbackDirty}
-                  title={feedbackDirty ? "먼저 지시사항을 저장하세요." : undefined}
+                  title={feedbackDirty ? "먼저 부탁을 저장하세요." : undefined}
                   onClick={async () => {
                     setBusy(true);
                     try {
@@ -621,7 +621,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             </div>
             {feedbackRestored && feedbackDirty && (
               <p className="hint restored">
-                저장하지 않은 지시사항을 복구했습니다.{" "}
+                저장하지 않은 부탁을 복구했습니다.{" "}
                 <button
                   className="ghost small"
                   onClick={() => {

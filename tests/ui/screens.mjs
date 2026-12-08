@@ -2177,7 +2177,7 @@ async function main() {
     equal(await page.locator(".nav a.active").innerText(), "도움말", "활성 메뉴");
   });
 
-  await check("확정된 정리에만 [정리 결과 · 지시사항] 칸이 있다 (TODO 107)", async () => {
+  await check("확정된 정리에만 [정리 결과 · 부탁] 칸이 있다 (TODO 107)", async () => {
     const reports = await api.get(`/api/projects/${seeded.projectA}/reports`);
     const frozen = reports.find((item) => item.frozen);
     // [15] 가 초안을 모두 치웠으므로 하나 만들어 본다.
@@ -2193,7 +2193,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}?report=${frozen.id}`);
     equal(await page.locator('[data-testid="report-feedback"]').count(), 1, "확정 정리에는 있다");
     await page.locator(".feedback-text").fill("원가 근거 자료를 다음 주까지 보완할 것");
-    await page.getByRole("button", { name: "지시사항 저장" }).click();
+    await page.getByRole("button", { name: "부탁 저장" }).click();
     await page.waitForTimeout(600);
     const saved = await api.get(`/api/reports/${frozen.id}`);
     equal(saved.feedback, "원가 근거 자료를 다음 주까지 보완할 것", "저장된 지시");
@@ -2205,9 +2205,9 @@ async function main() {
     equal(await page.locator('[data-testid="open-feedback"]').count(), 1, "과제 위쪽 띠");
     expect((await page.locator('[data-testid="open-feedback"]').innerText()).includes("1건"), "건수");
     await go("#/history?feedback=open");
-    equal(await page.locator(".history-list li").count(), 1, "답하지 않은 지시만");
+    equal(await page.locator(".history-list li").count(), 1, "답하지 않은 부탁만");
     equal(await page.locator(".feedback-tag").count(), 1, "지시 표");
-    expect(await page.getByRole("checkbox", { name: "답하지 않은 지시만" }).isChecked(), "체크 상태가 주소를 따른다");
+    expect(await page.getByRole("checkbox", { name: "답하지 않은 부탁만" }).isChecked(), "체크 상태가 주소를 따른다");
   });
 
   await check("새 초안이 지시를 맨 위에 물고 오고, [답변함]이면 띠가 사라진다", async () => {
@@ -2215,7 +2215,7 @@ async function main() {
       report_date: dayFromToday(1),
     });
     try {
-      expect(made.body.startsWith("## 지난 정리 지시사항"), `초안 머리: ${made.body.slice(0, 40)}`);
+      expect(made.body.startsWith("## 지난 정리에서 받은 부탁"), `초안 머리: ${made.body.slice(0, 40)}`);
       expect(made.body.includes("원가 근거 자료"), "지시 본문");
     } finally {
       await api.delete(`/api/reports/${made.id}`);

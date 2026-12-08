@@ -809,7 +809,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {(week.feedback_open?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>답하지 않은 지시사항 {week.feedback_open!.total}건</b> 정리 뒤 받은 지시입니다. 답했으면 그 정리에서 [답변함].{" "}
+            <b>답하지 않은 부탁 {week.feedback_open!.total}건</b> 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
             <a href={screenLink("history", { feedback: "open" })}>정리 이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
@@ -1223,7 +1223,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               과제마다 그룹은 하나뿐이므로 이 표의 합도 <b>가족 과제 수와 맞습니다.</b>
             </>
           }
-          more={<>그룹은 <b>자유 입력</b>이라 표기가 흔들리면 줄이 갈라집니다(같은 지시자를 다르게 적으면 두 줄).</>}
+          more={<>그룹은 <b>자유 입력</b>이라 표기가 흔들리면 줄이 갈라집니다(같은 이름을 다르게 적으면 두 줄).</>}
         />
       </div>
 

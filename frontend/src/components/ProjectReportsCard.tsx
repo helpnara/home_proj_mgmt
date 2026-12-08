@@ -123,7 +123,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
                   {report.body?.trim()
                     ? <div className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(report.body, filesBase(project.dir_name, report.doc_dir)) }} />
                     : <p className="muted">본문 없음</p>}
-                  {report.feedback && <p className="report-print-feedback"><b>받은 지시</b> {report.feedback}{report.feedback_done ? ` (답함 ${report.feedback_done})` : ""}</p>}
+                  {report.feedback && <p className="report-print-feedback"><b>받은 부탁</b> {report.feedback}{report.feedback_done ? ` (답함 ${report.feedback_done})` : ""}</p>}
                 </div>
               </li>
             ))}

@@ -117,7 +117,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {(work.feedback_open?.total ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답하지 않은 지시사항 {work.feedback_open!.total}건</b> — 내 과제 정리에 받은 지시입니다. 다음 일지 · 정리에 반영해 주세요.
+            <b>답하지 않은 부탁 {work.feedback_open!.total}건</b> — 내 과제 정리에 받은 부탁 · 질문입니다. 다음 일지 · 정리에 반영해 주세요.
           </p>
           <ul className="home-stale my-feedback" data-testid="my-feedback">
             {work.feedback_open!.items.map((item) => (

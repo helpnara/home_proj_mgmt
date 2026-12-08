@@ -57,7 +57,7 @@ def test_the_next_draft_starts_with_the_open_feedback(client):
 
     nxt = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-01"}).json()
     body = client.get(f"/api/reports/{nxt['id']}").json()["body"]
-    assert body.startswith("## 지난 정리 지시사항")
+    assert body.startswith("## 지난 정리에서 받은 부탁")
     assert "2026-08-25" in body and "원가 다시 정리" in body
     # 그 뒤에 여느 초안과 같은 뼈대가 이어진다.
     assert "## 정리 요약" in body
@@ -72,7 +72,7 @@ def test_marking_done_takes_it_out_of_the_next_draft(client):
     assert client.get(f"/api/projects/{project['id']}").json()["open_feedback"] == []
 
     nxt = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-09-01"}).json()
-    assert "지난 정리 지시사항" not in client.get(f"/api/reports/{nxt['id']}").json()["body"]
+    assert "지난 정리에서 받은 부탁" not in client.get(f"/api/reports/{nxt['id']}").json()["body"]
 
     # 되돌릴 수 있다 — 답한 줄 알았는데 아니었을 때.
     back = client.post(f"/api/reports/{rid}/feedback-done", json={"done": False}).json()
