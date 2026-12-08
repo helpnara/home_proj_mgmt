@@ -323,7 +323,8 @@ export default function ReportCandidates({ meta, query }: Props) {
       {/* ── 이번 주 정리 묶음 ────────────────────────────────────────
           **비어 있을 때도 세운다** (TODO 91). 담긴 것이 없으면 카드가 통째로 사라져,
           무엇을 해야 하는지 알려 줄 자리도 함께 사라졌다. 빈 상태가 곧 안내다. */}
-      <div className="card picked">
+      {/* 가정용 TODO 14 (기업용 419) — 비었으면 한 줄 띠로(안내는 그대로) — 큰 빈 카드가 표를 밀어 내리던 것 */}
+      <div className={picked.length === 0 ? "card picked empty" : "card picked"} data-testid="report-picked">
         <div className="card-head">
           <h2>이번 주 정리 묶음 ({picked.length})</h2>
           {/* 묶음은 이 브라우저의 localStorage 뿐이다 — 읽기 전용 공유에서 담아 봐야 대표 PC 에는 없다. 헷갈리지 않게 뺀다 (TODO 208) */}

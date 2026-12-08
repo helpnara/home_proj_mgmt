@@ -3,7 +3,7 @@ import { api } from "../api";
 import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { formatBytes } from "../upload";
-import { EFFECT_UNIT, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -379,6 +379,22 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                         {" "}· 지금까지
                       </span>
                     )}
+                    {(() => {
+                      // 가정용 TODO 13 — 예산 대비 % · 일지 쓴 돈의 합인지
+                      const percent = budgetPercent(project.effect_expected, project.effect_verified);
+                      return (
+                        <>
+                          {percent != null && (
+                            <span className={`budget-pct ${budgetTone(percent)}`} title="쓴 돈 ÷ 예산"> · 예산의 {percent}%</span>
+                          )}
+                          {(project.spent_entries ?? 0) > 0 && (
+                            <span className="muted" title="진행일지에 적은 쓴 돈을 합친 값입니다 — 과제 정보의 쓴 돈 칸 대신 씁니다">
+                              {" "}· 일지 {project.spent_entries}건의 합
+                            </span>
+                          )}
+                        </>
+                      );
+                    })()}
                   </span>
                 );
               })()}

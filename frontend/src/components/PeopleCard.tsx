@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Person } from "../types";
@@ -96,7 +97,7 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
 
 const LEADER_LOCKED = "대표 줄의 이름 · PC 주소 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
-export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
+export default function PeopleCard({ onChanged, note }: { onChanged: () => void; note?: ReactNode }) {
   // 대표 PC 에서는 대표 지정 · 대표 줄을 잠근다 — 서버가 403 으로 지키고, 화면은 미리 잠가 헛걸음을 막는다 (TODO 247)
   const admin = isAdmin();
   const [people, setPeople] = useState<Person[]>([]);
@@ -293,6 +294,8 @@ export default function PeopleCard({ onChanged }: { onChanged: () => void }) {
       </CardIntro>
 
 
+      {/* 가정용 TODO 14 (기업용 419) — 대표를 고른 뒤에는 작성자 카드 대신 여기 한 줄 */}
+      {note}
       {people.length > 0 && !leaderRow && (
         <p className="hint warn-text leader-missing">아직 대표를 고르지 않았습니다 — 이름 왼쪽 동그라미로 고르면 작성자가 따라갑니다.</p>
       )}

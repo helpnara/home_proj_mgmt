@@ -9,7 +9,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditDiff, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { cellEffect, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
+import { budgetPercent, budgetTone, cellEffect, formatMoney, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -512,7 +512,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
 
   // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
   const scheduleSide = teamEdits.length > 0;
-  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;
+  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;
   const todo = (
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
@@ -808,6 +808,21 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </ul>
         </section>
       )}
+      {/* 가정용 TODO 13 — 예산을 거의 다 쓴 과제(80% 넘음, 끝나지 않은 것) */}
+      {(week.budget_alerts?.total ?? 0) > 0 && (
+        <section className="wk-box wk-urgent" data-tone={"urgent"}>
+          <p className="hint"><b>예산 거의 다 씀 {week.budget_alerts!.total}건</b> 쓴 돈이 예산의 80% 를 넘은 진행 중 과제입니다. 더 쓸 일이 남았는지 보세요.</p>
+          <ul className="home-stale home-budget-alerts" data-testid="home-budget-alerts">
+            {week.budget_alerts!.items.map((item) => (
+              <li key={item.id}>
+                <span className={`budget-pct ${budgetTone(item.percent)}`}>{item.percent}%</span>
+                <a href={projectLink(item.id)}>{item.title}</a>
+                <span className="muted">{formatMoney(item.effect_verified)} / {formatMoney(item.effect_expected)}만원</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* 334 — 답하지 않은 지시사항. 예전에는 정리 이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
       {(week.feedback_open?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
@@ -949,6 +964,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 예산 {money(team.effect_expected)}
                 <span className="home-arrow"> → </span>
                 쓴 돈 {money(team.effect_verified)}
+                {(() => {
+                  // 가정용 TODO 13 — 예산 대비
+                  const percent = budgetPercent(team.effect_expected, team.effect_verified);
+                  return percent == null ? null : <span className={`budget-pct ${budgetTone(percent)}`} title="쓴 돈 합 ÷ 예산 합"> ({percent}%)</span>;
+                })()}
               </strong>
               {/* 분모도 **눌린다** (TODO 124). 홈의 다른 모든 수가 그렇듯, 여기만 글자였다. */}
               <span className="home-stat-note">

@@ -103,6 +103,16 @@ def _as_effect(value: object) -> float | None:
     return number if number >= 0 else None
 
 
+def _checked_spent(meta: dict, rel_path: str, problems: list[IndexProblem] | None) -> float | None:
+    """가정용 TODO 13 — 진행일지의 쓴 돈. 음수(들어온 돈)도 받는다. 못 읽으면 그 값 없이 색인하고 알린다."""
+    try:
+        return rules.spent_number(meta.get("spent"))
+    except ValueError as exc:
+        if problems is not None:
+            problems.append(IndexProblem(rel_path, f"spent(쓴 돈) — {exc}"))
+        return None
+
+
 def _checked_effect(meta: dict, key: str, rel_path: str, problems: list[IndexProblem] | None) -> float | None:
     """금액 칸 (TODO 214 D18) — 숫자가 아니거나 음수 · 무한대 · API 상한(`schemas.NUMBER_MAX`)을 넘으면
     **그 값 없이** 보이고 알린다. 예전에는 말없이 버렸다(1e300 은 합계를 넘쳐 500 이 될 뻔했다)."""
@@ -306,12 +316,12 @@ def _index_entries(
         conn.execute(
             """
             INSERT INTO entry(project_id, rel_path, date, title, author, body,
-                              created_at, updated_at, file_mtime)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              created_at, updated_at, file_mtime, spent)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(project_id, rel_path) DO UPDATE SET
               date=excluded.date, title=excluded.title, author=excluded.author, body=excluded.body,
               created_at=excluded.created_at, updated_at=excluded.updated_at,
-              file_mtime=excluded.file_mtime
+              file_mtime=excluded.file_mtime, spent=excluded.spent
             """,
             (
                 project_id,
@@ -323,6 +333,7 @@ def _index_entries(
                 _as_str(doc.meta.get("created_at")),
                 updated_at,
                 path.stat().st_mtime,
+                _checked_spent(doc.meta, path.relative_to(project_dir.parent.parent).as_posix(), problems),
             ),
         )
         row = conn.execute(
@@ -533,6 +544,7 @@ def index_project(
     _sync_predecessors(conn, project_id, _as_list(doc.meta.get("predecessors")))
 
     latest_entry = _index_entries(conn, project_id, project_dir, problems)
+    _apply_entry_spent(conn, project_id)
     if latest_entry and (updated_at is None or latest_entry > updated_at):
         conn.execute("UPDATE project SET updated_at = ? WHERE id = ?", (latest_entry, project_id))
 
@@ -540,6 +552,27 @@ def index_project(
     _index_attachments(conn, project_id, project_dir)
     _rebuild_search(conn, project_id)
     return project_id
+
+
+def _apply_entry_spent(conn: sqlite3.Connection, project_id: str) -> None:
+    """가정용 TODO 13 — 일지에 쓴 돈이 하나라도 있으면 과제의 쓴 돈 = 일지 쓴 돈의 합.
+
+    과제 파일의 값(손으로 적은 쓴 돈)은 고치지 않고 `effect_verified_file` 에 남긴다 — 일지 쓴 돈을 모두 지우면
+    그 값으로 돌아간다. 홈 · 목록 · 내보내기 · 연도별 합은 모두 `effect_verified` 를 보므로 따로 고칠 곳이 없다.
+    """
+    row = conn.execute(
+        "SELECT COUNT(spent) AS n, SUM(spent) AS total FROM entry WHERE project_id = ? AND spent IS NOT NULL",
+        (project_id,),
+    ).fetchone()
+    conn.execute("UPDATE project SET effect_verified_file = effect_verified WHERE id = ?", (project_id,))
+    if row["n"]:
+        total = round(row["total"] or 0, 2)
+        conn.execute(
+            "UPDATE project SET effect_verified = ?, spent_sum = ?, spent_entries = ? WHERE id = ?",
+            (total, total, row["n"], project_id),
+        )
+    else:
+        conn.execute("UPDATE project SET spent_sum = NULL, spent_entries = 0 WHERE id = ?", (project_id,))
 
 
 def _index_reports(

@@ -92,10 +92,15 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       let total = 0;
       root.querySelectorAll<HTMLElement>(".settings-grid").forEach((grid) => {
         let shown = 0;
-        grid.querySelectorAll<HTMLElement>(":scope > .card").forEach((card) => {
+        grid.querySelectorAll<HTMLElement>(":scope > .card, :scope > .settings-stack > .card").forEach((card) => {
           const hit = words.length === 0 || words.every((word) => norm(card.textContent ?? "").includes(word));
           if (card.hidden === hit) card.hidden = !hit;
           if (hit) shown += 1;
+        });
+        // 짧은 카드 둘을 쌓은 묶음 — 안의 카드가 모두 숨으면 묶음도
+        grid.querySelectorAll<HTMLElement>(":scope > .settings-stack").forEach((stack) => {
+          const none = [...stack.querySelectorAll<HTMLElement>(":scope > .card")].every((card) => card.hidden);
+          if (stack.hidden !== none) stack.hidden = none;
         });
         const hide = words.length > 0 && shown === 0;
         if (grid.hidden !== hide) grid.hidden = hide;
@@ -223,6 +228,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
 
       {(tab === "" || searching) && (
         <div className="settings-grid" data-group-label="기본">
+          {/* 가정용 TODO 14 (기업용 419) — 대표를 고르면 작성자 카드(가로 전체에 한 줄)를 따로 세우지 않고 구성원 목록 카드 맨 위 한 줄로 */}
+          {!leader && (
           <div className="card author-card settings-wide" onKeyDown={enterToSave(() => void save(), canSaveAuthor)}>
             <IconTitle icon={UserPen}>작성자</IconTitle>
             <CardIntro id="author">
@@ -233,11 +240,11 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               // 구성원 목록에서 대표를 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
               <p className="leader-author">
                 대표 <b>{leader}</b> <span className="tag leader-tag">대표</span>
-                <span className="hint"> — 아래 구성원 목록의 [대표] 을 따라갑니다. 바꾸려면 구성원 목록에서 동그라미를 옮기세요.</span>
+                <span className="hint"> — 아래 구성원 목록의 [대표] 를 따라갑니다. 바꾸려면 구성원 목록에서 동그라미를 옮기세요.</span>
               </p>
             ) : (
             <>
-            <p className="hint">아래 구성원 목록에서 <b>대표</b>을 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
+            <p className="hint">아래 구성원 목록에서 <b>대표</b>를 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
             <div className="form-row">
               <label className="grow">
                 이름
@@ -278,8 +285,14 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
             </>
             )}
           </div>
+          )}
 
-          <PeopleCard onChanged={() => { onSaved(); load(); }} />
+          <PeopleCard onChanged={() => { onSaved(); load(); }} note={leader ? (
+            <p className="leader-author author-note" data-testid="author-note">
+              작성자 — 이 PC(서버 PC)에서 쓴 기록에는 대표 <b>{leader}</b> <span className="tag leader-tag">대표</span> 의 이름이 붙습니다
+              <span className="hint"> (아래 [대표] 동그라미를 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
+            </p>
+          ) : undefined} />
           <ProjectTypeCard onSaved={onSaved} />
           <ProjectCodeCard onSaved={onSaved} />
           {/* 금액 단위 확인 기준 (TODO 214 D4) — 과제 번호 곁에 */}
@@ -415,8 +428,11 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         )}
         <div className="settings-grid">
           <ErrorLogCard />
-          <LinkFixCard />
-          <PasteCheckCard />
+          {/* 가정용 TODO 14 (기업용 419) — 긴 최근 오류 옆에 짧은 둘을 쌓는다 */}
+          <div className="settings-stack">
+            <LinkFixCard />
+            <PasteCheckCard />
+          </div>
         </div>
         </>
       )}

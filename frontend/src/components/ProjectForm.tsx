@@ -168,6 +168,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
   // "완료했는데 쓴 돈 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
   const [noEffect, setNoEffect] = useState(Boolean(initial?.no_effect));
+  // 가정용 TODO 13 — 일지 쓴 돈의 합이 과제의 쓴 돈이면 칸을 잠근다(서버도 이 값을 파일에 적지 않는다)
+  const spentLocked = (initial?.spent_entries ?? 0) > 0;
   // 쓰다가 떠나면 묻는다 (TODO 162). 함께하는 곳 · 분류 · 적다 만 선행 과제 칸까지 (TODO 211 ①)
   const snapshot = { form, noReport, noEffect, predecessors, predecessorInput, partners, classes };
   useFormUnsaved(`project-form:${initial?.id ?? "new"}`, snapshot, busy);
@@ -687,12 +689,18 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             type="number"
             step="0.01"
             min="0"
-            value={form.effect_verified}
+            value={spentLocked ? String(initial?.effect_verified ?? "") : form.effect_verified}
             onChange={(event) => update("effect_verified", event.target.value)}
-            placeholder="과제가 끝난 뒤 채웁니다"
-            disabled={noEffect}
+            placeholder="과제가 끝난 뒤 채웁니다 · 진행일지에 적으면 합이 채워집니다"
+            disabled={noEffect || spentLocked}
             aria-label="쓴 돈 (만원)"
           />
+          {/* 가정용 TODO 13 — 일지에 쓴 돈이 있으면 이 칸은 그 합(고칠 수 없음) */}
+          {spentLocked && (
+            <span className="hint effect-note">
+              진행일지 {initial?.spent_entries}건에 적은 쓴 돈의 합입니다 — 고치려면 그 일지의 쓴 돈을 고치세요.
+            </span>
+          )}
           {/* 완료로 바꾸는 순간 한 번 묻는다 (TODO 106-C). 막지는 않는다 — 아직 모를 수 있다. */}
           {!noEffect && form.status === "done" && !verifiedFilled && (
             <span className="hint warn-text">

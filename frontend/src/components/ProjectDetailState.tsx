@@ -410,10 +410,11 @@ export function deriveView(d: DetailState, project: ProjectRow) {
   // 오른쪽 진행일지와 나란히 본다(전에는 확정 정리도 가로 전체로 늘어져 읽기 어려웠다)
   const openReportRow = openReport !== null ? reports.find((report) => report.id === openReport) : undefined;
   const writingReport = openReportRow !== undefined && !openReportRow.frozen && !isReadonly();
+  // 가정용 TODO 14 (기업용 419) — 정리 카드가 오른쪽 단으로 옮겨 가 정리 초안 쓰기도 "right"(넓게 · 그 단이 먼저)
   const editingSide: "left" | "right" | null =
-    creatingEntry || editingEntryId !== null
+    creatingEntry || editingEntryId !== null || writingReport
       ? "right"
-      : editingOverview || writingReport
+      : editingOverview
         ? "left"
         : null;
   // 마지막 정리로부터 며칠 지났는지 (요약 바에 표시)

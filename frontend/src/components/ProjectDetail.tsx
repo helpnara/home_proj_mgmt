@@ -84,10 +84,12 @@ export default function ProjectDetail(props: Props) {
       <div className={`detail-columns${editingSide ? ` editing editing-${editingSide}` : ""}`}>
       <div className="detail-left">
       <ProjectOverviewCard v={v} />
-      <ProjectReportsCard v={v} />
+      {/* 가정용 TODO 14 (기업용 420) — 첨부 자료는 담당과 역할 바로 아래(개요의 [📎 파일 첨부]와 같은 단) */}
       <ProjectFilesCard v={v} />
       </div>
+      {/* 가정용 TODO 14 (기업용 419) — 정리이력을 오른쪽 진행일지 위로: 왼쪽만 길게 쌓이고 오른쪽 아래가 크게 비던 것 */}
       <div className="detail-right">
+      <ProjectReportsCard v={v} />
       <ProjectTimeline v={v} />
       </div>
       </div>

@@ -213,6 +213,9 @@ def _serialize(
         # 금액 (만원). 쓴 돈은 과제가 끝나야 나오므로 대개 비어 있다.
         "effect_expected": row["effect_expected"],
         "effect_verified": row["effect_verified"],
+        # 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 파일에 손으로 적은 값 · 합에 든 일지 수
+        "effect_verified_file": row["effect_verified_file"] if "effect_verified_file" in row.keys() else row["effect_verified"],
+        "spent_entries": row["spent_entries"] if "spent_entries" in row.keys() else 0,
         # 금액 아닌 성과 한 줄 (TODO 237 A4)
         "outcome": row["outcome"],
         # 필요 역량 (TODO 292 D)

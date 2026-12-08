@@ -140,6 +140,23 @@ export function sumBy<T>(rows: T[], pick: (row: T) => number | null | undefined)
   return rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
 }
 
+/** 가정용 TODO 13 — 쓴 돈 ÷ 예산(%). 예산이 없거나 0, 쓴 돈이 없으면 null */
+export function budgetPercent(expected: number | null | undefined, verified: number | null | undefined): number | null {
+  if (!expected || expected <= 0 || verified == null) return null;
+  return Math.round((verified / expected) * 100);
+}
+
+/** 만원 금액 — 정수면 정수로, 아니면 소수 둘째 자리까지(쉼표) */
+export function formatMoney(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+}
+
+/** 예산 대비 % 딱지 — 100% 를 넘으면 붉게, 80% 를 넘으면 노랗게 */
+export function budgetTone(percent: number): "over" | "near" | "ok" {
+  return percent > 100 ? "over" : percent >= 80 ? "near" : "ok";
+}
+
 export function effectText(
   expected: number | null | undefined,
   verified: number | null | undefined,

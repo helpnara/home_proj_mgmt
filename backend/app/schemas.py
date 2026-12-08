@@ -105,6 +105,7 @@ class EntryCreate(BaseModel):
     body: str | None = None
     author: str | None = None  # 비우면 설정의 작성자를 쓴다
     tags: list[str] = Field(default_factory=list)
+    spent: float | str | None = None   # 가정용 TODO 13 — 쓴 돈(만원), 들어온 돈은 음수
 
 
 class EntryUpdate(BaseModel):
@@ -112,6 +113,7 @@ class EntryUpdate(BaseModel):
     title: str | None = None
     body: str | None = None
     tags: list[str] | None = None
+    spent: float | str | None = None   # 가정용 TODO 13 — 빈 글("")이면 지운다
     # 화면이 연 때의 최근 수정 시각 (TODO 233 R7) — ProjectUpdate 와 같은 뜻
     base_updated_at: str | None = None
 
@@ -142,6 +144,7 @@ FIELD_LABELS: dict[str, str] = {
     "completed_at": "완료일",
     "effect_expected": "예산",
     "effect_verified": "쓴 돈",
+    "spent": "쓴 돈",
     "effect_request": "요청 예산",
     "effect": "금액",
     "no_report": "정리 제외",
@@ -345,6 +348,25 @@ def finite_number(value: object, field: str, *, maximum: float | None = NUMBER_M
     if maximum is not None and number > maximum:
         raise ValueError(f"{josa(field_label(field), '이가')} 너무 큽니다 (최대 {maximum:,.0f}) — 단위를 확인하세요.")
     return number
+
+
+def spent_number(value: object) -> float | int | None:
+    """가정용 TODO 13 — 진행일지 쓴 돈(만원). 비우면 None. **음수도 받는다**(환급 · 중고 판매처럼 들어온 돈).
+    소수 둘째 자리까지, 정수면 정수로 적는다."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if isinstance(value, bool):
+        raise ValueError("쓴 돈은 숫자로 적어 주세요.")
+    try:
+        number = float(str(value).replace(",", "").strip()) if isinstance(value, str) else float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"쓴 돈은 숫자로 적어 주세요 (받은 값: {_shown(value)})") from exc
+    if not _math.isfinite(number):
+        raise ValueError("쓴 돈은 숫자로 적어 주세요 — 무한대 · NaN 은 받지 않습니다.")
+    if abs(number) > NUMBER_MAX:
+        raise ValueError(f"쓴 돈이 너무 큽니다 (최대 {NUMBER_MAX:,.0f}) — 단위(만원)를 확인하세요.")
+    number = round(number, 2)
+    return int(number) if number == int(number) else number
 
 
 def split_list(value: object) -> list[str]:

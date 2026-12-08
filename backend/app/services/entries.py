@@ -20,7 +20,7 @@ from . import trash as trash_service
 from . import settings as settings_service
 from .projects import normalize_tags, now_iso, project_dir
 
-META_ORDER = ["date", "title", "author", "tags", "attachments", "created_at", "updated_at"]
+META_ORDER = ["date", "title", "author", "tags", "spent", "attachments", "created_at", "updated_at"]
 
 # 제목을 비웠을 때의 이름 — 생성 · 수정이 같다 (TODO 205 ⑰)
 DEFAULT_TITLE = "진행 기록"
@@ -67,6 +67,7 @@ def create_entry(conn: sqlite3.Connection, project_id: str, data: dict[str, Any]
         "title": title,
         "author": author or None,
         "tags": normalize_tags(conn, data.get("tags")),  # 쉼표 규칙 + 표기 맞추기 (TODO 205 · 214 D12)
+        **({"spent": spent} if (spent := rules.spent_number(data.get("spent"))) is not None else {}),  # 가정용 TODO 13
         "attachments": [],
         "created_at": stamp,
         "updated_at": stamp,
@@ -146,7 +147,16 @@ def update_entry(conn: sqlite3.Connection, entry_id: int, updates: dict[str, Any
         updates["title"] = title or DEFAULT_TITLE
     if "tags" in updates:
         updates["tags"] = normalize_tags(conn, updates["tags"])  # TODO 214 D12
+    clear_spent = False
+    if "spent" in updates:
+        # 가정용 TODO 13 — 비우면 칸을 지운다(0 과 다르다: 0 은 "쓴 돈 없음" 을 적은 것)
+        updates["spent"] = rules.spent_number(updates["spent"])
+        clear_spent = updates["spent"] is None
+        if clear_spent:
+            updates.pop("spent")
     meta = md.merge_meta(doc.meta, {k: v for k, v in updates.items() if k in META_ORDER})
+    if clear_spent:
+        meta.pop("spent", None)
     meta["updated_at"] = now_iso()
     md.save(path, md.MarkdownDoc(meta, body if body is not None else doc.body))
 

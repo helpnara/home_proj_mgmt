@@ -239,12 +239,12 @@ export const api = {
   // 미리 채울 값만 — 만들지 않는다. [만들기] 가 createProject 를 부른다 (TODO 173)
   cloneDraft: (id: string) => request<Partial<Project>>(`/api/projects/${encodeURIComponent(id)}/clone`),
   listEntries: (projectId: string) => request<Entry[]>(`/api/projects/${projectId}/entries`),
-  createEntry: (projectId: string, payload: Partial<Entry>) =>
+  createEntry: (projectId: string, payload: Omit<Partial<Entry>, "spent"> & { spent?: string }) =>
     request<Entry>(`/api/projects/${projectId}/entries`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateEntry: (id: number, payload: Partial<Entry> & { base_updated_at?: string }) =>
+  updateEntry: (id: number, payload: Omit<Partial<Entry>, "spent"> & { spent?: string; base_updated_at?: string }) =>
     request<Entry>(`/api/entries/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: "DELETE" }),
   listEntryAttachments: (entryId: number) =>

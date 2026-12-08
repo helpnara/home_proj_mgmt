@@ -794,6 +794,12 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         if stored_type and stored_type not in settings_service.type_keys():
             updates.pop("type")
 
+    # 가정용 TODO 13 — 일지에 쓴 돈이 있으면 과제의 쓴 돈은 그 합(색인이 채움). 화면이 보낸 합을 파일에 적지 않는다 —
+    # 적으면 일지 쓴 돈을 모두 지웠을 때 손으로 적은 값 대신 옛 합으로 돌아간다
+    spent = conn.execute("SELECT spent_entries FROM project WHERE id = ?", (project_id,)).fetchone()
+    if spent and spent["spent_entries"]:
+        updates.pop("effect_verified", None)
+
     body = updates.pop("body", None)
     if body is not None and body != doc.body:
         rules.check_body(body)  # 2,000,000자 · 제어문자 (TODO 214 D14) — 고칠 때만

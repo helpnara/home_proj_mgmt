@@ -7,7 +7,7 @@ import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
-import { stampLine } from "../util";
+import { formatMoney, stampLine } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
@@ -49,6 +49,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 knownTags={meta.tags}
                 dirName={current.dir_name}
                 period={{ start: current.start_date, due: current.status === "done" && current.completed_at ? current.completed_at : current.due_date }}
+                budget={current.no_effect ? null : current.effect_expected}
                 initial={entry}
                 docPath={`projects/${current.dir_name}/${entry.rel_path}`}
                 onRestored={() => {
@@ -107,6 +108,11 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   {!entry.reported_on && (
                     <span className="tag unreported" title="아직 확정된 정리에 담기지 않았습니다.">
                       미정리
+                    </span>
+                  )}
+                  {entry.spent != null && (
+                    <span className={entry.spent < 0 ? "tag entry-spent-tag income" : "tag entry-spent-tag"} title="이 일지에서 쓴 돈 (가정용 TODO 13)">
+                      {entry.spent < 0 ? `들어온 돈 ${formatMoney(-entry.spent)}만원` : `쓴 돈 ${formatMoney(entry.spent)}만원`}
                     </span>
                   )}
                   {entry.tags.map((tag) => (
@@ -304,6 +310,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
           knownTags={meta.tags}
           dirName={project.dir_name}
           period={{ start: project.start_date, due: project.status === "done" && project.completed_at ? project.completed_at : project.due_date }}
+          budget={project.no_effect ? null : project.effect_expected}
           initial={{ body: entrySeed ?? project.entry_template ?? "" }}
           onCancel={() => {
             // 편집기가 임시 기록 · 이번에 올린 첨부를 지운 **뒤에** 불린다 — 다시 읽어 수행 이력에서 빠지게 (TODO 213 ①)

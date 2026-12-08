@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS project (
   -- 과제 효과 (억원/년). 기대효과는 착수 시, 실증효과는 끝난 뒤 채운다.
   effect_expected  REAL,
   effect_verified  REAL,
+  -- 가정용 TODO 13 — 진행일지 쓴 돈. 일지에 하나라도 있으면 effect_verified 는 그 합이고,
+  -- 과제 파일에 손으로 적은 값은 effect_verified_file 에 남는다(일지 쓴 돈을 지우면 그 값으로 돌아간다)
+  effect_verified_file REAL,
+  spent_sum        REAL,
+  spent_entries    INTEGER NOT NULL DEFAULT 0,
   -- 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼. 효과 금액 옆에 둔다.
   outcome          TEXT,
   -- 필요 역량 (TODO 292 D) — 역량 사전의 이름, 쉼표로. 과제 편성 도우미가 후보를 찾는다
@@ -60,6 +65,7 @@ CREATE TABLE IF NOT EXISTS entry (
   created_at TEXT,
   updated_at TEXT,
   file_mtime REAL,
+  spent      REAL,          -- 가정용 TODO 13 — 이 일지에 쓴 돈(만원). 들어온 돈(환급 · 판매)은 음수
   UNIQUE(project_id, rel_path)
 );
 

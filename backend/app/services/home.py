@@ -468,6 +468,23 @@ def _open_tasks(conn: sqlite3.Connection) -> dict[str, Any]:
     return {"total": data["total"], "projects": len(data["by_project"]), "items": data["items"]}
 
 
+BUDGET_ALERT = 0.8
+
+
+def _budget_alerts(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
+    """가정용 TODO 13 — 끝나지 않은 과제 가운데 쓴 돈이 예산의 80% 를 넘은 것. 많이 쓴 비율 먼저."""
+    unfinished = ",".join("?" for _ in FINISHED_STATUSES)
+    rows = conn.execute(
+        "SELECT id, title, effect_expected, effect_verified, effect_verified * 1.0 / effect_expected AS ratio FROM project"
+        f" WHERE status NOT IN ({unfinished}) AND COALESCE(no_effect, 0) = 0"
+        "   AND effect_expected > 0 AND effect_verified IS NOT NULL AND effect_verified >= effect_expected * ?"
+        " ORDER BY ratio DESC, id", (*FINISHED_STATUSES, BUDGET_ALERT)).fetchall()
+    return {"total": len(rows), "items": [
+        {"id": row["id"], "title": row["title"], "effect_expected": row["effect_expected"],
+         "effect_verified": row["effect_verified"], "percent": round(row["ratio"] * 100)}
+        for row in rows[:limit]]}
+
+
 def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
     """347 — 보류 중이고 재검토일이 오늘이거나 지난 과제. 오래 지난 것 먼저."""
     rows = conn.execute(
@@ -610,6 +627,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "open_tasks": _open_tasks(conn),
             # 347 — 재검토일이 지난 보류 과제
             "hold_review": _hold_review(conn),
+            # 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제
+            "budget_alerts": _budget_alerts(conn),
             # 365 — 답하지 않은 구성원의 완료 · 보류 요청
             "member_requests": _member_requests(conn),
         },

@@ -4,7 +4,7 @@ import { notifyError, notifyInfo } from "../notify";
 import { isManager } from "../me";
 import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
-import { cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, sinceText, sumBy, useLatest } from "../util";
+import { budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, sinceText, sumBy, useLatest } from "../util";
 import { storageGet, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 import ProblemsBanner from "./ProblemsBanner";
@@ -631,6 +631,13 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                         }
                       >
                         {text}
+                        {(() => {
+                          // 가정용 TODO 13 — 예산 대비 쓴 돈
+                          const percent = project.no_effect ? null : budgetPercent(expected, verified);
+                          return percent == null ? null : (
+                            <span className={`budget-pct ${budgetTone(percent)}`} title="예산 대비 쓴 돈"> {percent}%</span>
+                          );
+                        })()}
                       </span>
                     );
                   })()}

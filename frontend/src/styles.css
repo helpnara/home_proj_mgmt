@@ -4009,3 +4009,24 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .password-edit input[type="password"] { width: 9em; }
 .people-table .person-role-cell select { min-width: 6.5em; }
 .people-table .person-login-cell .cell-row { flex-wrap: nowrap; white-space: nowrap; }
+
+/* 가정용 TODO 13 — 진행일지 쓴 돈 · 예산 대비 % */
+.entry-spent input { width: 9em; }
+.entry-spent-tag { background: var(--surface-alt, #f4f1ea); }
+.entry-spent-tag.income { color: var(--success-700, #2f6b3a); }
+.budget-pct { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budget-pct.near { color: var(--warn-700, #8a5a00); }
+.budget-pct.over { color: var(--danger-600, #b3261e); font-weight: 600; }
+.home-budget-alerts .budget-pct { min-width: 3.2em; display: inline-block; }
+
+/* 가정용 TODO 14 (기업용 419) — 설정 격자의 한 칸에 짧은 카드 둘을 쌓는다 · 정리 대상의 빈 묶음은 한 줄 띠 */
+.settings-grid > .settings-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.settings-grid > .settings-stack > .card { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+.settings-grid > .settings-stack > .card:last-child { flex: 1 1 auto; }
+.settings-grid > .settings-stack > .card > .form-actions:last-child { margin-top: auto; padding-top: 10px; }
+.settings-grid > .settings-stack[hidden], .settings-stack > .card[hidden] { display: none !important; }
+.author-note { margin: 0 0 8px; }
+.card.picked.empty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 10px; padding-bottom: 10px; }
+.card.picked.empty .card-head { margin: 0; }
+.card.picked.empty h2 { font-size: var(--fs-md); margin: 0; }
+.card.picked.empty > .hint { margin: 0; }

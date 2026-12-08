@@ -50,6 +50,7 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "tags": tags_of.get(row["id"], []) if tags_of is not None else _tags(conn, row["id"]),
+        "spent": row["spent"],   # 가정용 TODO 13 — 쓴 돈(만원), 없으면 null
         # 이 기록이 어느 정리에 담겼는지. 타임라인에 "여기까지 정리함" 선을 긋는 데 쓴다.
         # 확정된 정리만 센다 — 작성 중인 초안은 아직 정리한 것이 아니다.
         "reported_on": reported_of.get(row["id"]) if reported_of is not None else _reported_on(conn, row["id"]),

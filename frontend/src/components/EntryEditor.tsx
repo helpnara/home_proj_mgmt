@@ -55,6 +55,8 @@ interface Props {
   onRestored?: () => void;
   /** 과제 기간 — 기록 날짜가 밖이면 알린다(막지는 않는다) (TODO 214 D5) */
   period?: { start?: string | null; due?: string | null };
+  /** 가정용 TODO 13 — 과제 예산(만원). 있으면 [쓴 돈] 칸이 선다 */
+  budget?: number | null;
 }
 
 /** 임시 보관 열쇠 (TODO 170) — 새 기록은 과제로, 고치는 기록은 그 번호로. 데이터 폴더의 `.drafts/` 에 남는다. */
@@ -75,15 +77,20 @@ interface EntryDraft {
   title: string;
   body: string;
   tags: string;
+  spent?: string;
 }
 
-export default function EntryEditor({ projectId, knownTags = [], dirName, initial, onSaved, onCancel, docPath, onRestored, period, saveTargets, saveTo, onSaveTo }: Props) {
+export default function EntryEditor({ projectId, knownTags = [], dirName, initial, onSaved, onCancel, docPath, onRestored, period, saveTargets, saveTo, onSaveTo, budget }: Props) {
   const [showVersions, setShowVersions] = useState(false);
   const [entryId, setEntryId] = useState<number | null>(initial?.id ?? null);
   const [date, setDate] = useState(initial?.date ?? todayIso());
   const [title, setTitle] = useState(initial?.title ?? "");
   const [body, setBody] = useState(initial?.body ?? "");
   const [tags, setTags] = useState((initial?.tags ?? []).join(", "));
+  // 가정용 TODO 13 — 쓴 돈(만원). 빈 칸 = 적지 않음, 음수 = 들어온 돈
+  const [spent, setSpent] = useState(initial?.spent == null ? "" : String(initial.spent));
+  const showSpent = (budget ?? 0) > 0 || initial?.spent != null;
+  const spentError = spent.trim() && !Number.isFinite(Number(spent.replace(/,/g, ""))) ? "쓴 돈은 숫자로 적어 주세요 (만원)" : null;
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [autosave, setAutosave] = useState(
@@ -123,7 +130,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       : null;
   const titleError = titleProblem(title, "제목");
   const titleLeft = lengthHint(title, LIMITS.title);
-  const blocker = dateError ?? titleError;
+  const blocker = dateError ?? titleError ?? spentError;
   const blockerRef = useRef(blocker);
   blockerRef.current = blocker;
   // 기간 밖 안내를 이미 칸 옆에 보였으면 저장 뒤 같은 말을 다시 띄우지 않는다
@@ -131,6 +138,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   outsideRef.current = Boolean(outsidePeriod);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);   // Ctrl+S = 이 단추 (가정용 TODO 15)
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // 엑셀 표를 넣은 직후의 [그림으로 바꾸기] (TODO 149)
   const [pasteOffer, setPasteOffer] = useState<PasteOffer | null>(null);
@@ -141,11 +149,11 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 자동 저장 타이머가 항상 최신 값을 보게 한다.
-  const stateRef = useRef({ entryId, date, title, body, tags });
+  const stateRef = useRef({ entryId, date, title, body, tags, spent });
   // 연 때의 최근 수정 시각 (TODO 233 R7) — 저장할 때 함께 보내, 그 뒤 다른 사람이 먼저 고쳤으면 서버가 409 로 알린다.
   // 저장할 때마다 새 시각으로 바꾼다(자동 저장 · 첨부 저장이 제 자신과 부딪히지 않게)
   const baseRef = useRef<string | null>(initial?.updated_at ?? null);
-  stateRef.current = { entryId, date, title, body, tags };
+  stateRef.current = { entryId, date, title, body, tags, spent };
 
   // 진행일지는 logs/ 안에 있으므로 첨부 링크(../assets/…)의 기준도 logs/ 다.
   const base = filesBase(dirName, "logs");
@@ -175,6 +183,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       setTitle(draft.title ?? "");
       setBody(draft.body ?? "");
       setTags(draft.tags ?? "");
+      if (draft.spent !== undefined) setSpent(draft.spent);
       setRestored(true);
       setDirty(true);
     });
@@ -186,7 +195,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   }, []);
 
   // 자동 저장으로 새 기록이 생긴 뒤에는 그 번호로 남긴다 — 다시 열 때 새 기록으로 한 번 더 생기지 않게
-  useDraftKeeper(draftKey(projectId, entryId), { date, title, body, tags }, !dirty);
+  useDraftKeeper(draftKey(projectId, entryId), { date, title, body, tags, spent }, !dirty);
 
   /**
    * 저장. `origin` — "user"([저장] · Ctrl+S) · "auto"(켜 둔 자동 저장) · "attach"(첨부를 올리려고 기록 번호가 필요할 때).
@@ -205,6 +214,8 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean),
+        // 가정용 TODO 13 — 칸이 서 있을 때만 보낸다. 빈 칸은 ""(지우기)
+        ...(showSpent ? { spent: current.spent.replace(/,/g, "").trim() } : {}),
       };
       const created = !current.entryId;
       const entry = current.entryId
@@ -247,7 +258,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       save({ close: false }, "auto").catch((err: Error) => setError(err.message));
     }, AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [autosave, dirty, date, title, body, tags, save, blocker]);
+  }, [autosave, dirty, date, title, body, tags, spent, save, blocker]);
 
   function markDirty() {
     setDirty(true);
@@ -410,9 +421,17 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       className="entry-editor card"
       onKeyDown={(event) => {
         // 문서 편집기 습관대로 Ctrl+S 로 저장한다 (브라우저 저장 창은 막는다).
+        // 가정용 TODO 15 — 다른 화면처럼 **[저장] 단추를 누른 것과 같게**(저장하고 닫음). 예전에는 저장만 하고 편집기가
+        // 열린 채라 [저장] · [닫기] 를 한 번 더 눌러야 했다. 단추가 꺼져 있으면 까닭을 알린다
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
           event.preventDefault();
-          if (!busy && !discarding) void save({ close: false }).catch((err: Error) => setError(err.message));
+          const button = saveButtonRef.current;
+          if (!button) return;
+          if (button.disabled) {
+            if (blocker) setError(blocker);
+            return;
+          }
+          button.click();
         }
       }}
       onDragOver={(event) => event.preventDefault()}
@@ -458,6 +477,24 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
             titleLeft && <span className="hint length-count">{titleLeft}</span>
           )}
         </label>
+        {showSpent && (
+          <label className="entry-spent">
+            쓴 돈 <span className="muted">(만원)</span>
+            <input
+              value={spent}
+              inputMode="decimal"
+              aria-label="쓴 돈"
+              aria-invalid={spentError ? true : undefined}
+              onChange={(event) => {
+                setSpent(event.target.value);
+                markDirty();
+              }}
+              placeholder="예: 30 · 환급은 -5"
+              title="이 일지에서 쓴 돈. 과제의 쓴 돈은 일지 쓴 돈의 합으로 채워집니다. 들어온 돈(환급 · 판매)은 앞에 - 를 붙입니다"
+            />
+            {spentError && <span className="form-warn">{spentError}</span>}
+          </label>
+        )}
         <label>
           태그
           <input
@@ -687,6 +724,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
             </label>
           )}
           <button
+            ref={saveButtonRef}
             type="button"
             disabled={busy || discarding || Boolean(blocker)}
             title={blocker ?? undefined}

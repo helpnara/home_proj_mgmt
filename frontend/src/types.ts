@@ -96,6 +96,9 @@ export interface Project {
   /** 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다. */
   effect_expected: number | null;
   effect_verified: number | null;
+  /** 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 손으로 적은 값 · 합에 든 일지 수 */
+  effect_verified_file?: number | null;
+  spent_entries?: number;
   /** 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
   /** 금액으로 관리하지 않는 과제 (TODO 125) */
@@ -168,6 +171,8 @@ export interface Entry {
   tags: string[];
   /** 이 기록이 담긴 확정 정리의 날짜. 없으면 아직 정리 전이다. */
   reported_on?: string | null;
+  /** 가정용 TODO 13 — 이 일지에 쓴 돈(만원). 들어온 돈은 음수 */
+  spent?: number | null;
 }
 
 export interface SearchResults {
@@ -741,6 +746,8 @@ export interface Home {
     open_tasks?: { total: number; projects: number; items: OpenTask[] };
     /** 347 — 재검토일이 지난 보류 과제 */
     hold_review?: { total: number; items: { id: string; title: string; review_on: string; hold_reason: string }[] };
+    /** 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제 */
+    budget_alerts?: { total: number; items: { id: string; title: string; effect_expected: number; effect_verified: number; percent: number }[] };
   };
   team: HomeTeam;
   /** 최근 몇 해를 나란히. 왼쪽이 과거다. */

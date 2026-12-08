@@ -73,3 +73,15 @@ def test_empty_body_says_so_instead_of_going_silent(client):
 
 def test_missing_report_is_a_404(client):
     assert client.get("/api/reports/999999/ai-prompt").status_code == 404
+
+
+def test_family_prompt_has_money_and_owners(client):
+    """가정용 TODO 16 — 가족용 기본 지시문 · 담당 · 예산과 쓴 돈 줄."""
+    project = client.post("/api/projects", json={
+        "title": "욕실 수리", "owners": ["엄마"], "start_date": "2026-01-05", "due_date": "2026-12-20", "effect_expected": 100}).json()
+    client.post(f"/api/projects/{project['id']}/entries", json={"date": "2026-02-01", "title": "견적", "body": "세 곳 견적", "spent": 40})
+    report = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-02-10"}).json()
+    text = client.get(f"/api/reports/{report['id']}/ai-prompt").json()["text"]
+    assert "가족 살림꾼" in text and "[함께 정할 일]" in text
+    assert "담당: 엄마" in text
+    assert "돈: 예산 100만원 · 지금까지 쓴 돈 40만원 · 예산의 40%" in text

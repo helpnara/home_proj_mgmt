@@ -5709,13 +5709,57 @@ async function main() {
       const draft = await api.post(`/api/projects/${made.id}/reports/draft`, { report_date: FIXED_TODAY });
       await go(`#/projects/${made.id}?report=${draft.id}`);
       await page.locator(".report-editor").waitFor({ timeout: 8000 });
-      expect((await cols.getAttribute("class")).includes("editing-left"), "초안은 넓게");
+      expect((await cols.getAttribute("class")).includes("editing-right"), "초안은 넓게(가정용 TODO 14 — 정리 카드가 오른쪽 단이라 그 단이 먼저)");
     } finally {
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
   });
 
 
+
+  console.log("\n[가정용 13 · 14 · 15] 진행일지 쓴 돈 · 예산 대비 · 정리이력 자리 · Ctrl+S 는 [저장]");
+  await check("일지에 쓴 돈 → Ctrl+S 로 저장하고 닫힘 → 과제 쓴 돈 = 일지 합 · 예산의 % · 홈 '예산 거의 다 씀' · 정리이력은 진행일지 위", async () => {
+    const made = await api.post("/api/projects", {
+      title: "쓴 돈 시험 과제", status: "in_progress", effect_expected: 100,
+      start_date: "2026-01-02", due_date: "2026-12-30",
+    });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.locator(".timeline-head").waitFor({ timeout: 8000 });
+      // 14 — 정리이력 카드는 오른쪽 단(진행일지 위), 첨부는 왼쪽 단
+      const rightText = await page.locator(".detail-right").innerText();
+      expect(rightText.includes("정리이력") || rightText.includes("정리"), "정리 카드는 오른쪽 단");
+      const order = await page.locator(".detail-right > *").evaluateAll((els) => els.map((el) => el.className));
+      expect(order.findIndex((c) => /timeline/.test(c)) > 0, `오른쪽 단 맨 위는 정리 카드: ${order.join(" | ")}`);
+      // 13 · 15 — 쓴 돈 칸 · Ctrl+S
+      await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
+      const editor = page.locator(".entry-editor");
+      await editor.locator("label", { hasText: "제목" }).locator("input").fill("타일 사 옴");
+      await editor.getByLabel("쓴 돈").fill("85");
+      await editor.locator("textarea").first().click();
+      await page.keyboard.press("Control+s");
+      await page.locator(".entry-editor").waitFor({ state: "detached", timeout: 8000 });
+      const entries = await api.get(`/api/projects/${made.id}/entries`);
+      equal(entries.length, 1, "Ctrl+S 로 저장된 일지");
+      equal(entries[0].spent, 85, "일지 쓴 돈");
+      const project = await api.get(`/api/projects/${made.id}`);
+      equal(project.effect_verified, 85, "과제 쓴 돈 = 일지 합");
+      await page.reload(); await page.waitForTimeout(900);
+      expect((await page.locator(".entry-spent-tag").first().innerText()).includes("85"), "일지 줄의 쓴 돈 딱지");
+      expect((await page.locator(".budget-pct").first().innerText()).includes("85%"), "과제 머리의 예산 대비 %");
+      await go("#/");
+      await page.reload(); await page.waitForTimeout(900);
+      expect((await page.locator("[data-testid=home-budget-alerts]").innerText()).includes("쓴 돈 시험 과제"), "홈 예산 거의 다 씀");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("설정 점검 — 짧은 카드 둘을 한 칸에 쌓음 (가정용 14 · 기업용 419)", async () => {
+    await go("#/settings?tab=check");
+    await page.locator(".settings-stack").first().waitFor({ timeout: 8000 });
+    equal(await page.locator(".settings-stack > .card").count(), 2, "점검 — 짧은 카드 둘");
+  });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {

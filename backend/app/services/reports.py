@@ -93,11 +93,31 @@ def _entry_date(rel_path: str) -> str | None:
     return found.group(1) if found else None
 
 
-def _draft_body(entries: list[sqlite3.Row]) -> str:
+def money_text(value: float) -> str:
+    """만원 금액 — 정수면 정수로, 아니면 소수 둘째 자리까지."""
+    value = round(value, 2)
+    return f"{int(value):,}" if value == int(value) else f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def spent_line(entries: list[sqlite3.Row], project: sqlite3.Row | None) -> str | None:
+    """가정용 TODO 13 — 이번 정리 기간 일지의 쓴 돈 합과 과제 예산 대비. 쓴 돈이 적힌 일지가 없으면 None."""
+    spent = [row["spent"] for row in entries if "spent" in row.keys() and row["spent"] is not None]
+    if not spent:
+        return None
+    text = f"- 이번 기간 쓴 돈 {money_text(sum(spent))}만원"
+    if project is not None and project["effect_expected"]:
+        total = project["effect_verified"] or 0
+        text += f" · 지금까지 {money_text(total)}만원 (예산 {money_text(project['effect_expected'])}만원의 {round(total / project['effect_expected'] * 100)}%)"
+    return text
+
+
+def _draft_body(entries: list[sqlite3.Row], project: sqlite3.Row | None = None) -> str:
     if not entries:
         return settings_service.report_template().format(summary="- (이번 기간에 새로 작성된 진행일지가 없습니다)")
 
     summary = "\n".join(f"- {row['date']} {row['title']}" for row in entries)
+    if (line := spent_line(entries, project)) is not None:
+        summary += "\n" + line
     sections = []
     for row in entries:
         # 진행일지에서 옮겨 온 첨부 링크가 정리 문서 위치에서도 열리게 경로를 고친다.
@@ -149,7 +169,8 @@ def create_draft(
         "audience": (audience or "").strip() or None,
         "created_at": now_iso(),
     }
-    md.save(folder / "report.md", md.MarkdownDoc(meta, _feedback_head(pending) + _draft_body(entries)))
+    md.save(folder / "report.md", md.MarkdownDoc(meta, _feedback_head(pending) + _draft_body(
+        entries, conn.execute("SELECT effect_expected, effect_verified FROM project WHERE id = ?", (project_id,)).fetchone())))
     index_project(conn, directory)
     conn.commit()
 
