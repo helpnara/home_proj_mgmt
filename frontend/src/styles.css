@@ -4037,3 +4037,11 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .spent-month-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .spent-month-table tr.muted td { color: var(--muted); }
 .spent-month-table tfoot th, .spent-month-table tfoot td { font-weight: 600; border-top: 2px solid var(--border); border-bottom: none; }
+
+/* 가정용 TODO 20 — 되풀이 칸 · 과제 머리의 되풀이 줄 */
+.repeat-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.repeat-field select { width: auto; }
+.repeat-field .hint { flex-basis: 100%; }
+.repeat-line { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+.home-upcoming .upcoming-kind { font-size: var(--fs-xs); color: var(--muted-strong); margin-right: 6px; white-space: nowrap; }
+.home-upcoming .due { min-width: 4.2em; display: inline-block; }

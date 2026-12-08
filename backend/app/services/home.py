@@ -538,6 +538,34 @@ def _budget_alerts(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
         for row in rows[:limit]]}
 
 
+UPCOMING_DAYS = 30
+
+
+def _upcoming(conn: sqlite3.Connection, limit: int = 20) -> dict[str, Any]:
+    """가정용 TODO 20 — 앞으로 30일 안에 **마감**인 끝나지 않은 과제와 **시작**하는 예정 과제. 날짜가 가까운 것 먼저.
+
+    되풀이 과제가 만든 다음 번 과제(예정)가 여기서 미리 보인다 — "다음 달 보험 갱신". 연도를 따르지 않는다.
+    오늘 마감도 든다(지난 것은 [기한 초과] 에). 한 과제가 마감과 시작 둘 다 걸리면 마감 한 줄만.
+    """
+    unfinished = ",".join("?" for _ in FINISHED_STATUSES)
+    window = f"BETWEEN app_today() AND DATE(app_today(), '+{UPCOMING_DAYS} day')"
+    due_rows = conn.execute(
+        "SELECT id, title, due_date AS day, repeat, CAST(julianday(due_date) - julianday(app_today()) AS INTEGER) AS days"
+        f" FROM project WHERE due_date IS NOT NULL AND due_date {window} AND status NOT IN ({unfinished})",
+        FINISHED_STATUSES).fetchall()
+    seen = {row["id"] for row in due_rows}
+    start_rows = conn.execute(
+        "SELECT id, title, start_date AS day, repeat, CAST(julianday(start_date) - julianday(app_today()) AS INTEGER) AS days"
+        f" FROM project WHERE status = 'planned' AND start_date IS NOT NULL AND start_date {window}").fetchall()
+    items = [{"id": row["id"], "title": row["title"], "date": row["day"], "days": row["days"], "kind": "due",
+              "repeat": row["repeat"] or ""} for row in due_rows]
+    items += [{"id": row["id"], "title": row["title"], "date": row["day"], "days": row["days"], "kind": "start",
+               "repeat": row["repeat"] or ""} for row in start_rows if row["id"] not in seen]
+    items.sort(key=lambda item: (item["date"], item["kind"] != "due", item["id"]))
+    return {"total": len(items), "week": sum(1 for item in items if item["days"] <= 7), "days": UPCOMING_DAYS,
+            "items": items[:limit]}
+
+
 def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
     """347 — 보류 중이고 재검토일이 오늘이거나 지난 과제. 오래 지난 것 먼저."""
     rows = conn.execute(
@@ -682,6 +710,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "hold_review": _hold_review(conn),
             # 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제
             "budget_alerts": _budget_alerts(conn),
+            # 가정용 TODO 20 — 30일 안에 마감 · 시작하는 과제
+            "upcoming": _upcoming(conn),
             # 365 — 답하지 않은 구성원의 완료 · 보류 요청
             "member_requests": _member_requests(conn),
         },

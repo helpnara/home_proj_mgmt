@@ -9,7 +9,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditDiff, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { budgetPercent, budgetTone, cellEffect, formatMoney, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
+import { budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -812,6 +812,28 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </ul>
         </section>
       )}
+      {/* 가정용 TODO 20 — 다가오는 일: 30일 안에 마감 · 시작하는 과제(되풀이 과제의 다음 번이 여기서 미리 보인다) */}
+      {(week.upcoming?.total ?? 0) > 0 && (
+        <section className="wk-box wk-info" data-tone={"info"}>
+          <p className="hint">
+            <b>다가오는 일 {week.upcoming!.total}건</b> 앞으로 {week.upcoming!.days}일 안에 마감이거나 시작하는 과제입니다
+            {week.upcoming!.week > 0 && <> — 그중 <b>7일 안 {week.upcoming!.week}건</b></>}.
+          </p>
+          <ul className="home-stale home-upcoming" data-testid="home-upcoming">
+            {lines("upcoming", week.upcoming!.items).map((item) => (
+              <li key={`${item.kind}-${item.id}`} className={item.days <= 7 ? "soon" : undefined}>
+                <span className={`due${item.days <= 7 ? " due-warn" : ""}`} title={item.date}>
+                  {item.days === 0 ? "오늘" : `${item.days}일 뒤`}
+                </span>
+                <span className="upcoming-kind">{item.kind === "due" ? "마감" : "시작"}</span>
+                <a href={projectLink(item.id)}>{item.title}</a>
+                {item.repeat && <span className="muted" title="되풀이 과제">↻ {repeatLabel(item.repeat)}</span>}
+              </li>
+            ))}
+          </ul>
+          {more("upcoming", week.upcoming!.items.length)}
+        </section>
+      )}
       {/* 가정용 TODO 13 — 예산을 거의 다 쓴 과제(80% 넘음, 끝나지 않은 것) */}
       {(week.budget_alerts?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
@@ -1438,6 +1460,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </optgroup>
             </select>
           </label>
+        )}
+        {/* 가정용 TODO 20 — 한 해 돌아보기 묶음(.md 한 파일): 끝낸 과제 · 쓴 돈 · 달별 표 · 돌아보기 · 내년으로 넘어가는 일 */}
+        {year !== ALL_YEARS && tab === "status" && (
+          <a className="button-link home-year-review" href={`/api/year-review/${year}`} download data-testid="year-review"
+            title="그 해에 끝낸 과제 · 쓴 돈 · 달별 표 · 돌아보기 · 내년으로 넘어가는 일을 마크다운 한 파일로 내려받습니다">
+            {year}년 돌아보기 내려받기 (.md)
+          </a>
         )}
         {reloading && <span className="hint home-reloading" role="status">불러오는 중…</span>}
       </div>

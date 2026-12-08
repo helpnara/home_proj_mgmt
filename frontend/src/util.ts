@@ -287,3 +287,16 @@ export function stampLine(createdAt: string | null | undefined, updatedAt: strin
   const parts = [made && `${made} 작성`, changed && changed !== made && `${changed} 수정`].filter(Boolean);
   return parts.join(" / ");
 }
+
+/** 가정용 TODO 20 — 되풀이 열쇠와 화면 이름(서버 projects.REPEATS 와 같다) */
+export const REPEATS: [string, string][] = [
+  ["1m", "매달"],
+  ["3m", "석 달마다"],
+  ["6m", "반년마다"],
+  ["1y", "해마다"],
+  ["2y", "2년마다"],
+];
+
+export function repeatLabel(key: string | null | undefined): string {
+  return REPEATS.find(([value]) => value === key)?.[1] ?? "";
+}

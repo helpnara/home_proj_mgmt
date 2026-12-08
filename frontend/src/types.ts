@@ -101,6 +101,10 @@ export interface Project {
   spent_entries?: number;
   /** 가정용 TODO 18 — 예산을 처음 바꿀 때 남겨 둔 처음 예산 */
   effect_expected_original?: number | null;
+  /** 가정용 TODO 20 — 되풀이(1m · 3m · 6m · 1y · 2y) · 지난 번 · 다음 번 과제 번호 */
+  repeat?: string | null;
+  repeat_from?: string | null;
+  repeat_next?: string | null;
   /** 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
   /** 금액으로 관리하지 않는 과제 (TODO 125) */
@@ -750,6 +754,8 @@ export interface Home {
     hold_review?: { total: number; items: { id: string; title: string; review_on: string; hold_reason: string }[] };
     /** 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제 */
     budget_alerts?: { total: number; items: { id: string; title: string; effect_expected: number; effect_verified: number; percent: number }[] };
+    /** 가정용 TODO 20 — 30일 안에 마감(kind=due) · 시작(kind=start, 예정 과제)하는 과제. days 는 오늘부터 남은 날 */
+    upcoming?: { total: number; week: number; days: number; items: { id: string; title: string; date: string; days: number; kind: "due" | "start"; repeat: string }[] };
   };
   team: HomeTeam;
   /** 가정용 TODO 18 — 달별 쓴 돈(진행일지에 적은 쓴 돈만). by_type · by_cost 는 그 달의 순액 */

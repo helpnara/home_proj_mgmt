@@ -3,7 +3,7 @@ import { api } from "../api";
 import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { formatBytes } from "../upload";
-import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, repeatLabel, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -87,6 +87,25 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
             {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
+            {/* 가정용 TODO 20 — 되풀이 · 지난 번 · 다음 번 과제 */}
+            {(project.repeat || project.repeat_from || project.repeat_next) && (
+              <div className="meta-line repeat-line" data-testid="repeat-line">
+                <span className="muted">되풀이</span>
+                <span>{repeatLabel(project.repeat) || "안 함"}</span>
+                {project.repeat_from && (
+                  <span>
+                    <span className="muted"> · 지난 번 </span>
+                    <a href={projectLink(project.repeat_from)}>{project.repeat_from}</a>
+                  </span>
+                )}
+                {project.repeat_next && (
+                  <span>
+                    <span className="muted"> · 다음 번 </span>
+                    <a href={projectLink(project.repeat_next)}>{project.repeat_next}</a>
+                  </span>
+                )}
+              </div>
+            )}
             {/* 다년도 과제의 줄기 (TODO 172) — 이어진 과제를 단계별로. 한 단계에 여럿일 수 있다 */}
             {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 과제만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
@@ -454,7 +473,9 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               const opening = payload.status === "done" && project.status !== "done";
               if (opening) setJustCompleted(true);
               // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 예산 · 선행 과제 연도)은 빼고 (TODO 214)
-              for (const warning of warningList(saved, FORM_SHOWN_WARNING)) notifyError(`저장했습니다 — ${warning}`);
+              // 가정용 TODO 20 — 다음 번 과제를 만든 것은 경고가 아니라 알림
+              for (const warning of warningList(saved, FORM_SHOWN_WARNING))
+                (/다음 번 과제/.test(warning) ? notifyInfo : notifyError)(`저장했습니다 — ${warning}`);
               setEditingProject(false);
               // 325 — 완료로 **바뀌는** 순간 내 줄의 회고 양식을 연다(TODO 237 A3). 과제를 다시 읽은 **뒤에** 연다 —
               // 먼저 열면 양식이 저장 전 과제를 기준으로 잡아, 바로 써서 저장하면 내 저장에 내가 걸려 409 였다

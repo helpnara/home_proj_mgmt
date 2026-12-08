@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
@@ -136,6 +137,14 @@ def backup_job_file(job_id: str) -> Response:
         raise HTTPException(status_code=404, detail="아직 다 만들지 않았거나 이미 받은 백업입니다.") from exc
     return FileResponse(job.path, media_type="application/zip", headers={"Content-Disposition": _disposition(job.filename)},
                         background=BackgroundTask(backup_jobs.release, job_id))
+
+
+@router.get("/year-review/{year}")
+def year_review(year: str = PathParam(..., pattern=r"^\d{4}$"), conn: sqlite3.Connection = Depends(get_db)) -> Response:
+    """가정용 TODO 20 — 한 해 돌아보기 묶음(.md 한 파일)."""
+    from ..services import year_review as svc
+
+    return _attachment(svc.markdown(conn, year), svc.filename(year), "text/markdown; charset=utf-8")
 
 
 @router.get("/projects/{project_id}/export")

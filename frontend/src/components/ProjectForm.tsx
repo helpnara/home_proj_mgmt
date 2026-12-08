@@ -4,7 +4,7 @@ import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } fr
 import TagSuggestions from "./TagSuggestions";
 import UnknownOwners from "./UnknownOwners";
 import { useFormUnsaved } from "../unsaved";
-import { confirmDiscard, dateOrderProblem } from "../util";
+import { confirmDiscard, dateOrderProblem, REPEATS } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -107,6 +107,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     hold_reason: initial?.hold_reason ?? "",
     review_on: initial?.review_on ?? "",
     change_reason: "",
+    repeat: initial?.repeat ?? "",  // 가정용 TODO 20
   });
   /**
    * 함께하는 곳 (TODO 92). 한 줄이 곳 하나이고, 담당자는 그 줄 안에서 쉼표로 적는다.
@@ -315,6 +316,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           .filter(Boolean),
         // 필요 역량 (TODO 292 D) — 서버가 사전 이름으로 맞춘다
         need_skills: form.need_skills.split(",").map((name) => name.trim()).filter(Boolean),
+        // 가정용 TODO 20 — 되풀이. 빈 값이면 끈다
+        repeat: form.repeat,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -730,6 +733,25 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             placeholder="예: 전기요금 한 달 2만원 줄임 · 석 달째 곰팡이 없음"
             aria-label="그 밖의 결과"
           />
+        </label>
+      </div>
+
+      {/* 가정용 TODO 20 — 되풀이 과제: 완료로 바꾸면 다음 번 과제가 예정으로 생긴다 */}
+      <div className="form-row">
+        <label className="repeat-field">
+          되풀이
+          <select value={form.repeat} onChange={(event) => update("repeat", event.target.value)} aria-label="되풀이">
+            <option value="">안 함</option>
+            {REPEATS.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <span className="hint">
+            보일러 점검 · 보험 갱신처럼 되풀이하는 일이면 고르세요. <b>완료로 바꾸면</b> 같은 이름 · 담당 · 예산 · 개요로 다음 번 과제가
+            날짜만 옮겨 <b>예정</b>으로 생깁니다.
+          </span>
         </label>
       </div>
 

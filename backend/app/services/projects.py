@@ -126,8 +126,39 @@ META_ORDER = [
     "intake_id",
     # 선행 과제 — 다년도 과제의 앞 단계 번호들 (TODO 172). 1단계면 비어 있다. 여럿일 수 있다.
     "predecessors",
+    # 가정용 TODO 20 — 되풀이 과제. 끝내면 다음 번 과제가 생긴다(repeat_from · repeat_next 는 도구가 적는다)
+    "repeat", "repeat_from", "repeat_next",
     "created_by", "created_at", "updated_at",
 ]
+
+# 가정용 TODO 20 — 되풀이 간격(달 수)과 화면 이름. 파일에는 열쇠(`repeat: 1y`)로 적는다
+REPEATS: dict[str, tuple[int, str]] = {
+    "1m": (1, "매달"),
+    "3m": (3, "석 달마다"),
+    "6m": (6, "반년마다"),
+    "1y": (12, "해마다"),
+    "2y": (24, "2년마다"),
+}
+
+
+def normalize_repeat(value: object) -> str | None:
+    """되풀이 열쇠 — 비우면 None, 모르는 값은 400."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text not in REPEATS:
+        raise ValueError(f"되풀이는 {' · '.join(label for _, label in REPEATS.values())} 중 하나입니다 (받은 값: {text[:10]})")
+    return text
+
+
+def add_months(day: str, months: int) -> str:
+    """`2026-01-31` + 1달 → `2026-02-28` — 그 달에 없는 날은 그 달 마지막 날로."""
+    import calendar
+    year, month, date_ = (int(part) for part in day.split("-"))
+    total = year * 12 + (month - 1) + months
+    year, month = divmod(total, 12)
+    month += 1
+    return f"{year:04d}-{month:02d}-{min(date_, calendar.monthrange(year, month)[1]):02d}"
 
 # 상태가 이것이 되는 순간 완료일이 남는다 (TODO 104).
 DONE_STATUS = "done"
@@ -405,6 +436,8 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         # 접수에서 승격된 과제면 그 접수 번호 (TODO 136)
         "intake_id": (str(data.get("intake_id") or "").strip() or None),
         "predecessors": predecessors,
+        **({"repeat": repeat} if (repeat := normalize_repeat(data.get("repeat"))) else {}),  # 가정용 TODO 20
+        **({"repeat_from": str(data["repeat_from"])} if data.get("repeat_from") else {}),
         # 단순 현황 관리를 과제로 세운 경우가 있다. 그런 과제는 정리 대상 후보에서 뺀다
         # — 매주 "이건 정리 안 해도 되는데" 를 눈으로 걸러 내지 않아도 되게 (TODO 80).
         "no_report": bool(data.get("no_report")),
@@ -847,6 +880,8 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         updates["outcome"] = contrib.clean_outcome(updates["outcome"])
     if "need_skills" in updates:
         updates["need_skills"] = clean_need_skills(updates["need_skills"])
+    if "repeat" in updates:
+        updates["repeat"] = normalize_repeat(updates["repeat"])  # 가정용 TODO 20
     # 346 · 347 — 바꾼 까닭(파일에 남기지 않고 일지 한 줄에만) · 보류 사유 · 재검토일
     change_reason = rules.clean_text(updates.pop("change_reason", None) or "")[:200]
     if "hold_reason" in updates:
@@ -856,6 +891,8 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     changes = {k: v for k, v in updates.items() if k in META_ORDER or k == "group"}
     changes.pop("due_date_original", None)   # 처음 마감일은 도구가 남긴다 — 화면이 보낸 값은 받지 않는다
     changes.pop("effect_expected_original", None)   # 가정용 TODO 18 — 처음 예산도 도구가 남긴다
+    changes.pop("repeat_from", None)   # 가정용 TODO 20 — 되풀이 고리는 도구가 잇는다
+    changes.pop("repeat_next", None)
     # 담당 기간 (TODO 237 A2) — 담당자가 바뀌면 든 사람은 오늘부터, 빠진 사람은 오늘까지
     if "owners" in changes:
         followed = contrib.follow_owners(doc.meta, changes["owners"], date_today())
@@ -968,7 +1005,59 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
 
     index_project(conn, directory)
     conn.commit()
+    # 가정용 TODO 20 — 되풀이 과제를 **완료로 바꾸면** 다음 번 과제를 예정으로 만든다(한 번만 — repeat_next 가 있으면 다시 만들지 않는다)
+    if new_status == DONE_STATUS and old_status != DONE_STATUS and meta.get("repeat") in REPEATS and not meta.get("repeat_next"):
+        next_id, next_due = _create_next_repeat(conn, directory, meta)
+        when = f" · 마감 {next_due}" if next_due else ""
+        warnings.append(f"되풀이 과제라 다음 번 과제 {next_id}{when} 를 예정으로 만들었습니다.")
     return warnings
+
+
+def _create_next_repeat(conn: sqlite3.Connection, directory: Path, meta: dict[str, Any]) -> tuple[str, str | None]:
+    """다음 번 과제 — 이름 · 속성 · 담당 · 예산 · 분류 · 태그 · 개요는 그대로, 날짜는 간격만큼 뒤로, 상태는 예정.
+
+    마감일이 있으면 마감일(과 시작일)을 옮기고, 없으면 완료일 + 간격을 다음 마감으로 둔다.
+    지난 번 과제에는 `repeat_next`, 다음 번에는 `repeat_from` 을 적어 고리를 잇고, 지난 번 진행일지에 한 줄 남긴다.
+    """
+    months, label = REPEATS[str(meta["repeat"])]
+    start = _day_or_none(meta.get("start_date"))
+    due = _day_or_none(meta.get("due_date"))
+    if due:
+        next_due = add_months(due, months)
+        next_start = add_months(start, months) if start else None
+    else:
+        base = _day_or_none(meta.get("completed_at")) or date_today()
+        next_due = add_months(base, months)
+        next_start = None
+    body = md.load(directory / "index.md").body
+    data: dict[str, Any] = {
+        "title": meta.get("title"),
+        "status": "planned",
+        "type": meta.get("type") if meta.get("type") in settings_service.type_keys() else None,
+        "group": meta.get("group"),
+        "tags": meta.get("tags") or [],
+        "owners": meta.get("owners") or [],
+        "partners": meta.get("partners") or [],
+        "start_date": next_start,
+        "due_date": next_due,
+        "effect_expected": _number_or_none(meta.get("effect_expected")),
+        "no_report": _truthy(meta.get("no_report")),
+        "no_effect": _truthy(meta.get("no_effect")),
+        "repeat": meta.get("repeat"),
+        "repeat_from": meta.get("id"),
+        "body": body,
+        **{key: meta.get(key) for key in CLASSIFICATION_KEYS},
+    }
+    next_id = create_project(conn, data)
+    # 지난 번 과제에 다음 번 번호를 적는다 — 다시 완료로 바꿔도 또 만들지 않게
+    index_md = directory / "index.md"
+    doc = md.load(index_md)
+    doc.meta["repeat_next"] = next_id
+    md.save(index_md, md.MarkdownDoc(md.merge_meta(doc.meta, {}), doc.body))
+    log_system_line(directory, "다음 번 과제", f"{label} 되풀이하는 과제라 다음 번 과제 {next_id} (마감 {next_due})를 예정으로 만들었습니다.")
+    index_project(conn, directory)
+    conn.commit()
+    return next_id, next_due
 
 
 class NotYourRowError(PermissionError):

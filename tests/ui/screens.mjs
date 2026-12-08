@@ -5765,6 +5765,47 @@ async function main() {
     equal(await page.locator(".settings-stack > .card").count(), 2, "점검 — 짧은 카드 둘");
   });
 
+  console.log("\n[가정용 20] 되풀이 과제 · 다가오는 일 · 한 해 돌아보기");
+  await check("다가오는 일에 7일 안 마감 → 되풀이 해마다로 저장 → 완료하면 다음 번 과제 · 돌아보기 내려받기", async () => {
+    const today = (await api.get("/api/home")).today;
+    const soon = new Date(`${today}T00:00:00Z`);
+    soon.setUTCDate(soon.getUTCDate() + 5);
+    const due = soon.toISOString().slice(0, 10);
+    const made = await api.post("/api/projects", { title: "보험 갱신 시험", status: "in_progress", start_date: today, due_date: due });
+    let nextId = "";
+    try {
+      await go("#/");
+      await page.reload(); await page.waitForTimeout(900);
+      const upcoming = await page.locator("[data-testid=home-upcoming]").innerText();
+      expect(upcoming.includes("보험 갱신 시험") && upcoming.includes("5일 뒤"), `다가오는 일: ${upcoming.slice(0, 200)}`);
+
+      await go(`#/projects/${made.id}?edit=1`);
+      await page.waitForTimeout(500);
+      await page.locator(".project-form").getByLabel("되풀이").selectOption("1y");
+      await page.locator(".project-form").getByRole("button", { name: "저장" }).click();
+      await page.waitForTimeout(800);
+      equal((await api.get(`/api/projects/${made.id}`)).repeat, "1y", "저장된 되풀이");
+      expect((await page.locator("[data-testid=repeat-line]").innerText()).includes("해마다"), "과제 머리 되풀이 줄");
+
+      await api.patch(`/api/projects/${made.id}`, { status: "done", completed_at: today });
+      nextId = (await api.get(`/api/projects/${made.id}`)).repeat_next;
+      expect(Boolean(nextId), "다음 번 과제 번호");
+      await page.reload(); await page.waitForTimeout(900);
+      expect((await page.locator("[data-testid=repeat-line]").innerText()).includes(nextId), "다음 번 링크");
+      const next = await api.get(`/api/projects/${nextId}`);
+      equal(next.status, "planned", "다음 번은 예정");
+
+      await go("#/?tab=status");
+      await page.waitForTimeout(800);
+      const href = await page.locator("[data-testid=year-review]").getAttribute("href");
+      expect(/^\/api\/year-review\/\d{4}$/.test(href ?? ""), `돌아보기 주소: ${href}`);
+      const text = await page.evaluate(async (url) => (await fetch(url)).text(), href);
+      expect(text.includes("우리 가족 돌아보기") && text.includes("## 한눈에"), "돌아보기 md");
+    } finally {
+      if (nextId) await api.patch(`/api/projects/${nextId}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

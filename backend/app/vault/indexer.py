@@ -487,8 +487,9 @@ def index_project(
                             effect_expected, effect_verified, outcome, no_report, no_effect, created_by,
                             completed_at, nature, category, delivery, cost_kind, intake_id,
                             created_at, updated_at, body, file_mtime, need_skills,
-                            due_date_original, hold_reason, review_on, effect_expected_original)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            due_date_original, hold_reason, review_on, effect_expected_original,
+                            repeat, repeat_from, repeat_next)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           dir_name=excluded.dir_name, title=excluded.title, status=excluded.status,
           type=excluded.type, grp=excluded.grp, owner=excluded.owner, start_date=excluded.start_date,
@@ -503,7 +504,8 @@ def index_project(
           updated_at=excluded.updated_at, body=excluded.body, file_mtime=excluded.file_mtime,
           need_skills=excluded.need_skills,
           due_date_original=excluded.due_date_original, hold_reason=excluded.hold_reason,
-          review_on=excluded.review_on, effect_expected_original=excluded.effect_expected_original
+          review_on=excluded.review_on, effect_expected_original=excluded.effect_expected_original,
+          repeat=excluded.repeat, repeat_from=excluded.repeat_from, repeat_next=excluded.repeat_next
         """,
         (
             project_id,
@@ -536,6 +538,9 @@ def index_project(
             _as_str(doc.meta.get("hold_reason")),                   # 347
             _day_or_none_meta(doc.meta.get("review_on")),           # 347
             _checked_effect(doc.meta, "effect_expected_original", rel_index, problems),  # 가정용 TODO 18 — 처음 예산
+            _as_str(doc.meta.get("repeat")),        # 가정용 TODO 20 — 되풀이
+            _as_str(doc.meta.get("repeat_from")),
+            _as_str(doc.meta.get("repeat_next")),
         ),
     )
     _sync_tags(conn, "project_tag", "project_id", project_id, _as_list(doc.meta.get("tags")))
