@@ -59,6 +59,11 @@ def test_reports_are_counted_by_the_date_they_were_reported(client):
 
     assert client.get("/api/home", params={"year": "2026", "period": "H1"}).json()["team"]["reports"] == 1
     assert client.get("/api/home", params={"year": "2026", "period": "H2"}).json()["team"]["reports"] == 1
+    # 가정용 TODO 19 — 달로도 자른다
+    assert client.get("/api/home", params={"year": "2026", "period": "M06"}).json()["team"]["reports"] == 1
+    assert client.get("/api/home", params={"year": "2026", "period": "M07"}).json()["team"]["reports"] == 1
+    assert client.get("/api/home", params={"year": "2026", "period": "M05"}).json()["team"]["reports"] == 0
+    assert client.get("/api/home", params={"year": "2026", "period": "M13"}).status_code == 422
     # 과제 자체는 2026년에 끝났으므로 과제 수는 2026년에만 잡힌다.
     assert client.get("/api/home", params={"year": "2026"}).json()["team"]["total"] == 1
     assert client.get("/api/home", params={"year": "2025"}).json()["team"]["total"] == 0

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { api, projectTitleCheck } from "../api";
 import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } from "../types";
 import TagSuggestions from "./TagSuggestions";
-import NeedSkillPicker from "./NeedSkillPicker";
 import UnknownOwners from "./UnknownOwners";
 import { useFormUnsaved } from "../unsaved";
 import { confirmDiscard, dateOrderProblem } from "../util";
@@ -643,16 +642,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onPick={(next) => update("tags", next)}
           />
         </label>
-        {/* 292 D — 필요 역량: 과제 상세의 [후보 보기]가 그 역량 경험이 있는 사람을 찾는다 */}
-        {/* 309 — 추천 · 적는 중 맞는 것 · 사전 전체(축별)에서 고르기 */}
-        <div className="need-field">
-          <label>
-            필요 역량 <span className="muted">(선택, 쉼표 구분 — 역량 사전에서 고르면 [후보 보기]가 사람을 찾습니다)</span>
-            <input value={form.need_skills} onChange={(event) => update("need_skills", event.target.value)} placeholder="이름을 적거나 아래에서 고르세요" aria-label="필요 역량" />
-          </label>
-          <NeedSkillPicker value={form.need_skills} onChange={(next) => update("need_skills", next)} dictionary={[]}
-            title={form.title} tags={form.tags} project={initial?.id} />
-        </div>
+        {/* 가정용 TODO 19 — 필요 역량 칸은 뺐다(역량 사전 · [후보 보기]는 TODO 2 에서 뺌). 예전에 적힌 값은 form.need_skills 로 그대로 물려준다 */}
       </div>
       {/* 번호의 연도는 등록한 날이 아니라 **착수년도**다 (TODO 95).
           적어 두기보다 붙을 번호를 그대로 보여 주는 편이 확실하다. */}

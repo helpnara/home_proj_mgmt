@@ -7,7 +7,6 @@ import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, format
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
-import { NeedSkillsLine } from "./NeedSkillsLine";
 import ProjectForm from "./ProjectForm";
 import StatusBadge, { TypeBadge } from "./StatusBadge";
 import { isLeader, leftLabel } from "../people";
@@ -87,8 +86,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               )}
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
-            {/* 292 D — 필요 역량 · [후보 보기](대표 화면만) */}
-            <NeedSkillsLine skills={project.need_skills ?? []} />
+            {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
             {/* 다년도 과제의 줄기 (TODO 172) — 이어진 과제를 단계별로. 한 단계에 여럿일 수 있다 */}
             {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 과제만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}

@@ -33,6 +33,8 @@ const PERIODS: [string, string][] = [
   ["Q2", "2분기"],
   ["Q3", "3분기"],
   ["Q4", "4분기"],
+  // 가정용 TODO 19 — 달 (M01 ~ M12)
+  ...Array.from({ length: 12 }, (_, index): [string, string] => [`M${String(index + 1).padStart(2, "0")}`, `${index + 1}월`]),
 ];
 
 /** 상태별 칸을 표 복사용 숫자 줄로 (TODO 108). 화면의 열 순서와 같아야 한다. */
@@ -1418,11 +1420,22 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <label className="home-period">
             기간
             <select value={period} onChange={(event) => setPeriod(event.target.value)} title="정리 횟수·완료처럼 날짜가 있는 숫자만 이 기간을 따릅니다. 과제 수는 연도 기준 그대로입니다.">
-              {PERIODS.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              <option value="">연도 전체</option>
+              {/* 가정용 TODO 19 — 가족에게는 달이 먼저, 반기 · 분기는 그 아래 */}
+              <optgroup label="달">
+                {PERIODS.filter(([key]) => key.startsWith("M")).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="반기 · 분기">
+                {PERIODS.filter(([key]) => key.startsWith("H") || key.startsWith("Q")).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
         )}

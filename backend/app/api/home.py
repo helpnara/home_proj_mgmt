@@ -17,7 +17,7 @@ def home(
     # 비우면 전체. 목록·대시보드와 같은 규칙이다 (연도는 과제 번호 앞 네 자리).
     year: str | None = Query(None, pattern=r"^(\d{4})?$"),
     # 반기·분기 (TODO 110). 날짜가 있는 수치(정리 횟수·끝낸 과제·역량 이력)에만 듣는다.
-    period: str | None = Query(None, pattern="^(H1|H2|Q1|Q2|Q3|Q4)?$"),
+    period: str | None = Query(None, pattern="^(H1|H2|Q1|Q2|Q3|Q4|M(0[1-9]|1[0-2]))?$"),
 ) -> dict:
     data = svc.summary(conn, year=year or None, period=period or None)
     if getattr(request.state, "readonly", False):

@@ -2286,6 +2286,10 @@ async function main() {
     await page.waitForTimeout(700);
     equal(await page.locator(".home-period-note").count(), 1, "기간 안내 한 줄");
     expect((await page.locator(".home-period-note").innerText()).includes("상반기"), "상반기 표시");
+    // 가정용 TODO 19 — 달로도 고른다
+    await page.locator(".home-period select").selectOption("M03");
+    await page.waitForTimeout(700);
+    expect((await page.locator(".home-period-note").innerText()).includes("3월"), "3월 표시");
     await page.locator(".home-year select").first().selectOption("all");
     await page.waitForTimeout(700);
     equal(await page.locator(".home-period select").count(), 0, "연도 전체에서는 뜻이 없다");
