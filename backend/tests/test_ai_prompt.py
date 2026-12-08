@@ -85,3 +85,14 @@ def test_family_prompt_has_money_and_owners(client):
     assert "가족 살림꾼" in text and "[함께 정할 일]" in text
     assert "담당: 엄마" in text
     assert "돈: 예산 100만원 · 지금까지 쓴 돈 40만원 · 예산의 40%" in text
+
+
+def test_family_prompt_asks_for_clean_markdown():
+    """가정용 TODO 17 — 출력 꼴이 마크다운: 과제는 ##, 목록은 하이픈, 여럿이면 하위 항목. ○ ■ — 로 목록을 만들지 않는다."""
+    from app.services.ai_prompt import DEFAULT_PREFIX
+
+    form = DEFAULT_PREFIX[DEFAULT_PREFIX.index("[쓰는 꼴"):]
+    assert "# 이번 주 한 일" in form and "## 과제 이름" in form
+    assert "- **결과**\n  - 000\n  - 000" in form
+    for mark in ("○", "■", "\n—", "①"):
+        assert mark not in form, mark
