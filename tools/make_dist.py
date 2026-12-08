@@ -240,7 +240,7 @@ def main() -> int:
     name = OLD_NAME if args.old_name else NAME
     # 이름부터 정한다 — wheel 을 한참 모은 뒤에 번호가 겹친다고 멈추면 시간만 버린다
     stamp = date.today().strftime("%Y%m%d")
-    used = used_versions(stamp)
+    used = used_versions(stamp) | set(all_home_versions())   # 가정용 TODO 10 — 다른 날에 쓴 번호도 다시 쓰지 않는다
     if args.version is not None:
         if args.version < FIRST_VERSION:
             print(f"[오류] 가정용 판 번호는 {FIRST_VERSION} 이상입니다 — 기업용 번호와 겹치지 않게.")
@@ -251,7 +251,7 @@ def main() -> int:
             return 1
         version = args.version
     else:
-        version = max(used, default=FIRST_VERSION - 1) + 1
+        version = next_version(stamp)   # 가정용 TODO 10 — 날짜와 상관없이 이어지는 번호
 
     if subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                       capture_output=True, text=True).stdout.strip():
