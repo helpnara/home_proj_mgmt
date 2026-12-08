@@ -391,9 +391,9 @@ export default function App() {
             검색
           </button>
         </form>
-        {/* 공유를 켠 주인에게 — 구성원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */}
+        {/* 공유를 켠 주인에게 — 가족에게 알려 줄 주소와 오늘 접속 수 (TODO 192 · 가정용 TODO 18: 로그인한 가족은 함께 쓴다) */}
         {meta.share && (
-          <span className="share-chip" title="구성원은 이 주소로 읽기 전용으로 봅니다. 이 PC 에서는 그대로 쓸 수 있습니다.">
+          <span className="share-chip" title="가족은 이 주소로 들어와 자기 이름으로 로그인하면 함께 쓸 수 있습니다(설정 · 백업 · 업데이트는 관리자만). 이 PC 에서는 그대로 쓸 수 있습니다.">
             공유 중 <code>{meta.share.url}</code> · 오늘 {meta.share.visitors}명
           </span>
         )}

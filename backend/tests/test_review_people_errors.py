@@ -214,13 +214,12 @@ def test_rename_can_fix_an_old_bad_name(client, vault_dir):
 # ── 214 D10 · F6 · 명부 ──────────────────────────────────────────────────────────────
 
 
-def test_duplicate_employee_ids_are_refused(client):
+def test_duplicate_employee_ids_are_allowed_now(client):
+    """가정용 TODO 18 — 사번 칸이 없으니 같은 사번(옛 값)이 있어도 저장된다."""
     response = client.put("/api/people", json={"people": [
         {"name": "김철수", "employee_id": "100"}, {"name": "박민수", "employee_id": "100"}, {"name": "이영희"},
         {"name": "최수지"}]})
-    assert response.status_code == 400
-    assert "김철수" in response.json()["detail"] and "박민수" in response.json()["detail"]
-    # 빈 사번은 여럿이어도 된다
+    assert response.status_code == 200
     assert client.put("/api/people", json={"people": [{"name": "가"}, {"name": "나"}]}).status_code == 200
 
 

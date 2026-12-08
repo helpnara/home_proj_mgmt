@@ -257,7 +257,6 @@ def check_people(value: Any) -> None:
         raise ValueError("구성원 목록은 목록으로 보내야 합니다.")
     stored = {person["name"] for person in normalize_people(load()["people"])}
     seen: set[str] = set()
-    ids: dict[str, str] = {}
     owners_of_ip: dict[str, str] = {}
     leaders = [rules.clean_text((raw if isinstance(raw, dict) else {}).get("name")) for raw in value
                if isinstance(raw, dict) and raw.get("leader") and rules.clean_text(raw.get("name"))]
@@ -284,11 +283,7 @@ def check_people(value: Any) -> None:
         if reason and reason not in ACCEPTED_LEFT_REASONS:
             # 예전에는 말없이 비웠다 (TODO 214)
             raise ValueError(f"{name}: 떠난 사유는 {' · '.join(LEFT_REASONS)} 중 하나입니다 (받은 값: {reason[:20]})")
-        employee_id = rules.clean_text(item.get("employee_id"))
-        if employee_id:
-            if employee_id in ids:
-                raise ValueError(f"같은 사번({employee_id})이 두 사람에게 있습니다: {ids[employee_id]} · {name}")
-            ids[employee_id] = name
+        # 가정용 TODO 18 — 사번 칸이 없으니 같은 사번 검사도 뺐다(옛 값은 그대로 물려줄 뿐)
         if item.get("leader") and has_left({"left_on": str(item.get("left_on") or "")}):
             raise ValueError(f"{name}: 떠난 사람은 대표가 될 수 없습니다 — 대표를 다른 사람으로 옮긴 뒤 떠난 날을 적어 주세요.")
         # PC 주소 (TODO 233) — 모양 · 서버 PC 자신의 주소가 아닌가 · **한 주소에 두 사람은 안 된다**(공용 PC 가 잘못 등록되지 않게)

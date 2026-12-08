@@ -144,6 +144,7 @@ FIELD_LABELS: dict[str, str] = {
     "completed_at": "완료일",
     "effect_expected": "예산",
     "effect_verified": "쓴 돈",
+    "effect_expected_original": "처음 예산",
     "spent": "쓴 돈",
     "effect_request": "요청 예산",
     "effect": "금액",

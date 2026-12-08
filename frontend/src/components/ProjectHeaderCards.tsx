@@ -3,7 +3,7 @@ import { api } from "../api";
 import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { formatBytes } from "../upload";
-import { budgetPercent, budgetTone, EFFECT_UNIT, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -386,6 +386,16 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                         <>
                           {percent != null && (
                             <span className={`budget-pct ${budgetTone(percent)}`} title="쓴 돈 ÷ 예산"> · 예산의 {percent}%</span>
+                          )}
+                          {/* 가정용 TODO 18 — 예산을 바꿨으면 처음 예산과 그 대비 % */}
+                          {project.effect_expected_original != null && project.effect_expected_original !== project.effect_expected && (
+                            <span className="muted" data-testid="first-budget" title="예산을 처음 바꿀 때 남겨 둔 값입니다">
+                              {" "}· 처음 예산 {formatMoney(project.effect_expected_original)}
+                              {(() => {
+                                const first = budgetPercent(project.effect_expected_original, project.effect_verified);
+                                return first == null ? null : <> (처음 예산의 {first}%)</>;
+                              })()}
+                            </span>
                           )}
                           {(project.spent_entries ?? 0) > 0 && (
                             <span className="muted" title="진행일지에 적은 쓴 돈을 합친 값입니다 — 과제 정보의 쓴 돈 칸 대신 씁니다">

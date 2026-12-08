@@ -4030,3 +4030,10 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .card.picked.empty .card-head { margin: 0; }
 .card.picked.empty h2 { font-size: var(--fs-md); margin: 0; }
 .card.picked.empty > .hint { margin: 0; }
+
+/* 가정용 TODO 18 — 달별 쓴 돈 표 */
+.spent-month-table { border-collapse: collapse; width: 100%; }
+.spent-month-table th, .spent-month-table td { padding: 4px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.spent-month-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.spent-month-table tr.muted td { color: var(--muted); }
+.spent-month-table tfoot th, .spent-month-table tfoot td { font-weight: 600; border-top: 2px solid var(--border); border-bottom: none; }

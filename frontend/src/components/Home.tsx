@@ -339,6 +339,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const [, redraw] = useState(0);
   useEffect(() => redraw((n) => n + 1), [tab]);
   const [allMembers, setAllMembers] = useState(false);
+  // 가정용 TODO 18 — 달별 쓴 돈을 속성별 · 돈 구분별 중 무엇으로 나눠 볼지
+  const [monthSplit, setMonthSplit] = useState<"type" | "cost">("type");
   // 357 (C9) — 구성원별 표 정렬(화면 안에서, 브라우저에 기억)
   const memberSort = useLocalSort<HomeData["members"][number]>("home-members", {
     name: (m) => m.name, total: (m) => m.total, expected: (m) => m.effect_expected, verified: (m) => m.effect_verified,
@@ -1096,6 +1098,91 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             </Explain>
           </div>
         )}
+        {/* ── 달별 쓴 돈 (가정용 TODO 18) — 진행일지에 적은 쓴 돈만, 일지 날짜의 달로 ── */}
+        {data.spent_by_month && data.spent_by_month.total + data.spent_by_month.income > 0 && (() => {
+          const byMonth = data.spent_by_month;
+          const keys = monthSplit === "type" ? byMonth.types : byMonth.costs;
+          const keyLabel = (key: string) =>
+            monthSplit === "type"
+              ? key === "none" ? "속성 없음" : meta.types.find((row) => row.key === key)?.label ?? key
+              : key === "none" ? "구분 없음" : key;
+          const cell = (value: number) => (value ? formatMoney(value) : DASH);
+          const monthLabel = (month: string) => (yearParam ? `${Number(month.slice(5))}월` : month);
+          const split = (item: (typeof byMonth.months)[number]) => (monthSplit === "type" ? item.by_type : item.by_cost);
+          const keyTotal = (key: string) => byMonth.months.reduce((sum, item) => sum + (split(item)[key] ?? 0), 0);
+          return (
+            <div className="card home-spent-month wide" data-testid="home-spent-month">
+              <CardTitle
+                icon={ChartColumn}
+                actions={
+                  <CopyTableButton
+                    headers={["달", "쓴 돈(만원)", "들어온 돈(만원)", "순액(만원)", ...keys.map(keyLabel)]}
+                    rows={() =>
+                      byMonth.months.map((item) => [
+                        monthLabel(item.month),
+                        item.spent,
+                        item.income,
+                        Math.round((item.spent - item.income) * 100) / 100,
+                        ...keys.map((key) => split(item)[key] ?? 0),
+                      ])
+                    }
+                  />
+                }
+              >
+                달별 쓴 돈
+              </CardTitle>
+              <div className="view-tabs spent-month-split" role="tablist">
+                <button type="button" role="tab" aria-selected={monthSplit === "type"} className={`view-tab${monthSplit === "type" ? " on" : ""}`}
+                  onClick={() => setMonthSplit("type")}>속성별</button>
+                <button type="button" role="tab" aria-selected={monthSplit === "cost"} className={`view-tab${monthSplit === "cost" ? " on" : ""}`}
+                  onClick={() => setMonthSplit("cost")}>돈 구분별</button>
+              </div>
+              <div className="table-scroll">
+                <table className="spent-month-table">
+                  <thead>
+                    <tr>
+                      <th>달</th>
+                      <th className="num">쓴 돈</th>
+                      <th className="num">들어온 돈</th>
+                      <th className="num">순액</th>
+                      {keys.map((key) => (
+                        <th key={key} className="num">{keyLabel(key)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {byMonth.months.map((item) => (
+                      <tr key={item.month} className={item.entries ? undefined : "muted"}>
+                        <td>{monthLabel(item.month)}</td>
+                        <td className="num">{cell(item.spent)}</td>
+                        <td className="num">{cell(item.income)}</td>
+                        <td className="num">{cell(item.spent - item.income)}</td>
+                        {keys.map((key) => (
+                          <td key={key} className="num">{cell(split(item)[key] ?? 0)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th>합계</th>
+                      <td className="num">{cell(byMonth.total)}</td>
+                      <td className="num">{cell(byMonth.income)}</td>
+                      <td className="num">{cell(byMonth.total - byMonth.income)}</td>
+                      {keys.map((key) => (
+                        <td key={key} className="num">{cell(keyTotal(key))}</td>
+                      ))}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p className="hint">
+                단위 만원. <b>진행일지에 적은 쓴 돈만</b> 일지 날짜의 달로 셉니다 — 과제 정보에만 적은 쓴 돈은 언제 쓴 돈인지 몰라 빠집니다.
+                {" "}속성별 · 돈 구분별 칸은 그 달의 순액(쓴 돈 − 들어온 돈)입니다.
+              </p>
+            </div>
+          );
+        })()}
       </div>
 
       {/* ── 구성원별 맡은 일 (ROADMAP R1 의 실체) ───────────────────────── */}

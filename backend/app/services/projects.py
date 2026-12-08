@@ -114,7 +114,7 @@ META_ORDER = [
     # 과제 분류 넷 (TODO 136) — 속성 바로 뒤. 파일을 열었을 때 한 덩이로 읽힌다.
     "nature", "category", "delivery", "cost_kind",
     "group", "tags", "owners",
-    "start_date", "due_date", "due_date_original", "completed_at", "effect_expected", "effect_verified",
+    "start_date", "due_date", "due_date_original", "completed_at", "effect_expected", "effect_expected_original", "effect_verified",
     # 347 — 보류 · 중단 사유, 보류의 재검토일
     "hold_reason", "review_on",
     # 금액 아닌 성과 한 줄 (TODO 237 A4)
@@ -855,6 +855,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         updates["review_on"] = rules.strict_day(updates["review_on"], "review_on")
     changes = {k: v for k, v in updates.items() if k in META_ORDER or k == "group"}
     changes.pop("due_date_original", None)   # 처음 마감일은 도구가 남긴다 — 화면이 보낸 값은 받지 않는다
+    changes.pop("effect_expected_original", None)   # 가정용 TODO 18 — 처음 예산도 도구가 남긴다
     # 담당 기간 (TODO 237 A2) — 담당자가 바뀌면 든 사람은 오늘부터, 빠진 사람은 오늘까지
     if "owners" in changes:
         followed = contrib.follow_owners(doc.meta, changes["owners"], date_today())
@@ -916,6 +917,9 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         changes["due_date_original"] = old_due
     old_expected = _number_or_none(doc.meta.get("effect_expected"))
     expected_moved = "effect_expected" in changes and _number_or_none(changes["effect_expected"]) != old_expected
+    # 가정용 TODO 18 — 처음 예산은 한 번만 남는다(처음 마감일처럼). 예산을 늘리거나 줄여도 "처음 예산 대비" 를 볼 수 있게
+    if expected_moved and old_expected and not doc.meta.get("effect_expected_original"):
+        changes["effect_expected_original"] = old_expected
     # ── 347 — 보류 · 중단 사유와 재검토일. 보류를 벗어나면 재검토일은 지운다(사유는 지난 사실로 남긴다)
     if new_status != "on_hold" and (doc.meta.get("review_on") or changes.get("review_on")) and "status" in changes:
         changes["review_on"] = None

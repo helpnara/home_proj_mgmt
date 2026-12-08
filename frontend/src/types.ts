@@ -99,6 +99,8 @@ export interface Project {
   /** 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 손으로 적은 값 · 합에 든 일지 수 */
   effect_verified_file?: number | null;
   spent_entries?: number;
+  /** 가정용 TODO 18 — 예산을 처음 바꿀 때 남겨 둔 처음 예산 */
+  effect_expected_original?: number | null;
   /** 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
   /** 금액으로 관리하지 않는 과제 (TODO 125) */
@@ -750,6 +752,14 @@ export interface Home {
     budget_alerts?: { total: number; items: { id: string; title: string; effect_expected: number; effect_verified: number; percent: number }[] };
   };
   team: HomeTeam;
+  /** 가정용 TODO 18 — 달별 쓴 돈(진행일지에 적은 쓴 돈만). by_type · by_cost 는 그 달의 순액 */
+  spent_by_month?: {
+    months: { month: string; spent: number; income: number; entries: number; by_type: Record<string, number>; by_cost: Record<string, number> }[];
+    types: string[];
+    costs: string[];
+    total: number;
+    income: number;
+  };
   /** 최근 몇 해를 나란히. 왼쪽이 과거다. */
   /** 과제가 있는 모든 해 — 지난해 · 올해 · 미래 (TODO 228). 왼쪽이 과거다 */
   compare: (HomeTeam & { year: string; when?: "past" | "current" | "future" })[];

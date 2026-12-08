@@ -216,6 +216,8 @@ def _serialize(
         # 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 파일에 손으로 적은 값 · 합에 든 일지 수
         "effect_verified_file": row["effect_verified_file"] if "effect_verified_file" in row.keys() else row["effect_verified"],
         "spent_entries": row["spent_entries"] if "spent_entries" in row.keys() else 0,
+        # 가정용 TODO 18 — 처음 예산(예산을 바꾼 적이 있을 때만)
+        "effect_expected_original": row["effect_expected_original"] if "effect_expected_original" in row.keys() else None,
         # 금액 아닌 성과 한 줄 (TODO 237 A4)
         "outcome": row["outcome"],
         # 필요 역량 (TODO 292 D)

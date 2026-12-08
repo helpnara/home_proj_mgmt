@@ -227,20 +227,16 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       ),
     );
 
-  // 저장 전에 칸 옆에서 먼저 (TODO 214 D10 · U2) — 이름 규칙 · 같은 이름 · 같은 사번 · 떠난 날 형식
+  // 저장 전에 칸 옆에서 먼저 (TODO 214 D10 · U2) — 이름 규칙 · 같은 이름 · 떠난 날 형식 (같은 사번 검사는 가정용 TODO 18 에서 뺐다)
   const nameCount = new Map<string, number>();
-  const idCount = new Map<string, number>();
   for (const person of people) {
     const name = person.name.trim();
-    const id = (person.employee_id ?? "").trim();
     if (name) nameCount.set(name, (nameCount.get(name) ?? 0) + 1);
-    if (id) idCount.set(id, (idCount.get(id) ?? 0) + 1);
   }
   const rowProblems = people.map((person) => ({
     name:
       personNameProblem(person.name) ??
       ((nameCount.get(person.name.trim()) ?? 0) > 1 ? "같은 이름이 구성원 목록에 둘 있습니다." : null),
-    id: (idCount.get((person.employee_id ?? "").trim()) ?? 0) > 1 ? "같은 사번이 둘 있습니다." : null,
     left:
       dateProblem(person.left_on, "떠난 날") ??
       (person.leader && person.left_on && isDeparted(person) ? "대표는 떠난 사람이 될 수 없습니다 — 대표를 먼저 옮기세요." : null),
@@ -254,7 +250,6 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
   // 대표 (TODO 235) — 한 명. 고르면 다른 사람의 표시는 풀린다
   const setLeader = (index: number) => setPeople((prev) => prev.map((p, i) => ({ ...p, leader: i === index })));
   const leaderRow = people.find((person) => person.leader);
-  const dupIds = [...idCount.entries()].filter(([, count]) => count > 1).map(([id]) => id);
 
   return (
     <div className="card people-card" onKeyDown={enterToSave(() => void save(), !busy && problemCount === 0)}>
@@ -531,9 +526,6 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       </aside>
       </div>
 
-      {dupIds.length > 0 && (
-        <p className="field-error people-dup-ids">같은 사번이 둘 이상입니다: {dupIds.join(", ")} — 사람마다 다른 사번이어야 저장됩니다.</p>
-      )}
       {notice && <p className="hint notice">{notice}</p>}
       {asking?.kind === "handover" && (
         <HandoverDialog

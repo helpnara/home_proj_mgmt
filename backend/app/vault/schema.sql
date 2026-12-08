@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS project (
   -- 가정용 TODO 13 — 진행일지 쓴 돈. 일지에 하나라도 있으면 effect_verified 는 그 합이고,
   -- 과제 파일에 손으로 적은 값은 effect_verified_file 에 남는다(일지 쓴 돈을 지우면 그 값으로 돌아간다)
   effect_verified_file REAL,
+  -- 가정용 TODO 18 — 처음 정한 예산(예산을 바꿔도 남는다). 처음 마감일과 같은 규칙
+  effect_expected_original REAL,
   spent_sum        REAL,
   spent_entries    INTEGER NOT NULL DEFAULT 0,
   -- 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼. 효과 금액 옆에 둔다.

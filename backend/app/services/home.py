@@ -236,6 +236,57 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
     return members
 
 
+def _spent_by_month(conn: sqlite3.Connection, year: str | None) -> dict[str, Any]:
+    """가정용 TODO 18 — 달별 쓴 돈. **진행일지에 적은 쓴 돈**만 센다(일지의 날짜가 속한 달).
+
+    과제에 손으로만 적은 쓴 돈은 언제 쓴 돈인지 모르므로 이 표에 들지 않는다. 예산 관리 안 함 과제도 뺀다.
+    해를 고르면 그 해의 1 ~ 12월(빈 달도 0 으로), 전체면 일지가 있는 달만. 속성별 · 돈 구분별은 그 달의 순액(쓴 돈 − 들어온 돈).
+    """
+    clause, params = ("AND substr(e.date, 1, 4) = ?", [year]) if year else ("", [])
+    rows = conn.execute(
+        "SELECT substr(e.date, 1, 7) AS month, COALESCE(p.type, '') AS type, COALESCE(TRIM(p.cost_kind), '') AS cost,"
+        "       SUM(CASE WHEN e.spent > 0 THEN e.spent ELSE 0 END) AS out_, SUM(CASE WHEN e.spent < 0 THEN -e.spent ELSE 0 END) AS in_,"
+        "       COUNT(*) AS n"
+        " FROM entry e JOIN project p ON p.id = e.project_id"
+        f" WHERE e.spent IS NOT NULL AND COALESCE(p.no_effect, 0) = 0 {clause}"
+        " GROUP BY month, type, cost ORDER BY month",
+        params,
+    ).fetchall()
+    months: dict[str, dict[str, Any]] = {}
+    if year:
+        for m in range(1, 13):
+            months[f"{year}-{m:02d}"] = {"month": f"{year}-{m:02d}", "spent": 0.0, "income": 0.0, "entries": 0, "by_type": {}, "by_cost": {}}
+    types: set[str] = set()
+    costs: set[str] = set()
+    for row in rows:
+        item = months.setdefault(row["month"], {"month": row["month"], "spent": 0.0, "income": 0.0, "entries": 0, "by_type": {}, "by_cost": {}})
+        net = (row["out_"] or 0) - (row["in_"] or 0)
+        item["spent"] += row["out_"] or 0
+        item["income"] += row["in_"] or 0
+        item["entries"] += row["n"]
+        type_key = row["type"] or "none"
+        cost_key = row["cost"] or "none"
+        item["by_type"][type_key] = item["by_type"].get(type_key, 0) + net
+        item["by_cost"][cost_key] = item["by_cost"].get(cost_key, 0) + net
+        types.add(type_key)
+        costs.add(cost_key)
+    out = sorted(months.values(), key=lambda item: item["month"])
+    for item in out:
+        item["spent"] = round(item["spent"], 2)
+        item["income"] = round(item["income"], 2)
+        item["by_type"] = {k: round(v, 2) for k, v in item["by_type"].items()}
+        item["by_cost"] = {k: round(v, 2) for k, v in item["by_cost"].items()}
+    type_order = [item["key"] for item in settings_service.project_types()]
+    cost_order = settings_service.classifications()["cost_kind"]
+    return {
+        "months": out,
+        "types": sorted(types, key=lambda k: (type_order.index(k) if k in type_order else len(type_order), k)),
+        "costs": sorted(costs, key=lambda k: (cost_order.index(k) if k in cost_order else len(cost_order), k)),
+        "total": round(sum(item["spent"] for item in out), 2),
+        "income": round(sum(item["income"] for item in out), 2),
+    }
+
+
 def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
     """속성별 과제 수와 금액. 상부 정리에서 자주 요구되는 절단면이다."""
     source, params = period_service.scope(year)
@@ -636,6 +687,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
         "compare": _compare(conn),
         "members": _members(conn, year, period),
         "types": _types(conn, year),
+        # 가정용 TODO 18 — 달별 쓴 돈(진행일지의 쓴 돈)
+        "spent_by_month": _spent_by_month(conn, year),
         "groups": _groups(conn, year),
         # 과제 분류 넷 중 표로 세우는 둘 · 예산의 비용구분 (TODO 136)
         "natures": _classified(conn, year, "nature"),
