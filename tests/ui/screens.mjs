@@ -262,7 +262,9 @@ async function main() {
 
   // 화면에서 난 오류는 소리 없이 사라진다. 전부 모아 두었다가 시험 끝에 따진다.
   const pageErrors = [];
-  page.on("console", (message) => message.type() === "error" && pageErrors.push(message.text()));
+  // 콘솔 오류에도 주소를 붙인다(가정용 TODO 20) — "Failed to load resource" 만으로는 어느 요청인지 알 수 없었다
+  page.on("console", (message) => message.type() === "error" &&
+    pageErrors.push(`${message.text()}${message.location()?.url ? ` @ ${message.location().url}` : ""}`));
   // 어떤 요청이 실패했는지까지 남긴다 — "404" 만으로는 어디를 봐야 할지 알 수 없다.
   page.on("response", (response) => {
     if (response.status() >= 400) pageErrors.push(`${response.status()} ${response.url()}`);
