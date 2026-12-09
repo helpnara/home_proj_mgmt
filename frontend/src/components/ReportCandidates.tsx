@@ -52,7 +52,7 @@ interface Props {
 
 export default function ReportCandidates({ meta, query }: Props) {
   // 369 — 마지막 정리 D+ 색: 기준 주기(설정)를 넘기면 노랑, 두 배를 넘기면 빨강(예전엔 14일로 굳어 있었다)
-  const cycle = meta.report_cycle_days || 7;
+  const cycle = meta.report_cycle_days || 30;  // 가정용 TODO 21 — 가족 기본 한 달
   // 읽기 전용 공유 (TODO 208) — [담기] · [묶음 비우기] 는 이 브라우저 안의 일이라 뺀다
   const readonly = isReadonly();
   const initial = new URLSearchParams(query);

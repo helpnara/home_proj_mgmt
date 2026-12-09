@@ -360,7 +360,7 @@ def test_leader_memo_and_member_answer(team):
     assert member.post(f"/api/entries/{entry['id']}/memo", json={"text": "질문"}).status_code == 403
     assert owner.post(f"/api/entries/{entry['id']}/memo", json={"text": ""}).status_code == 400
     body = owner.post(f"/api/entries/{entry['id']}/memo", json={"text": "측정 온도는?"}).json()["body"]
-    assert "> 💬 **팀장 메모**" in body and "측정 온도는?" in body and body.startswith("오늘 측정함")
+    assert "> 💬 **메모**" in body and "측정 온도는?" in body and body.startswith("오늘 측정함")
     memos = member.get("/api/projects/my-work").json()["memos_open"]
     assert [(m["entry_id"], m["memo"]) for m in memos] == [(entry["id"], "측정 온도는?")]
     # 남의 과제 일지에는 답하지 못한다 · 답할 메모가 없으면 400
@@ -381,7 +381,7 @@ def test_memo_edit_and_delete(team):
     member.post(f"/api/entries/{entry['id']}/memo/answer", json={"text": "답 첫 판"})
     # 팀장이 자기 메모를 고친다(날짜 · 이름은 그대로)
     body = owner.patch(f"/api/entries/{entry['id']}/memo/0", json={"text": "고친 질문", "expect": "오타 있는 질문"}).json()["body"]
-    assert "고친 질문" in body and "오타 있는" not in body and "💬 **팀장 메모**" in body
+    assert "고친 질문" in body and "오타 있는" not in body and "💬 **메모**" in body
     # 본 글과 다르면 409
     assert owner.patch(f"/api/entries/{entry['id']}/memo/0", json={"text": "또", "expect": "옛 글"}).status_code == 409
     # 팀원은 팀장 메모를 못 고치고, 자기 답은 고친다
@@ -412,3 +412,12 @@ def test_389_390_member_rules(team):
     assert member.post(f"/api/entries/{made['id']}/move", json={"project_id": team["theirs"]}).status_code == 403
     moved = member.post(f"/api/entries/{made['id']}/move", json={"project_id": nxt})
     assert moved.status_code == 200, moved.text
+
+
+def test_old_team_leader_memo_mark_is_still_read():
+    """가정용 TODO 21 — 기업용 판에서 쓴 `💬 **팀장 메모**` 줄도 메모로 알아본다."""
+    from app.services import entry_memos
+    body = "본문\n\n> 💬 **팀장 메모** (2026-11-30 · 엄마) 옛 질문\n"
+    assert entry_memos.waiting(body)["text"] == "옛 질문"
+    assert entry_memos.waiting(body + "> ↳ **답** (2026-12-01 · 아이) 답함\n") is None
+

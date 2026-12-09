@@ -2,7 +2,7 @@
 
 **파일이 원본이다** — 메모와 답은 따로 저장하지 않고 일지 본문 끝에 인용 줄로 붙는다:
 
-    > 💬 **팀장 메모** (2026-11-30 · 권경락) 측정 조건은 몇 도였나요?
+    > 💬 **메모** (2026-11-30 · 엄마) 타일 색은 정했나요?
     > ↳ **답** (2026-12-01 · 가팀원) 25도, 습도 40% 입니다.
 
 일지의 메모 · 답 줄 가운데 **마지막이 메모면 답할 것이 남았다**(구성원 "내 할 일" 의 답할 메모).
@@ -17,9 +17,10 @@ from typing import Any
 from .. import clock
 from .. import schemas as rules
 
-MEMO_MARK = "💬 **팀장 메모**"   # 파일 형식 — 이미 쓴 메모를 알아보도록 그대로 둔다(화면 말만 대표)
+# 가정용 TODO 21 — 새 메모는 `💬 **메모**`. 기업용 판에서 쓴 `💬 **팀장 메모**` 줄도 그대로 알아본다(파일을 고치지 않는다)
+MEMO_MARK = "💬 **메모**"
 ANSWER_MARK = "↳ **답**"
-_LINE = re.compile(r"^> (💬 \*\*팀장 메모\*\*|↳ \*\*답\*\*) \((\d{4}-\d{2}-\d{2}) · ([^)]*)\) ?(.*)$")
+_LINE = re.compile(r"^> (💬 \*\*(?:팀장 )?메모\*\*|↳ \*\*답\*\*) \((\d{4}-\d{2}-\d{2}) · ([^)]*)\) ?(.*)$")
 TEXT_MAX = 1000
 
 
@@ -82,7 +83,7 @@ def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> l
     """답을 기다리는 메모 — 과제 번호로 거를 수 있다(구성원의 내 할 일)."""
     sql = ("SELECT e.id, e.project_id, e.title, e.date, e.body, p.title AS project_title FROM entry e"
            " JOIN project p ON p.id = e.project_id WHERE e.body LIKE ?")
-    params: list[Any] = ["%팀장 메모%"]
+    params: list[Any] = ["%💬 **%메모**%"]   # 새 표식 · 옛 표식(팀장 메모) 모두
     if project_ids is not None:
         if not project_ids:
             return []

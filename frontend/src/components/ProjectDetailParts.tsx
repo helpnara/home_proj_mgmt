@@ -135,13 +135,13 @@ export function jumpTo(id: string) {
 /** 370 — 일지 본문의 메모 · 답 줄 중 마지막이 메모면 답할 것이 남았다(서버 entry_memos.waiting 과 같은 규칙) */
 export function hasWaitingMemo(body: string | null | undefined): boolean {
   const marks = (body ?? "").split("\n").map((line) => line.trim())
-    .filter((line) => line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));
+    .filter((line) => line.startsWith("> 💬 **메모**") || line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));  // 가정용 TODO 21 — 옛 표식도
   return marks.length > 0 && marks[marks.length - 1].startsWith("> 💬");
 }
 
 /** 383 — 일지 본문을 "본문" 과 끝의 메모 · 답 덩어리로 나눈다. 메모 줄이 본문 중간에 섞여 있으면 나누지 않는다(그대로 그림) */
 export type MemoMark = { kind: "memo" | "answer"; date: string; by: string; text: string; index: number };
-const MEMO_LINE = /^> (💬 \*\*팀장 메모\*\*|↳ \*\*답\*\*) \((\d{4}-\d{2}-\d{2}) · ([^)]*)\) ?(.*)$/;
+const MEMO_LINE = /^> (💬 \*\*(?:팀장 )?메모\*\*|↳ \*\*답\*\*) \((\d{4}-\d{2}-\d{2}) · ([^)]*)\) ?(.*)$/;
 export function splitMemos(body: string | null | undefined): { main: string; tail: string; marks: MemoMark[] } {
   const text = body ?? "";
   const lines = text.split("\n");

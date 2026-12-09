@@ -5808,6 +5808,19 @@ async function main() {
     }
   });
 
+  console.log("\n[가정용 21] 도움말 새 기능 · 정리 기준 주기 한 달");
+  await check("도움말에 돈 · 되풀이 카드와 홈 새 상자 설명 · 설정 정리 기준 주기 기본 30일", async () => {
+    await go("#/help");
+    await page.locator("[data-testid=help-money-repeat]").waitFor({ timeout: 8000 });
+    const help = await page.locator("[data-testid=help-money-repeat]").innerText();
+    expect(help.includes("되풀이") && help.includes("처음 예산") && help.includes("Ctrl"), "돈 · 되풀이 카드");
+    expect((await page.locator("[data-testid=help-home-new]").innerText()).includes("다가오는 일"), "홈 새 상자 설명");
+    await go("#/settings?tab=report");
+    const input = page.locator("[data-testid=report-cycle-card] input");
+    await input.waitFor({ timeout: 8000 });
+    equal(await input.inputValue(), "30", "정리 기준 주기 기본");
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

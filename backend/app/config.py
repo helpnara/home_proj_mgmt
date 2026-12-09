@@ -93,37 +93,7 @@ CLASSIFICATION_LABELS: dict[str, str] = {key: label for key, label, _ in CLASSIF
 # 가정용 TODO 12 — 속성 목록에 이 속성이 없으면(가족용 속성) 분류 칸은 **모든 과제**의 칸이다 — services/settings.classified_type
 CLASSIFIED_TYPE = "smart"
 
-# 접수 상태 (TODO 136). 세 번째 값은 **풀에 담겨 있는가** — 아직 판정이 안 났거나 보류된 것.
-# 풀은 상태가 아니라 화면이다. `pooled` 같은 상태를 따로 두면 "검토중" 과 겹쳐 둘 다 흐려진다.
-INTAKE_STATUSES: list[tuple[str, str, bool]] = [
-    ("received", "접수", True),
-    ("reviewing", "검토중", True),
-    ("on_hold", "보류", True),
-    ("started", "착수", False),
-    ("rejected", "반려", False),
-    ("transferred", "이관", False),
-    ("merged", "병합", False),
-]
-INTAKE_STATUS_KEYS: list[str] = [key for key, _, _ in INTAKE_STATUSES]
-INTAKE_STATUS_LABELS: dict[str, str] = {key: label for key, label, _ in INTAKE_STATUSES}
-INTAKE_POOL_STATUSES: tuple[str, ...] = tuple(key for key, _, pool in INTAKE_STATUSES if pool)
-# 판정 — 풀에서 나가는 길. 착수는 승격으로만 간다(과제가 함께 생긴다).
-INTAKE_DECISIONS: tuple[str, ...] = ("rejected", "transferred", "merged", "on_hold")
-INTAKE_PRIORITIES: list[str] = ["상", "중", "하"]
-
-# 구성원 역량 이력의 구분 (TODO 72). 과제의 '속성'과 다른 축이다.
-# 기록 단위는 **사람**이다 — 한 행사에 세 명이 가면 기록도 세 건이다.
-ACTIVITY_KINDS: list[tuple[str, str]] = [
-    ("education", "교육"),
-    ("seminar", "세미나"),
-    ("expo", "박람회"),
-    ("conference", "학회"),
-    ("certificate", "자격·인증"),
-    ("other", "기타"),
-]
-ACTIVITY_KIND_KEYS: list[str] = [key for key, _ in ACTIVITY_KINDS]
-ACTIVITY_KIND_LABELS: dict[str, str] = dict(ACTIVITY_KINDS)
-DEFAULT_ACTIVITY_KIND = "education"
+# 가정용 TODO 21 — 접수 상태 · 판정 · 우선순위와 구성원 역량 이력 구분은 뺐다(기능은 TODO 2 에서 빠짐)
 TYPE_LABELS: dict[str, str] = {key: label for key, label in [*LEGACY_PROJECT_TYPES, *PROJECT_TYPES]}
 
 # 예전 값 → 새 값. 상태로 잘못 들어가 있던 '성격'은 속성으로 옮긴다.
@@ -152,7 +122,7 @@ class Settings:
     # 295 — 체험 자료(demo) · 내 자료(mine). `--vault` 로 켜면 내 자료로 고정(fixed)
     mode: str = "mine"
     mode_fixed: bool = True
-    report_cycle_days: int = 7  # 정리 후보 점수의 기준 주기
+    report_cycle_days: int = 30  # 정리 후보 점수의 기준 주기 (가정용 TODO 21 — 한 달)
     version_keep_days: int = 365  # 이전 버전 보관 기간 (2026-09-02 사용자 확정)
 
     @property

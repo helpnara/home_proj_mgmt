@@ -45,7 +45,7 @@ export default function ReportCycleCard({ current, onSaved }: { current: number;
     <div className="card" data-testid="report-cycle-card">
       <IconTitle icon={Gauge}>정리 기준 주기</IconTitle>
       <CardIntro id="report-cycle">
-        마지막 정리에서 <b>이 날수가 지나면 "정리가 밀렸다"</b>고 봅니다. 매주 정리하면 7일, 격주면 14일이 맞습니다.
+        마지막 정리에서 <b>이 날수가 지나면 "정리가 밀렸다"</b>고 봅니다. 가족 기본은 <b>한 달(30일)</b>입니다 — 매주 정리하면 7일, 격주면 14일로 바꾸세요.
         <br />
         홈의 <b>오래 정리되지 않은 과제</b>에는 이 날수를 넘긴 과제만 서고, 주간정리의 <b>마지막 정리</b> 칸은 이 날수를 넘기면 노랗게,
         두 배를 넘기면 빨갛게 보입니다.

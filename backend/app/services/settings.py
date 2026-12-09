@@ -57,7 +57,7 @@ DEFAULTS: dict[str, Any] = {
     # 335 — 첨부 한 개의 최대 크기(MB). 넘으면 올리기 전에 거절한다 — 수 GB 파일 하나로 서버 PC 가 멈추지 않게
     "attach_max_mb": 2048,
     # 369 — 정리 기준 주기(일). 마지막 정리에서 이 날수가 지나면 홈 "오래 정리되지 않은 과제" 에 서고, 주간 정리의 D+ 가 노랗게(두 배면 빨갛게)
-    "report_cycle_days": 7,
+    "report_cycle_days": 30,   # 가정용 TODO 21 — 가족은 한 달에 한 번 정리(기업용 7일)
     # 백업에 첨부(assets)를 넣지 않는다 (TODO 202 · 197) — 첨부가 GB 단위면 백업이 조용히 실패했다.
     # 끄면(False, 기본) 지금처럼 전부 넣는다. 백업 서비스가 읽는다.
     "backup_skip_assets": False,
@@ -208,6 +208,8 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             # 가정용 TODO 12 — 분류 목록도 같은 갈림: 새로 설치한 집은 가족용 목록을 적어 둔다
             current["classifications"] = default_classifications(fresh=True)
         first["money_unit"] = "만원"   # 가정용 TODO 7 — 처음부터 만원으로 적는 집은 억원 → 만원 바꾸기를 하지 않는다(money_unit.py)
+    if "report_cycle_days" in updates:
+        first[REPORT_CYCLE_SET] = True   # 가정용 TODO 21 — 사람이 직접 정한 주기(7 이어도 그대로 쓴다)
     write_atomic(_path(), json.dumps({**_unknown_stored(), **current, **first}, ensure_ascii=False, indent=2) + "\n")
     return current
 
@@ -330,19 +332,24 @@ def person_name(value: object, field: str = "person") -> str:
     return name
 
 
-# ── 역량 사전 (TODO 260) ────────────────────
+# 가정용 TODO 21 — 역량 사전 · 면담 기본 구분은 뺐다(기능은 TODO 2 에서 빠짐)
 
-# ── 구성원 면담 (TODO 182) ────────────────────
 
-DEFAULT_MEETING_KINDS = ["정기", "목표 설정", "중간 점검", "수시", "고충"]
+# 가정용 TODO 21 — 기업용 판의 기본 7일. 저장할 때 모든 값을 적으므로 손대지 않은 집에도 7 이 적혀 있다 —
+# 사람이 [정리 기준 주기]를 직접 저장한 적이 없으면(표식 없음) 7 은 옛 기본값으로 보고 가족 기본(30일)을 쓴다
+LEGACY_REPORT_CYCLE = 7
+REPORT_CYCLE_SET = "report_cycle_set"
 
 
 def report_cycle_days() -> int:
-    """369 — 정리 기준 주기(일). 설정에 없거나 이상하면 기본 7."""
+    """369 — 정리 기준 주기(일). 설정에 없거나 이상하면 기본(가정용 30일)."""
     try:
-        return max(1, int(load()["report_cycle_days"]))
+        value = max(1, int(load()["report_cycle_days"]))
     except (TypeError, ValueError, KeyError):
         return int(DEFAULTS["report_cycle_days"])
+    if value == LEGACY_REPORT_CYCLE and not _unknown_stored().get(REPORT_CYCLE_SET):
+        return int(DEFAULTS["report_cycle_days"])
+    return value
 
 
 def leader_name(stored: dict[str, Any] | None = None) -> str:
