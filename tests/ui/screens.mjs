@@ -4725,6 +4725,9 @@ async function main() {
       equal(await box.getByRole("button", { name: "그만두기" }).count(), 1, "그만두기");
       equal(await page.locator("[data-restore-card] input[type=file]").isDisabled(), true, "도는 동안 파일 고르기 막힘");
     } finally {
+      // 가짜 작업을 걷기 **전에** 화면을 떠난다 — 남아 있으면 1초마다 묻는 진행이 진짜 서버로 가 404 가 났다(가끔, 가정용 TODO 21)
+      await go("#/");
+      await page.waitForTimeout(300);
       await page.unroute("**/api/backup/restore/jobs/**");
     }
   });
