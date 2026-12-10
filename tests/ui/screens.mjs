@@ -4161,7 +4161,7 @@ async function main() {
       await check("수행 이력의 [삭제] — 첨부도 함께 간다고 묻고, 과제 첨부 목록에서 사라진다", async () => {
         await go(`#/projects/${made.id}`);
         let asked = "";
-        page.once("dialog", async (dialog) => { asked = dialog.message(); await dialog.accept(); });
+        page.once("dialog", (dialog) => { asked = dialog.message(); });   // 받는 것은 위에 걸린 page.on("dialog")
         await page.locator("li.entry", { hasText: entryTitle }).getByRole("button", { name: "삭제", exact: true }).click();
         await page.waitForTimeout(1200);
         expect(asked.includes("첨부도 함께"), `묻는 말: ${asked}`);
@@ -5837,7 +5837,7 @@ async function main() {
       await bar.getByLabel("한꺼번에 할 일").selectOption("repeat_tidy");
       expect(await bar.locator("[data-testid=repeat-tidy-hint]").isVisible(), "정리 안내");
       let asked = "";
-      page.once("dialog", async (dialog) => { asked = dialog.message(); await dialog.accept(); });
+      page.once("dialog", (dialog) => { asked = dialog.message(); });   // 받는 것은 위에 걸린 page.on("dialog")
       await bar.getByRole("button", { name: "적용" }).click();
       await page.locator("[data-testid=toast-info]", { hasText: "해마다 되풀이 과제로 정리했습니다" }).waitFor({ timeout: 8000 });
       expect(asked.includes("「24년 정리시험 가계부」→「정리시험 가계부」"), `미리보기: ${asked.slice(0, 200)}`);
