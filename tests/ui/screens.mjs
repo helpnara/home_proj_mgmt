@@ -4161,7 +4161,7 @@ async function main() {
       await check("수행 이력의 [삭제] — 첨부도 함께 간다고 묻고, 과제 첨부 목록에서 사라진다", async () => {
         await go(`#/projects/${made.id}`);
         let asked = "";
-        page.once("dialog", (dialog) => { asked = dialog.message(); });   // 받는 것은 위에 걸린 page.on("dialog")
+        page.once("dialog", async (dialog) => { asked = dialog.message(); await dialog.accept(); });
         await page.locator("li.entry", { hasText: entryTitle }).getByRole("button", { name: "삭제", exact: true }).click();
         await page.waitForTimeout(1200);
         expect(asked.includes("첨부도 함께"), `묻는 말: ${asked}`);
