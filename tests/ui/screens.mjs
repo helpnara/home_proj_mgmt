@@ -5862,12 +5862,13 @@ async function main() {
   });
 
   await check("진행일지 쓴 돈 이름이 한 줄 · 입력칸이 제목 칸과 같은 높이", async () => {
-    const made = await api.post("/api/projects", { title: "쓴 돈 칸 시험", status: "in_progress" });
+    const made = await api.post("/api/projects", { title: "쓴 돈 칸 시험", status: "in_progress", effect_expected: 50 });   // 쓴 돈 칸은 예산이 있는 과제에만
     try {
       await go(`#/projects/${made.id}`);
       await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
       const spent = page.locator("label.entry-spent");
       await spent.waitFor({ timeout: 8000 });
+      await page.waitForTimeout(600);   // 편집기가 열리며 자리 잡을 때까지
       const label = (await spent.innerText()).split("\n")[0];
       expect(label.includes("쓴 돈") && label.includes("(만원)"), `한 줄 이름: ${label}`);
       const spentBox = await spent.locator("input").boundingBox();
