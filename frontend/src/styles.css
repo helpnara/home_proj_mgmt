@@ -2346,6 +2346,12 @@ a.bar-col.on .bar { box-shadow: 0 0 0 2px var(--text); }
   .home-week-cols.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .home-week-col { min-width: 0; }
+/* 가정용 TODO 22 — 한 단일 때 넓으면 상자를 두 단으로 흘린다(높이가 맞게). 상자는 쪼개지지 않고, 단 이름은 두 단에 걸친다 */
+@media (min-width: 1100px) {
+  .home-week-col.flow { columns: 2; column-gap: 20px; }
+  .home-week-col.flow > .wk-col-title { column-span: all; }
+  .home-week-col.flow > .wk-box { break-inside: avoid; display: inline-block; width: 100%; }
+}
 /* 팀원역량 [사람별] — 합계와 먼저 볼 사람을 나란히, 숫자 칸은 줄을 채운다 */
 .skills-top { display: grid; gap: 14px; align-items: stretch; margin-bottom: 16px; }
 .skills-top > .card { margin: 0; }

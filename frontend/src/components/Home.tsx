@@ -516,7 +516,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
 
   // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
   const scheduleSide = teamEdits.length > 0;
-  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;
+  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || (week.upcoming?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
   const todo = (
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
@@ -625,7 +625,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         </section>
       )}
       </div>}
-      {reportSide && <div className="home-week-col">
+      {/* 가정용 TODO 22 — 한 단뿐이면(고친 것이 없음) 넓은 화면에서 상자를 두 단으로 흘려 채운다(오른쪽이 비어 보였다) */}
+      {reportSide && <div className={scheduleSide ? "home-week-col" : "home-week-col flow"}>
       <h3 className="wk-col-title">정리 · 과제</h3>
       {/* 회고를 적을 과제 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
       {retroDue.length > 0 && (
