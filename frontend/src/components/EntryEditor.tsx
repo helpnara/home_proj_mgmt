@@ -479,7 +479,8 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
         </label>
         {showSpent && (
           <label className="entry-spent">
-            쓴 돈 <span className="muted">(만원)</span>
+            {/* 가정용 TODO 22 — 이름을 한 묶음으로(칸 이름이 세로로 쌓여 "(만원)" 이 다음 줄로 갔다) */}
+            <span>쓴 돈 <span className="muted">(만원)</span></span>
             <input
               value={spent}
               inputMode="decimal"
