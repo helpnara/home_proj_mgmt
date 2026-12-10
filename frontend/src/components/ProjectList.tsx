@@ -4,7 +4,7 @@ import { notifyError, notifyInfo } from "../notify";
 import { isManager } from "../me";
 import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
-import { budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, sinceText, sumBy, useLatest } from "../util";
+import { budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, repeatLabel, sinceText, sumBy, useLatest } from "../util";
 import { storageGet, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 import ProblemsBanner from "./ProblemsBanner";
@@ -124,6 +124,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   // 조건은 주소에서 시작한다. 처음 열 때든, 과제를 정리 돌아왔을 때든 같은 길이다.
   const [filters, setFilters] = useState(() => readFilters(new URLSearchParams(query)));
+  // 가정용 TODO 22 — 되풀이 과제의 끝난 지난 회차(다음 번이 이미 있음)는 기본으로 숨긴다. 상태 · 완료일로 거를 때는 숨기지 않는다(홈 숫자와 맞게)
+  const [allRounds, setAllRounds] = useState(false);
   const showClasses =
     (!!meta.classified_type && filters.type === meta.classified_type) || meta.classifications.some((info) => Boolean(filters[info.key]));
   const [view, setView] = useState<"table" | "board">(
@@ -215,7 +217,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   };
 
   // 합계 줄이 더하는 예산 — 연도를 골랐으면 **그 해에 세는 것만**(끝나는 해가 그 해). 홈의 금액과 같다 (TODO 181)
-  const rows = projects ?? [];
+  const roundsHideable = !filters.status && !filters.done_year;
+  const pastRounds = roundsHideable ? (projects ?? []).filter((p) => p.repeat_next && p.status === "done") : [];
+  const rows = allRounds ? projects ?? [] : (projects ?? []).filter((p) => !pastRounds.includes(p));
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
     filters.year === ALL_YEARS ? rows : rows.filter((p) => !p.effect_year || p.effect_year === filters.year);
@@ -488,6 +492,20 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       {projects === null && !error && <p className="hint list-loading">불러오는 중…</p>}
 
+      {/* 가정용 TODO 22 — 되풀이 과제의 지난 회차 */}
+      {projects !== null && pastRounds.length > 0 && (
+        <p className="hint past-rounds" data-testid="past-rounds">
+          {allRounds ? (
+            <>되풀이 과제의 지난 회차 {pastRounds.length}건도 보는 중 </>
+          ) : (
+            <>되풀이 과제의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 과제 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
+          )}
+          <button type="button" className="link-button" onClick={() => setAllRounds((now) => !now)}>
+            {allRounds ? "지난 회차 숨기기" : "지난 회차 보기"}
+          </button>
+        </p>
+      )}
+
       {projects !== null && view === "board" && <ProjectBoard meta={meta} projects={rows} year={filters.year === ALL_YEARS ? undefined : filters.year} />}
 
       {/* 353 — 여러 개 골라 한꺼번에(대표 · 관리자). 고른 것이 있을 때만 선다 */}
@@ -726,13 +744,41 @@ function lastReportCell(project: Project) {
  * (상태를 바꾸면 과제마다 진행일지에 줄이 남는다). 실패한 과제는 이유와 함께 알림에.
  */
 function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; onDone: () => void; onClear: () => void }) {
-  const [action, setAction] = useState<"status" | "group" | "add_tags" | "remove_tags" | "no_report" | "archive">("status");
+  const [action, setAction] = useState<"status" | "group" | "add_tags" | "remove_tags" | "no_report" | "archive" | "repeat_tidy">("status");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const needsText = action === "group" || action === "add_tags" || action === "remove_tags";
-  const ready = action === "archive" || action === "no_report" || (action === "status" ? Boolean(value) : needsText && (action === "group" || value.trim()));
+  const ready = action === "archive" || action === "no_report" || action === "repeat_tidy" || (action === "status" ? Boolean(value) : needsText && (action === "group" || value.trim()));
+
+  // 가정용 TODO 22 — 해마다 되풀이로 정리: 미리보기를 보여 주고 확인을 받은 뒤 바꾼다
+  async function applyRepeatTidy() {
+    setBusy(true);
+    try {
+      const { plan } = await api.repeatTidy(ids, true);
+      const lines = plan.map((item) => {
+        const parts = [item.old_title !== item.title ? `「${item.old_title}」→「${item.title}」` : `「${item.title}」`];
+        parts.push(`되풀이 ${repeatLabel(item.repeat)}`);
+        if (item.due_date) parts.push(`마감 ${item.due_date}`);
+        if (item.previous) parts.push(`지난 번 ${item.previous}`);
+        return `· ${item.id} ${parts.join(" · ")}`;
+      });
+      if (!window.confirm(`해마다 되풀이 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 같은 이름끼리는 해 순서로 이어 단계 흐름에 섭니다. 마감은 비어 있을 때만 그 해 12-31 로 적습니다.`)) return;
+      const result = await api.repeatTidy(ids, false);
+      if (result.failed.length) {
+        notifyError(`${result.done.length}개는 정리했고 ${result.failed.length}개는 못 했습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
+      } else {
+        notifyInfo(`${result.done.length}개를 해마다 되풀이 과제로 정리했습니다.`);
+      }
+      onDone();
+    } catch (err) {
+      notifyError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function apply() {
+    if (action === "repeat_tidy") return applyRepeatTidy();
     const tags = value.split(",").map((tag) => tag.trim()).filter(Boolean);
     const payload: Record<string, unknown> = { ids };
     if (action === "status") payload.status = value;
@@ -769,6 +815,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         <option value="add_tags">태그 더하기</option>
         <option value="remove_tags">태그 빼기</option>
         <option value="no_report">정리 불필요</option>
+        <option value="repeat_tidy">해마다 되풀이로 정리</option>
         <option value="archive">삭제 보관함으로</option>
       </select>
       {action === "status" && (
@@ -794,6 +841,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       </button>
       <button className="ghost small" onClick={onClear}>고름 풀기</button>
       {action === "status" && <span className="hint">상태를 바꾸면 과제마다 진행일지에 한 줄이 남습니다</span>}
+      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 해마다 되풀이로 · 같은 이름끼리 해 순서로 잇습니다(적용 전에 미리 보여 줍니다)</span>}
     </div>
   );
 }

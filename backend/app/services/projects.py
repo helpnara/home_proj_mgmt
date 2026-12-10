@@ -1,6 +1,8 @@
 """과제 생성·수정. 파일을 먼저 쓰고 인덱스를 갱신한다."""
 from __future__ import annotations
 
+import re
+
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1045,6 +1047,8 @@ def _create_next_repeat(conn: sqlite3.Connection, directory: Path, meta: dict[st
         "no_effect": _truthy(meta.get("no_effect")),
         "repeat": meta.get("repeat"),
         "repeat_from": meta.get("id"),
+        # 가정용 TODO 22 — 지난 번을 **선행 과제**로 잇는다: 과제 머리의 단계 흐름 · 로드맵에 해마다의 줄기로 선다
+        "predecessors": [meta.get("id")],
         "body": body,
         **{key: meta.get(key) for key in CLASSIFICATION_KEYS},
     }
@@ -1263,3 +1267,89 @@ def archive_project(conn: sqlite3.Connection, project_id: str) -> None:
     conn.execute("DELETE FROM project WHERE id = ?", (project_id,))
     conn.execute("DELETE FROM search_fts WHERE project_id = ?", (project_id,))
     conn.commit()
+
+
+# 가정용 TODO 22 — [해마다 되풀이로 정리]: 해마다 새로 만들어 온 "계속 돌보는 일"(경조사 가계부 · 노후준비 · 차량관리)을
+# 되풀이 과제 줄기로 바꾼다. 이름 앞 연도("26년 " · "2026년 ")를 빼고, 되풀이 해마다, 마감이 비면 그 해 12-31,
+# 같은 이름끼리는 해 순서대로 선행 과제 · repeat_from/repeat_next 로 잇는다.
+# 두 자리는 20~39 만 연도로 본다("10년 적금"은 그대로). 뒤쪽은 네 자리만("(2025)" · "2025년")
+_YEAR_HEAD = re.compile(r"^\s*(?:20\d{2}|[23]\d)\s*년도?\s*[-·:]?\s*")
+_YEAR_TAIL = re.compile(r"\s*(?:\(\s*20\d{2}\s*(?:년도?)?\s*\)|20\d{2}\s*년도?)\s*$")
+
+
+def tidy_title(title: str) -> str:
+    """이름 앞뒤의 연도 말을 뺀다. 빼고 나서 빈 이름이면 그대로 둔다."""
+    cleaned = _YEAR_HEAD.sub("", title or "")
+    cleaned = _YEAR_TAIL.sub("", cleaned).strip()
+    return cleaned or (title or "").strip()
+
+
+def repeat_tidy_plan(conn: sqlite3.Connection, ids: list[str]) -> list[dict[str, Any]]:
+    """고른 과제를 어떻게 바꿀지 — 저장하지 않는다. 같은 이름(연도 뺀)끼리 해 순서로 묶는다."""
+    rows = []
+    for project_id in ids:
+        row = conn.execute(
+            "SELECT id, title, start_date, due_date, status, repeat FROM project WHERE id = ?", (project_id,)).fetchone()
+        if row is None:
+            raise KeyError(project_id)
+        rows.append(dict(row))
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(tidy_title(row["title"]), []).append(row)
+    plan: list[dict[str, Any]] = []
+    for title, members in groups.items():
+        members.sort(key=lambda r: (str(r["start_date"] or r["id"]), r["id"]))
+        previous: str | None = None
+        for row in members:
+            year = str(row["start_date"] or row["id"])[:4]
+            item: dict[str, Any] = {
+                "id": row["id"],
+                "old_title": row["title"],
+                "title": title,
+                "repeat": row["repeat"] if row["repeat"] in REPEATS else "1y",
+                "due_date": row["due_date"] or (f"{year}-12-31" if year.isdigit() else None),
+                "previous": previous,
+            }
+            plan.append(item)
+            previous = row["id"]
+    return plan
+
+
+def repeat_tidy(conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
+    """계획대로 바꾼다. 과제마다 보통의 저장 길(update_project)로 고치고, 되풀이 고리만 파일에 직접 적는다."""
+    plan = repeat_tidy_plan(conn, ids)
+    done: list[str] = []
+    failed: list[dict[str, str]] = []
+    for item in plan:
+        try:
+            current = conn.execute("SELECT title, due_date, repeat FROM project WHERE id = ?", (item["id"],)).fetchone()
+            changes: dict[str, Any] = {}
+            if item["title"] != current["title"]:
+                changes["title"] = item["title"]
+            if item["repeat"] != current["repeat"]:
+                changes["repeat"] = item["repeat"]
+            if item["due_date"] and not current["due_date"]:
+                changes["due_date"] = item["due_date"]
+            if item["previous"]:
+                stored = _predecessors_of(conn, item["id"])
+                if item["previous"] not in stored:
+                    changes["predecessors"] = [*stored, item["previous"]]
+            if changes:
+                update_project(conn, item["id"], changes)
+            if item["previous"]:
+                for project_id, key, value in ((item["id"], "repeat_from", item["previous"]),
+                                               (item["previous"], "repeat_next", item["id"])):
+                    directory = project_dir(conn, project_id)
+                    index_md = directory / "index.md"
+                    doc = md.load(index_md)
+                    if doc.meta.get(key) != value:
+                        doc.meta[key] = value
+                        md.save(index_md, md.MarkdownDoc(md.merge_meta(doc.meta, {}), doc.body))
+                        index_project(conn, directory)
+                conn.commit()
+            done.append(item["id"])
+        except KeyError:
+            failed.append({"id": item["id"], "error": "과제를 찾을 수 없습니다."})
+        except (ValueError, md.ExternalChangeError, paths.FileInUseError) as exc:
+            failed.append({"id": item["id"], "error": str(exc)})
+    return {"done": done, "failed": failed, "plan": plan}

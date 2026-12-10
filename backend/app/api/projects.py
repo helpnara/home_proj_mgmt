@@ -513,6 +513,27 @@ def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db))
     return {"done": done, "failed": failed}
 
 
+class RepeatTidy(BaseModel):
+    """가정용 TODO 22 — [해마다 되풀이로 정리]. dry_run 이면 바꿀 계획만 돌려준다."""
+    ids: list[str]
+    dry_run: bool = False
+
+
+@router.post("/repeat-tidy")
+def repeat_tidy(payload: RepeatTidy, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    ids = list(dict.fromkeys(i for i in payload.ids if i))
+    if not ids:
+        raise HTTPException(status_code=400, detail="과제를 하나 이상 고르세요.")
+    if len(ids) > 200:
+        raise HTTPException(status_code=400, detail="한 번에 200개까지 정리할 수 있습니다.")
+    try:
+        if payload.dry_run:
+            return {"plan": svc.repeat_tidy_plan(conn, ids), "done": [], "failed": []}
+        return svc.repeat_tidy(conn, ids)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"과제를 찾을 수 없습니다: {exc.args[0]}") from exc
+
+
 class MemberRequest(BaseModel):
     kind: str
     note: str = ""

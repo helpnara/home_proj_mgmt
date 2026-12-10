@@ -34,6 +34,7 @@ def test_finishing_a_repeat_project_makes_the_next_one_once(client):
     assert new["start_date"] == "2027-01-10" and new["due_date"] == "2027-01-31"
     assert new["effect_expected"] == 15 and new["repeat"] == "1y" and new["repeat_from"] == first["id"]
     assert new["completed_at"] is None
+    assert new["predecessors"] == [first["id"]]   # 가정용 TODO 22 — 단계 흐름으로 이어짐
 
     # 다시 진행중 → 완료로 바꿔도 또 만들지 않는다
     client.patch(f"/api/projects/{first['id']}", json={"status": "in_progress"})
@@ -92,3 +93,48 @@ def test_year_review_markdown(client):
                   "## 달별 쓴 돈", "| 2월 | 40 |", "## 2027년에 다시 할 일 (되풀이)", "마감 2027-03-31"):
         assert piece in text, piece
     assert client.get("/api/year-review/20x6").status_code == 422
+
+
+def test_tidy_title_drops_year_words():
+    from app.services.projects import tidy_title
+    assert tidy_title("26년 경조사 가계부") == "경조사 가계부"
+    assert tidy_title("2026년 노후준비") == "노후준비"
+    assert tidy_title("2026년도 차량관리") == "차량관리"
+    assert tidy_title("차량관리 (2025)") == "차량관리"
+    assert tidy_title("12월 연말 가족여행") == "12월 연말 가족여행"
+    assert tidy_title("2026년") == "2026년"
+
+
+def test_repeat_tidy_links_same_names_by_year(client):
+    """가정용 TODO 22 C — 연도 말을 빼고, 해마다 · 마감 12-31 · 같은 이름끼리 해 순서로 잇는다."""
+    old = _project(client, title="25년 경조사 가계부", start_date="2025-01-01", due_date=None, repeat=None)
+    new = _project(client, title="26년 경조사 가계부", start_date="2026-01-01", due_date=None, repeat=None)
+    other = _project(client, title="2026년 노후준비", start_date="2026-01-01", due_date="2026-06-30", repeat=None)
+    ids = [new["id"], old["id"], other["id"]]
+
+    plan = client.post("/api/projects/repeat-tidy", json={"ids": ids, "dry_run": True}).json()["plan"]
+    assert {p["title"] for p in plan} == {"경조사 가계부", "노후준비"}
+    assert client.get(f"/api/projects/{new['id']}").json()["title"] == "26년 경조사 가계부"   # 미리보기는 안 바꿈
+
+    result = client.post("/api/projects/repeat-tidy", json={"ids": ids}).json()
+    assert sorted(result["done"]) == sorted(ids) and result["failed"] == []
+    a = client.get(f"/api/projects/{old['id']}").json()
+    b = client.get(f"/api/projects/{new['id']}").json()
+    c = client.get(f"/api/projects/{other['id']}").json()
+    assert a["title"] == b["title"] == "경조사 가계부" and c["title"] == "노후준비"
+    assert a["repeat"] == b["repeat"] == c["repeat"] == "1y"
+    assert a["due_date"] == "2025-12-31" and b["due_date"] == "2026-12-31" and c["due_date"] == "2026-06-30"
+    assert b["predecessors"] == [old["id"]] and b["repeat_from"] == old["id"] and a["repeat_next"] == new["id"]
+    assert c["predecessors"] == [] and c["repeat_from"] is None
+
+    # 두 번 해도 그대로
+    again = client.post("/api/projects/repeat-tidy", json={"ids": ids}).json()
+    assert again["failed"] == []
+    assert client.get(f"/api/projects/{new['id']}").json()["predecessors"] == [old["id"]]
+    assert client.post("/api/projects/repeat-tidy", json={"ids": []}).status_code == 400
+
+
+def test_tidy_title_keeps_non_year_numbers():
+    from app.services.projects import tidy_title
+    assert tidy_title("10년 적금") == "10년 적금"
+    assert tidy_title("경조사 가계부 2026년") == "경조사 가계부"

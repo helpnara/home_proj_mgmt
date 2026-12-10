@@ -5824,6 +5824,61 @@ async function main() {
     equal(await input.inputValue(), "30", "정리 기준 주기 기본");
   });
 
+  console.log("\n[가정용 22] 써 보며 모은 불편한 점 — 지난 회차 숨기기 · 해마다 되풀이로 정리");
+  await check("고른 과제를 [해마다 되풀이로 정리] → 이름의 연도가 빠지고 해 순서로 이어짐 · 끝난 지난 회차는 목록에서 숨김", async () => {
+    const a = await api.post("/api/projects", { title: "24년 정리시험 가계부", status: "done", start_date: "2024-01-01", completed_at: "2024-12-31" });
+    const b = await api.post("/api/projects", { title: "25년 정리시험 가계부", status: "in_progress", start_date: "2025-01-01" });
+    try {
+      await go("#/projects?year=all&find=" + encodeURIComponent("정리시험"));
+      const table = page.locator(".project-table");
+      await table.getByLabel(`${a.id} 고르기`).waitFor({ timeout: 8000 });
+      await page.locator("[data-testid=pick-all]").check();
+      const bar = page.locator("[data-testid=bulk-bar]");
+      await bar.getByLabel("한꺼번에 할 일").selectOption("repeat_tidy");
+      expect(await bar.locator("[data-testid=repeat-tidy-hint]").isVisible(), "정리 안내");
+      let asked = "";
+      page.once("dialog", async (dialog) => { asked = dialog.message(); await dialog.accept(); });
+      await bar.getByRole("button", { name: "적용" }).click();
+      await page.locator("[data-testid=toast-info]", { hasText: "해마다 되풀이 과제로 정리했습니다" }).waitFor({ timeout: 8000 });
+      expect(asked.includes("「24년 정리시험 가계부」→「정리시험 가계부」"), `미리보기: ${asked.slice(0, 200)}`);
+      const na = await api.get(`/api/projects/${a.id}`);
+      const nb = await api.get(`/api/projects/${b.id}`);
+      equal(na.title, "정리시험 가계부", "이름에서 연도 빠짐");
+      equal(nb.repeat, "1y", "되풀이 해마다");
+      equal(nb.due_date, "2025-12-31", "빈 마감은 그 해 12-31");
+      equal(nb.predecessors.join(), a.id, "지난 해가 선행 과제");
+      equal(na.repeat_next, b.id, "지난 번에 다음 번 번호");
+
+      await page.reload(); await page.waitForTimeout(900);
+      const hint = page.locator("[data-testid=past-rounds]");
+      await hint.waitFor({ timeout: 8000 });
+      expect((await hint.innerText()).includes("지난 회차 1건"), `숨김 안내: ${await hint.innerText()}`);
+      equal(await table.getByLabel(`${a.id} 고르기`).count(), 0, "끝난 지난 회차는 숨김");
+      await hint.getByRole("button", { name: "지난 회차 보기" }).click();
+      await table.getByLabel(`${a.id} 고르기`).waitFor({ timeout: 3000 });
+    } finally {
+      await api.patch(`/api/projects/${b.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("진행일지 쓴 돈 이름이 한 줄 · 입력칸이 제목 칸과 같은 높이", async () => {
+    const made = await api.post("/api/projects", { title: "쓴 돈 칸 시험", status: "in_progress" });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
+      const spent = page.locator("label.entry-spent");
+      await spent.waitFor({ timeout: 8000 });
+      const label = (await spent.innerText()).split("\n")[0];
+      expect(label.includes("쓴 돈") && label.includes("(만원)"), `한 줄 이름: ${label}`);
+      const spentBox = await spent.locator("input").boundingBox();
+      const titleBox = await page.locator(".entry-editor label", { hasText: "제목" }).first().locator("input").boundingBox();
+      expect(spentBox && titleBox && Math.abs(spentBox.y - titleBox.y) < 4, `높이: ${spentBox?.y} / ${titleBox?.y}`);
+    } finally {
+      await go("#/");
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

@@ -1,6 +1,6 @@
 import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
-import type { Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, Visitor } from "./types";
+import type { RepeatTidyItem, Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
 import { isManager } from "./me";
 
@@ -158,6 +158,12 @@ export const api = {
   /** 353 — 여러 과제 한꺼번에(상태 · 그룹 · 태그 · 정리 불필요 · 보관) */
   bulkProjects: (payload: Record<string, unknown>) =>
     invalidating(request<{ done: string[]; failed: { id: string; error: string }[] }>("/api/projects/bulk", { method: "POST", body: JSON.stringify(payload) })),
+  /** 가정용 TODO 22 — [해마다 되풀이로 정리]. dryRun 이면 바꿀 계획만 */
+  repeatTidy: (ids: string[], dryRun: boolean) => {
+    const call = request<{ plan: RepeatTidyItem[]; done: string[]; failed: { id: string; error: string }[] }>(
+      "/api/projects/repeat-tidy", { method: "POST", body: JSON.stringify({ ids, dry_run: dryRun }) });
+    return dryRun ? call : invalidating(call);
+  },
   /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
   projectTasks: (id: string) => request<{ items: OpenTask[]; carried?: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
   /** 389 — 넘어온 할 일 닫기(원본 줄에) */

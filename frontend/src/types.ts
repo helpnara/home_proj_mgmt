@@ -1291,3 +1291,13 @@ export interface MemberRequestItem {
   status_label: string;
 }
 
+
+/** 가정용 TODO 22 — [해마다 되풀이로 정리] 계획 한 줄 */
+export interface RepeatTidyItem {
+  id: string;
+  old_title: string;
+  title: string;
+  repeat: string;
+  due_date: string | null;
+  previous: string | null;
+}
