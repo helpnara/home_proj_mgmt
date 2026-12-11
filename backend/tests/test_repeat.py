@@ -138,3 +138,76 @@ def test_tidy_title_keeps_non_year_numbers():
     from app.services.projects import tidy_title
     assert tidy_title("10년 적금") == "10년 적금"
     assert tidy_title("경조사 가계부 2026년") == "경조사 가계부"
+
+
+# ── 가정용 TODO 24 — 성격과 되풀이를 하나로 · 저장만으로 지난 회차와 잇기 ─────────────────────
+
+def _family_natures(client):
+    saved = client.put("/api/settings", json={"classifications": {"nature": "한 번\n철마다\n해마다\n기타"}})
+    assert saved.status_code == 200, saved.text
+
+
+def test_nature_follows_repeat_and_back(client):
+    _family_natures(client)
+    p = _project(client, title="차량 점검", repeat="1y")
+    assert client.get(f"/api/projects/{p['id']}").json()["nature"] == "해마다"
+    client.patch(f"/api/projects/{p['id']}", json={"repeat": "3m"})
+    assert client.get(f"/api/projects/{p['id']}").json()["nature"] == "철마다"
+    client.patch(f"/api/projects/{p['id']}", json={"repeat": None})
+    got = client.get(f"/api/projects/{p['id']}").json()
+    assert got["nature"] == "한 번" and got["repeat"] is None
+    # 성격만 바꾸면 되풀이가 따라온다(폼처럼 되풀이도 같이 보내도 바뀌지 않았으면 성격이 이긴다)
+    client.patch(f"/api/projects/{p['id']}", json={"nature": "해마다", "repeat": None})
+    assert client.get(f"/api/projects/{p['id']}").json()["repeat"] == "1y"
+    # 만들 때 성격만 고르면(되풀이는 빈 값으로 와도) 되풀이 해마다
+    q = _project(client, title="정수기 필터", repeat=None, nature="철마다")
+    got = client.get(f"/api/projects/{q['id']}").json()
+    assert got["repeat"] == "3m" and got["nature"] == "철마다"
+    # 기타는 건드리지 않는다
+    r = _project(client, title="기타 일", repeat=None, nature="기타")
+    assert client.get(f"/api/projects/{r['id']}").json()["repeat"] is None
+
+
+def test_choosing_repeat_links_previous_round_and_fills_year_end(client):
+    old = _project(client, title="경조사 가계부", start_date="2025-01-01", due_date=None, repeat=None)
+    new = _project(client, title="26년 경조사 가계부", start_date="2026-01-01", due_date=None, repeat=None)
+    response = client.patch(f"/api/projects/{new['id']}", json={"repeat": "1y"})
+    warnings = response.json()["warnings"]
+    got = client.get(f"/api/projects/{new['id']}").json()
+    assert got["due_date"] == "2026-12-31" and got["predecessors"] == [old["id"]] and got["repeat_from"] == old["id"]
+    assert client.get(f"/api/projects/{old['id']}").json()["repeat_next"] == new["id"]
+    assert any("지난 회차" in w for w in warnings)
+    assert any("「경조사 가계부」" in w for w in warnings)   # 이름 연도 빼기는 권하기만
+    assert got["title"] == "26년 경조사 가계부"
+    # 다시 저장해도 두 번 잇지 않는다
+    client.patch(f"/api/projects/{new['id']}", json={"title": "경조사 가계부"})
+    again = client.get(f"/api/projects/{new['id']}").json()
+    assert again["predecessors"] == [old["id"]]
+
+
+def test_tidy_and_form_give_same_result(client):
+    """한꺼번에 정리와 과제 정보에서 되풀이 고르기가 같은 저장 길 — 성격도 해마다."""
+    _family_natures(client)
+    a = _project(client, title="25년 노후준비", start_date="2025-01-01", due_date=None, repeat=None)
+    b = _project(client, title="26년 노후준비", start_date="2026-01-01", due_date=None, repeat=None)
+    client.post("/api/projects/repeat-tidy", json={"ids": [b["id"], a["id"]]})
+    ga = client.get(f"/api/projects/{a['id']}").json()
+    gb = client.get(f"/api/projects/{b['id']}").json()
+    assert ga["nature"] == gb["nature"] == "해마다"
+    assert gb["predecessors"] == [a["id"]] and ga["repeat_next"] == b["id"] and gb["due_date"] == "2026-12-31"
+
+
+def test_tidy_finds_unpicked_previous_round(client):
+    a = _project(client, title="차량관리", start_date="2025-01-01", due_date=None, repeat=None)
+    b = _project(client, title="26년 차량관리", start_date="2026-01-01", due_date=None, repeat=None)
+    plan = client.post("/api/projects/repeat-tidy", json={"ids": [b["id"]], "dry_run": True}).json()["plan"]
+    assert plan[0]["previous"] == a["id"]
+    client.post("/api/projects/repeat-tidy", json={"ids": [b["id"]]})
+    assert client.get(f"/api/projects/{b['id']}").json()["predecessors"] == [a["id"]]
+
+
+def test_old_nature_list_without_words_is_left_alone(client):
+    """기업용에서 갈아탄 옛 성격 목록(해마다 없음)이면 성격은 적지 않고 되풀이만."""
+    p = _project(client, title="옛 목록 과제", repeat="1y")
+    got = client.get(f"/api/projects/{p['id']}").json()
+    assert got["repeat"] == "1y" and got["nature"] is None

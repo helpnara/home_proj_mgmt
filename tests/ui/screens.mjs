@@ -5918,6 +5918,37 @@ async function main() {
     }
   });
 
+  console.log("\n[가정용 24] 쓴 돈 칸 넓이 · 성격과 되풀이 하나로");
+  await check("과제 정보에서 되풀이 해마다를 고르면 성격이 바로 해마다 · 저장하면 지난 회차와 이어짐 · 쓴 돈 안내 글이 다 보임", async () => {
+    const natures = (await api.get("/api/meta")).classifications.find((c) => c.key === "nature")?.items ?? [];
+    const a = await api.post("/api/projects", { title: "하나로시험 보험", status: "done", start_date: "2025-01-01", completed_at: "2025-12-20" });
+    const b = await api.post("/api/projects", { title: "하나로시험 보험", status: "in_progress", start_date: "2026-01-01", effect_expected: 30 });
+    try {
+      await go(`#/projects/${b.id}?edit=1`);
+      await page.waitForTimeout(600);
+      const form = page.locator(".project-form");
+      await form.getByLabel("되풀이").selectOption("1y");
+      if (natures.includes("해마다")) {
+        equal(await form.locator("label", { hasText: /^성격/ }).locator("select").inputValue(), "해마다", "성격이 따라옴");
+      }
+      await form.getByRole("button", { name: "저장" }).click();
+      await page.locator("[data-testid=toast-info]", { hasText: "지난 회차" }).waitFor({ timeout: 8000 });
+      const got = await api.get(`/api/projects/${b.id}`);
+      equal(got.predecessors.join(), a.id, "지난 회차가 선행");
+      equal(got.due_date, "2026-12-31", "빈 마감은 12-31");
+      if (natures.includes("해마다")) equal(got.nature, "해마다", "저장된 성격");
+
+      await go(`#/projects/${b.id}`);
+      await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
+      const spent = page.locator("label.entry-spent input");
+      await spent.waitFor({ timeout: 8000 });
+      expect(await spent.evaluate((el) => el.scrollWidth <= el.clientWidth), "쓴 돈 안내 글이 잘리지 않음");
+      await go("#/");
+    } finally {
+      await api.patch(`/api/projects/${b.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

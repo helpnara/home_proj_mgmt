@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
+import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { isManager } from "../me";
 import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
@@ -475,6 +476,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             onCancel={() => setCreating(false)}
             onSubmit={async (payload) => {
               const created = await api.createProject(payload);
+              // 가정용 TODO 24 — 되풀이를 골라 만들면 지난 회차와 잇기 · 마감 12-31 을 알린다(폼이 이미 보인 경고는 빼고)
+              for (const warning of warningList(created, FORM_SHOWN_WARNING))
+                if (/지난 회차|12-31 로 적었습니다|연도 말을 빼고/.test(warning)) notifyInfo(`만들었습니다 — ${warning}`);
               setCreating(false);
               onMetaChange();
               setRefreshKey((value) => value + 1);
@@ -762,7 +766,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         if (item.previous) parts.push(`지난 번 ${item.previous}`);
         return `· ${item.id} ${parts.join(" · ")}`;
       });
-      if (!window.confirm(`해마다 되풀이 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 같은 이름끼리는 해 순서로 이어 단계 흐름에 섭니다. 마감은 비어 있을 때만 그 해 12-31 로 적습니다.`)) return;
+      if (!window.confirm(`해마다 되풀이 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 성격도 해마다로 바꾸며, 같은 이름의 지난 회차와 해 순서로 이어 단계 흐름에 섭니다(고르지 않은 지난 회차도 찾습니다). 마감은 비어 있을 때만 그 해 12-31 로 적습니다. 과제 정보에서 되풀이를 고르고 저장한 것과 결과가 같습니다.`)) return;
       const result = await api.repeatTidy(ids, false);
       if (result.failed.length) {
         notifyError(`${result.done.length}개는 정리했고 ${result.failed.length}개는 못 했습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
@@ -841,7 +845,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       </button>
       <button className="ghost small" onClick={onClear}>고름 풀기</button>
       {action === "status" && <span className="hint">상태를 바꾸면 과제마다 진행일지에 한 줄이 남습니다</span>}
-      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 해마다 되풀이로 · 같은 이름끼리 해 순서로 잇습니다(적용 전에 미리 보여 줍니다)</span>}
+      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 해마다 되풀이 · 성격 해마다로 · 지난 회차와 잇습니다(적용 전에 미리 보여 줍니다). 새 과제는 과제 정보에서 되풀이만 고르면 됩니다</span>}
     </div>
   );
 }

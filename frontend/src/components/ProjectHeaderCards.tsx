@@ -475,7 +475,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 예산 · 선행 과제 연도)은 빼고 (TODO 214)
               // 가정용 TODO 20 — 다음 번 과제를 만든 것은 경고가 아니라 알림
               for (const warning of warningList(saved, FORM_SHOWN_WARNING))
-                (/다음 번 과제/.test(warning) ? notifyInfo : notifyError)(`저장했습니다 — ${warning}`);
+                (/다음 번 과제|지난 회차|12-31 로 적었습니다|연도 말을 빼고/.test(warning) ? notifyInfo : notifyError)(`저장했습니다 — ${warning}`);
               setEditingProject(false);
               // 325 — 완료로 **바뀌는** 순간 내 줄의 회고 양식을 연다(TODO 237 A3). 과제를 다시 읽은 **뒤에** 연다 —
               // 먼저 열면 양식이 저장 전 과제를 기준으로 잡아, 바로 써서 저장하면 내 저장에 내가 걸려 409 였다

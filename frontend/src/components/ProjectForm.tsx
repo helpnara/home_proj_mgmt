@@ -160,6 +160,21 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   }, [creating, form.start_date]);
 
   const update = (key: string, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+  // 가정용 TODO 24 — 성격과 되풀이는 같은 뜻: 하나를 고르면 다른 칸이 바로 따라온다(서버도 저장할 때 같은 규칙으로 맞춘다)
+  const natureList = meta.classifications.find((info) => info.key === "nature")?.items ?? [];
+  const pickRepeat = (value: string) => {
+    update("repeat", value);
+    const want = ["1y", "2y"].includes(value) ? "해마다" : ["1m", "3m", "6m"].includes(value) ? "철마다"
+      : ["해마다", "철마다"].includes(classes.nature) ? "한 번" : "";
+    if (want && natureList.includes(want)) setClasses((prev) => ({ ...prev, nature: want }));
+  };
+  const pickClass = (key: ClassificationKey, value: string) => {
+    setClasses((prev) => ({ ...prev, [key]: value }));
+    if (key !== "nature") return;
+    if (value === "해마다" && !["1y", "2y"].includes(form.repeat)) update("repeat", "1y");
+    else if (value === "철마다" && !["1m", "3m", "6m"].includes(form.repeat)) update("repeat", "3m");
+    else if (value === "한 번" && form.repeat) update("repeat", "");
+  };
 
   // 비우면 null 로 보낸다 — "아직 안 정했다"와 "0원"은 다른 뜻이다.
   const effect = (value: string): number | null => (value.trim() === "" ? null : Number(value));
@@ -513,7 +528,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
               key={info.key}
               info={info}
               value={classes[info.key]}
-              onChange={(value) => setClasses((prev) => ({ ...prev, [info.key]: value }))}
+              onChange={(value) => pickClass(info.key, value)}
             />
           ))}
         </div>
@@ -740,7 +755,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       <div className="form-row">
         <label className="repeat-field">
           되풀이
-          <select value={form.repeat} onChange={(event) => update("repeat", event.target.value)} aria-label="되풀이">
+          <select value={form.repeat} onChange={(event) => pickRepeat(event.target.value)} aria-label="되풀이">
             <option value="">안 함</option>
             {REPEATS.map(([key, label]) => (
               <option key={key} value={key}>
@@ -750,7 +765,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           </select>
           <span className="hint">
             보일러 점검 · 보험 갱신처럼 되풀이하는 일이면 고르세요. <b>완료로 바꾸면</b> 같은 이름 · 담당 · 예산 · 개요로 다음 번 과제가
-            날짜만 옮겨 <b>예정</b>으로 생깁니다.
+            날짜만 옮겨 <b>예정</b>으로 생깁니다. 저장하면 <b>성격</b>이 따라 바뀌고(해마다 · 철마다), 같은 이름의 지난 회차와 이어지며,
+            해마다인데 마감이 비면 그 해 12-31 로 적습니다.
           </span>
         </label>
       </div>
