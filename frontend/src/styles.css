@@ -4019,7 +4019,9 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 /* 가정용 TODO 13 — 진행일지 쓴 돈 · 예산 대비 % */
 /* 가정용 TODO 22 — "쓴 돈 (만원)" 이 두 줄로 꺾여 입력칸이 제목 칸보다 한 줄 내려갔다: 이름은 한 줄, 칸 폭은 입력칸만큼 */
 .form-row > label.entry-spent { flex: 0 0 auto; white-space: nowrap; }
-.entry-spent input { width: 9em; }
+/* 가정용 TODO 24 (v111 피드백) — 날짜는 날짜만큼 · 쓴 돈 칸을 넓혀 "예: 30 · 환급은 -5" 가 다 보이게(제목이 그만큼 줄어든다) */
+.form-row > label.entry-date { flex: 0 0 auto; }
+.entry-spent input { width: 13em; }
 .entry-spent .form-warn { white-space: normal; max-width: 12em; }
 .entry-spent-tag { background: var(--neutral-100); }
 .entry-spent-tag.income { color: var(--success-700); }
