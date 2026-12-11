@@ -79,7 +79,7 @@ def test_switch_has_no_gap_and_others_wait(home, monkeypatch):
     _wait(owner)
     assert seen and all(conn is not None for conn in seen)
     assert set(seen_status) == {503}
-    assert owner.get("/api/meta").status_code == 200 and len(owner.get("/api/projects").json()) == 16   # 가정용 TODO 8 — 가족 예시 과제 16(옛 성격 목록이라 해마다 되풀이가 없다 — 가족 목록이면 20, 아래 시험)
+    assert owner.get("/api/meta").status_code == 200 and len(owner.get("/api/projects").json()) == 20   # 가정용 TODO 8 · 26 — 가족 예시 과제 16 + 마친 반복 과제의 다음 번 4(고정 넷은 어느 집에나 있다)
     assert svc.switching() is False
 
 
@@ -90,7 +90,7 @@ def test_demo_is_a_family(home):
     owner.post("/api/mode", json={"mode": "demo"})
     assert _wait(owner)["job"]["error"] == ""
     projects = owner.get("/api/projects").json()
-    assert len(projects) == 20   # 16 + 마친 해마다 과제의 다음 번 4(가정용 TODO 24)
+    assert len(projects) == 20   # 16 + 마친 반복 과제의 다음 번 4(가정용 TODO 24 · 26)
     assert {p["type"] for p in projects} == {"chores", "repair", "papers", "finance", "school", "travel"}
     bath = next(p for p in projects if p["title"] == "욕실 타일 · 실리콘 보수")
     assert bath["effect_expected"] == 120 and bath["effect_verified"] == 98

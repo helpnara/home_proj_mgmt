@@ -218,10 +218,11 @@ def _serialize(
         "spent_entries": row["spent_entries"] if "spent_entries" in row.keys() else 0,
         # 가정용 TODO 18 — 처음 예산(예산을 바꾼 적이 있을 때만)
         "effect_expected_original": row["effect_expected_original"] if "effect_expected_original" in row.keys() else None,
-        # 가정용 TODO 20 — 되풀이 · 지난 번 · 다음 번
+        # 가정용 TODO 20 · 26 — 반복(성격이 정함) · 지난 번 · 다음 번. 삭제 보관함으로 간 과제를 가리키면 비운다
+        # (지난 회차 숨기기 · 다음 번 링크가 없는 과제를 붙잡지 않게)
         "repeat": row["repeat"] if "repeat" in row.keys() else None,
-        "repeat_from": row["repeat_from"] if "repeat_from" in row.keys() else None,
-        "repeat_next": row["repeat_next"] if "repeat_next" in row.keys() else None,
+        "repeat_from": row["repeat_from"] if "repeat_from" in row.keys() and svc._alive(conn, row["repeat_from"]) else None,
+        "repeat_next": row["repeat_next"] if "repeat_next" in row.keys() and svc._alive(conn, row["repeat_next"]) else None,
         # 금액 아닌 성과 한 줄 (TODO 237 A4)
         "outcome": row["outcome"],
         # 필요 역량 (TODO 292 D)
@@ -514,7 +515,7 @@ def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db))
 
 
 class RepeatTidy(BaseModel):
-    """가정용 TODO 22 — [해마다 되풀이로 정리]. dry_run 이면 바꿀 계획만 돌려준다."""
+    """가정용 TODO 22 · 26 — [매년 반복으로 정리]. dry_run 이면 바꿀 계획만 돌려준다."""
     ids: list[str]
     dry_run: bool = False
 

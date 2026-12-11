@@ -4159,3 +4159,5 @@ mark { background: var(--warning-150, var(--warning-100)); color: var(--text); }
 
 /* 가정용 TODO 25 — 되풀이 · 성격 한 칸(분류 줄 맨 앞) */
 .class-row > label.rhythm-field select { font-weight: 600; }
+/* 가정용 TODO 26 — 설정 › 분류 › 성격의 고정 넷(잠긴 딱지) */
+.rhythm-fixed { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; font-weight: 400; }

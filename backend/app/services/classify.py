@@ -43,6 +43,14 @@ def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str
     if old == new:
         raise ValueError("두 이름이 같습니다.")
     label = CLASSIFICATION_LABELS[field]
+    if field == "nature":
+        # 가정용 TODO 26 — 고정 넷은 이름을 바꾸지 않고, 사용자 값을 고정 넷으로 합치는 것도 받지 않는다(반복 간격이 몰래 생기지 않게)
+        from ..config import OLD_RHYTHM_WORDS, RHYTHMS
+
+        if old in RHYTHMS:
+            raise ValueError(f"{label}: '{old}' 은 고정 값이라 이름을 바꿀 수 없습니다.")
+        if new in RHYTHMS or new in OLD_RHYTHM_WORDS:
+            raise ValueError(f"{label}: '{new}' 은 고정 값입니다 — 반복 주기는 과제 정보의 성격에서 고릅니다.")
     if len(new) > settings_service.CLASSIFICATION_MAX_LEN:
         raise ValueError(f"{label}: 새 이름이 너무 깁니다({settings_service.CLASSIFICATION_MAX_LEN}자 이하).")
     projects = 0

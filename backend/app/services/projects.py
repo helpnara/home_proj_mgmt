@@ -10,7 +10,8 @@ from typing import Iterable, Any
 
 from .. import clock
 from .. import contributions as contrib
-from ..config import CLASSIFICATION_KEYS, DEFAULT_STATUS, STATUS_KEYS, LEGACY_STATUS_MAP, get_settings, normalize_status
+from ..config import (CLASSIFICATION_KEYS, DEFAULT_STATUS, REPEAT_OF_RHYTHM, RHYTHM_NONE, RHYTHM_OF_REPEAT, STATUS_KEYS,
+                      LEGACY_STATUS_MAP, get_settings, normalize_rhythm, normalize_status)
 from .. import schemas as rules
 from ..vault import markdown as md
 from ..vault import versions
@@ -133,23 +134,24 @@ META_ORDER = [
     "created_by", "created_at", "updated_at",
 ]
 
-# 가정용 TODO 20 — 되풀이 간격(달 수)과 화면 이름. 파일에는 열쇠(`repeat: 1y`)로 적는다
+# 가정용 TODO 20 · 26 — 반복 간격(달 수)과 화면 이름. 파일에는 열쇠(`repeat: 1y`)로 적는다 — **성격에서 도구가 정한다**
+# (매년 반복 → 1y · 반기별 반복 → 6m · 분기별 반복 → 3m). 매달 · 2년마다는 없앴다(옛 값은 분기별 · 매년으로 읽는다)
 REPEATS: dict[str, tuple[int, str]] = {
-    "1m": (1, "매달"),
-    "3m": (3, "석 달마다"),
-    "6m": (6, "반년마다"),
-    "1y": (12, "해마다"),
-    "2y": (24, "2년마다"),
+    "3m": (3, "분기별 반복"),
+    "6m": (6, "반기별 반복"),
+    "1y": (12, "매년 반복"),
 }
+_OLD_REPEATS = {"1m": "3m", "2y": "1y"}
 
 
 def normalize_repeat(value: object) -> str | None:
-    """되풀이 열쇠 — 비우면 None, 모르는 값은 400."""
+    """반복 열쇠 — 비우면 None, 옛 열쇠(매달 · 2년마다)는 분기별 · 매년으로, 모르는 값은 400."""
     text = str(value or "").strip()
     if not text:
         return None
+    text = _OLD_REPEATS.get(text, text)
     if text not in REPEATS:
-        raise ValueError(f"되풀이는 {' · '.join(label for _, label in REPEATS.values())} 중 하나입니다 (받은 값: {text[:10]})")
+        raise ValueError(f"반복은 {' · '.join(label for _, label in REPEATS.values())} 중 하나입니다 (받은 값: {text[:10]})")
     return text
 
 
@@ -398,7 +400,7 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
     data = dict(data)
     if "repeat" in data:
         data["repeat"] = normalize_repeat(data.get("repeat"))
-    sync_nature_repeat(data, None)   # 가정용 TODO 24 — 성격과 되풀이를 하나로
+    settle_rhythm(data, None)   # 가정용 TODO 26 — 성격 = 반복 주기(반복 간격은 성격에서)
     # 선행 과제 (TODO 172) — 폴더를 만들기 전에 본다(거절하면 빈 폴더가 남지 않게).
     # 새 과제는 아직 번호가 없으므로 고리가 생길 수 없다. 있는 과제인지만 본다.
     predecessors = check_predecessors(conn, None, data.get("predecessors"))
@@ -807,10 +809,19 @@ def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> i
             doc = md.load(path)
         except Exception:  # 읽지 못하는 파일은 색인이 따로 알린다
             continue
+        touched = False
         old = doc.meta.get("predecessors")
-        if not isinstance(old, list) or not any(str(item) in mapping for item in old):
+        if isinstance(old, list) and any(str(item) in mapping for item in old):
+            doc.meta["predecessors"] = [mapping.get(str(item), str(item)) for item in old]
+            touched = True
+        # 가정용 TODO 26 — 반복 과제의 지난 번 · 다음 번 번호도 따라간다(번호를 바꾸면 고리가 끊겼다)
+        for key in ("repeat_from", "repeat_next"):
+            ref = str(doc.meta.get(key) or "")
+            if ref in mapping:
+                doc.meta[key] = mapping[ref]
+                touched = True
+        if not touched:
             continue
-        doc.meta["predecessors"] = [mapping.get(str(item), str(item)) for item in old]
         md.save(path, doc)
         changed += 1
     return changed
@@ -891,7 +902,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         updates["need_skills"] = clean_need_skills(updates["need_skills"])
     if "repeat" in updates:
         updates["repeat"] = normalize_repeat(updates["repeat"])  # 가정용 TODO 20
-    sync_nature_repeat(updates, doc.meta)   # 가정용 TODO 24 — 성격과 되풀이를 하나로
+    settle_rhythm(updates, doc.meta)   # 가정용 TODO 26 — 성격 = 반복 주기(옛 파일도 저장할 때 새 넷으로)
     old_repeat = doc.meta.get("repeat")
     # 346 · 347 — 바꾼 까닭(파일에 남기지 않고 일지 한 줄에만) · 보류 사유 · 재검토일
     change_reason = rules.clean_text(updates.pop("change_reason", None) or "")[:200]
@@ -1020,10 +1031,11 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     if meta.get("repeat") in REPEATS and (meta.get("repeat") != old_repeat or "title" in changes):
         apply_repeat_rules(conn, str(meta.get("id") or project_id), warnings)
     # 가정용 TODO 20 — 되풀이 과제를 **완료로 바꾸면** 다음 번 과제를 예정으로 만든다(한 번만 — repeat_next 가 있으면 다시 만들지 않는다)
-    if new_status == DONE_STATUS and old_status != DONE_STATUS and meta.get("repeat") in REPEATS and not meta.get("repeat_next"):
+    # 다음 번을 지웠으면(삭제 보관함) 다시 완료할 때 새로 만든다 — 가정용 TODO 26
+    if new_status == DONE_STATUS and old_status != DONE_STATUS and meta.get("repeat") in REPEATS and not _alive(conn, meta.get("repeat_next")):
         next_id, next_due = _create_next_repeat(conn, directory, meta)
         when = f" · 마감 {next_due}" if next_due else ""
-        warnings.append(f"되풀이 과제라 다음 번 과제 {next_id}{when} 를 예정으로 만들었습니다.")
+        warnings.append(f"반복 과제라 다음 번 과제 {next_id}{when} 를 예정으로 만들었습니다.")
     return warnings
 
 
@@ -1070,7 +1082,7 @@ def _create_next_repeat(conn: sqlite3.Connection, directory: Path, meta: dict[st
     doc = md.load(index_md)
     doc.meta["repeat_next"] = next_id
     md.save(index_md, md.MarkdownDoc(md.merge_meta(doc.meta, {}), doc.body))
-    log_system_line(directory, "다음 번 과제", f"{label} 되풀이하는 과제라 다음 번 과제 {next_id} (마감 {next_due})를 예정으로 만들었습니다.")
+    log_system_line(directory, "다음 번 과제", f"{label} 과제라 다음 번 과제 {next_id} (마감 {next_due})를 예정으로 만들었습니다.")
     index_project(conn, directory)
     conn.commit()
     return next_id, next_due
@@ -1281,8 +1293,8 @@ def archive_project(conn: sqlite3.Connection, project_id: str) -> None:
     conn.commit()
 
 
-# 가정용 TODO 22 — [해마다 되풀이로 정리]: 해마다 새로 만들어 온 "계속 돌보는 일"(경조사 가계부 · 노후준비 · 차량관리)을
-# 되풀이 과제 줄기로 바꾼다. 이름 앞 연도("26년 " · "2026년 ")를 빼고, 되풀이 해마다, 마감이 비면 그 해 12-31,
+# 가정용 TODO 22 · 26 — [매년 반복으로 정리]: 해마다 새로 만들어 온 "계속 돌보는 일"(경조사 가계부 · 노후준비 · 차량관리)을
+# 반복 과제 줄기로 바꾼다. 이름 앞 연도("26년 " · "2026년 ")를 빼고, 성격 매년 반복, 마감이 비면 그 해 12-31,
 # 같은 이름끼리는 해 순서대로 선행 과제 · repeat_from/repeat_next 로 잇는다.
 # 두 자리는 20~39 만 연도로 본다("10년 적금"은 그대로). 뒤쪽은 네 자리만("(2025)" · "2025년")
 _YEAR_HEAD = re.compile(r"^\s*(?:20\d{2}|[23]\d)\s*년도?\s*[-·:]?\s*")
@@ -1296,42 +1308,46 @@ def tidy_title(title: str) -> str:
     return cleaned or (title or "").strip()
 
 
-YEARLY_REPEATS = ("1y", "2y")
-SEASONAL_REPEATS = ("1m", "3m", "6m")
-NATURE_YEARLY, NATURE_SEASONAL, NATURE_ONCE = "해마다", "철마다", "한 번"
+YEARLY_REPEATS = ("1y",)
 
 
-def sync_nature_repeat(target: dict[str, Any], old: dict[str, Any] | None) -> None:
-    """가정용 TODO 24 — 분류의 **성격**(한 번 · 철마다 · 해마다)과 **[되풀이]** 는 같은 뜻이다. 되풀이가 기준:
-    되풀이를 바꾸면 성격이 따라오고(해마다 · 2년마다 → 해마다, 매달 · 석 달 · 반년 → 철마다, 끔 → 한 번),
-    성격만 바꾸면 되풀이가 따라온다(해마다 → 해마다, 철마다 → 석 달마다, 한 번 → 끔). 기타 · 다른 값은 건드리지 않는다.
-    성격 목록에 그 낱말이 없는 집(기업용에서 갈아탄 옛 목록)은 성격을 적지 않는다."""
+def settle_rhythm(target: dict[str, Any], old: dict[str, Any] | None) -> None:
+    """가정용 TODO 26 — **성격 = 반복 주기**. 성격(매년 · 반기별 · 분기별 반복 · 반복 없음 · 사용자 값)이 기준이고
+    파일의 `repeat`(1y · 6m · 3m)는 도구가 성격에서 정한다. 옛 요청(`repeat` 만 보냄)은 간격에서 성격을 정한다.
+    만들 때는 **보낸 값**만, 고칠 때는 **바뀐 값**만 친다. 아무것도 바뀌지 않아도 옛 파일(해마다 · 한 번 · 철마다 · 매달 · 2년마다)은
+    새 넷으로 고쳐 적는다 — 저장 한 번이면 파일이 새 꼴이 된다."""
     creating = old is None
     old = old or {}
-    natures = settings_service.classifications().get("nature", [])
-    has_repeat = "repeat" in target
+    old_rhythm = normalize_rhythm(old.get("nature"), old.get("repeat"))
     has_nature = "nature" in target
-    repeat_now = target.get("repeat") if has_repeat else old.get("repeat")
-    nature_now = target.get("nature") if has_nature else old.get("nature")
-    # 만들 때는 **고른 값**만 친다(폼은 빈 되풀이도 보낸다), 고칠 때는 **바뀐 값**만 친다(폼은 모든 칸을 보낸다)
-    repeat_changed = has_repeat and (bool(target.get("repeat")) if creating else target.get("repeat") != old.get("repeat"))
-    nature_changed = has_nature and (bool(target.get("nature")) if creating else target.get("nature") != old.get("nature"))
-    if repeat_changed:
-        if repeat_now in YEARLY_REPEATS:
-            want = NATURE_YEARLY
-        elif repeat_now in SEASONAL_REPEATS:
-            want = NATURE_SEASONAL
-        else:
-            want = NATURE_ONCE if nature_now in (NATURE_YEARLY, NATURE_SEASONAL) else None
-        if want and want in natures and nature_now != want:
-            target["nature"] = want
-    elif nature_changed:
-        if nature_now == NATURE_YEARLY and repeat_now not in YEARLY_REPEATS:
-            target["repeat"] = "1y"
-        elif nature_now == NATURE_SEASONAL and repeat_now not in SEASONAL_REPEATS:
-            target["repeat"] = "3m"
-        elif nature_now == NATURE_ONCE and repeat_now:
-            target["repeat"] = None
+    has_repeat = "repeat" in target
+    asked_nature = normalize_rhythm(target.get("nature")) if has_nature else None
+    asked_repeat = normalize_repeat(target.get("repeat")) if has_repeat else None
+    nature_changed = has_nature and (bool(asked_nature) if creating else asked_nature != old_rhythm)
+    repeat_changed = has_repeat and (bool(asked_repeat) if creating else asked_repeat != REPEAT_OF_RHYTHM.get(old_rhythm or ""))
+    if nature_changed:
+        rhythm = asked_nature
+    elif repeat_changed:
+        if asked_repeat:
+            rhythm = RHYTHM_OF_REPEAT[asked_repeat]
+        else:   # 반복을 끔 — 반복하던 성격이면 반복 없음, 사용자 값이면 그대로
+            rhythm = RHYTHM_NONE if old_rhythm in REPEAT_OF_RHYTHM else old_rhythm
+    else:
+        rhythm = asked_nature if creating else old_rhythm
+    repeat = REPEAT_OF_RHYTHM.get(rhythm or "")
+    if creating or rhythm != old.get("nature"):
+        target["nature"] = rhythm
+    elif "nature" in target:
+        target["nature"] = rhythm
+    if creating or repeat != old.get("repeat"):
+        target["repeat"] = repeat
+    elif "repeat" in target:
+        target["repeat"] = repeat
+
+
+def _alive(conn: sqlite3.Connection, project_id: Any) -> bool:
+    """가정용 TODO 26 — 그 번호의 과제가 아직 있는가(삭제 보관함으로 간 다음 번은 없는 것으로 본다)."""
+    return bool(project_id) and conn.execute("SELECT 1 FROM project WHERE id = ?", (str(project_id),)).fetchone() is not None
 
 
 def _round_key(start_date: Any, project_id: str) -> str:
@@ -1347,7 +1363,7 @@ def find_previous_round(conn: sqlite3.Connection, project_id: str, title: str, s
     for row in conn.execute("SELECT id, title, start_date, repeat_next FROM project WHERE id != ?", (project_id,)):
         if exclude and row["id"] in exclude:
             continue
-        if tidy_title(row["title"]) != key or (row["repeat_next"] and row["repeat_next"] != project_id):
+        if tidy_title(row["title"]) != key or (_alive(conn, row["repeat_next"]) and row["repeat_next"] != project_id):
             continue
         theirs = _round_key(row["start_date"], row["id"])
         if (theirs, row["id"]) < (mine, project_id) and (best is None or (theirs, row["id"]) > best):
@@ -1357,7 +1373,7 @@ def find_previous_round(conn: sqlite3.Connection, project_id: str, title: str, s
 
 def apply_repeat_rules(conn: sqlite3.Connection, project_id: str, warnings: list[str]) -> None:
     """가정용 TODO 24 — 되풀이 과제를 저장할 때 함께 하는 정리(두 번 해도 그대로):
-    ① 해마다 · 2년마다인데 마감이 비면 그 해 12-31 ② 같은 이름의 지난 회차가 있으면 선행 과제 · 지난 번/다음 번으로 잇기
+    ① 매년 반복인데 마감이 비면 그 해 12-31 ② 같은 이름의 지난 회차가 있으면 선행 과제 · 지난 번/다음 번으로 잇기
     ③ 이름에 연도 말이 있으면 빼기를 **권하기만**(사람이 쓴 이름은 말없이 바꾸지 않는다 — 빼기는 [해마다 되풀이로 정리] 에서)."""
     row = conn.execute("SELECT id, title, start_date, due_date, repeat FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["repeat"] not in REPEATS:
@@ -1371,8 +1387,8 @@ def apply_repeat_rules(conn: sqlite3.Connection, project_id: str, warnings: list
         if year.isdigit():
             doc.meta["due_date"] = f"{year}-12-31"
             changed = True
-            warnings.append(f"되풀이 과제의 마감이 비어 있어 {year}-12-31 로 적었습니다.")
-    previous = None if doc.meta.get("repeat_from") else find_previous_round(conn, project_id, row["title"], row["start_date"])
+            warnings.append(f"매년 반복 과제의 마감이 비어 있어 {year}-12-31 로 적었습니다.")
+    previous = None if _alive(conn, doc.meta.get("repeat_from")) else find_previous_round(conn, project_id, row["title"], row["start_date"])
     if previous:
         preds = _as_ids(doc.meta.get("predecessors"))
         if previous not in preds:
@@ -1426,8 +1442,8 @@ def repeat_tidy_plan(conn: sqlite3.Connection, ids: list[str]) -> list[dict[str,
 
 
 def repeat_tidy(conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
-    """[해마다 되풀이로 정리] — 옛 과제를 한꺼번에. 과제마다 **보통의 저장 길**(이름 연도 빼기 + 되풀이)을 부르고,
-    잇기 · 마감 12-31 · 성격 해마다는 그 저장 길(apply_repeat_rules · sync_nature_repeat)이 한다 — 과제 정보에서 되풀이를 고른 것과 결과가 같다."""
+    """[매년 반복으로 정리] — 옛 과제를 한꺼번에. 과제마다 **보통의 저장 길**(이름 연도 빼기 + 되풀이)을 부르고,
+    잇기 · 마감 12-31 · 성격 매년 반복은 그 저장 길(apply_repeat_rules · settle_rhythm)이 한다 — 과제 정보에서 성격을 고른 것과 결과가 같다."""
     plan = repeat_tidy_plan(conn, ids)
     done: list[str] = []
     failed: list[dict[str, str]] = []
@@ -1438,7 +1454,7 @@ def repeat_tidy(conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
             if item["title"] != current["title"]:
                 changes["title"] = item["title"]
             if item["repeat"] != current["repeat"]:
-                changes["repeat"] = item["repeat"]
+                changes["nature"] = RHYTHM_OF_REPEAT[item["repeat"]]   # 가정용 TODO 26 — 성격이 반복을 정한다
             if changes:
                 update_project(conn, item["id"], changes)
             apply_repeat_rules(conn, item["id"], [])   # 이미 되풀이였던 과제도(두 번 해도 그대로)

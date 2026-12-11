@@ -500,9 +500,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
       {projects !== null && pastRounds.length > 0 && (
         <p className="hint past-rounds" data-testid="past-rounds">
           {allRounds ? (
-            <>되풀이 과제의 지난 회차 {pastRounds.length}건도 보는 중 </>
+            <>반복 과제의 지난 회차 {pastRounds.length}건도 보는 중 </>
           ) : (
-            <>되풀이 과제의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 과제 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
+            <>반복 과제의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 과제 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
           )}
           <button type="button" className="link-button" onClick={() => setAllRounds((now) => !now)}>
             {allRounds ? "지난 회차 숨기기" : "지난 회차 보기"}
@@ -754,24 +754,24 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
   const needsText = action === "group" || action === "add_tags" || action === "remove_tags";
   const ready = action === "archive" || action === "no_report" || action === "repeat_tidy" || (action === "status" ? Boolean(value) : needsText && (action === "group" || value.trim()));
 
-  // 가정용 TODO 22 — 해마다 되풀이로 정리: 미리보기를 보여 주고 확인을 받은 뒤 바꾼다
+  // 가정용 TODO 22 · 26 — 매년 반복으로 정리: 미리보기를 보여 주고 확인을 받은 뒤 바꾼다
   async function applyRepeatTidy() {
     setBusy(true);
     try {
       const { plan } = await api.repeatTidy(ids, true);
       const lines = plan.map((item) => {
         const parts = [item.old_title !== item.title ? `「${item.old_title}」→「${item.title}」` : `「${item.title}」`];
-        parts.push(`되풀이 ${repeatLabel(item.repeat)}`);
+        parts.push(`성격 ${repeatLabel(item.repeat)}`);
         if (item.due_date) parts.push(`마감 ${item.due_date}`);
         if (item.previous) parts.push(`지난 번 ${item.previous}`);
         return `· ${item.id} ${parts.join(" · ")}`;
       });
-      if (!window.confirm(`해마다 되풀이 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 성격도 해마다로 바꾸며, 같은 이름의 지난 회차와 해 순서로 이어 단계 흐름에 섭니다(고르지 않은 지난 회차도 찾습니다). 마감은 비어 있을 때만 그 해 12-31 로 적습니다. 과제 정보에서 되풀이를 고르고 저장한 것과 결과가 같습니다.`)) return;
+      if (!window.confirm(`매년 반복 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 성격을 매년 반복으로 바꾸며(이미 반기별 · 분기별 반복이면 그대로), 같은 이름의 지난 회차와 해 순서로 이어 단계 흐름에 섭니다(고르지 않은 지난 회차도 찾습니다). 마감은 비어 있을 때만 그 해 12-31 로 적습니다. 과제 정보에서 성격을 고르고 저장한 것과 결과가 같습니다.`)) return;
       const result = await api.repeatTidy(ids, false);
       if (result.failed.length) {
         notifyError(`${result.done.length}개는 정리했고 ${result.failed.length}개는 못 했습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
       } else {
-        notifyInfo(`${result.done.length}개를 해마다 되풀이 과제로 정리했습니다.`);
+        notifyInfo(`${result.done.length}개를 매년 반복 과제로 정리했습니다.`);
       }
       onDone();
     } catch (err) {
@@ -819,7 +819,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         <option value="add_tags">태그 더하기</option>
         <option value="remove_tags">태그 빼기</option>
         <option value="no_report">정리 불필요</option>
-        <option value="repeat_tidy">해마다 되풀이로 정리</option>
+        <option value="repeat_tidy">매년 반복으로 정리</option>
         <option value="archive">삭제 보관함으로</option>
       </select>
       {action === "status" && (
@@ -845,7 +845,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       </button>
       <button className="ghost small" onClick={onClear}>고름 풀기</button>
       {action === "status" && <span className="hint">상태를 바꾸면 과제마다 진행일지에 한 줄이 남습니다</span>}
-      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 해마다 되풀이 · 성격 해마다로 · 지난 회차와 잇습니다(적용 전에 미리 보여 줍니다). 새 과제는 과제 정보에서 되풀이만 고르면 됩니다</span>}
+      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 성격 매년 반복으로 · 지난 회차와 잇습니다(적용 전에 미리 보여 줍니다). 새 과제는 과제 정보에서 성격만 고르면 됩니다</span>}
     </div>
   );
 }

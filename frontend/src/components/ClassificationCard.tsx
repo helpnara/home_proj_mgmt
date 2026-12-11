@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { ClassificationKey, Meta } from "../types";
-import { useEditedUnsaved } from "../util";
+import { RHYTHMS, useEditedUnsaved } from "../util";
 import { listProblem } from "../inputRules";
 import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
@@ -32,7 +32,9 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
   const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
-    const next = Object.fromEntries(meta.classifications.map((info) => [info.key, info.items.join("\n")])) as Record<
+    // 가정용 TODO 26 — 성격 칸에는 사용자 값만(고정 넷은 위에 딱지로 — 고치거나 지울 수 없다)
+    const next = Object.fromEntries(meta.classifications.map((info) => [info.key,
+      (info.key === "nature" ? info.items.filter((item) => !RHYTHMS.includes(item)) : info.items).join("\n")])) as Record<
       ClassificationKey,
       string
     >;
@@ -43,7 +45,8 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
   useEditedUnsaved("settings:intake", { lists }, saved, busy);
 
   const listProblems = Object.fromEntries(
-    meta.classifications.map((info) => [info.key, listProblem(lists[info.key] ?? "", CLASS_MAX_ITEMS, CLASS_MAX_LEN)]),
+    meta.classifications.map((info) => [info.key, info.key === "nature" && !(lists[info.key] ?? "").trim() ? null   // 성격은 더할 값이 없어도 된다(고정 넷)
+      : listProblem(lists[info.key] ?? "", info.key === "nature" ? CLASS_MAX_ITEMS - RHYTHMS.length : CLASS_MAX_ITEMS, CLASS_MAX_LEN)]),
   ) as Record<string, string | null>;
   const problemCount = Object.values(listProblems).filter(Boolean).length;
   const canSave = !busy && problemCount === 0;
@@ -54,7 +57,8 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
       const { classifications: family } = await api.settingsDefaults();
       setLists((prev) => ({
         ...prev,
-        ...Object.fromEntries(Object.entries(family).map(([key, items]) => [key, items.join("\n")])),
+        ...Object.fromEntries(Object.entries(family).map(([key, items]) => [key,
+          (key === "nature" ? items.filter((item) => !RHYTHMS.includes(item)) : items).join("\n")])),
       }));
       setNotice("기본 목록으로 채웠습니다. [저장] 을 눌러야 바뀝니다.");
     } catch (err) {
@@ -68,7 +72,8 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
     try {
       const { usage } = await api.classificationUsage();
       const dropped = meta.classifications.flatMap((info) => {
-        const now = (lists[info.key] ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+        const now = [...(lists[info.key] ?? "").split("\n").map((line) => line.trim()).filter(Boolean),
+          ...(info.key === "nature" ? RHYTHMS : [])];   // 가정용 TODO 26 — 고정 넷은 늘 목록에
         return (usage[info.key] ?? []).filter((row) => row.listed && !now.includes(row.value) && row.projects > 0)
           .map((row) => `${info.label} ‘${row.value}’ (과제 ${row.projects})`);
       });
@@ -106,6 +111,11 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
         {meta.classifications.map((info) => (
           <label key={info.key}>
             {info.label}
+            {info.key === "nature" && (
+              <span className="rhythm-fixed" data-testid="nature-fixed">
+                {RHYTHMS.map((item) => <span key={item} className="tag" title="고정 값 — 고치거나 지울 수 없습니다">🔒 {item}</span>)}
+              </span>
+            )}
             <textarea
               value={lists[info.key] ?? ""}
               onChange={(e) => setLists((prev) => ({ ...prev, [info.key]: e.target.value }))}
@@ -114,9 +124,9 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
               aria-invalid={listProblems[info.key] ? true : undefined}
             />
             {listProblems[info.key] && <span className="field-error">{listProblems[info.key]}</span>}
-            {/* 가정용 TODO 25 — 성격의 해마다 · 철마다 · 한 번은 과제 정보의 "되풀이 · 성격" 칸이 정한다 */}
+            {/* 가정용 TODO 26 — 성격 = 반복 주기: 고정 넷 + 더한 값 */}
             {info.key === "nature" && (
-              <span className="hint" data-testid="nature-rhythm-hint">해마다 · 철마다 · 한 번은 과제 정보의 <b>되풀이 · 성격</b> 칸이 되풀이 간격에 따라 정합니다. 그 밖의 값(기타 등)만 직접 고릅니다.</span>
+              <span className="hint" data-testid="nature-rhythm-hint">위 칸에는 <b>더할 값</b>만 적습니다(반복하지 않는 이름표 — 예: 기타).</span>
             )}
           </label>
         ))}

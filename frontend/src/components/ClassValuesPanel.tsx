@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta } from "../types";
+import { RHYTHMS } from "../util";
 
 type Usage = Record<string, { value: string; projects: number; listed: boolean }[]>;
 
@@ -81,6 +82,8 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
                   </button>
                   <button type="button" className="ghost small" onClick={() => setEditing(null)}>취소</button>
                 </span>
+              ) : field === "nature" && RHYTHMS.includes(row.value) ? (
+                <span className="muted" title="성격의 고정 값 — 이름을 바꾸거나 지울 수 없습니다">🔒 고정</span>
               ) : (
                 <button type="button" className="ghost small" disabled={busy} onClick={() => { setEditing(row.value); setTo(row.value); setMessage(null); }}>
                   이름 바꾸기

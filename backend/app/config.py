@@ -75,7 +75,7 @@ TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
 # 가정용 TODO 12 — 새로 설치한 집의 기본 목록은 가족 말(체험 자료와 같은 값). 이름표도 가족 말(수행 방식 → 하는 방법 · 비용구분 → 돈 구분).
 # 기업용 판에서 갈아탄 집(설정 파일에 목록이 없는 집)은 아래 LEGACY_CLASSIFICATIONS 의 목록을 그대로 쓴다 — services/settings.classifications
 CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
-    ("nature", "성격", ["한 번", "철마다", "해마다", "기타"]),
+    ("nature", "성격", ["매년 반복", "반기별 반복", "분기별 반복", "반복 없음"]),   # 가정용 TODO 26 — 고정 넷(RHYTHMS)
     ("category", "분류", ["집", "돈", "건강", "배움", "여가", "기타"]),
     ("delivery", "하는 방법", ["직접", "가족이 함께", "업체에 맡김", "지인 도움"]),
     ("cost_kind", "돈 구분", ["늘 드는 돈", "그때그때 드는 돈", "한 번 드는 돈"]),
@@ -87,6 +87,32 @@ LEGACY_CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
     # KPI 가 여럿이면 고정비·변동비가 섞일 수 있다. 과제 칸은 대표값 하나다 — 그래서 '혼합'.
     ("cost_kind", "돈 구분", ["고정비", "변동비", "혼합"]),
 ]
+# ── 가정용 TODO 26 — 성격 = 반복 주기 ────────────────────────────────────────────────────────────────
+# 성격의 고정 넷. 설정에서 고치기 · 지우기 · 이름 바꾸기를 못 하고 늘 목록 맨 앞에 선다(사용자 값은 그 뒤에 더하기만).
+# 반복하는 셋은 완료하면 다음 번 과제가 생긴다(간격 = 파일의 `repeat`: 1y · 6m · 3m — 성격에서 도구가 정한다).
+# 사용자가 더한 값(기타 등)은 반복하지 않는 이름표다.
+RHYTHM_YEARLY, RHYTHM_HALF, RHYTHM_QUARTER, RHYTHM_NONE = "매년 반복", "반기별 반복", "분기별 반복", "반복 없음"
+RHYTHMS: list[str] = [RHYTHM_YEARLY, RHYTHM_HALF, RHYTHM_QUARTER, RHYTHM_NONE]
+REPEAT_OF_RHYTHM: dict[str, str] = {RHYTHM_YEARLY: "1y", RHYTHM_HALF: "6m", RHYTHM_QUARTER: "3m"}
+# 옛 값(가정용 TODO 12 ~ 25) — 읽을 때 · 저장할 때 새 넷으로. 매달 · 2년마다는 없앴다(분기별 · 매년으로)
+OLD_RHYTHM_WORDS: dict[str, str] = {"해마다": RHYTHM_YEARLY, "한 번": RHYTHM_NONE, "철마다": RHYTHM_QUARTER}
+RHYTHM_OF_REPEAT: dict[str, str] = {"1y": RHYTHM_YEARLY, "2y": RHYTHM_YEARLY, "6m": RHYTHM_HALF, "3m": RHYTHM_QUARTER, "1m": RHYTHM_QUARTER}
+
+
+def normalize_rhythm(nature: object, repeat: object = None) -> str | None:
+    """파일 · 요청의 성격(과 옛 `repeat`)을 새 넷 기준으로. 고정 넷이면 그대로, 옛 간격(repeat)이 있으면 그 간격의 넷,
+    옛 낱말(해마다 · 한 번 · 철마다)은 새 넷으로, 사용자 값 · 빈 값은 그대로."""
+    text = " ".join(str(nature or "").split()) or None
+    if text in RHYTHMS:
+        return text
+    old_repeat = str(repeat or "").strip()
+    if old_repeat in RHYTHM_OF_REPEAT:
+        return RHYTHM_OF_REPEAT[old_repeat]
+    if text in OLD_RHYTHM_WORDS:
+        return OLD_RHYTHM_WORDS[text]
+    return text
+
+
 CLASSIFICATION_KEYS: list[str] = [key for key, _, _ in CLASSIFICATIONS]
 CLASSIFICATION_LABELS: dict[str, str] = {key: label for key, label, _ in CLASSIFICATIONS}
 # 이 칸들을 입력 화면에 세우는 속성. 다른 속성에는 의미가 없어 칸만 늘어난다.

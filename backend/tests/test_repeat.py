@@ -90,7 +90,7 @@ def test_year_review_markdown(client):
     assert "attachment" in response.headers["content-disposition"]
     text = response.text
     for piece in ("# 2026년 우리 가족 돌아보기", "## 한눈에", "**끝낸 과제** 1건", "## 끝낸 과제", "욕실 수리 ↻",
-                  "## 달별 쓴 돈", "| 2월 | 40 |", "## 2027년에 다시 할 일 (되풀이)", "마감 2027-03-31"):
+                  "## 달별 쓴 돈", "| 2월 | 40 |", "## 2027년에 다시 할 일 (반복)", "마감 2027-03-31"):
         assert piece in text, piece
     assert client.get("/api/year-review/20x6").status_code == 422
 
@@ -147,25 +147,85 @@ def _family_natures(client):
     assert saved.status_code == 200, saved.text
 
 
-def test_nature_follows_repeat_and_back(client):
+def test_nature_is_the_rhythm(client):
+    """가정용 TODO 26 — 성격 = 반복 주기. 성격을 고르면 반복 간격이 정해지고, 옛 요청(repeat)은 성격을 정한다."""
     _family_natures(client)
-    p = _project(client, title="차량 점검", repeat="1y")
-    assert client.get(f"/api/projects/{p['id']}").json()["nature"] == "해마다"
-    client.patch(f"/api/projects/{p['id']}", json={"repeat": "3m"})
-    assert client.get(f"/api/projects/{p['id']}").json()["nature"] == "철마다"
-    client.patch(f"/api/projects/{p['id']}", json={"repeat": None})
+    p = _project(client, title="차량 점검", repeat=None, nature="매년 반복")
     got = client.get(f"/api/projects/{p['id']}").json()
-    assert got["nature"] == "한 번" and got["repeat"] is None
-    # 성격만 바꾸면 되풀이가 따라온다(폼처럼 되풀이도 같이 보내도 바뀌지 않았으면 성격이 이긴다)
-    client.patch(f"/api/projects/{p['id']}", json={"nature": "해마다", "repeat": None})
-    assert client.get(f"/api/projects/{p['id']}").json()["repeat"] == "1y"
-    # 만들 때 성격만 고르면(되풀이는 빈 값으로 와도) 되풀이 해마다
-    q = _project(client, title="정수기 필터", repeat=None, nature="철마다")
+    assert got["nature"] == "매년 반복" and got["repeat"] == "1y"
+    client.patch(f"/api/projects/{p['id']}", json={"nature": "반기별 반복"})
+    assert client.get(f"/api/projects/{p['id']}").json()["repeat"] == "6m"
+    client.patch(f"/api/projects/{p['id']}", json={"nature": "분기별 반복"})
+    assert client.get(f"/api/projects/{p['id']}").json()["repeat"] == "3m"
+    client.patch(f"/api/projects/{p['id']}", json={"nature": "반복 없음"})
+    got = client.get(f"/api/projects/{p['id']}").json()
+    assert got["nature"] == "반복 없음" and got["repeat"] is None
+    # 사용자 값(기타)은 반복하지 않는 이름표
+    client.patch(f"/api/projects/{p['id']}", json={"nature": "기타"})
+    got = client.get(f"/api/projects/{p['id']}").json()
+    assert got["nature"] == "기타" and got["repeat"] is None
+    # 옛 요청 — repeat 만 보내면 성격이 따라온다 · 매달 · 2년마다는 분기별 · 매년으로
+    client.patch(f"/api/projects/{p['id']}", json={"repeat": "2y"})
+    got = client.get(f"/api/projects/{p['id']}").json()
+    assert got["nature"] == "매년 반복" and got["repeat"] == "1y"
+    q = _project(client, title="정수기 필터", repeat="1m")
     got = client.get(f"/api/projects/{q['id']}").json()
-    assert got["repeat"] == "3m" and got["nature"] == "철마다"
-    # 기타는 건드리지 않는다
-    r = _project(client, title="기타 일", repeat=None, nature="기타")
-    assert client.get(f"/api/projects/{r['id']}").json()["repeat"] is None
+    assert got["nature"] == "분기별 반복" and got["repeat"] == "3m"
+    # 옛 낱말로 보내도 새 넷으로
+    r = _project(client, title="옛 낱말", repeat=None, nature="해마다")
+    assert client.get(f"/api/projects/{r['id']}").json()["nature"] == "매년 반복"
+    # 반복하는 과제에서 반복을 끄면 반복 없음
+    client.patch(f"/api/projects/{r['id']}", json={"repeat": ""})
+    assert client.get(f"/api/projects/{r['id']}").json()["nature"] == "반복 없음"
+
+
+def test_fixed_rhythms_cannot_be_changed_in_settings(client):
+    """고정 넷은 설정에서 지우거나 이름을 바꿀 수 없고, 사용자 값만 더한다."""
+    saved = client.put("/api/settings", json={"classifications": {"nature": "기타\n가끔"}})
+    assert saved.status_code == 200, saved.text
+    natures = next(c for c in client.get("/api/meta").json()["classifications"] if c["key"] == "nature")["items"]
+    assert natures == ["매년 반복", "반기별 반복", "분기별 반복", "반복 없음", "기타", "가끔"]
+    # 옛 낱말을 적어 보내도 목록에는 서지 않는다
+    client.put("/api/settings", json={"classifications": {"nature": "해마다\n한 번\n가끔"}})
+    natures = next(c for c in client.get("/api/meta").json()["classifications"] if c["key"] == "nature")["items"]
+    assert natures == ["매년 반복", "반기별 반복", "분기별 반복", "반복 없음", "가끔"]
+    bad = client.post("/api/settings/classifications/rename", json={"field": "nature", "old": "매년 반복", "new": "해마다"})
+    assert bad.status_code == 400
+    bad = client.post("/api/settings/classifications/rename", json={"field": "nature", "old": "가끔", "new": "매년 반복"})
+    assert bad.status_code == 400
+    ok = client.post("/api/settings/classifications/rename", json={"field": "nature", "old": "가끔", "new": "때때로"})
+    assert ok.status_code == 200, ok.text
+
+
+def test_old_files_are_read_and_saved_in_new_words(client):
+    """옛 파일(성격 해마다 · 한 번 · 철마다, repeat 매달 · 2년마다)은 새 넷으로 읽고, 한 번 저장하면 파일도 새 꼴로."""
+    from app.config import get_settings
+    from app.vault import markdown as md
+
+    made = {}
+    for name, nature, repeat in (("옛1", "해마다", None), ("옛2", "철마다", "6m"), ("옛3", "한 번", None), ("옛4", None, "2y"), ("옛5", "철마다", None)):
+        made[name] = _project(client, title=name, repeat=None, nature=None)["id"]
+        path = next((get_settings().vault_dir / "projects").glob(f"{made[name]}*")) / "index.md"
+        doc = md.load(path)
+        doc.meta["nature"] = nature
+        if repeat:
+            doc.meta["repeat"] = repeat
+        else:
+            doc.meta.pop("repeat", None)
+        md.save(path, doc)
+    client.post("/api/reindex")
+    want = {"옛1": ("매년 반복", "1y"), "옛2": ("반기별 반복", "6m"), "옛3": ("반복 없음", None), "옛4": ("매년 반복", "1y"), "옛5": ("분기별 반복", "3m")}
+    for name, (nature, repeat) in want.items():
+        got = client.get(f"/api/projects/{made[name]}").json()
+        assert (got["nature"], got["repeat"]) == (nature, repeat), name
+    # 다른 칸만 고쳐 저장해도 파일이 새 꼴로
+    client.patch(f"/api/projects/{made['옛1']}", json={"group": "집"})
+    path = next((get_settings().vault_dir / "projects").glob(f"{made['옛1']}*")) / "index.md"
+    meta = md.load(path).meta
+    assert meta["nature"] == "매년 반복" and meta["repeat"] == "1y"
+    # 옛 파일의 반복 과제를 완료하면 다음 번이 생긴다(파일에 repeat 가 없던 것도)
+    done = client.patch(f"/api/projects/{made['옛5']}", json={"status": "done", "completed_at": "2026-01-20"}).json()
+    assert any("다음 번 과제" in w for w in done["warnings"])
 
 
 def test_choosing_repeat_links_previous_round_and_fills_year_end(client):
@@ -186,14 +246,14 @@ def test_choosing_repeat_links_previous_round_and_fills_year_end(client):
 
 
 def test_tidy_and_form_give_same_result(client):
-    """한꺼번에 정리와 과제 정보에서 되풀이 고르기가 같은 저장 길 — 성격도 해마다."""
+    """한꺼번에 정리와 과제 정보에서 성격 고르기가 같은 저장 길 — 성격 매년 반복."""
     _family_natures(client)
     a = _project(client, title="25년 노후준비", start_date="2025-01-01", due_date=None, repeat=None)
     b = _project(client, title="26년 노후준비", start_date="2026-01-01", due_date=None, repeat=None)
     client.post("/api/projects/repeat-tidy", json={"ids": [b["id"], a["id"]]})
     ga = client.get(f"/api/projects/{a['id']}").json()
     gb = client.get(f"/api/projects/{b['id']}").json()
-    assert ga["nature"] == gb["nature"] == "해마다"
+    assert ga["nature"] == gb["nature"] == "매년 반복"
     assert gb["predecessors"] == [a["id"]] and ga["repeat_next"] == b["id"] and gb["due_date"] == "2026-12-31"
 
 
@@ -206,8 +266,44 @@ def test_tidy_finds_unpicked_previous_round(client):
     assert client.get(f"/api/projects/{b['id']}").json()["predecessors"] == [a["id"]]
 
 
-def test_old_nature_list_without_words_is_left_alone(client):
-    """기업용에서 갈아탄 옛 성격 목록(해마다 없음)이면 성격은 적지 않고 되풀이만."""
+def test_old_enterprise_list_keeps_its_values_after_the_fixed_four(client):
+    """기업용에서 갈아탄 옛 성격 목록 — 고정 넷이 앞에 서고 옛 값은 사용자 값으로 남는다."""
+    natures = next(c for c in client.get("/api/meta").json()["classifications"] if c["key"] == "nature")["items"]
+    assert natures[:4] == ["매년 반복", "반기별 반복", "분기별 반복", "반복 없음"] and "현장적용" in natures
     p = _project(client, title="옛 목록 과제", repeat="1y")
     got = client.get(f"/api/projects/{p['id']}").json()
-    assert got["repeat"] == "1y" and got["nature"] is None
+    assert got["repeat"] == "1y" and got["nature"] == "매년 반복"
+
+
+def test_links_survive_renumber_and_deleted_next_is_made_again(client):
+    """가정용 TODO 26 점검 — 번호를 바꿔도 지난 번 · 다음 번이 따라가고, 다음 번을 지우면 다시 완료할 때 새로 생긴다."""
+    first = _project(client, title="보일러 점검 둘", repeat=None, nature="매년 반복")
+    client.patch(f"/api/projects/{first['id']}", json={"status": "done", "completed_at": "2026-01-20"})
+    next_id = client.get(f"/api/projects/{first['id']}").json()["repeat_next"]
+    assert next_id
+    # 다음 번을 삭제 보관함으로 → 지난 번의 다음 번 링크는 비어 보이고, 다시 완료하면 새로 생긴다
+    assert client.post(f"/api/projects/{next_id}/archive").status_code in (200, 204)
+    assert client.get(f"/api/projects/{first['id']}").json()["repeat_next"] is None
+    client.patch(f"/api/projects/{first['id']}", json={"status": "in_progress"})
+    response = client.patch(f"/api/projects/{first['id']}", json={"status": "done", "completed_at": "2026-01-21"})
+    assert any("다음 번 과제" in w for w in response.json()["warnings"])
+    again = client.get(f"/api/projects/{first['id']}").json()["repeat_next"]
+    assert again and again != next_id
+
+
+def test_renumber_follows_repeat_links(client):
+    from app.services import projects as svc
+    from app.db import connect
+
+    first = _project(client, title="정수기 점검", repeat=None, nature="반기별 반복")
+    client.patch(f"/api/projects/{first['id']}", json={"status": "done", "completed_at": "2026-01-20"})
+    next_id = client.get(f"/api/projects/{first['id']}").json()["repeat_next"]
+    conn = connect()
+    try:
+        svc.rewrite_project_refs(conn, {first["id"]: "2026-999"})
+    finally:
+        conn.close()
+    from app.config import get_settings
+    from app.vault import markdown as md
+    path = next((get_settings().vault_dir / "projects").glob(f"{next_id}*")) / "index.md"
+    assert md.load(path).meta["repeat_from"] == "2026-999"

@@ -72,7 +72,7 @@ def markdown(conn: sqlite3.Connection, year: str) -> str:
                 row["owner"], "비대상" if row["no_effect"] else _money(row["effect_expected"]),
                 "비대상" if row["no_effect"] else _money(row["effect_verified"]))) + " |")
         if any(row["repeat"] for row in done_rows):
-            lines += ["", "↻ 는 되풀이하는 과제입니다."]
+            lines += ["", "↻ 는 반복하는 과제입니다(성격 — 매년 · 반기별 · 분기별 반복)."]
     else:
         lines.append("이 해에 끝낸 과제가 없습니다.")
     lines.append("")
@@ -136,14 +136,14 @@ def markdown(conn: sqlite3.Connection, year: str) -> str:
             again = f" · ↻ {REPEATS[row['repeat']][1]}" if row["repeat"] in REPEATS else ""
             lines.append(f"- {row['title']} ({row['id']}) — {status_labels.get(row['status'], row['status'])}{due}{again}")
         lines.append("")
-    # ── 내년에 다시 할 일 — 되풀이 과제가 만든 다음 번 ──
+    # ── 내년에 다시 할 일 — 반복 과제가 만든 다음 번 ──
     again_rows = conn.execute(
         "SELECT id, title, due_date, start_date, repeat FROM project"
         " WHERE repeat_from IS NOT NULL AND status = 'planned'"
         "   AND SUBSTR(COALESCE(due_date, start_date, id), 1, 4) = ?"
         " ORDER BY COALESCE(due_date, start_date, '9999'), id", (str(int(year) + 1),)).fetchall()
     if again_rows:
-        lines += [f"## {int(year) + 1}년에 다시 할 일 (되풀이)", ""]
+        lines += [f"## {int(year) + 1}년에 다시 할 일 (반복)", ""]
         for row in again_rows:
             when = row["due_date"] or row["start_date"]
             label = REPEATS[row["repeat"]][1] if row["repeat"] in REPEATS else ""

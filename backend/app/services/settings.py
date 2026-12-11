@@ -433,7 +433,17 @@ def classifications() -> dict[str, list[str]]:
     for key, _, _ in CLASSIFICATIONS:
         items = stored.get(key)
         out[key] = list(items) if isinstance(items, list) and items else list(defaults[key])
+    out["nature"] = nature_list(out["nature"])
     return out
+
+
+def nature_list(items: list[str]) -> list[str]:
+    """가정용 TODO 26 — 성격 목록 = 고정 넷(매년 · 반기별 · 분기별 반복 · 반복 없음, 늘 맨 앞) + 사용자 값.
+    옛 낱말(해마다 · 한 번 · 철마다)은 고정 넷으로 옮겨졌으므로 목록에서 뺀다."""
+    from ..config import OLD_RHYTHM_WORDS, RHYTHMS
+
+    extras = [item for item in items if item not in RHYTHMS and item not in OLD_RHYTHM_WORDS]
+    return [*RHYTHMS, *dict.fromkeys(extras)]
 
 
 def classified_type() -> str:
@@ -473,6 +483,15 @@ def validate_classifications(value: Any) -> dict[str, list[str]]:
                     f"({CLASSIFICATION_MAX_LEN}자 이하)."
                 )
             items.append(text)
+        if key == "nature":
+            # 가정용 TODO 26 — 고정 넷은 사람이 고치거나 지울 수 없다: 보낸 목록에서 빼고 늘 앞에 붙인다(사용자 값만 저장)
+            from ..config import OLD_RHYTHM_WORDS, RHYTHMS
+
+            extras = [item for item in items if item not in RHYTHMS and item not in OLD_RHYTHM_WORDS]
+            if len(extras) > CLASSIFICATION_MAX_ITEMS - len(RHYTHMS):
+                raise ValueError(f"{CLASSIFICATION_LABELS[key]}: 더할 수 있는 값은 {CLASSIFICATION_MAX_ITEMS - len(RHYTHMS)}개까지입니다.")
+            out[key] = nature_list(extras)
+            continue
         if len(items) > CLASSIFICATION_MAX_ITEMS:
             raise ValueError(
                 f"{CLASSIFICATION_LABELS[key]}: 항목은 {CLASSIFICATION_MAX_ITEMS}개까지입니다."

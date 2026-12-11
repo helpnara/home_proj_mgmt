@@ -288,14 +288,15 @@ export function stampLine(createdAt: string | null | undefined, updatedAt: strin
   return parts.join(" / ");
 }
 
-/** 가정용 TODO 20 — 되풀이 열쇠와 화면 이름(서버 projects.REPEATS 와 같다) */
+/** 가정용 TODO 20 · 26 — 반복 간격 열쇠와 화면 이름(서버 projects.REPEATS 와 같다). 간격은 성격이 정한다 */
 export const REPEATS: [string, string][] = [
-  ["1m", "매달"],
-  ["3m", "석 달마다"],
-  ["6m", "반년마다"],
-  ["1y", "해마다"],
-  ["2y", "2년마다"],
+  ["1y", "매년 반복"],
+  ["6m", "반기별 반복"],
+  ["3m", "분기별 반복"],
 ];
+
+/** 가정용 TODO 26 — 성격의 고정 넷(서버 config.RHYTHMS 와 같다). 설정에서 고치거나 지울 수 없다 */
+export const RHYTHMS = ["매년 반복", "반기별 반복", "분기별 반복", "반복 없음"];
 
 export function repeatLabel(key: string | null | undefined): string {
   return REPEATS.find(([value]) => value === key)?.[1] ?? "";

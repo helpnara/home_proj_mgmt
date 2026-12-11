@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ..config import LEGACY_STATUS_MAP, STATUS_KEYS, STATUS_LABELS, get_settings, normalize_status
+from ..config import LEGACY_STATUS_MAP, REPEAT_OF_RHYTHM, STATUS_KEYS, STATUS_LABELS, get_settings, normalize_rhythm, normalize_status
 from ..services import settings as settings_service
 from .. import schemas as rules
 from . import markdown as md
@@ -476,6 +476,8 @@ def index_project(
             rel_index, "완료인데 완료일(completed_at)이 없습니다 — 완료한 해에 세지 못합니다. "
             "완료일을 적은 뒤 [다시 읽기] (이 도구에서 한 번 저장하면 오늘로 채워집니다)"))
 
+    rhythm = normalize_rhythm(doc.meta.get("nature"), doc.meta.get("repeat"))   # 가정용 TODO 26
+
     # TODO 199 — index.md 의 `id:` 를 손으로 고치면 같은 폴더의 옛 줄이 남아 `dir_name UNIQUE` 에 걸려
     # 재색인이 500, 재시작은 IntegrityError 로 안 켜졌다. 같은 폴더를 가리키는 다른 번호의 줄을 먼저 비운다
     # (딸린 진행일지 · 정리 · 첨부 줄은 CASCADE 로 따라 지워지고 아래에서 새 번호로 다시 색인된다).
@@ -524,7 +526,7 @@ def index_project(
             1 if _as_bool(doc.meta.get("no_effect")) else 0,
             _as_str(doc.meta.get("created_by")),
             completed_at,
-            _as_str(doc.meta.get("nature")),
+            rhythm,   # 가정용 TODO 26 — 성격 = 반복 주기(옛 낱말 · 옛 간격은 새 넷으로 읽는다)
             _as_str(doc.meta.get("category")),
             _as_str(doc.meta.get("delivery")),
             _as_str(doc.meta.get("cost_kind")),
@@ -538,7 +540,7 @@ def index_project(
             _as_str(doc.meta.get("hold_reason")),                   # 347
             _day_or_none_meta(doc.meta.get("review_on")),           # 347
             _checked_effect(doc.meta, "effect_expected_original", rel_index, problems),  # 가정용 TODO 18 — 처음 예산
-            _as_str(doc.meta.get("repeat")),        # 가정용 TODO 20 — 되풀이
+            REPEAT_OF_RHYTHM.get(rhythm or ""),     # 가정용 TODO 20 · 26 — 반복 간격은 성격에서
             _as_str(doc.meta.get("repeat_from")),
             _as_str(doc.meta.get("repeat_next")),
         ),

@@ -5770,8 +5770,8 @@ async function main() {
     equal(await page.locator(".settings-stack > .card").count(), 2, "점검 — 짧은 카드 둘");
   });
 
-  console.log("\n[가정용 20] 되풀이 과제 · 다가오는 일 · 한 해 돌아보기");
-  await check("다가오는 일에 7일 안 마감 → 되풀이 해마다로 저장 → 완료하면 다음 번 과제 · 돌아보기 내려받기", async () => {
+  console.log("\n[가정용 20] 반복 과제 · 다가오는 일 · 한 해 돌아보기");
+  await check("다가오는 일에 7일 안 마감 → 성격 매년 반복으로 저장 → 완료하면 다음 번 과제 · 돌아보기 내려받기", async () => {
     const today = (await api.get("/api/home")).today;
     const soon = new Date(`${today}T00:00:00Z`);
     soon.setUTCDate(soon.getUTCDate() + 5);
@@ -5786,11 +5786,11 @@ async function main() {
 
       await go(`#/projects/${made.id}?edit=1`);
       await page.waitForTimeout(500);
-      await page.locator(".project-form").getByLabel("되풀이").selectOption("1y");
+      await page.locator(".project-form").getByLabel("성격").selectOption("매년 반복");
       await page.locator(".project-form").getByRole("button", { name: "저장" }).click();
       await page.waitForTimeout(800);
-      equal((await api.get(`/api/projects/${made.id}`)).repeat, "1y", "저장된 되풀이");
-      expect((await page.locator("[data-testid=repeat-line]").innerText()).includes("해마다"), "과제 머리 되풀이 줄");
+      equal((await api.get(`/api/projects/${made.id}`)).repeat, "1y", "저장된 반복");
+      expect((await page.locator("[data-testid=repeat-line]").innerText()).includes("매년 반복"), "과제 머리 반복 줄");
 
       await api.patch(`/api/projects/${made.id}`, { status: "done", completed_at: today });
       nextId = (await api.get(`/api/projects/${made.id}`)).repeat_next;
@@ -5812,11 +5812,11 @@ async function main() {
   });
 
   console.log("\n[가정용 21] 도움말 새 기능 · 정리 기준 주기 한 달");
-  await check("도움말에 돈 · 되풀이 카드와 홈 새 상자 설명 · 설정 정리 기준 주기 기본 30일", async () => {
+  await check("도움말에 돈 · 반복 카드와 홈 새 상자 설명 · 설정 정리 기준 주기 기본 30일", async () => {
     await go("#/help");
     await page.locator("[data-testid=help-money-repeat]").waitFor({ timeout: 8000 });
     const help = await page.locator("[data-testid=help-money-repeat]").innerText();
-    expect(help.includes("되풀이") && help.includes("처음 예산") && help.includes("Ctrl"), "돈 · 되풀이 카드");
+    expect(help.includes("매년 반복") && help.includes("처음 예산") && help.includes("Ctrl") && !help.includes("되풀이"), "돈 · 반복 카드");
     expect((await page.locator("[data-testid=help-home-new]").innerText()).includes("다가오는 일"), "홈 새 상자 설명");
     await go("#/settings?tab=report");
     const input = page.locator("[data-testid=report-cycle-card] input");
@@ -5824,8 +5824,8 @@ async function main() {
     equal(await input.inputValue(), "30", "정리 기준 주기 기본");
   });
 
-  console.log("\n[가정용 22] 써 보며 모은 불편한 점 — 지난 회차 숨기기 · 해마다 되풀이로 정리");
-  await check("고른 과제를 [해마다 되풀이로 정리] → 이름의 연도가 빠지고 해 순서로 이어짐 · 끝난 지난 회차는 목록에서 숨김", async () => {
+  console.log("\n[가정용 22] 써 보며 모은 불편한 점 — 지난 회차 숨기기 · 매년 반복으로 정리");
+  await check("고른 과제를 [매년 반복으로 정리] → 이름의 연도가 빠지고 해 순서로 이어짐 · 끝난 지난 회차는 목록에서 숨김", async () => {
     const a = await api.post("/api/projects", { title: "24년 정리시험 가계부", status: "done", start_date: "2024-01-01", completed_at: "2024-12-31" });
     const b = await api.post("/api/projects", { title: "25년 정리시험 가계부", status: "in_progress", start_date: "2025-01-01" });
     try {
@@ -5839,12 +5839,12 @@ async function main() {
       let asked = "";
       page.once("dialog", (dialog) => { asked = dialog.message(); });   // 받는 것은 위에 걸린 page.on("dialog")
       await bar.getByRole("button", { name: "적용" }).click();
-      await page.locator("[data-testid=toast-info]", { hasText: "해마다 되풀이 과제로 정리했습니다" }).waitFor({ timeout: 8000 });
+      await page.locator("[data-testid=toast-info]", { hasText: "매년 반복 과제로 정리했습니다" }).waitFor({ timeout: 8000 });
       expect(asked.includes("「24년 정리시험 가계부」→「정리시험 가계부」"), `미리보기: ${asked.slice(0, 200)}`);
       const na = await api.get(`/api/projects/${a.id}`);
       const nb = await api.get(`/api/projects/${b.id}`);
       equal(na.title, "정리시험 가계부", "이름에서 연도 빠짐");
-      equal(nb.repeat, "1y", "되풀이 해마다");
+      equal(nb.repeat, "1y", "매년 반복");
       equal(nb.due_date, "2025-12-31", "빈 마감은 그 해 12-31");
       equal(nb.predecessors.join(), a.id, "지난 해가 선행 과제");
       equal(na.repeat_next, b.id, "지난 번에 다음 번 번호");
@@ -5918,8 +5918,8 @@ async function main() {
     }
   });
 
-  console.log("\n[가정용 24] 쓴 돈 칸 넓이 · 성격과 되풀이 하나로");
-  await check("과제 정보에서 되풀이 해마다를 고르면 성격이 바로 해마다 · 저장하면 지난 회차와 이어짐 · 쓴 돈 안내 글이 다 보임", async () => {
+  console.log("\n[가정용 24 · 26] 쓴 돈 칸 넓이 · 성격 = 반복 주기");
+  await check("과제 정보에서 성격 매년 반복을 고르면 · 저장하면 지난 회차와 이어짐 · 쓴 돈 안내 글이 다 보임", async () => {
     const natures = (await api.get("/api/meta")).classifications.find((c) => c.key === "nature")?.items ?? [];
     const a = await api.post("/api/projects", { title: "하나로시험 보험", status: "done", start_date: "2025-01-01", completed_at: "2025-12-20" });
     const b = await api.post("/api/projects", { title: "하나로시험 보험", status: "in_progress", start_date: "2026-01-01", effect_expected: 30 });
@@ -5927,29 +5927,35 @@ async function main() {
       await go(`#/projects/${b.id}?edit=1`);
       await page.waitForTimeout(600);
       const form = page.locator(".project-form");
-      await form.getByLabel("되풀이").selectOption("1y");
-      // 가정용 TODO 25 — 성격 칸은 되풀이 칸과 하나("되풀이 · 성격", 분류 줄 맨 앞) · 따로 선 성격 칸 · 맨 아래 되풀이 칸은 없다
-      expect((await form.locator("label.rhythm-field").innerText()).startsWith("되풀이 · 성격"), "합친 칸 이름");
+      // 가정용 TODO 26 — 성격 하나가 반복 주기: 고정 넷이 맨 앞 · "선택 안 함" 없음 · 폼 어디에도 "되풀이" 말이 없다
+      const rhythm = form.getByLabel("성격");
+      const options = await rhythm.locator("option").allInnerTexts();
+      equal(options.slice(0, 4).join(), "매년 반복,반기별 반복,분기별 반복,반복 없음", "고정 넷");
+      expect(!options.some((o) => o.includes("선택 안 함")), `성격 고르기: ${options}`);
       equal(await form.locator(".class-row > label").first().getAttribute("class"), "rhythm-field", "분류 줄 맨 앞");
-      equal(await form.locator(".repeat-field").count(), 0, "맨 아래 되풀이 칸 없음");
-      equal(await form.locator(".class-row label", { hasText: /^성격/ }).count(), 0, "따로 선 성격 칸 없음");
+      equal(await form.locator(".repeat-field").count(), 0, "맨 아래 반복 칸 없음");
+      expect(!(await form.innerText()).includes("되풀이"), "폼에 되풀이 말 없음");
+      await rhythm.selectOption("매년 반복");
       await form.getByRole("button", { name: "저장" }).click();
       await page.locator("[data-testid=toast-info]", { hasText: "지난 회차" }).waitFor({ timeout: 8000 });
       const got = await api.get(`/api/projects/${b.id}`);
       equal(got.predecessors.join(), a.id, "지난 회차가 선행");
       equal(got.due_date, "2026-12-31", "빈 마감은 12-31");
-      if (natures.includes("해마다")) equal(got.nature, "해마다", "저장된 성격");
-      // 되풀이 안 함 + 기타 — 성격만 기타, 되풀이는 꺼짐
-      if (natures.includes("기타")) {
-        await go(`#/projects/${b.id}`);
-        await go(`#/projects/${b.id}?edit=1`);
-        await page.waitForTimeout(600);
-        await form.getByLabel("되풀이").selectOption("n:기타");
-        await form.getByRole("button", { name: "저장" }).click();
-        await page.waitForTimeout(1000);
-        const other = await api.get(`/api/projects/${b.id}`);
-        equal(`${other.repeat}/${other.nature}`, "null/기타", "기타는 되풀이 없이 성격만");
-      }
+      equal(got.nature, "매년 반복", "저장된 성격");
+      // 반복 없음 — 반복이 꺼짐
+      await go(`#/projects/${b.id}`);
+      await go(`#/projects/${b.id}?edit=1`);
+      await page.waitForTimeout(600);
+      await form.getByLabel("성격").selectOption("반복 없음");
+      await form.getByRole("button", { name: "저장" }).click();
+      await page.waitForTimeout(1000);
+      const none = await api.get(`/api/projects/${b.id}`);
+      equal(`${none.repeat}/${none.nature}`, "null/반복 없음", "반복 없음은 반복이 꺼짐");
+      // 설정 › 분류 — 고정 넷은 잠긴 딱지, 칸에는 더할 값만
+      await go("#/settings?tab=class");
+      const fixed = page.locator("[data-testid=nature-fixed]");
+      await fixed.waitFor({ timeout: 8000 });
+      equal((await fixed.innerText()).split("🔒").length - 1, 4, "잠긴 고정 넷");
 
       await go(`#/projects/${b.id}`);
       await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();

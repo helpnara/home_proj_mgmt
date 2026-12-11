@@ -4,7 +4,7 @@ import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } fr
 import TagSuggestions from "./TagSuggestions";
 import UnknownOwners from "./UnknownOwners";
 import { useFormUnsaved } from "../unsaved";
-import { confirmDiscard, dateOrderProblem, REPEATS } from "../util";
+import { confirmDiscard, dateOrderProblem } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -107,7 +107,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     hold_reason: initial?.hold_reason ?? "",
     review_on: initial?.review_on ?? "",
     change_reason: "",
-    repeat: initial?.repeat ?? "",  // 가정용 TODO 20
   });
   /**
    * 함께하는 곳 (TODO 92). 한 줄이 곳 하나이고, 담당자는 그 줄 안에서 쉼표로 적는다.
@@ -128,7 +127,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
    * 않는다 — 실수로 속성을 잠깐 바꿨다가 되돌렸을 때 적어 둔 것이 사라지면 안 된다.
    */
   const [classes, setClasses] = useState<Record<ClassificationKey, string>>(() => ({
-    nature: initial?.nature ?? "",
+    nature: initial?.nature || "반복 없음",   // 가정용 TODO 26 — 성격 = 반복 주기, 처음 값은 반복 없음
     category: initial?.category ?? "",
     delivery: initial?.delivery ?? "",
     cost_kind: initial?.cost_kind ?? "",
@@ -160,24 +159,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   }, [creating, form.start_date]);
 
   const update = (key: string, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
-  // 가정용 TODO 24 — 성격과 되풀이는 같은 뜻: 하나를 고르면 다른 칸이 바로 따라온다(서버도 저장할 때 같은 규칙으로 맞춘다)
-  const natureList = meta.classifications.find((info) => info.key === "nature")?.items ?? [];
-  // 가정용 TODO 25 — 성격 칸과 되풀이 칸을 **하나로**("되풀이 · 성격"). 해마다 · 철마다 · 한 번은 되풀이가 정하고,
-  // 성격 목록의 다른 값(기타 · 직접 더한 값)은 "되풀이 안 함" 과 함께 고른다. 서버도 저장할 때 같은 규칙으로 성격을 맞춘다(TODO 24)
-  const RHYTHM_WORDS = ["한 번", "철마다", "해마다"];
-  const otherNatures = natureList.filter((item) => !RHYTHM_WORDS.includes(item));
-  const rhythmValue = form.repeat ? form.repeat : classes.nature ? (classes.nature === "한 번" ? "once" : `n:${classes.nature}`) : "";
-  const pickRhythm = (value: string) => {
-    if (value === "" || value === "once" || value.startsWith("n:")) {
-      update("repeat", "");
-      const nature = value === "once" ? (natureList.includes("한 번") ? "한 번" : "") : value.slice(2);
-      setClasses((prev) => ({ ...prev, nature }));
-      return;
-    }
-    update("repeat", value);
-    const want = ["1y", "2y"].includes(value) ? "해마다" : "철마다";
-    if (natureList.includes(want)) setClasses((prev) => ({ ...prev, nature: want }));
-  };
 
   // 비우면 null 로 보낸다 — "아직 안 정했다"와 "0원"은 다른 뜻이다.
   const effect = (value: string): number | null => (value.trim() === "" ? null : Number(value));
@@ -334,8 +315,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           .filter(Boolean),
         // 필요 역량 (TODO 292 D) — 서버가 사전 이름으로 맞춘다
         need_skills: form.need_skills.split(",").map((name) => name.trim()).filter(Boolean),
-        // 가정용 TODO 20 — 되풀이. 빈 값이면 끈다
-        repeat: form.repeat,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -524,32 +503,22 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       </div>
       {/* ── 과제 분류 넷 (TODO 136) ─────────────────────────────────────
           스마트과제일 때만 선다. 다른 속성에 이미 값이 있으면(예전에 적어 둔 것) 그대로 보인다. */}
-      {/* 가정용 TODO 25 — 되풀이 · 성격 칸은 늘 선다(속성에 따라 숨는 것은 나머지 분류 셋뿐) */}
+      {/* 가정용 TODO 25 · 26 — 성격(= 반복 주기) 칸은 늘 선다(속성에 따라 숨는 것은 나머지 분류 셋뿐). "선택 안 함" 없이 처음 값은 반복 없음 */}
       {(() => {
         const showClasses = !meta.classified_type || form.type === meta.classified_type || Object.values(classes).some(Boolean);
         return (
         <div className="form-row class-row">
           {meta.classifications.filter((info) => info.key === "nature" || showClasses).map((info) => info.key === "nature" ? (
-            <label key="rhythm" className="rhythm-field"
-              title={"보일러 점검 · 보험 갱신처럼 되풀이하는 일이면 간격을 고르세요. 완료로 바꾸면 같은 이름 · 담당 · 예산 · 개요로 다음 번 과제가 날짜만 옮겨 예정으로 생깁니다. "
-                + "저장하면 같은 이름의 지난 회차와 이어지고, 해마다인데 마감이 비면 그 해 12-31 로 적습니다. 성격(해마다 · 철마다 · 한 번)은 이 칸을 따라갑니다."}>
-              되풀이 · {info.label}
-              <select value={rhythmValue} onChange={(event) => pickRhythm(event.target.value)} aria-label="되풀이">
-                <option value="">선택 안 함</option>
-                <option value="once">한 번 (되풀이 안 함)</option>
-                {REPEATS.map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                    {(() => { const word = ["1y", "2y"].includes(key) ? "해마다" : "철마다"; return natureList.includes(word) && word !== label ? ` · ${word}` : ""; })()}
+            <label key="nature" className="rhythm-field"
+              title="매년 · 반기별 · 분기별 반복을 고르면 완료로 바꿀 때 같은 이름 · 담당 · 예산 · 개요로 다음 번 과제가 날짜만 옮겨 예정으로 생깁니다. 저장하면 같은 이름의 지난 회차와 이어지고, 매년 반복인데 마감이 비면 그 해 12-31 로 적습니다.">
+              {info.label}
+              <select value={classes.nature} onChange={(event) => setClasses((prev) => ({ ...prev, nature: event.target.value }))} aria-label="성격">
+                {(classes.nature && !info.items.includes(classes.nature) ? [...info.items, classes.nature] : info.items).map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                    {!info.items.includes(item) ? " (목록에 없음)" : ""}
                   </option>
                 ))}
-                {otherNatures.map((item) => (
-                  <option key={item} value={`n:${item}`}>{item} (되풀이 안 함)</option>
-                ))}
-                {/* 옛 값 — 되풀이 간격 없이 성격만 해마다 · 철마다였던 과제, 목록에서 빠진 값 */}
-                {classes.nature && !form.repeat && classes.nature !== "한 번" && !otherNatures.includes(classes.nature) && (
-                  <option value={`n:${classes.nature}`}>{classes.nature} (간격 없음 — 간격을 골라 주세요)</option>
-                )}
               </select>
             </label>
           ) : (

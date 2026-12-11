@@ -830,7 +830,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 </span>
                 <span className="upcoming-kind">{item.kind === "due" ? "마감" : "시작"}</span>
                 <a href={projectLink(item.id)}>{item.title}</a>
-                {item.repeat && <span className="muted" title="되풀이 과제">↻ {repeatLabel(item.repeat)}</span>}
+                {item.repeat && <span className="muted" title="반복 과제(성격)">↻ {repeatLabel(item.repeat)}</span>}
               </li>
             ))}
           </ul>

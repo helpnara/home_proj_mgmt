@@ -87,11 +87,10 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
             {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
-            {/* 가정용 TODO 20 — 되풀이 · 지난 번 · 다음 번 과제 */}
+            {/* 가정용 TODO 20 · 26 — 반복(성격) · 지난 번 · 다음 번 과제 */}
             {(project.repeat || project.repeat_from || project.repeat_next) && (
               <div className="meta-line repeat-line" data-testid="repeat-line">
-                <span className="muted">되풀이</span>
-                <span>{repeatLabel(project.repeat) || "안 함"}</span>
+                <span>{repeatLabel(project.repeat) || "반복 없음"}</span>
                 {project.repeat_from && (
                   <span>
                     <span className="muted"> · 지난 번 </span>

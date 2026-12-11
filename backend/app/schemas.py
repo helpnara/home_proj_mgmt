@@ -55,7 +55,7 @@ class ProjectCreate(BaseModel):
     cost_kind: str | None = None
     # 선행 과제 번호들 — 다년도 과제의 앞 단계, 여럿일 수 있다 (TODO 172)
     predecessors: list[str] = Field(default_factory=list)
-    # 가정용 TODO 20 — 되풀이(1m · 3m · 6m · 1y · 2y). 비우면 안 함
+    # 가정용 TODO 20 · 26 — 반복 간격(3m · 6m · 1y, 옛 1m · 2y 도 받음). 성격이 정하므로 화면은 보내지 않는다 — 옛 요청용
     repeat: str | None = None
 
 
@@ -83,7 +83,7 @@ class ProjectUpdate(BaseModel):
     cost_kind: str | None = None
     # 선행 과제들 (TODO 172). [] 을 보내면 모두 끊는다.
     predecessors: list[str] | None = None
-    repeat: str | None = None  # 가정용 TODO 20 — "" 이면 되풀이를 끈다
+    repeat: str | None = None  # 가정용 TODO 20 · 26 — 옛 요청용("" 이면 반복을 끈다). 화면은 성격을 보낸다
     # 화면이 **연 때의** 최근 수정 시각 (TODO 233 R7). 그 뒤 누가 먼저 고쳤으면 409 — 나중 저장이 말없이 이기지 않게.
     # 보내지 않으면(시험 · 옛 화면) 따지지 않는다
     base_updated_at: str | None = None
@@ -148,7 +148,7 @@ FIELD_LABELS: dict[str, str] = {
     "effect_expected": "예산",
     "effect_verified": "쓴 돈",
     "effect_expected_original": "처음 예산",
-    "repeat": "되풀이",
+    "repeat": "반복",
     "spent": "쓴 돈",
     "effect_request": "요청 예산",
     "effect": "금액",
