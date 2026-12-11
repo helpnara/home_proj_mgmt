@@ -4156,3 +4156,6 @@ mark { background: var(--warning-150, var(--warning-100)); color: var(--text); }
 
 /* 가정용 TODO 23(기업용 443) — 색과 함께 읽히는 글자(임박 · 늦음) */
 .due-word { font-weight: 600; }
+
+/* 가정용 TODO 25 — 되풀이 · 성격 한 칸(분류 줄 맨 앞) */
+.class-row > label.rhythm-field select { font-weight: 600; }

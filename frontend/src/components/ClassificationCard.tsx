@@ -114,6 +114,10 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
               aria-invalid={listProblems[info.key] ? true : undefined}
             />
             {listProblems[info.key] && <span className="field-error">{listProblems[info.key]}</span>}
+            {/* 가정용 TODO 25 — 성격의 해마다 · 철마다 · 한 번은 과제 정보의 "되풀이 · 성격" 칸이 정한다 */}
+            {info.key === "nature" && (
+              <span className="hint" data-testid="nature-rhythm-hint">해마다 · 철마다 · 한 번은 과제 정보의 <b>되풀이 · 성격</b> 칸이 되풀이 간격에 따라 정합니다. 그 밖의 값(기타 등)만 직접 고릅니다.</span>
+            )}
           </label>
         ))}
       </div>

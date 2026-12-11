@@ -5928,15 +5928,28 @@ async function main() {
       await page.waitForTimeout(600);
       const form = page.locator(".project-form");
       await form.getByLabel("되풀이").selectOption("1y");
-      if (natures.includes("해마다")) {
-        equal(await form.locator("label", { hasText: /^성격/ }).locator("select").inputValue(), "해마다", "성격이 따라옴");
-      }
+      // 가정용 TODO 25 — 성격 칸은 되풀이 칸과 하나("되풀이 · 성격", 분류 줄 맨 앞) · 따로 선 성격 칸 · 맨 아래 되풀이 칸은 없다
+      expect((await form.locator("label.rhythm-field").innerText()).startsWith("되풀이 · 성격"), "합친 칸 이름");
+      equal(await form.locator(".class-row > label").first().getAttribute("class"), "rhythm-field", "분류 줄 맨 앞");
+      equal(await form.locator(".repeat-field").count(), 0, "맨 아래 되풀이 칸 없음");
+      equal(await form.locator(".class-row label", { hasText: /^성격/ }).count(), 0, "따로 선 성격 칸 없음");
       await form.getByRole("button", { name: "저장" }).click();
       await page.locator("[data-testid=toast-info]", { hasText: "지난 회차" }).waitFor({ timeout: 8000 });
       const got = await api.get(`/api/projects/${b.id}`);
       equal(got.predecessors.join(), a.id, "지난 회차가 선행");
       equal(got.due_date, "2026-12-31", "빈 마감은 12-31");
       if (natures.includes("해마다")) equal(got.nature, "해마다", "저장된 성격");
+      // 되풀이 안 함 + 기타 — 성격만 기타, 되풀이는 꺼짐
+      if (natures.includes("기타")) {
+        await go(`#/projects/${b.id}`);
+        await go(`#/projects/${b.id}?edit=1`);
+        await page.waitForTimeout(600);
+        await form.getByLabel("되풀이").selectOption("n:기타");
+        await form.getByRole("button", { name: "저장" }).click();
+        await page.waitForTimeout(1000);
+        const other = await api.get(`/api/projects/${b.id}`);
+        equal(`${other.repeat}/${other.nature}`, "null/기타", "기타는 되풀이 없이 성격만");
+      }
 
       await go(`#/projects/${b.id}`);
       await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
