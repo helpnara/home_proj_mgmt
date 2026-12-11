@@ -3057,12 +3057,14 @@ async function main() {
     const smart = page.locator(".project-table tbody tr").filter({ hasText: "공정 자동화" }).first();
     equal((await smart.locator("td").nth(col).innerText()).trim(), "현장적용", "스마트과제의 성격");
     const other = page.locator(".project-table tbody tr").filter({ hasText: "고강도 소재 개발" }).first();
-    equal((await other.locator("td").nth(col).innerText()).trim(), "-", "다른 과제는 -");
-    // 머리를 눌러 정렬 — 성격이 있는 과제가 먼저
+    // 가정용 TODO 26 — 과제 정보로 한 번 저장한 과제는 성격 처음 값 "반복 없음" 이 적힌다
+    expect(["-", "반복 없음"].includes((await other.locator("td").nth(col).innerText()).trim()), "다른 과제는 - 또는 반복 없음");
+    // 머리를 눌러 정렬 — 성격이 있는 과제가 먼저(목록 순서 — 고정 넷이 앞)
     await page.locator(".project-table thead th", { hasText: "성격" }).locator("button").click();
     await page.waitForTimeout(600);
     expect(page.url().includes("sort=nature"), `주소: ${page.url()}`);
-    expect((await page.locator(".project-table tbody tr").first().innerText()).includes("공정 자동화"), "성격 있는 과제가 맨 위");
+    const firstNature = (await page.locator(".project-table tbody tr").first().locator("td").nth(col).innerText()).trim();
+    expect(firstNature !== "-", `성격 있는 과제가 맨 위: ${firstNature}`);
   });
 
 
