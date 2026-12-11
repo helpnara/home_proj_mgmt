@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta, ReportHistoryItem } from "../types";
@@ -98,7 +100,7 @@ export default function ReportHistory({ meta, query }: Props) {
       </div>
       <div className="card">
         <div className="card-head">
-          <h2>찾을 조건</h2>
+          <h2><TitleIcon icon={Search} />찾을 조건</h2>
           {items && (
             <span className="hint">
               {total !== null && total > items.length
@@ -203,7 +205,7 @@ export default function ReportHistory({ meta, query }: Props) {
       <MonthGrid year={gridYear} from={from} to={to} />
 
       {error && <LoadError message={error} onRetry={load} />}
-      {items === null && <p className="hint">불러오는 중…</p>}
+      {items === null && <p className="muted loading-line" role="status">불러오는 중…</p>}
       {items && items.length === 0 && (
         <p className="empty">
           {periodProblem

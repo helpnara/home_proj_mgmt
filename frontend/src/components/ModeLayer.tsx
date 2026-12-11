@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { getMe } from "../me";
@@ -128,7 +130,7 @@ export function ModeCard() {
   const go = (body: { mode: "demo" | "mine"; reset?: boolean }) => void switchMode(body, setMode);
   return (
     <div className="card" data-testid="mode-card">
-      <div className="card-head"><h3>체험 · 내 자료</h3></div>
+      <div className="card-head"><h3><TitleIcon icon={FlaskConical} />체험 · 내 자료</h3></div>
       <p className="hint">
         지금 <b>{mode.mode === "demo" ? "체험 자료" : "내 자료"}</b> — <code>{mode.vault}</code>
         {mode.fixed && " · 이 서버는 데이터 폴더를 정해 켰습니다(run.bat --vault) — 여기서 바꿀 수 없습니다."}

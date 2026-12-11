@@ -276,7 +276,7 @@ export default function Roadmap({ meta, query }: Props) {
       </div>
 
       {error && <LoadError message={error} onRetry={load} />}
-      {!data && !error && <p className="hint">불러오는 중…</p>}
+      {!data && !error && <p className="muted loading-line" role="status">불러오는 중…</p>}
 
       {data && (
         <>

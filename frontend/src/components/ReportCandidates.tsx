@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { FilePen, Layers } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta, OpenDraft, ReportCandidate } from "../types";
@@ -283,7 +285,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       {drafts.length > 0 && (
         <div className="card drafts-waiting">
           <div className="card-head">
-            <h2>확정을 기다리는 초안 ({drafts.length})</h2>
+            <h2><TitleIcon icon={FilePen} />확정을 기다리는 초안 ({drafts.length})</h2>
             {/* 줄을 누르면 무엇이 열리는지 미리 말해 준다 (TODO 130) — 단추가 없어졌으므로
                 누를 곳이 어디인지 글로 알려 주어야 한다. */}
             <span className="hint">
@@ -326,7 +328,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       {/* 가정용 TODO 14 (기업용 419) — 비었으면 한 줄 띠로(안내는 그대로) — 큰 빈 카드가 표를 밀어 내리던 것 */}
       <div className={picked.length === 0 ? "card picked empty" : "card picked"} data-testid="report-picked">
         <div className="card-head">
-          <h2>이번 주 정리 묶음 ({picked.length})</h2>
+          <h2><TitleIcon icon={Layers} />이번 주 정리 묶음 ({picked.length})</h2>
           {/* 묶음은 이 브라우저의 localStorage 뿐이다 — 읽기 전용 공유에서 담아 봐야 대표 PC 에는 없다. 헷갈리지 않게 뺀다 (TODO 208) */}
           {picks.length > 0 && !readonly && (
             <button
@@ -361,7 +363,7 @@ export default function ReportCandidates({ meta, query }: Props) {
 
       {error && <LoadError message={error} onRetry={load} />}
 
-      {loaded === null && !error && <p className="hint list-loading">불러오는 중…</p>}
+      {loaded === null && !error && <p className="muted loading-line list-loading" role="status">불러오는 중…</p>}
 
       {loaded !== null && (
       <table className="grid fit-cols nowrap-rest report-candidates-table">
@@ -448,6 +450,8 @@ export default function ReportCandidates({ meta, query }: Props) {
                 ) : (
                   <span className={item.days_since_report > cycle * 2 ? "due due-danger" : item.days_since_report > cycle ? "due due-warn" : "due"}>
                     <span title={`D+${item.days_since_report}`}>{sinceText(item.days_since_report)}</span>
+                    {/* 가정용 TODO 23(기업용 443) — 색만으로 구분하지 않게 글자도 */}
+                    {item.days_since_report > cycle && <span className="due-word">{item.days_since_report > cycle * 2 ? " · 많이 늦음" : " · 늦음"}</span>}
                   </span>
                 )}
               </td>

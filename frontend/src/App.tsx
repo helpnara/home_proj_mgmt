@@ -26,6 +26,7 @@ import Login from "./components/Login";
 import Toast from "./components/Toast";
 import { setLeftPeople } from "./people";
 import { installSaveShortcut } from "./saveShortcut";
+import FontSizeToggle from "./components/FontSizeToggle";
 
 type Route =
   // 홈이 `#/` 를 쓰고, 과제 목록은 `#/projects` 로 내려간다 (TODO 56).
@@ -391,6 +392,8 @@ export default function App() {
             검색
           </button>
         </form>
+        {/* 가정용 TODO 23(기업용 442) — 글자 크게(이 PC 에 기억) */}
+        <FontSizeToggle />
         {/* 공유를 켠 주인에게 — 가족에게 알려 줄 주소와 오늘 접속 수 (TODO 192 · 가정용 TODO 18: 로그인한 가족은 함께 쓴다) */}
         {meta.share && (
           <span className="share-chip" title="가족은 이 주소로 들어와 자기 이름으로 로그인하면 함께 쓸 수 있습니다(설정 · 백업 · 업데이트는 관리자만). 이 PC 에서는 그대로 쓸 수 있습니다.">

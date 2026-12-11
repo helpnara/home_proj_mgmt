@@ -490,7 +490,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
       {/* 읽지 못한 파일 · 값 — [다시 읽기] 를 누르기 전에도 늘 보인다 (TODO 164) */}
       <ProblemsBanner problems={meta.problems ?? []} onReindexed={() => { load(); onMetaChange(); }} />
 
-      {projects === null && !error && <p className="hint list-loading">불러오는 중…</p>}
+      {projects === null && !error && <p className="muted loading-line list-loading" role="status">불러오는 중…</p>}
 
       {/* 가정용 TODO 22 — 되풀이 과제의 지난 회차 */}
       {projects !== null && pastRounds.length > 0 && (

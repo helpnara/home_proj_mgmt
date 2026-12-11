@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { Paperclip } from "lucide-react";
 import { api } from "../api";
 import { attempt, notifyError } from "../notify";
 import { formatBytes } from "../upload";
@@ -17,7 +19,7 @@ export default function ProjectFilesCard({ v }: { v: DetailView }) {
       {/* 첨부 자료 묶음 — 정리 · 지우기는 대표 (233). 구성원은 기록 · 개요 편집기 안에서 붙이고 뗀다 */}
       <div className="card readonly-zone" id="detail-files">
         <div className="card-head">
-          <h2>
+          <h2><TitleIcon icon={Paperclip} />
             첨부 자료 {files.items.length}건 · {formatBytes(files.total_bytes)}
             {files.orphan_count > 0 && (
               <span className="orphan-tag">본문에서 쓰지 않는 파일 {files.orphan_count}건</span>

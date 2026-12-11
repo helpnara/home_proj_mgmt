@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { getMe, isManager } from "../me";
@@ -92,7 +94,7 @@ export default function ContributionsCard({
   return (
     <div className="card contributions-card" ref={card} data-contributions>
       <div className="card-head">
-        <h2>담당과 역할</h2>
+        <h2><TitleIcon icon={Users} />담당과 역할</h2>
       </div>
       {project.done_summary && <DoneCard summary={project.done_summary} fresh={celebrate} />}
       <Explain

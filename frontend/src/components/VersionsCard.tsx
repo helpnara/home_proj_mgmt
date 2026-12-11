@@ -41,7 +41,7 @@ export default function VersionsCard() {
       {loadError ? (
         <InlineRetry what="이전 버전 현황" message={loadError} onRetry={load} />
       ) : data === null ? (
-        <p className="hint">불러오는 중…</p>
+        <p className="muted loading-line" role="status">불러오는 중…</p>
       ) : data.versions === 0 ? (
         <p className="hint">아직 보관된 이전 버전이 없습니다.</p>
       ) : (

@@ -25,7 +25,7 @@ export default function VersionPanel({ path, onRestored }: { path: string; onRes
   useEffect(load, [load]);
 
   if (error) return <p className="form-error">{error}</p>;
-  if (items === null) return <p className="hint">불러오는 중…</p>;
+  if (items === null) return <p className="muted loading-line" role="status">불러오는 중…</p>;
   const hiddenCount = items.filter((item) => item.body_changed === false).length;
   const shown = showAll ? items : items.filter((item) => item.body_changed !== false);
 

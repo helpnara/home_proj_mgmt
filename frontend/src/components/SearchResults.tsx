@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { FileText, FolderKanban, NotebookPen, Paperclip, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { projectLink, backTarget } from "../nav";
@@ -127,7 +129,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {show("projects") && (
         <div className="card">
-          <h2>과제 {results.projects.length}건{results.truncated?.projects && " 이상"}</h2>
+          <h2><TitleIcon icon={FolderKanban} />과제 {results.projects.length}건{results.truncated?.projects && " 이상"}</h2>
           <ul className="result-list">
             {results.projects.map((project) => (
               <li key={project.id}>
@@ -150,7 +152,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {show("entries") && (
         <div className="card">
-          <h2>진행일지 {results.entries.length}건{results.truncated?.entries && " 이상"}</h2>
+          <h2><TitleIcon icon={NotebookPen} />진행일지 {results.entries.length}건{results.truncated?.entries && " 이상"}</h2>
           <ul className="result-list">
             {results.entries.map((entry) => (
               <li key={entry.id}>
@@ -173,7 +175,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {show("reports") && (
         <div className="card">
-          <h2>정리 {results.reports.length}건{results.truncated?.reports && " 이상"}</h2>
+          <h2><TitleIcon icon={FileText} />정리 {results.reports.length}건{results.truncated?.reports && " 이상"}</h2>
           <ul className="result-list">
             {results.reports.map((report) => (
               <li key={report.id}>
@@ -198,7 +200,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {show("attachments") && (
         <div className="card">
-          <h2>첨부 파일 {results.attachments.length}건{results.truncated?.attachments && " 이상"}</h2>
+          <h2><TitleIcon icon={Paperclip} />첨부 파일 {results.attachments.length}건{results.truncated?.attachments && " 이상"}</h2>
           <ul className="result-list">
             {results.attachments.map((attachment) => (
               <li key={attachment.id}>
@@ -216,7 +218,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
       )}
       {show("contributions") && (
         <div className="card" data-testid="search-contributions">
-          <h2>담당과 역할 {counts.contributions}건{results.truncated?.contributions && " 이상"}</h2>
+          <h2><TitleIcon icon={Users} />담당과 역할 {counts.contributions}건{results.truncated?.contributions && " 이상"}</h2>
           <ul className="result-list">
             {(results.contributions ?? []).map((item) => (
               <li key={`${item.project_id}|${item.name}`}>

@@ -430,7 +430,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   useEffect(load, [load]);
 
   if (error) return <LoadError message={error} onRetry={load} />;
-  if (!data) return <p className="hint">불러오는 중…</p>;
+  if (!data) return <p className="muted loading-line" role="status">불러오는 중…</p>;
 
   const yearParam = year === ALL_YEARS ? "" : year;
   const { team, this_week: week } = data;
@@ -597,7 +597,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   {seen && <span className="muted edit-seen-tag">확인함</span>}
                   {open && (
                     <div className="edit-preview" data-testid="edit-preview">
-                      {open === "loading" ? <span className="muted">불러오는 중…</span>
+                      {open === "loading" ? <span className="muted loading-line" role="status">불러오는 중…</span>
                         : open === "error" ? <span className="muted">바뀐 곳을 불러오지 못했습니다.</span>
                         : open.kind === "new" ? (
                           open.new_entries.length ? (
@@ -825,6 +825,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <li key={`${item.kind}-${item.id}`} className={item.days <= 7 ? "soon" : undefined}>
                 <span className={`due${item.days <= 7 ? " due-warn" : ""}`} title={item.date}>
                   {item.days === 0 ? "오늘" : `${item.days}일 뒤`}
+                  {/* 가정용 TODO 23(기업용 443) — 색만으로 구분하지 않게 글자도 */}
+                  {item.days <= 7 && <span className="due-word"> 임박</span>}
                 </span>
                 <span className="upcoming-kind">{item.kind === "due" ? "마감" : "시작"}</span>
                 <a href={projectLink(item.id)}>{item.title}</a>

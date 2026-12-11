@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { getMe } from "../me";
@@ -306,7 +308,7 @@ export function UpdateCard() {
   return (
     <div className="card" data-testid="update-card">
       {asking && <UpdateConfirm name={asking.name} check={asking.check} onCancel={() => setAsking(null)} onGo={(backup, skip) => void go(asking.name, backup, skip)} />}
-      <div className="card-head"><h3>업데이트</h3></div>
+      <div className="card-head"><h3><TitleIcon icon={RefreshCw} />업데이트</h3></div>
       <p className="hint">
         지금 판 <b>{data.current || "개발판(판 정보 없음)"}</b> · 업데이트 폴더 <code>{data.folder}</code>
         {!data.reachable && <span className="warn-text"> — 폴더에 닿지 않습니다</span>}

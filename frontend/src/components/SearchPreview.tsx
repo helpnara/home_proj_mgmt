@@ -79,7 +79,7 @@ export default function SearchPreview({ term, active, onClose, keys }: {
     <div className="search-preview" role="listbox" aria-label="검색 미리보기" data-testid="search-preview"
       onMouseDown={(event) => event.preventDefault() /* 칸의 포커스를 지킨다 — 누르면 그곳으로 */}>
       {items.length === 0 ? (
-        <p className="muted">일치하는 것이 없습니다.</p>
+        <p className="muted">일치하는 것이 없습니다 — 띄어쓰기 없이 · 초성(ㄱㄴ)으로도 찾습니다.</p>
       ) : (
         items.map((item, index) => (
           <a key={item.key} href={item.href} className={`search-preview-item${pick === index ? " picked" : ""}`} role="option"

@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { FileText } from "lucide-react";
 import { api } from "../api";
 import { renderMarkdown } from "../markdown";
 import { notifyError } from "../notify";
@@ -38,7 +40,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
         }}
       >
         <div className="card-head">
-          <h2>
+          <h2><TitleIcon icon={FileText} />
             과제 개요
             {/* 서식 그대로면 진짜 내용처럼 보인다 — 아직 안 썼다고 말해 준다 (TODO 106-B) */}
             {project.overview_blank && !editingOverview && (

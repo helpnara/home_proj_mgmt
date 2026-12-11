@@ -5880,6 +5880,44 @@ async function main() {
     }
   });
 
+  console.log("\n[가정용 23] 기업용 화면 개선 벤치마킹 — 글자 크게 · 카드 제목 아이콘 · 색과 글자 · 불러오는 중");
+  await check("머리 띠 [가+] → 글자 한 단계 크게 · 새로 열어도 기억 · 과제목록 가로 넘침 없음 → [가−] 로 되돌림", async () => {
+    await go("#/projects");
+    const toggle = page.locator("[data-testid=font-toggle]");
+    await toggle.waitFor({ timeout: 8000 });
+    const before = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-sm")));
+    await toggle.click();
+    expect(await page.evaluate(() => document.documentElement.classList.contains("font-large")), "글자 크게 켜짐");
+    await page.reload(); await page.waitForTimeout(800);
+    const after = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-sm")));
+    expect(after > before, `글자 크기 ${before} → ${after}`);
+    equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth > 0), false, "가로 넘침");
+    equal(await toggle.innerText(), "가−", "되돌리기 단추");
+    await toggle.click();
+    expect(!(await page.evaluate(() => document.documentElement.classList.contains("font-large"))), "보통으로");
+  });
+
+  await check("과제 상세 카드 제목에 아이콘 · 다가오는 일 7일 안은 '임박' 글자", async () => {
+    const today = (await api.get("/api/home")).today;
+    const soon = new Date(`${today}T00:00:00Z`);
+    soon.setUTCDate(soon.getUTCDate() + 3);
+    const made = await api.post("/api/projects", { title: "사흘 뒤 마감 시험", status: "in_progress", start_date: today, due_date: soon.toISOString().slice(0, 10) });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.waitForTimeout(800);
+      const titles = await page.evaluate(() => [...document.querySelectorAll("main .card > h2, main .card > .card-head h2")]
+        .filter((h) => h.getBoundingClientRect().height > 0).map((h) => [h.innerText.split("\n")[0], Boolean(h.querySelector("svg"))]));
+      const bare = titles.filter(([, icon]) => !icon).map(([t]) => t);
+      equal(bare.join(" | "), "", "아이콘 없는 카드 제목");
+      await go("#/");
+      await page.reload(); await page.waitForTimeout(900);
+      const line = page.locator("[data-testid=home-upcoming] li", { hasText: "사흘 뒤 마감 시험" });
+      expect((await line.innerText()).includes("임박"), `다가오는 일 줄: ${await line.innerText()}`);
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

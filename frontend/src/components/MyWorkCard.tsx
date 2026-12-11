@@ -1,3 +1,5 @@
+import TitleIcon from "./TitleIcon";
+import { ListChecks } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { listLink, projectLink } from "../nav";
@@ -21,7 +23,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
   }, []);
 
   if (error) return <div className="card my-work"><p className="error">{error}</p></div>;
-  if (!work) return <div className="card my-work"><p className="muted">불러오는 중…</p></div>;
+  if (!work) return <div className="card my-work"><p className="muted loading-line" role="status">불러오는 중…</p></div>;
 
   const stale = work.projects.filter((item) => item.stale).length;
   const dueText = (days: number | null) =>
@@ -29,7 +31,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
 
   return (
     <div className="card my-work" data-my-work>
-      <h2>
+      <h2><TitleIcon icon={ListChecks} />
         {work.name} 님의 할 일
         {stale > 0 && <span className="hint"> · 일지를 쓸 때가 된 과제 {stale}건</span>}
       </h2>
