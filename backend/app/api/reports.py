@@ -282,9 +282,15 @@ def report_candidates(
 
     `sort` 를 주지 않으면 기본 순서다 — 정리 이력 없음 먼저, 그다음 오래된 순(TODO 52).
     """
+    from .. import heavy
     from ..config import get_settings
 
     report_date = svc.default_report_date()
+    with heavy.line():   # 가정용 TODO 27 — 무거운 읽기는 한 줄로
+        return _report_candidates_body(conn, report_date, include_inactive, status, type, owner, sort, order)
+
+
+def _report_candidates_body(conn, report_date, include_inactive, status, type, owner, sort, order) -> dict:  # noqa: A002
     return {
         "cycle_days": settings_service.report_cycle_days(),  # 369
         "default_report_date": report_date,

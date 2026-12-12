@@ -53,10 +53,20 @@ def get(key: tuple):
         return status, body, headers
 
 
+MAX_ENTRIES = 256   # 가정용 TODO 27 — 쓰기가 없으면 비워지지 않아, 오래 켜 두고 거르기를 여러 가지로 바꾸면 쌓였다
+
+
 def put(key: tuple, ver: int, status: int, body: bytes, headers: dict[str, str]) -> None:
     with _lock:
         if ver == _version:  # 계산하는 동안 쓰기가 지나갔으면 넣지 않는다
-            _entries[key] = (ver, time.monotonic(), status, body, headers)
+            now = time.monotonic()
+            if len(_entries) >= MAX_ENTRIES:
+                # 시간이 지난 것부터 버리고, 그래도 넘치면 오래 넣은 것부터
+                for old in [k for k, v in _entries.items() if now - v[1] > TTL_SECONDS]:
+                    _entries.pop(old, None)
+                while len(_entries) >= MAX_ENTRIES:
+                    _entries.pop(next(iter(_entries)))
+            _entries[key] = (ver, now, status, body, headers)
 
 
 def stats() -> dict[str, int]:

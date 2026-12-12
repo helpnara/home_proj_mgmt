@@ -117,3 +117,51 @@ def test_this_week_block_answers_what_to_do_now(client):
     week = client.get("/api/home").json()["this_week"]
     assert week["candidates"] == 1
     assert week["report_date"]
+
+
+# ── 가정용 TODO 27 — 속도 · 안정성 ─────────────────────────────────────────────────────────────
+
+def test_api_answers_are_gzipped_but_downloads_are_not(client):
+    for i in range(30):
+        client.post("/api/projects", json={"title": f"압축 시험 과제 {i} — 긴 이름으로 1KB 를 넘긴다", "status": "in_progress"})
+    r = client.get("/api/projects", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
+    assert len(r.json()) >= 30
+    small = client.get("/api/settings", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in small.headers
+
+
+def test_readcache_keeps_at_most_max_entries():
+    from app import readcache
+
+    readcache.bump()
+    ver = readcache.version()
+    for i in range(readcache.MAX_ENTRIES + 50):
+        readcache.put(("/api/projects", f"q={i}", "owner"), ver, 200, b"{}", {})
+    assert readcache.stats()["entries"] <= readcache.MAX_ENTRIES
+    assert readcache.get(("/api/projects", f"q={readcache.MAX_ENTRIES + 49}", "owner")) is not None
+    readcache.bump()
+
+
+def test_heavy_line_lets_one_at_a_time():
+    import threading
+    import time
+    from app import heavy
+
+    inside = []
+    peak = []
+
+    def work():
+        with heavy.line():
+            inside.append(1)
+            peak.append(len(inside))
+            time.sleep(0.02)
+            inside.pop()
+
+    threads = [threading.Thread(target=work) for _ in range(6)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert max(peak) == 1
+    with heavy.line():
+        with heavy.line():   # 같은 스레드는 다시 들어와도 된다
+            pass

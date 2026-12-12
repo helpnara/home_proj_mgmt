@@ -203,7 +203,9 @@ def me(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
 def reindex(conn: sqlite3.Connection = Depends(get_db)) -> dict:
     from ..services import running
 
-    with running.track("다시 읽기", "reindex"):     # 화면이 진행을 본다(TODO 268)
+    from .. import heavy
+
+    with running.track("다시 읽기", "reindex"), heavy.line():     # 화면이 진행을 본다(TODO 268) · 가정용 TODO 27 — 무거운 읽기와 한 줄로
         indexed, problems = reindex_all(conn)
     return {
         "indexed": indexed,

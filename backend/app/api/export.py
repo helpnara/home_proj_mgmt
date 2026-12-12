@@ -142,9 +142,12 @@ def backup_job_file(job_id: str) -> Response:
 @router.get("/year-review/{year}")
 def year_review(year: str = PathParam(..., pattern=r"^\d{4}$"), conn: sqlite3.Connection = Depends(get_db)) -> Response:
     """가정용 TODO 20 — 한 해 돌아보기 묶음(.md 한 파일)."""
+    from .. import heavy
     from ..services import year_review as svc
 
-    return _attachment(svc.markdown(conn, year), svc.filename(year), "text/markdown; charset=utf-8")
+    with heavy.line():   # 가정용 TODO 27
+        text = svc.markdown(conn, year)
+    return _attachment(text, svc.filename(year), "text/markdown; charset=utf-8")
 
 
 @router.get("/projects/{project_id}/export")

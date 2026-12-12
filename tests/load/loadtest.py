@@ -1,4 +1,6 @@
-"""느린 나이테 다중 읽기 부하 시험 (TODO 190 검토용).
+"""느린 가족 다중 읽기 부하 시험 (기업용 TODO 190 · 가정용 TODO 27).
+
+가정용 기준(2026-12-12, 과제 200 · 진행일지 1,600, 동시 10명 + 고치는 사람): 고치기 전 p95 8.6초(찾기 · 정리 대상) → 고친 뒤는 docs/TODO.md TODO 27.
 
 사용자 N 명이 **동시에** 화면을 여는 것을 흉내 낸다 — 한 사람 = 첫 화면 한 번(index.html + JS + meta + home)
 그리고 과제목록 · 상세 · 기록 · 보고대상 · 검색을 차례로. 지연의 p50 · p95 · 최대와 오류 수를 센다.
@@ -26,7 +28,7 @@ async def one_user(client: httpx.AsyncClient, base: str, ids: list[str], asset: 
     pid = random.choice(ids)
     steps += [("GET", f"/api/projects/{pid}", None), ("GET", f"/api/projects/{pid}/entries", None),
               ("GET", "/api/report-candidates", None), ("GET", "/api/search?q=%EC%84%A4%EA%B3%84", None),
-              ("GET", "/api/roadmap", None), ("GET", "/api/activities/summary?year=2026", None)]
+              ("GET", "/api/roadmap", None), ("GET", "/api/year-review/2026", None)]
     for method, path, body in steps:
         t0 = time.perf_counter()
         try:
