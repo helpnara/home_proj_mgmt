@@ -4024,7 +4024,7 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 /* 가정용 TODO 22 — "쓴 돈 (만원)" 이 두 줄로 꺾여 입력칸이 제목 칸보다 한 줄 내려갔다: 이름은 한 줄, 칸 폭은 입력칸만큼 */
 .form-row > label.entry-spent { flex: 0 0 auto; white-space: nowrap; }
 /* 가정용 TODO 24 (v111 피드백) — 날짜는 날짜만큼 · 쓴 돈 칸을 넓혀 "예: 30 · 환급은 -5" 가 다 보이게(제목이 그만큼 줄어든다) */
-.form-row > label.entry-date { flex: 0 0 auto; }
+.form-row > label.entry-day-field { flex: 0 0 auto; }   /* 가정용 TODO 29 — 이름이 진행일지 날짜(.entry-date, block · 고정폭 글꼴)와 겹쳐 날짜 칸이 4px 위로 갔다 */
 .entry-spent input { width: 13em; }
 .entry-spent .form-warn { white-space: normal; max-width: 12em; }
 .entry-spent-tag { background: var(--neutral-100); }
@@ -4193,3 +4193,55 @@ tr.candidate-group-row > td { background: var(--neutral-100); font-size: var(--f
 :where(.grid th.sortable) button.sort-button {   /* 세기는 공통 단추 규칙과 같게 — 칸마다의 정렬 · 모서리 규칙이 그대로 이긴다 */
   box-sizing: border-box; min-height: 36px; height: 36px; justify-content: center; white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 29 — 한 줄에 서는 컨트롤은 **높이 하나 · 세로 가운데**
+   단추 · 고르기(콤보) · 입력 · 체크 칸이 한 줄에 있으면 모두 36px, 가운데선을 맞춘다(전수 조사로 셈 → 고침 → 다시 셈 0).
+   목록 줄 안의 작은 단추(삭제 · 비밀번호 정하기 …)와 대시보드 칩 줄은 28px 로 — 그 줄 안에서는 모두 같게.
+   ═════════════════════════════════════════════════════════════════════════════ */
+:root { --control-h: 36px; --control-h-sm: 28px; }
+/* 머리 띠 · 거르기 줄 · 도구 줄 · 카드 거르기 줄의 작은 단추도 보통 높이로(글자는 작게 둠) */
+:is(.app-header, .filters, .toolbar, .toolbar-actions, .timeline-actions, .card-tools, .roadmap-toolbar) :is(button.small, .button-like.small, a.button-link.small) {
+  box-sizing: border-box; min-height: var(--control-h); height: var(--control-h); padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; }
+/* 표 · 보드 바꾸기 — 테두리 1px 안의 두 단추가 34px, 합쳐 36 */
+.view-switch { box-sizing: border-box; height: var(--control-h); align-items: stretch; }
+.view-switch button, .view-switch button.ghost, .view-switch button.active { height: calc(var(--control-h) - 2px); min-height: calc(var(--control-h) - 2px); }
+/* 줄 안의 체크 칸 — 이름표를 컨트롤 높이로, 네모와 글을 가운데로 */
+:is(.filters, .toolbar, .toolbar-actions, .card-tools, .roadmap-toolbar) label:has(> input[type=checkbox], > input[type=radio]) {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-h); }
+:is(.filters, .toolbar, .toolbar-actions, .card-tools, .roadmap-toolbar) label:has(> input[type=checkbox], > input[type=radio]) > input { margin: 0; }
+/* 줄은 세로 가운데 */
+:is(.filters, .toolbar, .toolbar-actions, .timeline-actions, .card-tools, .roadmap-toolbar) { align-items: center; }
+/* 대시보드 칩 줄 — 접기 · 칩 · 작은 숫자 모두 28 */
+:is(.dash-fold, .dash-mini) { box-sizing: border-box; min-height: var(--control-h-sm); height: var(--control-h-sm); display: inline-flex; align-items: center; }
+/* 정리이력 카드의 정리 줄 — 날짜 링크와 [삭제] 를 28 로 */
+.report-open { box-sizing: border-box; min-height: var(--control-h-sm); padding-top: 4px; padding-bottom: 4px; }
+/* ① 입력 칸 · 고르기와 한 줄인 작은 단추 · 칩 · 링크 단추는 36 — 칸이 바로 옆이든 이름표 안이든 (구성원 목록 줄 · 속성 목록 · 폴더 고르기 ·
+   정리이력 [이번 달] · 찾기 결과 칩 · 홈 돌아보기 내려받기 …). 새 화면도 저절로 */
+:is(*:has(> :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select)),
+    *:has(> label > :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select)))
+  > :is(button.small, .button-like.small, a.button-link, button.chip, button.search-chip, button.stat-chip) {
+  box-sizing: border-box; min-height: var(--control-h); height: var(--control-h); padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; }
+/* ② 체크 칸 줄 — 입력 · 고르기 · 단추와 한 줄이면 이름표를 36 으로, 네모와 글을 가운데로 */
+:is(*:has(> :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select, button)),
+    *:has(> label > :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select)))
+  > label:has(> input[type=checkbox], > input[type=radio]) {
+  display: inline-flex; flex-direction: row; align-items: center; gap: 6px; min-height: var(--control-h); }
+:is(*:has(> :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select, button)),
+    *:has(> label > :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select)))
+  > label:has(> input[type=checkbox], > input[type=radio]) > input { margin: 0; }
+/* ③ 모두 통일(사용자 2026-12-14 — "콤보박스, 텍스트박스, 체크박스, 버튼 등의 높이를 함께 통일 · 세로 중간 정렬") —
+   단추 · 칩 · 링크 단추 · 작은 숫자 딱지는 **어디서나 36**. 작은 단추(small)는 높이가 아니라 글자 · 좌우 여백으로 작게.
+   글처럼 보이는 단추(linkish · link-button · 설명 ▾ · 일지 접기)와 표 머리 정렬 · 탭은 제 모양을 지킨다 */
+:is(button.small, .button-like.small, a.button-link, button.chip, .chip:is(button, a), button.search-chip, button.stat-chip, button.dash-chip, .dash-chip:is(button, a),
+    button.people-pill, button.gap-chip, button.summary-chip, .dash-mini, .dash-fold, .report-open, button.copy-table, button.font-toggle, button.mine-toggle) {
+  box-sizing: border-box; min-height: var(--control-h); height: var(--control-h); padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; }
+/* 체크 칸 이름표가 한 줄(글 한 줄)이면 어디서나 36 · 가운데 — 여러 줄 설명이 붙은 것은 그대로 늘어난다 */
+label:has(> input[type=checkbox], > input[type=radio]):not(.task-item):not(:has(> .hint, > p, > div)) {
+  min-height: var(--control-h); }
+label:is(.check-label, .checkbox, .auto-save):has(> input[type=checkbox]),
+:is(.filters, .toolbar, .card-tools, .card-head, .month-card-head, .entry-actions, .form-actions, .history-filters) label:has(> input[type=checkbox], > input[type=radio]) {
+  display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }

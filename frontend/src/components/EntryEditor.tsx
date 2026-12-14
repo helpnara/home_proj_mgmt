@@ -442,7 +442,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
     >
       <EditingNow target={draftKey(projectId, entryId)} />
       <div className="form-row">
-        <label className="entry-date">
+        <label className="entry-day-field">
           날짜
           <input
             type="date"

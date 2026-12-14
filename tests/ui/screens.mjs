@@ -6009,6 +6009,38 @@ async function main() {
     equal(await month.getAttribute("aria-pressed"), "false", "다시 누르면 풀림");
   });
 
+  console.log("\n[가정용 29] 컨트롤 높이 · 세로 가운데 통일");
+  await check("도구 줄 · 거르기 줄 · 머리 띠 · 진행일지 윗줄 — 같은 줄의 단추 · 고르기 · 입력 · 체크 칸이 높이 36 하나 · 가운데선 같음", async () => {
+    const line = async (rowSel) => page.evaluate((sel) => {
+      const row = document.querySelector(sel); if (!row) return null;
+      const els = [...row.querySelectorAll("button:not(.linkish):not(.link-button):not(.explain-toggle), select, input:not([type=checkbox]):not([type=radio]):not([type=file]), label:has(> input[type=checkbox])")]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest(".view-switch button"); });
+      const rs = els.map((el) => el.getBoundingClientRect());
+      const top = Math.min(...rs.map((r) => r.top));
+      const first = rs.filter((r) => r.top < top + 20);   // 첫 줄만
+      return { hs: [...new Set(first.map((r) => Math.round(r.height)))], cs: [...new Set(first.map((r) => Math.round(r.top + r.height / 2)))] };
+    }, rowSel);
+    await go("#/projects?status=in_progress");
+    await page.locator(".project-table").waitFor({ timeout: 8000 });
+    for (const sel of [".app-header", ".filters", ".toolbar-actions"]) {
+      const r = await line(sel);
+      expect(r && r.hs.length === 1 && r.hs[0] === 36, `${sel} 높이: ${JSON.stringify(r)}`);
+      expect(r && Math.max(...r.cs) - Math.min(...r.cs) <= 1, `${sel} 가운데: ${JSON.stringify(r)}`);
+    }
+    const made = await api.post("/api/projects", { title: "높이 시험", status: "in_progress", effect_expected: 10 });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.locator(".timeline-head").getByRole("button", { name: "기록 추가" }).click();
+      await page.locator(".entry-editor").waitFor({ timeout: 8000 });
+      await page.waitForTimeout(500);
+      const r = await page.evaluate(() => [...document.querySelector(".entry-editor .form-row").querySelectorAll(":scope > label > input")].map((i) => Math.round(i.getBoundingClientRect().top)));
+      equal(new Set(r).size, 1, `진행일지 윗줄 칸 위치: ${r}`);
+      await go("#/");
+    } finally {
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);
