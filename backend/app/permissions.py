@@ -81,6 +81,14 @@ def member_projects(conn: sqlite3.Connection, name: str) -> list[str]:
         " WHERE po.name = ? ORDER BY po.project_id", (name,))]
 
 
+def joined_projects(conn: sqlite3.Connection, name: str) -> list[str]:
+    """담당은 아니지만 [담당과 역할]에 이름이 있는 과제 번호 (TODO 454 — 팀원 화면에 "참여" 로 옅게 표시)."""
+    return [row["project_id"] for row in conn.execute(
+        "SELECT DISTINCT pc.project_id FROM project_contribution pc JOIN project p ON p.id = pc.project_id"
+        " WHERE pc.name = ? AND NOT EXISTS (SELECT 1 FROM project_owner po WHERE po.project_id = pc.project_id AND po.name = ?)"
+        " ORDER BY pc.project_id", (name, name))]
+
+
 def check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:
     """구성원의 쓰기 하나를 판정한다. 대표 · 읽기는 여기 오지 않는다(미들웨어가 가른다)."""
     if user.role != MEMBER:

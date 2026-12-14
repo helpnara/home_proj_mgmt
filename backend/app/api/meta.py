@@ -194,8 +194,12 @@ def me(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
 
     user = who.of(request)
     projects = permissions.member_projects(conn, user.name) if user.role == who.MEMBER else []
+    # 가정용 TODO 28 (기업용 454) — 이름으로 로그인한 사람의 내 과제(담당) · 참여([담당과 역할]에만 이름). 서버 PC · 읽기 전용은 비움
+    named = user.role in who.NAMED and bool(user.name)
+    mine = permissions.member_projects(conn, user.name) if named else []
+    joined = permissions.joined_projects(conn, user.name) if named else []
     # 가정용 TODO 5 — 로그인으로 알아본다. IP 는 보이지 않는다. login: 로그인해서 들어왔나(로그아웃 단추)
-    return {"role": user.role, "name": user.name, "projects": projects, "ip": "",
+    return {"role": user.role, "name": user.name, "projects": projects, "mine": mine, "joined": joined, "ip": "",
             "share": share.enabled(), "login": user.role in (who.LEADER, who.FAMILY, who.VIEWER) and bool(user.name)}
 
 

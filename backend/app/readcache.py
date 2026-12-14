@@ -36,6 +36,15 @@ def bump() -> None:
         _entries.clear()
 
 
+# TODO 450 C — 뒤에서 도는 알림은 나눠 쓰는 답을 버리지 않는다. "고치는 중" 알림(편집기마다 15초) · 떠남 · 쓰다 만 글 · 화면 오류 보고는
+# 홈 · 과제목록 같은 답에 쓰이지 않는데, 쓰기로 셈해 판을 올리느라 편집기를 열어 두기만 해도 매번 새로 계산했다.
+QUIET_WRITE_PREFIXES = ("/api/presence/", "/api/drafts", "/api/errors/client")
+
+
+def quiet_write(path: str) -> bool:
+    return path.startswith(QUIET_WRITE_PREFIXES)
+
+
 def cacheable(path: str) -> bool:
     return path in CACHEABLE
 

@@ -1,6 +1,6 @@
 import TitleIcon from "./TitleIcon";
 import { FilePen, Layers } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta, OpenDraft, ReportCandidate } from "../types";
 import { cellCount, DASH, formatDate, sinceText, sumBy, useLatest } from "../util";
@@ -11,6 +11,7 @@ import TotalRow from "./TotalRow";
 /** 316 — 주간 정리 후보는 위 30줄부터 */
 const CANDIDATE_ROWS = 30;
 import { backTarget, projectLink, useAddressBar } from "../nav";
+import { isMine, MineTag, MineToggle, mineClass, showsMine } from "../mine";
 import SortHeader, { type SortState } from "./SortHeader";
 import LoadError from "./LoadError";
 import { isReadonly } from "../readonly";
@@ -75,6 +76,8 @@ export default function ReportCandidates({ meta, query }: Props) {
   const [status, setStatus] = useState(() => initial.get("status") ?? "");
   const [type, setType] = useState(() => initial.get("type") ?? "");
   const [owner, setOwner] = useState(() => initial.get("owner") ?? "");
+  // 454 — 가족 PC 의 [내 과제만](화면에서 거른다)
+  const [mineOnly, setMineOnly] = useState(() => initial.get("mine") === "1");
   // 정렬 (TODO 57). 비어 있으면 기본 순서 — 정리 이력 없음 먼저, 그다음 오래된 순.
   const [sort, setSort] = useState(() => initial.get("sort") ?? "");
   const [order, setOrder] = useState(() => initial.get("order") ?? "");
@@ -105,7 +108,13 @@ export default function ReportCandidates({ meta, query }: Props) {
   useEffect(load, [load]);
   // 과제를 열었다 돌아오면 보던 자리로 (TODO 210 ③)
   useScrollMemory(loaded !== null);
-  const items = loaded === null ? [] : sort === ELAPSED_SORT ? sortByElapsed(loaded, order) : loaded;
+  const ordered = loaded === null ? [] : sort === ELAPSED_SORT ? sortByElapsed(loaded, order) : loaded;
+  // 454 C — 보고 준비는 내 일이라 팀원 PC 에서는 내 보고 대상을 위로 모은다(그 안의 순서는 그대로). 나머지 화면은 순서를 바꾸지 않는다
+  const mineCount = ordered.filter((item) => isMine(item.id)).length;
+  const grouped = showsMine() && mineCount > 0;
+  const items = mineOnly
+    ? ordered.filter((item) => isMine(item.id))
+    : grouped ? [...ordered.filter((item) => isMine(item.id)), ...ordered.filter((item) => !isMine(item.id))] : ordered;
   // 316 — 후보가 많으면 위 30줄만(오래된 순 그대로). 합계는 전체
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, CANDIDATE_ROWS);
@@ -113,7 +122,7 @@ export default function ReportCandidates({ meta, query }: Props) {
   // 고른 조건과 주소를 맞춘다. 과제를 열어 정리 돌아와도 그대로다.
   useAddressBar(
     "reports",
-    { date: reportDate, all: includeInactive ? "1" : "", status, type, owner, sort, order, back },
+    { date: reportDate, all: includeInactive ? "1" : "", status, type, owner, mine: mineOnly ? "1" : "", sort, order, back },
     (params) => {
       // 주소에 날짜가 없으면 빈칸이 아니라 기본 정리일이다 (TODO 103-D). `?date=` 가 붙은
       // 채로 즐겨찾기의 `#/reports` 를 다시 열면 칸이 비어 보이던 것.
@@ -122,6 +131,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       setStatus(params.get("status") ?? "");
       setType(params.get("type") ?? "");
       setOwner(params.get("owner") ?? "");
+      setMineOnly(params.get("mine") === "1");
       setSort(params.get("sort") ?? "");
       setOrder(params.get("order") ?? "");
     },
@@ -206,6 +216,7 @@ export default function ReportCandidates({ meta, query }: Props) {
 
       <div className="toolbar">
         <div className="filters">
+          <MineToggle on={mineOnly} count={mineCount} onToggle={() => setMineOnly((on) => !on)} />
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="">상태 전체</option>
             {meta.statuses.map((item) => (
@@ -387,8 +398,17 @@ export default function ReportCandidates({ meta, query }: Props) {
           </tr>
         </thead>
         <tbody>
-          {visible.map((item) => (
-            <tr key={item.id} className={picks.includes(item.id) ? "picked-row" : undefined}>
+          {visible.map((item, index) => (
+            <Fragment key={item.id}>
+            {/* 454 C — 묶음 머리: 내 보고 대상 n · 팀 전체 n */}
+            {grouped && !mineOnly && (index === 0 || isMine(visible[index - 1].id) !== isMine(item.id)) && (
+              <tr className="candidate-group-row" data-testid={isMine(item.id) ? "group-mine" : "group-team"}>
+                <td colSpan={readonly ? 7 : 8}>
+                  {isMine(item.id) ? <>내 정리 대상 <b>{mineCount}</b></> : <>가족 전체 <b>{ordered.length - mineCount}</b></>}
+                </td>
+              </tr>
+            )}
+            <tr className={[picks.includes(item.id) ? "picked-row" : "", mineClass(item.id)].filter(Boolean).join(" ") || undefined}>
               {!readonly && (
                 <td className="pick-col">
                   <input
@@ -404,6 +424,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                   <span className="project-id">{item.id}</span>
                   <span className="project-title">{item.title}</span>
                   <StageBand stage={item.stage} />
+                  <MineTag id={item.id} />
                 </a>
               </td>
               <td>
@@ -462,6 +483,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                 </button>
               </td>
             </tr>
+            </Fragment>
           ))}
           {items.length === 0 && (
             <tr>

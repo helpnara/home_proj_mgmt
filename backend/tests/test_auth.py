@@ -200,3 +200,35 @@ def test_password_rules(home):
     assert _login(home["kid"], "아이", "kid-1234").status_code == 401
     bad_role = server.put("/api/people", json={"people": [{"name": "엄마", "role": "boss"}]})
     assert bad_role.status_code == 400
+
+
+# ── 가정용 TODO 28 (기업용 454) — 이름으로 로그인한 사람의 "내 과제" ───────────────────────────────
+
+def test_me_lists_my_projects_for_named_logins_only(home):
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    # 엄마가 함께 맡았다가 넘겨준 과제 — 담당은 아니지만 [담당과 역할]에 이름(참여)
+    kid_project = server.post("/api/projects", json={"title": "학원 고르기", "owners": ["아이", "엄마"], "status": "in_progress"}).json()["id"]
+    assert server.patch(f"/api/projects/{kid_project}", json={"owners": ["아이"]}).status_code == 200
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    assert _login(kid, "아이", "kid-1234").status_code == 200
+    me_mom = mom.get("/api/me").json()
+    assert me_mom["mine"] == [home["project"]] and me_mom["joined"] == [kid_project]
+    me_kid = kid.get("/api/me").json()
+    assert me_kid["mine"] == [kid_project] and me_kid["joined"] == []
+    me_server = server.get("/api/me").json()
+    assert me_server["mine"] == [] and me_server["joined"] == []
+
+
+def test_report_history_mine_filter(home):
+    server, mom = home["server"], home["mom"]
+    other = server.post("/api/projects", json={"title": "아빠 일", "owners": ["아빠"], "status": "in_progress"}).json()["id"]
+    for pid in (home["project"], other):
+        draft = server.post(f"/api/projects/{pid}/reports/draft", json={"report_date": "2026-11-03", "audience": "가족회의"}).json()
+        server.post(f"/api/reports/{draft['id']}/freeze")
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    everything = mom.get("/api/reports?with_total=1").json()
+    mine = mom.get("/api/reports?with_total=1&mine=1").json()
+    assert everything["total"] == 2 and mine["total"] == 1
+    assert {item["project_id"] for item in mine["items"]} == {home["project"]}
+    # 서버 PC 는 mine 을 듣지 않는다(전체)
+    assert server.get("/api/reports?with_total=1&mine=1").json()["total"] == 2

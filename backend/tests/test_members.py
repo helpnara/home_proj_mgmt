@@ -57,7 +57,7 @@ def test_ip_rules_in_the_roster(team):
 def test_who_am_i(team):
     me = team["member"].get("/api/me").json()
     # 가정용 TODO 5 — IP 는 보이지 않는다(로그인으로 알아본다). login 은 쿠키로 들어왔을 때만 참
-    assert me == {"role": "member", "name": "가팀원", "projects": [team["mine"]], "ip": "", "share": True, "login": False}
+    assert me == {"role": "member", "name": "가팀원", "projects": [team["mine"]], "mine": [], "joined": [], "ip": "", "share": True, "login": False}
     assert team["viewer"].get("/api/me").json()["role"] == "viewer"
     assert team["owner"].get("/api/me").json()["role"] == "owner"
     # 팀원도 화면 전체로는 읽기 전용이다 — 담당 과제에서만 단추가 선다

@@ -5970,6 +5970,45 @@ async function main() {
     }
   });
 
+  console.log("\n[가정용 28] 기업용 450 ~ 454 — 스크롤 · 정렬 단추 이름표 · 정리이력 [이번 달] 토글 · 내 과제");
+  await check("스크롤한 뒤 머리 찾기 칸에 글자를 쳐도 화면이 올라가지 않음 (기업용 451)", async () => {
+    await page.setViewportSize({ width: 1440, height: 600 });
+    await go("#/projects");
+    await page.locator(".project-table tbody tr").first().waitFor({ timeout: 8000 });
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.waitForTimeout(300);
+    const before = await page.evaluate(() => window.scrollY);
+    const box = await page.locator(".app-header input[type=search], .app-header input").first().boundingBox();
+    await page.mouse.click(box.x + 20, box.y + box.height / 2);
+    await page.keyboard.type("욕실", { delay: 60 });
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => window.scrollY);
+    equal(after, before, `스크롤 ${before} → ${after}`);
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await check("정렬 머리 단추에 이름표(읽기 전용에서도 머리줄 글자가 보이게) · 서버 PC 에는 [내 과제만] 없음 (기업용 454)", async () => {
+    await go("#/projects");
+    await page.locator(".project-table thead th").first().waitFor({ timeout: 8000 });
+    const plain = await page.locator(".project-table thead th button:not([class])").count();
+    equal(plain, 0, "이름표 없는 정렬 단추");
+    expect(await page.locator(".project-table thead th button.sort-button").count() > 0, "sort-button");
+    equal(await page.locator("[data-testid=mine-toggle]").count(), 0, "서버 PC 의 내 과제만");
+  });
+
+  await check("정리이력 [이번 달] 은 토글 — 다시 누르면 기간만 풀림 (기업용 453)", async () => {
+    await go("#/history");
+    const month = page.getByRole("button", { name: "이번 달", exact: true });
+    await month.waitFor({ timeout: 8000 });
+    await month.click();
+    await page.waitForTimeout(500);
+    equal(await month.getAttribute("aria-pressed"), "true", "눌림");
+    await month.click();
+    await page.waitForTimeout(500);
+    equal(await month.getAttribute("aria-pressed"), "false", "다시 누르면 풀림");
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

@@ -30,8 +30,10 @@ export default function SortHeader({ sortKey, current, onSort, children, first =
 
   return (
     <th className={`sortable${on ? " sorted" : ""}${className ? ` ${className}` : ""}`}>
+      {/* 454 때 함께 — 이름표를 단다. 읽기 전용(팀원 PC · 공유)은 이름표 없는 단추를 모두 숨겨 머리줄 글자까지 사라졌다. 정렬은 보기다 */}
       <button
         type="button"
+        className="sort-button"
         onClick={() => onSort({ key: sortKey, order: on && order === first ? (first === "asc" ? "desc" : "asc") : first })}
         title={on ? "방향 바꾸기" : "이 열로 정렬"}
       >

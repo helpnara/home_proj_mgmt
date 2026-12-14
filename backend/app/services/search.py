@@ -178,18 +178,35 @@ _SPACELESS = {
     "entry": "SELECT CAST(id AS TEXT) AS ref_id, title, body FROM entry",
     "report": "SELECT CAST(id AS TEXT) AS ref_id, COALESCE(title, '') || ' ' || COALESCE(audience, '') AS title, body FROM report",
 }
+# 초성 찾기는 제목만 본다 — 본문까지 꺼내지 않는다 (TODO 450 B)
+_TITLES = {
+    "project": "SELECT id AS ref_id, title FROM project",
+    "entry": "SELECT CAST(id AS TEXT) AS ref_id, title FROM entry",
+    "report": "SELECT CAST(id AS TEXT) AS ref_id, COALESCE(title, '') || ' ' || COALESCE(audience, '') AS title FROM report",
+}
+
+
+def _sql_flat(expr: str) -> str:
+    """`_flat` 과 같은 일을 SQLite 안에서 — 띄어쓰기 · 탭 · 줄바꿈 · 줄 맞춤 빈칸(NBSP · 전각)을 지우고 작게."""
+    for code in (32, 9, 10, 13, 160, 12288):
+        expr = f"replace({expr}, char({code}), '')"
+    return f"lower({expr})"
+
+
+# TODO 450 B — 띄어쓰기 무시 찾기. 예전에는 검색마다 본문 전체(일지 수천 건)를 꺼내 파이썬으로 띄어쓰기를 지웠다.
+# 혼자서는 0.1초였지만 여럿이 동시에 찾으면 줄마다 계산 차례를 주고받느라 수십 배로 느려졌다. 이제 SQLite 가 걸러 맞는 번호만 돌려준다.
+_FLAT_TEXT = _sql_flat("COALESCE(title, '') || ' ' || COALESCE(body, '')")
+_SPACELESS_MATCH = {kind: f"SELECT ref_id FROM ({sql}) WHERE instr({_FLAT_TEXT}, ?) > 0" for kind, sql in _SPACELESS.items()}
 
 
 def _word_refs(conn: sqlite3.Connection, word: str, kind: str) -> list[str]:
     """한 낱말의 ref_id — 지금 길(FTS · LIKE) + 띄어쓰기 무시 · 초성(TODO 254 2차). 같은 말은 부르는 쪽이 묶는다."""
     if is_chosung(word):
-        return [r["ref_id"] for r in conn.execute(_SPACELESS[kind]) if _hit(r["title"] or "", word)]
+        return [r["ref_id"] for r in conn.execute(_TITLES[kind]) if _hit(r["title"] or "", word)]
     refs, _ = _refs_for(conn, word, kind, BIG)
     if " " not in word and len(word) >= 2:
         seen = set(refs)
-        flat = _flat(word)
-        refs = refs + [r["ref_id"] for r in conn.execute(_SPACELESS[kind])
-                       if r["ref_id"] not in seen and flat in _flat((r["title"] or "") + " " + (r["body"] or ""))]
+        refs = refs + [r["ref_id"] for r in conn.execute(_SPACELESS_MATCH[kind], (_flat(word),)) if r["ref_id"] not in seen]
     return refs
 
 

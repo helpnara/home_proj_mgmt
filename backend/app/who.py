@@ -34,6 +34,7 @@ FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 과제 · 기
 VIEWER = "viewer"      # 보기만
 GUEST = "guest"        # 가정용 — 바깥에서 왔는데 로그인하지 않았다: 로그인 화면만
 ROLE_OF = {"admin": LEADER, "member": FAMILY, "viewer": VIEWER}
+NAMED = (LEADER, FAMILY, VIEWER)   # 가정용 TODO 28 — 이름으로 로그인한 사람("내 과제" 표시 · [내 과제만])
 
 
 @dataclass(frozen=True)

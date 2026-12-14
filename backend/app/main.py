@@ -197,7 +197,7 @@ async def trash_undo_header(request: Request, call_next):
 async def shared_reads(request: Request, call_next):
     """무거운 읽기의 답을 잠깐 나눠 쓴다 (TODO 190, `readcache.py`). 쓰기가 끝나면 판을 올려 전부 버린다."""
     path = request.url.path
-    if request.method not in share.SAFE_METHODS:
+    if request.method not in share.SAFE_METHODS and not readcache.quiet_write(path):
         # TODO 200 — 실패로 끝난 쓰기도 판을 올린다. 423(파일 잠김) 으로 끝났어도 파일은 이미 바뀌었을 수
         # 있어(저장 뒤 옮기기 실패), 성공일 때만 비우면 목록이 5초 동안 옛값을 보였다.
         try:

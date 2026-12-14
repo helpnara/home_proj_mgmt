@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { MonthGrid as GridData } from "../types";
 import { projectLink } from "../nav";
+import { isMine, MineTag, mineClass } from "../mine";
 import TotalRow from "./TotalRow";
 import { useLatest } from "../util";
 import { storageGet, storageSet } from "../storage";
@@ -30,9 +31,15 @@ interface Props {
   /** 위쪽 기간 조건. 여기 든 정리는 표에서 **붉게** 세운다 (TODO 93). */
   from?: string;
   to?: string;
+  /** 452 — 위쪽 조건(피보고자 · 회의체 · 검색어 · 기간 …)에 맞는 보고 번호. 있으면 기간 대신 이것으로 붉게 세운다 */
+  marks?: Set<number> | null;
+  /** 머리 · 설명에 쓰는 말 — "기간에 든 보고" · "조건에 맞는 보고" */
+  markLabel?: string;
+  /** 454 — 팀원 PC 의 [내 과제만]: 내 과제(담당 · 참여) 줄만 */
+  mineOnly?: boolean;
 }
 
-export default function MonthGrid({ year, from = "", to = "" }: Props) {
+export default function MonthGrid({ year, from = "", to = "", marks = null, markLabel = "기간에 든 정리", mineOnly = false }: Props) {
   const [grid, setGrid] = useState<GridData | null>(null);
   const [gridOpen, setGridOpen] = useState(() => storageGet(OPEN_KEY) !== "off");
   // 316 — 기본은 그 해 정리가 있는 과제만(과제가 많으면 600줄이 넘었다). 정리 없는 과제 수는 머리에 남긴다
@@ -76,14 +83,14 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
    */
   useEffect(() => {
     const box = scroller.current;
-    if (!box || (!from && !to)) return;
+    if (!box || (!from && !to && !marks)) return;
     const cell = box.querySelector(".month-cell.marked");
     if (!cell) return;
     const target = cell.getBoundingClientRect();
     const view = box.getBoundingClientRect();
     if (target.left >= view.left && target.right <= view.right) return;
     box.scrollLeft += target.left - view.left - (view.width - target.width) / 2;
-  }, [from, to, grid, gridOpen]);
+  }, [from, to, marks, grid, gridOpen]);
 
   /**
    * 위쪽 기간 조건에 든 정리인가 (TODO 93).
@@ -95,6 +102,10 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
     if (!from && !to) return false;
     return (!from || date >= from) && (!to || date <= to);
   }
+  type GridReport = GridData["reports"][number];
+  /** 붉게 세울 보고인가 — 조건 번호가 왔으면 그것(목록과 같은 조건, 452), 아니면 기간(93) */
+  const isHit = (report: GridReport): boolean => (marks ? marks.has(report.id) : inRange(report.date));
+  const marking = Boolean(marks) || Boolean(from || to);
 
   /** 기간에 든 것을 앞으로. 나머지 순서는 그대로 둔다 (날짜순). */
   if (error)
@@ -118,14 +129,15 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
   for (const report of grid.reports) {
     const month = Number(report.date.slice(5, 7));
     monthTotals[month] = (monthTotals[month] ?? 0) + 1;
-    if (inRange(report.date)) marked += 1;
+    if (isHit(report)) marked += 1;
     if (!byProject.has(report.project_id)) byProject.set(report.project_id, new Map());
     const months = byProject.get(report.project_id)!;
     months.set(month, [...(months.get(month) ?? []), report]);
   }
 
   const quietCount = grid.projects.filter((project) => !byProject.has(project.id)).length;
-  const shownProjects = onlyReported ? grid.projects.filter((project) => byProject.has(project.id)) : grid.projects;
+  const shownProjects = (onlyReported ? grid.projects.filter((project) => byProject.has(project.id)) : grid.projects)
+    .filter((project) => !mineOnly || isMine(project.id));
 
   return (
     <div className="card month-card wide">
@@ -133,10 +145,13 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
           <h2><TitleIcon icon={CalendarDays} />
             과제별 정리 — {year}년
             <span className="hint"> · 확정된 정리 {grid.reports.length}건</span>
-            {(from || to) && (
-              <span className="month-marked-count">
-                기간에 든 정리 {marked}건
+            {marking && (
+              <span className="month-marked-count" data-testid="month-marked-count">
+                {markLabel} {marked}건
               </span>
+            )}
+            {marks && marks.size > marked && (
+              <span className="hint" data-testid="month-marked-outside"> · 이 표 밖 {marks.size - marked}건(다른 해 · 작성 중)</span>
             )}
           </h2>
           <span className="month-grid-tools">
@@ -171,18 +186,19 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                   {shownProjects.map((project) => {
                     const mine = byProject.get(project.id) ?? noReports;
                     return (
-                      <tr key={project.id} className={mine.size ? undefined : "quiet-row"}>
+                      <tr key={project.id} className={[mine.size ? "" : "quiet-row", mineClass(project.id)].filter(Boolean).join(" ") || undefined}>
                         <td className="month-name">
                           {/* 번호는 제목 **위** — 과제목록·주간 정리와 같은 순서 (TODO 147) */}
                           <span className="project-id">{project.id}</span>
                           <a href={projectLink(project.id)} title={project.title}>
                             {project.title}
                           </a>
+                          <MineTag id={project.id} />
                         </td>
                         {MONTHS.map((month) => {
                           // 326 — 모두 날짜 순으로(접지 않으므로 기간에 든 것을 앞으로 당길 까닭이 없다)
                           const cell = [...(mine.get(month) ?? [])].sort((a, b) => a.date.localeCompare(b.date));
-                          const hitCount = cell.filter((report) => inRange(report.date)).length;
+                          const hitCount = cell.filter(isHit).length;
                           return (
                             <td
                               key={month}
@@ -192,13 +208,13 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
                               }
                             >
                               {cell.map((report) => {
-                                const hit = inRange(report.date);
+                                const hit = isHit(report);
                                 return (
                                   <a
                                     key={report.id}
                                     className={hit ? "month-hit marked" : "month-hit"}
                                     href={projectLink(project.id, { report: report.id })}
-                                    title={`${report.date}${report.audience ? ` · ${report.audience}` : ""} — 그때 정리한 내용 열기${hit ? " (지금 거른 기간에 든 정리입니다)" : ""}`}
+                                    title={`${report.date}${report.audience ? ` · ${report.audience}` : ""} — 그때 정리한 내용 열기${hit ? " (지금 거른 조건에 맞는 정리입니다)" : ""}`}
                                   >
                                     <span className="month-date">
                                       {/* 색만으로 알리지 않는다 — 흑백으로 뽑아도 표가 남는다 */}
@@ -231,10 +247,10 @@ export default function MonthGrid({ year, from = "", to = "" }: Props) {
               그 정리가 열립니다. 줄은 <b>{year}년 번호의 과제</b>와 <b>{year}년에 정리가 있었던 과제</b>를
               합친 것이라, 지난해 번호 과제라도 그해 정리했다면 함께 섭니다.
               한 줄이 통째로 비어 있으면 <b>그해 한 번도 정리하지 않은 과제</b>입니다.
-              {(from || to) && (
+              {marking && (
                 <>
-                  {" "}위에서 거른 <b>기간에 든 정리</b>는 <span className="month-legend">●&nbsp;붉게</span>{" "}
-                  칠하고 칸 맨 앞으로 당겨 두었습니다 — 나머지 파란 칸은 같은 해의 다른 정리입니다.
+                  {" "}위에서 거른 <b>{markLabel}</b>는 <span className="month-legend">●&nbsp;붉게</span>{" "}
+                  칠했습니다 — 나머지 파란 칸은 같은 해의 다른 정리입니다.
                 </>
               )}
               {grid.skipped > 0 && (

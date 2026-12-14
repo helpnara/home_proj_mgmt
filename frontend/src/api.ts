@@ -62,15 +62,26 @@ export function isForbidden(error: unknown): boolean {
   return (error as { status?: number } | null)?.status === 403;
 }
 
+/** 450 D — 읽기(GET)는 이만큼 기다리고 그만둔다. 데이터 폴더(네트워크 드라이브)가 멎어도 "불러오는 중" 이 끝없이 남지 않게.
+ *  저장은 제한하지 않는다 — 서버는 이미 받아 쓰는 중일 수 있어, 그만두고 다시 보내면 두 번 들어간다(서버가 30초 뒤 503 으로 끝낸다). */
+export const READ_TIMEOUT_MS = 60_000;
+export const TIMEOUT_MESSAGE = "서버가 1분 넘게 답하지 않습니다 — 서버 PC 와 데이터 폴더(네트워크 드라이브)가 켜져 있는지 확인해 주세요.";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const reading = !init?.method || init.method === "GET";
+  const stop = reading && !init?.signal ? new AbortController() : null;
+  const timer = stop ? window.setTimeout(() => stop.abort(), (window as { __readTimeoutMs?: number }).__readTimeoutMs ?? READ_TIMEOUT_MS) : 0;
   try {
     response = await fetch(path, {
       headers: { "Content-Type": "application/json" },
       ...init,
+      ...(stop ? { signal: stop.signal } : {}),
     });
   } catch {
-    throw new Error(OFFLINE_MESSAGE);
+    throw new Error(stop?.signal.aborted ? TIMEOUT_MESSAGE : OFFLINE_MESSAGE);
+  } finally {
+    if (timer) window.clearTimeout(timer);
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
@@ -391,14 +402,15 @@ export const api = {
     return request<ReportHistoryItem[]>(`/api/reports${query ? `?${query}` : ""}`);
   },
   /** 330 — 정리 이력 화면: 최근 `limit` 건과 조건에 맞는 전체 수 */
-  searchReportsPage: (filters: Record<string, string>, limit: number) => {
+  searchReportsPage: (filters: Record<string, string>, limit: number, withIds = false) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
       if (value) params.set(key, value);
     }
     params.set("limit", String(limit));
     params.set("with_total", "1");
-    return request<{ items: ReportHistoryItem[]; total: number }>(`/api/reports?${params.toString()}`);
+    if (withIds) params.set("with_ids", "1");   // 452 — 과제 × 월 표가 같은 조건에 든 정리를 붉게(조건이 있을 때만)
+    return request<{ items: ReportHistoryItem[]; total: number; ids?: number[] }>(`/api/reports?${params.toString()}`);
   },
   /**
    * 폴더 고르기 (TODO 97) — 브라우저는 고른 폴더의 실제 경로를 주지 않으므로

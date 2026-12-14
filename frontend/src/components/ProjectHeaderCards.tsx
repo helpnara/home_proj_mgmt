@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { api } from "../api";
 import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
+import { MineTag } from "../mine";
 import { formatBytes } from "../upload";
 import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, repeatLabel, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
@@ -31,7 +32,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           <div>
             <span className="project-id">{project.id}</span>
             <h1>
-              {project.title} <StageBand stage={project.stage} />
+              {project.title} <StageBand stage={project.stage} /> <MineTag id={project.id} />
             </h1>
             <div className="meta-line">
               <StatusBadge status={project.status} meta={meta} />

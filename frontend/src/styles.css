@@ -577,6 +577,10 @@ button { white-space: nowrap; }
 /* 413 — 어디로 옮기든(scrollIntoView · #주소) 늘 헤더 아래에 세운다 — 화면 전체에 한 번.
    (전에는 편집기 · 일지 · 왼쪽 카드에만 scroll-margin 을 줘, [팀역량]의 [역량 지도 →] 같은 링크는 제목이 헤더 밑에 숨었다) */
 html { scroll-padding-top: calc(var(--header-h, 67px) + 10px); }
+/* 451 — 위에 붙는 띠(머리 띠의 검색창 · 여러 과제 띠 · 경험 단추 띠) 안에서 글을 치는 동안에는 끈다.
+   브라우저는 글자마다 커서가 보이게 맞추는데, 붙는 띠 안의 커서는 늘 "가려지는 자리"(위 여백) 안에 있어 화면을 올리고,
+   띠는 따라 붙으니 다음 글자에서 또 올렸다 — 스크롤한 뒤 검색에 한 글자 칠 때마다 52px 씩 위로 올라왔다. */
+html:has(:is(.app-header, .bulk-bar, .exp-actionbar) :focus) { scroll-padding-top: 0; }
 
 /* ── 진행일지 접기 · 검색 강조 ───────────────────── */
 .timeline-actions { display: flex; gap: 8px; align-items: center; }
@@ -4161,3 +4165,31 @@ mark { background: var(--warning-150, var(--warning-100)); color: var(--text); }
 .class-row > label.rhythm-field select { font-weight: 600; }
 /* 가정용 TODO 26 — 설정 › 분류 › 성격의 고정 넷(잠긴 딱지) */
 .rhythm-fixed { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; font-weight: 400; }
+
+/* 454 — 이름으로 로그인한 사람의 "내 과제"(가정용 TODO 28)(담당 = 진하게 · 참여 = 옅게). 거르지 않고 표시한다 — 색 띠 + 글 딱지 */
+.mine-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; margin-left: 6px; border-radius: var(--radius-pill);
+  font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; vertical-align: middle; line-height: 1; }
+.mine-tag.own { background: var(--primary-500); color: var(--neutral-0); }
+.mine-tag.joined { background: var(--neutral-0); color: var(--primary-600); border: 1px solid var(--primary-500); font-weight: 500; }
+h1 .mine-tag { height: 22px; font-size: var(--fs-sm); }
+/* 줄 왼쪽 색 띠 — 표 줄은 첫 칸 안쪽 그림자, 목록 줄은 왼쪽 선 */
+tr.mine-own > td:first-child { box-shadow: inset 4px 0 0 var(--primary-500); }
+tr.mine-joined > td:first-child { box-shadow: inset 4px 0 0 var(--primary-200); }
+tr.mine-own > td { background: color-mix(in srgb, var(--primary-50) 55%, transparent); }
+.history-list > li.mine-own { box-shadow: inset 4px 0 0 var(--primary-500); background: color-mix(in srgb, var(--primary-50) 55%, transparent); }
+.history-list > li.mine-joined { box-shadow: inset 4px 0 0 var(--primary-200); }
+/* 로드맵 — 이름 칸에 띠, 막대는 테두리를 굵게 */
+.rm-label.mine-own { box-shadow: inset 4px 0 0 var(--primary-500); }
+.rm-label.mine-joined { box-shadow: inset 4px 0 0 var(--primary-200); }
+.rm-label .mine-tag { height: 16px; padding: 0 5px; margin-left: 4px; }
+.rm-mine-own:not(.rm-bar-label) { outline: 2px solid var(--primary-600); outline-offset: 1px; }
+.rm-mine-joined:not(.rm-bar-label) { outline: 1px dashed var(--primary-500); outline-offset: 1px; }
+/* 주간정리 정리 대상 — 내 정리 대상 · 가족 전체 묶음 머리 */
+tr.candidate-group-row > td { background: var(--neutral-100); font-size: var(--fs-xs); font-weight: 600; color: var(--text); padding-top: 6px; padding-bottom: 6px; }
+/* [내 과제만 n] */
+.mine-toggle b { margin-left: 4px; font-weight: 700; }
+.mine-toggle.on { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-500); }
+/* 454 때 함께 — 정렬 단추에 이름표(sort-button)를 달았다(읽기 전용에서 머리줄이 사라지던 것). 그동안 이름표 없는 단추로서 받던 높이를 그대로 */
+:where(.grid th.sortable) button.sort-button {   /* 세기는 공통 단추 규칙과 같게 — 칸마다의 정렬 · 모서리 규칙이 그대로 이긴다 */
+  box-sizing: border-box; min-height: 36px; height: 36px; justify-content: center; white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }

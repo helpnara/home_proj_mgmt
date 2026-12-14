@@ -10,6 +10,7 @@ import { storageGet, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 import ProblemsBanner from "./ProblemsBanner";
 import { backTarget, projectLink, useAddressBar } from "../nav";
+import { isMine, MineTag, MineToggle, mineClass } from "../mine";
 import SortHeader, { type SortState } from "./SortHeader";
 import LoadError from "./LoadError";
 import Dashboard from "./Dashboard";
@@ -47,6 +48,8 @@ const DEFAULT_FILTERS = {
   nature: "", category: "", delivery: "", cost_kind: "", from_intake: "",
   // 339 — 과제 번호 · 이름 찾기(본문은 보지 않는다 — 내용 찾기는 위의 전체 검색)
   find: "",
+  // 454 — 팀원 PC 의 [내 과제만](화면에서 거른다 — 서버로 보내지 않는다)
+  mine: "",
   // 어디서 왔는지 (TODO 127). 거르는 조건이 아니라 **돌아갈 곳**이다 — 서버로 보내지 않고,
   // 조건을 바꿔도 주소에 남아 있어야 한다(그래야 거르다가도 홈으로 돌아간다).
   back: "",
@@ -82,7 +85,7 @@ const ALL_YEARS = "all";
 /** 서버에는 연도만 넘긴다 — [전체]는 조건이 없는 것이다. */
 function toQuery(filters: typeof DEFAULT_FILTERS): Record<string, string> {
   // back 은 화면의 것이지 조건이 아니다 — 서버에 보내지 않는다 (TODO 127).
-  const { back: _back, ...rest } = filters;
+  const { back: _back, mine: _mine, ...rest } = filters;
   return { ...rest, year: filters.year === ALL_YEARS ? "" : filters.year };
 }
 
@@ -220,7 +223,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 합계 줄이 더하는 예산 — 연도를 골랐으면 **그 해에 세는 것만**(끝나는 해가 그 해). 홈의 금액과 같다 (TODO 181)
   const roundsHideable = !filters.status && !filters.done_year;
   const pastRounds = roundsHideable ? (projects ?? []).filter((p) => p.repeat_next && p.status === "done") : [];
-  const rows = allRounds ? projects ?? [] : (projects ?? []).filter((p) => !pastRounds.includes(p));
+  const allRows = allRounds ? projects ?? [] : (projects ?? []).filter((p) => !pastRounds.includes(p));
+  // 가정용 TODO 28 (기업용 454) — 내 과제(담당 · 참여) 수는 늘 보이고, [내 과제만]을 누를 때만 좁힌다
+  const mineCount = allRows.filter((project) => isMine(project.id)).length;
+  const rows = filters.mine ? allRows.filter((project) => isMine(project.id)) : allRows;
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
     filters.year === ALL_YEARS ? rows : rows.filter((p) => !p.effect_year || p.effect_year === filters.year);
@@ -251,6 +257,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       <div className="toolbar">
         <div className="filters">
+          <MineToggle on={!!filters.mine} count={mineCount} onToggle={() => setFilter("mine", filters.mine ? "" : "1")} />
           <input
             type="search"
             className="list-find"
@@ -560,7 +567,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             const href = projectLink(project.id);
             return (
               // 줄 아무 데나 눌러도 열리지만, **제목은 진짜 링크**다 — 가운데 클릭 · Ctrl+클릭으로 새 탭, Tab 으로 닿는다 (TODO 210 ⑤)
-              <tr key={project.id} onClick={(event) => openRowClick(event, href)} className={picked.has(project.id) ? "picked" : undefined}>
+              <tr key={project.id} onClick={(event) => openRowClick(event, href)}
+                className={[picked.has(project.id) ? "picked" : "", mineClass(project.id)].filter(Boolean).join(" ") || undefined}>
                 {canBulk && (
                   <td className="col-pick">
                     <input type="checkbox" aria-label={`${project.id} 고르기`} checked={picked.has(project.id)}
@@ -577,6 +585,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                     {project.title}
                   </a>
                   <StageBand stage={project.stage} />
+                  <MineTag id={project.id} />
                 </td>
                 <td className="one-line">
                   {/* 연도를 고르면 그 해의 상태 — 숫자 · 거르기와 같은 기준 (TODO 184) */}

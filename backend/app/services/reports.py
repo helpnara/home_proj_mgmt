@@ -681,6 +681,7 @@ def search(
     project_id: str | None = None,
     state: str | None = None,
     feedback: str | None = None,
+    project_ids: list[str] | None = None,
     limit: int = SEARCH_LIMIT,
 ) -> list[dict]:
     """조건에 맞는 정리 문서를 최근 순으로 돌려준다.
@@ -689,7 +690,7 @@ def search(
     대신 검색어에 걸린 자리를 알 수 있게 짧은 발췌를 붙인다.
     """
     where, params = _search_where(audience=audience, date_from=date_from, date_to=date_to, query=query,
-                                  project_id=project_id, state=state, feedback=feedback)
+                                  project_id=project_id, state=state, feedback=feedback, project_ids=project_ids)
     return _search_rows(conn, where, params, limit, query)
 
 
@@ -701,6 +702,15 @@ def search_count(conn: sqlite3.Connection, **filters: Any) -> int:
         f" WHERE {' AND '.join(where)}", params).fetchone()[0]
 
 
+def search_ids(conn: sqlite3.Connection, **filters: Any) -> list[int]:
+    """조건에 맞는 보고의 번호 **모두** (TODO 452) — 보고이력의 과제 × 월 표가 목록과 같은 조건에 든 보고를 붉게 세운다.
+    목록은 최근 몇 건만 오므로 따로 센다. 번호만이라 가볍다."""
+    where, params = _search_where(**filters)
+    return [row[0] for row in conn.execute(
+        "SELECT r.id FROM report r JOIN project p ON p.id = r.project_id"
+        f" WHERE {' AND '.join(where)}", params)]
+
+
 def _search_where(
     *,
     audience: str | None = None,
@@ -710,9 +720,17 @@ def _search_where(
     project_id: str | None = None,
     state: str | None = None,
     feedback: str | None = None,
+    project_ids: list[str] | None = None,
 ) -> tuple[list[str], list[Any]]:
     where = ["1=1"]
     params: list[Any] = []
+    if project_ids is not None:
+        # 454 — 팀원 PC 의 [내 과제만](담당 · 참여 과제). 빈 목록이면 하나도 없다
+        if not project_ids:
+            where.append("0")
+        else:
+            where.append(f"r.project_id IN ({', '.join('?' for _ in project_ids)})")
+            params.extend(project_ids)
 
     if audience:
         # 회의체 이름은 "전사 주요업무 정리"처럼 길어 정확히 치기 어렵다. 부분 일치로 본다.

@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { api } from "../api";
 import type { Meta, Roadmap as RoadmapData, RoadmapLineage, RoadmapProject, RoadmapWarning } from "../types";
 import { backTarget, projectLink, useAddressBar } from "../nav";
+import { isMine, MineTag, MineToggle, myPart } from "../mine";
 import { effectNumber } from "../util";
 import CopyTableButton from "./CopyTableButton";
 import LoadError from "./LoadError";
@@ -39,13 +40,15 @@ function yearOf(text: string | null | undefined): number | null {
 }
 
 /** 줄기가 걸러 낸 조건에 드는가 */
-function matches(lineage: RoadmapLineage, filters: { state: string; owner: string; group: string; q: string; warn: string }): boolean {
+function matches(lineage: RoadmapLineage, filters: { state: string; owner: string; group: string; q: string; warn: string; mine?: string }): boolean {
   if (filters.state === "" && lineage.state === "ended") return false;
   if (filters.state === "ended" && lineage.state !== "ended") return false;
   if (filters.warn && lineage.warnings.length === 0) return false;
   const present = lineage.projects.filter((item) => !item.missing);
   if (filters.owner && !present.some((item) => (item.owners ?? []).includes(filters.owner))) return false;
   if (filters.group && !present.some((item) => item.group === filters.group)) return false;
+  // 454 — 내 과제가 든 줄기만(줄기는 통째로 — 앞 · 뒤 과제는 남의 것이라도 이어서 보인다)
+  if (filters.mine && !present.some((item) => isMine(item.id))) return false;
   const q = filters.q.trim().toLowerCase();
   if (q && !lineage.projects.some((item) => `${item.id} ${item.title ?? ""}`.toLowerCase().includes(q))) return false;
   return true;
@@ -64,6 +67,7 @@ export default function Roadmap({ meta, query }: Props) {
   const [group, setGroup] = useState(() => initial.get("group") ?? "");
   const [q, setQ] = useState(() => initial.get("q") ?? "");
   const [warn, setWarn] = useState(() => initial.get("warn") ?? "");
+  const [mine, setMine] = useState(() => initial.get("mine") ?? "");
   const [from, setFrom] = useState(() => initial.get("from") ?? "");
   const [to, setTo] = useState(() => initial.get("to") ?? "");
   const [focus] = useState(() => initial.get("focus") ?? "");
@@ -85,7 +89,8 @@ export default function Roadmap({ meta, query }: Props) {
     load();
   }, []);
 
-  useAddressBar("roadmap", { state, owner, group, q, warn, from, to, focus, back }, (params) => {
+  useAddressBar("roadmap", { state, owner, group, q, warn, mine, from, to, focus, back }, (params) => {
+    setMine(params.get("mine") ?? "");
     setState(params.get("state") ?? "");
     setOwner(params.get("owner") ?? "");
     setGroup(params.get("group") ?? "");
@@ -96,7 +101,13 @@ export default function Roadmap({ meta, query }: Props) {
   });
 
   const lineages = useMemo(
-    () => (data?.lineages ?? []).filter((item) => matches(item, { state, owner, group, q, warn })),
+    () => (data?.lineages ?? []).filter((item) => matches(item, { state, owner, group, q, warn, mine })),
+    [data, state, owner, group, q, warn, mine],
+  );
+  // 454 — 지금 조건(내 과제만 빼고)의 줄기에 든 내 과제 수(누르면 그 과제가 든 줄기만 — 앞 · 뒤 과제는 이어서 보인다)
+  const mineCount = useMemo(
+    () => (data?.lineages ?? []).filter((item) => matches(item, { state, owner, group, q, warn, mine: "1" }))
+      .reduce((total, lineage) => total + lineage.projects.filter((item) => !item.missing && isMine(item.id)).length, 0),
     [data, state, owner, group, q, warn],
   );
 
@@ -177,6 +188,7 @@ export default function Roadmap({ meta, query }: Props) {
 
       <div className="toolbar roadmap-toolbar">
         <div className="filters">
+          <MineToggle on={!!mine} count={mineCount} onToggle={() => setMine(mine ? "" : "1")} />
           <select value={state} onChange={(event) => setState(event.target.value)} aria-label="줄기 상태">
             <option value="">진행 · 예정 줄기</option>
             <option value="all">전체 줄기</option>
@@ -533,7 +545,7 @@ function LineageBlock({
           return (
             <div
               key={item.id}
-              className={`rm-label${item.id === focus ? " here" : ""}${firstOfStage && index > 0 ? " stage-start" : ""}${
+              className={`rm-label${myPart(item.id) ? ` mine-${myPart(item.id)}` : ""}${item.id === focus ? " here" : ""}${firstOfStage && index > 0 ? " stage-start" : ""}${
                 item.stage % 2 === 0 ? " even" : ""
               }${chain ? (chain.has(item.id) ? " lit" : " dim") : ""}`}
               style={{ height: ROW }}
@@ -551,6 +563,7 @@ function LineageBlock({
                   <a className="rm-name" href={projectLink(item.id)} title={`${item.id} ${item.title ?? ""}`}>
                     {item.id}
                   </a>
+                  <MineTag id={item.id} />
                   {/* 한 단계에 여럿인 줄기만 — 누가 누구를 이었는지 글자로 (TODO 180) */}
                   {branching && item.predecessors.length > 0 && (
                     <span className="rm-preds" title={`앞 과제: ${item.predecessors.join(", ")}`}>
@@ -677,7 +690,8 @@ function Bar({
     onFocus: () => onActive(item.id),
     onBlur: () => onActive(null),
   };
-  const fade = dim ? " dim" : "";
+  // 454 — 팀원 PC: 내 과제 막대는 테두리를 굵게(모든 막대 모양이 같은 이름표를 받도록 fade 에 붙인다)
+  const fade = (dim ? " dim" : "") + (myPart(item.id) ? ` rm-mine rm-mine-${myPart(item.id)}` : "");
   const alive = item.status !== "done" && item.status !== "dropped";
 
   const name = item.title ?? item.id;
