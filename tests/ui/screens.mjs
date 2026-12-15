@@ -2633,7 +2633,7 @@ async function main() {
       await go(`#/projects/${made.id}`);
       await page.getByRole("button", { name: "정보 수정" }).click();
       await page.waitForTimeout(400);
-      await page.locator("label.check-label", { hasText: "예산 관리 안 함" })
+      await page.locator("label.check-label", { hasText: "예산 관리를 안 하는" })
         .locator("input").check();
       await page.getByRole("button", { name: "저장" }).first().click();
       await page.waitForTimeout(1200);
@@ -3992,13 +3992,13 @@ async function main() {
     // 예산 비대상 — 금액 칸이 잠기고 "합계에서 빠집니다", 적어 둔 값은 남는다
     const expected = form.locator('input[aria-label="예산 (만원)"]');
     await expected.fill("3");
-    await form.locator("label.check-label", { hasText: "예산 관리 안 함" }).locator("input").check();
+    await form.locator("label.check-label", { hasText: "예산 관리를 안 하는" }).locator("input").check();
     await page.waitForTimeout(200);
     expect(await expected.isDisabled(), "예산 칸이 잠기지 않았다");
     expect(await form.locator('input[aria-label="쓴 돈 (만원)"]').isDisabled(), "쓴 돈 칸이 잠기지 않았다");
     expect((await form.locator(".effect-locked-note").innerText()).includes("합계에서 빠집니다"), "비대상 안내");
     equal(await expected.inputValue(), "3", "잠가도 값은 남는다");
-    await form.locator("label.check-label", { hasText: "예산 관리 안 함" }).locator("input").uncheck();
+    await form.locator("label.check-label", { hasText: "예산 관리를 안 하는" }).locator("input").uncheck();
     expect(!(await expected.isDisabled()), "풀면 다시 고칠 수 있다");
     // 버린다
     nextDialog((d) => d.accept());
