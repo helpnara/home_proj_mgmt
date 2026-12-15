@@ -310,9 +310,10 @@ async def readonly_share(request: Request, call_next):
     if user.role != who.OWNER and path.startswith("/api/") and path not in DEMO_OPEN_PATHS and get_settings().mode == "demo":
         return JSONResponse({"detail": DEMO_DETAIL}, status_code=403)
     if user.role == who.OWNER:
+        target = _edit_target(request.method, path) if writing else None
         response = await call_next(request)
         if writing and response.status_code < 400:
-            _record_edit(user, request.method, path)
+            _record_edit(user, target)
         return response
     if user.role in (who.LEADER, who.FAMILY):
         # 대표 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
@@ -325,9 +326,10 @@ async def readonly_share(request: Request, call_next):
             response = JSONResponse({"detail": permissions.FAMILY_DETAIL}, status_code=403)
             blocked = "family"
         else:
+            target = _edit_target(request.method, path) if writing else None
             response = await call_next(request)
             if writing and response.status_code < 400:
-                _record_edit(user, request.method, path)
+                _record_edit(user, target)
         access(response.status_code, blocked)
         return response
     member = user.role == who.MEMBER
@@ -355,13 +357,29 @@ async def readonly_share(request: Request, call_next):
     return response
 
 
-def _record_edit(user: "who.User", method: str, path: str) -> None:
-    """대표의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 에 쓴다(홈의 "구성원이 고친 것" 에는 들지 않는다)."""
+def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] | None:
+    """쓰기 기록에 남길 것(무엇 · 과제 · 일지). 가정용 TODO 32 — 일지 주소(/api/entries/3)에는 과제 번호가 없어, 로그인한 가족이
+    일지를 고치거나 지운 줄이 과제 없이 남았다(기업용 팀원 길만 과제를 찾아 넣었다). **요청 전에** 일지로 과제를 찾아 둔다(지우면 못 찾는다)."""
     action = permissions.action_of(method, path)
     if action is None:
+        return None
+    name, project, entry = action
+    if project is None and entry is not None:
+        conn = connect()
+        try:
+            row = conn.execute("SELECT project_id FROM entry WHERE id = ?", (entry,)).fetchone()
+            project = row["project_id"] if row else None
+        finally:
+            conn.close()
+    return name, project, entry
+
+
+def _record_edit(user: "who.User", target: tuple[str, str | None, int | None] | None) -> None:
+    """서버 PC · 로그인한 가족의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 와 홈의 가족 소식에 쓴다."""
+    if target is None:
         return
     name = user.author or settings_service.current_author() or "관리자"
-    edits_service.record(name, user.role, action[0], action[1], action[2])
+    edits_service.record(name, user.role, target[0], target[1], target[2])
 
 
 @app.middleware("http")

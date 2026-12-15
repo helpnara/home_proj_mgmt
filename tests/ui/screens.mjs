@@ -5047,15 +5047,11 @@ async function main() {
       await page.reload();
       const line = page.locator("[data-testid=edit-line]").first();
       await line.waitFor({ timeout: 8000 });
-      // 가정용 TODO 32 — "가족이 한 일": 문장 한 줄 · 안 읽은 줄은 ● · 줄 끝 [미리보기]
-      expect((await line.innerText()).includes("가팀원") && (await line.innerText()).includes("개요를 고쳤어요"), `문장: ${await line.innerText()}`);
-      equal(await line.locator(".edit-dot").count(), 1, "안 읽음 표시");
-      await line.getByRole("button", { name: /미리보기/ }).click();
-      const preview = page.locator("[data-testid=edit-preview]");
-      await preview.waitFor({ timeout: 8000 });
-      await page.waitForFunction(() => !document.querySelector("[data-testid=edit-preview]")?.textContent?.includes("불러오는 중"), null, { timeout: 8000 });
-      expect((await preview.innerText()).includes("더함 1줄 · 고침 1줄") && (await preview.innerText()).includes("고친 뒤 첫 줄"), `미리보기: ${await preview.innerText()}`);
-      equal(await preview.locator(".edit-diff-old").count(), 1, "고치기 전 줄(취소선)");
+      // 가정용 TODO 32 — "가족 소식": 과제마다 한 묶음(● 과제 이름 … 때 · 누가) + 올라온 것. 단추 없음
+      const text = await line.innerText();
+      expect(text.includes("고친 곳 시험 과제") && text.includes("가팀원") && text.includes("개요 고침"), `소식 묶음: ${text}`);
+      equal(await line.locator(".edit-dot").count(), 1, "새 소식 표시");
+      equal(await line.locator("button").count(), 0, "묶음 안에 단추 없음");
       await line.locator("a").first().click();
       const band = page.locator("[data-testid=edit-band]");
       await band.waitFor({ timeout: 8000 });

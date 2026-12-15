@@ -419,7 +419,7 @@ def list_projects(
 
 
 @router.post("", status_code=201)
-def create_project(payload: ProjectCreate, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+def create_project(payload: ProjectCreate, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     # 같은 이름의 과제가 이미 있으면 막지 않고 알린다 (TODO 205 ㉞) — 해마다 같은 이름으로 도는 과제가 있다.
     same = svc.same_title_ids(conn, payload.title)
     warnings: list[str] = []
@@ -427,6 +427,12 @@ def create_project(payload: ProjectCreate, conn: sqlite3.Connection = Depends(ge
         project_id = svc.create_project(conn, payload.model_dump(), warnings)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # 가정용 TODO 32 — 새 과제도 가족 소식에(다른 PC 에서 이름으로 로그인한 사람이 만든 것). 서버 PC 는 소식의 "보는 쪽" 이라 남기지 않는다
+    user = who.of(request)
+    if user.role in who.NAMED and user.name:
+        from ..services import edits as edits_service
+
+        edits_service.record(user.name, user.role, "과제 추가", project_id)
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     data = _serialize(conn, row)
     data["warnings"] = ([f"같은 이름의 과제가 이미 있습니다: {', '.join(same)}"] if same else []) + warnings

@@ -116,7 +116,31 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
         })
     for line in grouped:
         line["key"] = "|".join(str(line.get(k) or "") for k in ("name", "project_id", "entry_id", "action", "at"))
+        line["entries"] = _entries_of(conn, line)
     return grouped
+
+
+def _entries_of(conn: sqlite3.Connection, line: dict[str, Any]) -> list[dict[str, Any]]:
+    """가정용 TODO 32 — 소식의 **내용**: 이 줄이 가리키는 일지의 제목 · 날짜 · 쓴 돈. "일지 추가 1" 이 아니라 "새 일지 「축의금 정리」 · 15만원".
+    추가는 기록에 일지 번호가 없어(만들기 전에 남는 주소) 그 사람이 그 사이에 만든 일지를 찾는다(바뀐 곳 미리보기와 같은 길)."""
+    action = line.get("action") or ""
+    project_id = line.get("project_id")
+    if not project_id or not action.startswith("진행일지"):
+        return []
+    try:
+        if action == "진행일지 추가":
+            from .edit_diff import _new_entries
+
+            ids = [item["id"] for item in _new_entries(conn, project_id, line.get("name") or "", line.get("first_at") or line.get("at") or "", line.get("at") or "")]
+        else:
+            ids = [line["entry_id"]] if line.get("entry_id") else []
+        if not ids:
+            return []
+        rows = conn.execute(
+            f"SELECT id, title, date, spent FROM entry WHERE id IN ({','.join('?' for _ in ids)}) ORDER BY date DESC, id DESC", ids).fetchall()
+        return [{"id": row["id"], "title": row["title"], "date": row["date"], "spent": row["spent"]} for row in rows]
+    except Exception:  # noqa: BLE001 — 소식의 덧붙임이라 못 찾아도 줄은 보인다
+        return []
 
 
 def last_editor(project_id: str | None, entry_id: int | None, after: str) -> str | None:

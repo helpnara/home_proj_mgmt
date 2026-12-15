@@ -273,3 +273,22 @@ def test_my_work_lists_memos_from_others_only(home):
     assert kid.post(f"/api/entries/{entry['id']}/memo", json={"text": "얼마였어요?"}).status_code in (200, 201)
     work = mom.get("/api/projects/my-work").json()
     assert work["name"] == "엄마" and [m["memo"] for m in work["memos_open"]] == ["얼마였어요?"]
+
+
+def test_family_news_carries_entry_titles_and_new_projects(home):
+    """가정용 TODO 32 — 가족 소식은 조작 횟수가 아니라 내용: 새 일지의 제목 · 쓴 돈, 새로 만든 과제."""
+    server, kid = home["server"], home["kid"]
+    assert _login(kid, "아이", "kid-1234").status_code == 200
+    server.patch(f"/api/projects/{home['project']}", json={"effect_expected": 50})
+    made = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "축의금 정리", "body": "## 내용\\n\\n사촌 결혼식\\n", "spent": 15}).json()
+    kid.patch(f"/api/entries/{made['id']}", json={"body": "## 내용\\n\\n사촌 결혼식 10 · 조카 돌 5\\n"})
+    new_project = kid.post("/api/projects", json={"title": "겨울 김장", "status": "planned"}).json()["id"]
+    items = server.get("/api/edits/recent").json()["items"]
+    added = next(item for item in items if item["action"] == "진행일지 추가")
+    assert [(e["title"], e["spent"]) for e in added["entries"]] == [("축의금 정리", 15.0)]
+    edited = next(item for item in items if item["action"] == "진행일지 수정")
+    assert edited["entries"][0]["id"] == made["id"]
+    assert any(item["action"] == "과제 추가" and item["project_id"] == new_project and item["name"] == "아이" for item in items)
+    # 서버 PC 가 만든 과제는 소식에 들지 않는다
+    mine = server.post("/api/projects", json={"title": "서버 PC 에서 만든 과제"}).json()["id"]
+    assert all(item["project_id"] != mine for item in server.get("/api/edits/recent").json()["items"])
