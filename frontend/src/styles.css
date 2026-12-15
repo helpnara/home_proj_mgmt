@@ -1805,7 +1805,7 @@ a.class-chip:hover { background: var(--neutral-200); }
 /* 거르기 줄의 글 칸도 선택 상자와 같은 높이로 (TODO 147) — 안쪽 여백으로 맞추던 것은 글꼴에 따라 0.6px 씩 갈렸다(2026-11-02, 다른 PC 글꼴).
    높이를 정해 두면 글꼴이 달라도 같다 */
 .filters select,
-.filters input:not([type="checkbox"]):not([type="radio"]) { height: 35px; padding-top: 6px; padding-bottom: 6px; }
+.filters input:not([type="checkbox"]):not([type="radio"]) { height: var(--control-h); padding-top: 6px; padding-bottom: 6px; }
 /* 엑셀 표를 넣은 직후의 한 줄 (TODO 149) */
 .paste-offer { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); font-size: var(--fs-xs); }
 /* 흡수할 과제 고르기 (TODO 151) */
@@ -2633,7 +2633,7 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
    이름 없는 단추 · ghost · small · report · commit 만 — 칩 · 탭 · 링크 모양 단추는 제 모양을 지킨다 */
 :is(button:not([class]), button.ghost, button.small, button.report, button.commit, button.primary, .button-like) {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  min-height: 36px; padding: 8px 14px; border-radius: var(--radius-control);
+  min-height: var(--control-h); padding: 8px 14px; border-radius: var(--radius-control);
   font-weight: 500; line-height: 20px; white-space: nowrap; text-decoration: none;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -3355,11 +3355,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
    그대로 — 탭 · 표 머리 정렬 · 목록 줄(사전 · 사람 고르기) · 여러 줄 칩 · 글자 링크(설명 ▾ · 근거 보기) · 별 */
 :is(button:not([class]), button.ghost:not(.small), button.report:not(.small), button.commit:not(.small), button.primary:not(.small),
     .button-like:not(.small), .attach-button, .intake-new) {
-  box-sizing: border-box; height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; line-height: 20px;
+  box-sizing: border-box; height: var(--control-h); min-height: var(--control-h); padding-top: 0; padding-bottom: 0; line-height: 20px;
 }
-:is(.home-head, .page-head, .skills-head-right, .toolbar-actions) :is(button:not([class]), button.report, button.commit) { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; }
+:is(.home-head, .page-head, .skills-head-right, .toolbar-actions) :is(button:not([class]), button.report, button.commit) { height: var(--control-h); min-height: var(--control-h); padding-top: 0; padding-bottom: 0; }
 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select) {
-  box-sizing: border-box; height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; line-height: 20px;
+  box-sizing: border-box; height: var(--control-h); min-height: var(--control-h); padding-top: 0; padding-bottom: 0; line-height: 20px;
 }
 :is(button.small, .button-like.small, .copy-table, .button-link, .chip, .stat-chip, .dash-chip, .search-chip, .people-pill, .gap-chip) {
   box-sizing: border-box; height: 28px; min-height: 28px; padding-top: 0; padding-bottom: 0; line-height: 16px;
@@ -4188,7 +4188,7 @@ tr.candidate-group-row > td { background: var(--neutral-100); font-size: var(--f
 .mine-toggle.on { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-500); }
 /* 454 때 함께 — 정렬 단추에 이름표(sort-button)를 달았다(읽기 전용에서 머리줄이 사라지던 것). 그동안 이름표 없는 단추로서 받던 높이를 그대로 */
 :where(.grid th.sortable) button.sort-button {   /* 세기는 공통 단추 규칙과 같게 — 칸마다의 정렬 · 모서리 규칙이 그대로 이긴다 */
-  box-sizing: border-box; min-height: 36px; height: 36px; justify-content: center; white-space: nowrap;
+  box-sizing: border-box; min-height: var(--control-h); height: var(--control-h); justify-content: center; white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
 
 /* ═════════════════════════════════════════════════════════════════════════════

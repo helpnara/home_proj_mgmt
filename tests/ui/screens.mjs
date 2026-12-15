@@ -6057,7 +6057,7 @@ async function main() {
       const inputs = [...document.querySelectorAll(".project-form input[list], .project-form input[data-combo-list]")];
       for (const el of inputs) {
         const id = el.getAttribute("list") || el.getAttribute("data-combo-list");
-        const opts = id ? document.getElementById(id)?.querySelectorAll("option").length ?? 0 : 0;
+        const opts = id ? new Set([...(document.getElementById(id)?.querySelectorAll("option") ?? [])].map((o) => o.value.trim()).filter(Boolean)).size : 0;   // 겹치는 값 · 빈 값 빼고
         if (opts >= 2) { el.setAttribute("data-test-combo", "1"); return { id, opts }; }
       }
       return null;
