@@ -9,17 +9,17 @@ import LoadError from "./LoadError";
 import { withLeftMark } from "../people";
 
 /**
- * 다년도 과제 로드맵 (TODO 174).
+ * 다년도 일 로드맵 (TODO 174).
  *
- * 과제 상세의 단계 줄기(172)는 과제 **하나에서** 앞뒤를 본다. 관리자에게 필요한 것은 반대다 — 가족이 끌고 가는
- * 다년도 과제가 **모두** 어디쯤 와 있고, 어느 줄기가 늦거나 끊겼고, 내년에 이어 세울 단계가 무엇인지.
+ * 일 화면의 단계 줄기(172)는 일 **하나에서** 앞뒤를 본다. 관리자에게 필요한 것은 반대다 — 가족이 끌고 가는
+ * 다년도 일이 **모두** 어디쯤 와 있고, 어느 줄기가 늦거나 끊겼고, 내년에 이어 세울 단계가 무엇인지.
  *
- * * 줄기(선행으로 이어진 과제 묶음) 하나가 한 덩어리 — 머리에 단계 수 · 기간 · 지금 단계 · 예산 합계.
- * * 줄마다 과제 하나, 단계 순 → 시작일 순. 막대는 시작일 ~ 마감일(끝났으면 끝낸 날), 색은 상태.
- * * 화살표는 선행 → 후속. 마감이 지났는데 안 끝난 과제는 마감 뒤로 **붉은 빗금**이 오늘까지 늘어난다.
- * * **살펴볼 것** — 늦은 과제 · 끊긴 선행 · 중단된 선행 위의 후속 · 다음 단계가 없는 올해의 마지막 단계.
+ * * 줄기(선행으로 이어진 일 묶음) 하나가 한 덩어리 — 머리에 단계 수 · 기간 · 지금 단계 · 예산 합계.
+ * * 줄마다 일 하나, 단계 순 → 시작일 순. 막대는 시작일 ~ 마감일(끝났으면 끝낸 날), 색은 상태.
+ * * 화살표는 선행 → 후속. 마감이 지났는데 안 끝난 일은 마감 뒤로 **붉은 빗금**이 오늘까지 늘어난다.
+ * * **살펴볼 것** — 늦은 일 · 끊긴 선행 · 중단된 선행 위의 후속 · 다음 단계가 없는 올해의 마지막 단계.
  *
- * 거른 조건은 주소에 둔다(다른 목록 화면과 같다) — 과제를 열어 정리 돌아와도 그대로다.
+ * 거른 조건은 주소에 둔다(다른 목록 화면과 같다) — 일을 열어 정리 돌아와도 그대로다.
  */
 interface Props {
   meta: Meta;
@@ -47,7 +47,7 @@ function matches(lineage: RoadmapLineage, filters: { state: string; owner: strin
   const present = lineage.projects.filter((item) => !item.missing);
   if (filters.owner && !present.some((item) => (item.owners ?? []).includes(filters.owner))) return false;
   if (filters.group && !present.some((item) => item.group === filters.group)) return false;
-  // 454 — 내 과제가 든 줄기만(줄기는 통째로 — 앞 · 뒤 과제는 남의 것이라도 이어서 보인다)
+  // 454 — 내 일이 든 줄기만(줄기는 통째로 — 앞 · 뒤 일은 남의 것이라도 이어서 보인다)
   if (filters.mine && !present.some((item) => isMine(item.id))) return false;
   const q = filters.q.trim().toLowerCase();
   if (q && !lineage.projects.some((item) => `${item.id} ${item.title ?? ""}`.toLowerCase().includes(q))) return false;
@@ -73,7 +73,7 @@ export default function Roadmap({ meta, query }: Props) {
   const [focus] = useState(() => initial.get("focus") ?? "");
   const [back] = useState(() => initial.get("back") ?? "");
   const [data, setData] = useState<RoadmapData | null>(null);
-  // 마우스를 올린 과제 — 그 과제의 앞 · 뒤 과제만 선으로 잇고 나머지는 흐리게 (TODO 180)
+  // 마우스를 올린 일 — 그 일의 앞 · 뒤 일만 선으로 잇고 나머지는 흐리게 (TODO 180)
   const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,7 +104,7 @@ export default function Roadmap({ meta, query }: Props) {
     () => (data?.lineages ?? []).filter((item) => matches(item, { state, owner, group, q, warn, mine })),
     [data, state, owner, group, q, warn, mine],
   );
-  // 454 — 지금 조건(내 과제만 빼고)의 줄기에 든 내 과제 수(누르면 그 과제가 든 줄기만 — 앞 · 뒤 과제는 이어서 보인다)
+  // 454 — 지금 조건(내 일만 빼고)의 줄기에 든 내 일의 수(누르면 그 일이 든 줄기만 — 앞 · 뒤 일은 이어서 보인다)
   const mineCount = useMemo(
     () => (data?.lineages ?? []).filter((item) => matches(item, { state, owner, group, q, warn, mine: "1" }))
       .reduce((total, lineage) => total + lineage.projects.filter((item) => !item.missing && isMine(item.id)).length, 0),
@@ -157,7 +157,7 @@ export default function Roadmap({ meta, query }: Props) {
     return () => observer.disconnect();
   }, [data]);
 
-  // 과제 상세의 [로드맵에서 보기] 로 왔으면 그 줄기로 내려간다
+  // 일 화면의 [로드맵에서 보기] 로 왔으면 그 줄기로 내려간다
   useEffect(() => {
     if (!focus || !data) return;
     const target = document.querySelector(`[data-project="${CSS.escape(focus)}"]`);
@@ -181,8 +181,8 @@ export default function Roadmap({ meta, query }: Props) {
       <div className="page-head">
         <h1>로드맵</h1>
         <p className="hint page-desc">
-          선행 과제로 이어진 다년도 과제를 줄기별로 — 단계가 어떻게 이어져 진행되는지, 어디가 늦거나 끊겼는지 한눈에 봅니다.
-          줄기는 과제 정보 수정의 <b>선행 과제</b>로 만들어집니다.
+          앞선 일로 이어진 다년도 일을 줄기별로 — 단계가 어떻게 이어져 진행되는지, 어디가 늦거나 끊겼는지 한눈에 봅니다.
+          줄기는 정보 수정의 <b>앞선 일</b>로 만들어집니다.
         </p>
       </div>
 
@@ -212,7 +212,7 @@ export default function Roadmap({ meta, query }: Props) {
               ))}
             </select>
           )}
-          <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="과제 번호 · 이름" aria-label="검색어" />
+          <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="번호 · 이름" aria-label="검색어" />
           <span className="roadmap-range">
             <select value={from} onChange={(event) => setFrom(event.target.value)} aria-label="보이는 기간 처음">
               <option value="">{fromYear}년(자동)</option>
@@ -261,7 +261,7 @@ export default function Roadmap({ meta, query }: Props) {
           )}
         </div>
         <CopyTableButton
-          headers={["줄기", "단계", "번호", "과제명", "상태", "시작일", "마감일", "완료일", "담당자", "예산", "살펴볼 것"]}
+          headers={["줄기", "단계", "번호", "일 이름", "상태", "시작일", "마감일", "완료일", "담당자", "예산", "살펴볼 것"]}
           rows={() =>
             lineages.flatMap((lineage) =>
               lineage.projects
@@ -301,7 +301,7 @@ export default function Roadmap({ meta, query }: Props) {
               진행 중 <b>{lineages.filter((item) => item.state === "active").length}</b>
             </span>
             <span className="summary-chip">
-              과제 <b>{projectCount}</b>
+              일 <b>{projectCount}</b>
             </span>
             <span className={heavy.length > 0 ? "summary-chip warn" : "summary-chip"}>
               늦음 · 끊김 <b>{heavy.length}</b>
@@ -324,7 +324,7 @@ export default function Roadmap({ meta, query }: Props) {
                 <i className="rm-today-swatch" />
                 오늘
               </span>
-              <span className="legend-item rm-hover-hint">막대에 마우스를 올리면 앞 · 뒤 과제가 이어집니다</span>
+              <span className="legend-item rm-hover-hint">막대에 마우스를 올리면 앞 · 뒤 일이 이어집니다</span>
             </span>
           </div>
 
@@ -350,23 +350,23 @@ export default function Roadmap({ meta, query }: Props) {
 
           {data.lineages.length === 0 ? (
             <div className="card empty-roadmap">
-              <p>아직 선행 과제로 이어진 과제가 없습니다.</p>
+              <p>아직 앞선 일로 이어진 일이 없습니다.</p>
               <p className="hint">
-                다년도 과제라면 2단계 과제의 <b>과제 정보 수정 → 선행 과제</b>에 1단계 과제 번호를 넣거나, 1단계 과제에서{" "}
-                <b>[이 과제로 새 과제]</b>로 다음 단계를 만드세요. 이어진 과제가 여기에 줄기로 섭니다.
+                다년도 일이라면 2단계 일의 <b>정보 수정 → 앞선 일</b>에 1단계 일 번호를 넣거나, 1단계 일에서{" "}
+                <b>[이 일로 새 일]</b>로 다음 단계를 만드세요. 이어진 일이 여기에 줄기로 섭니다.
               </p>
             </div>
           ) : lineages.length === 0 ? (
             <p className="hint">조건에 맞는 줄기가 없습니다.</p>
           ) : (
             <div className="roadmap-scroll">
-              {/* 한 단계에 과제가 여럿인 줄기가 있으면 이름 칸에 "← 앞 과제" 를 적을 자리를 더 준다 (TODO 180) */}
+              {/* 한 단계에 일이 여럿인 줄기가 있으면 이름 칸에 "← 앞선 일" 를 적을 자리를 더 준다 (TODO 180) */}
               <div
                 className="roadmap-grid"
                 style={lineages.some(isBranching) ? ({ "--rm-label": "405px" } as CSSProperties) : undefined}
                 onMouseLeave={() => setActive(null)}
               >
-                <div className="rm-head-label">단계 · 과제 번호</div>
+                <div className="rm-head-label">단계 · 일 번호</div>
                 <div className="rm-axis" ref={axisRef}>
                   {years.map((year, index) => (
                     <div key={year} className={year === thisYear ? "rm-year this-year" : "rm-year"} style={{ width: `${100 / years.length}%` }}>
@@ -427,7 +427,7 @@ function WarningRow({ lineage, warning }: { lineage: RoadmapLineage; warning: Ro
   );
 }
 
-/** 한 단계에 과제가 둘 이상인 줄기 — 막대 위치만으로는 누가 누구를 이었는지 모른다 (TODO 180) */
+/** 한 단계에 일이 둘 이상인 줄기 — 막대 위치만으로는 누가 누구를 이었는지 모른다 (TODO 180) */
 function isBranching(lineage: RoadmapLineage): boolean {
   const counts = new Map<number, number>();
   for (const item of lineage.projects) {
@@ -473,7 +473,7 @@ function LineageBlock({
   const effect = lineage.effect_verified > 0 ? lineage.effect_verified : lineage.effect_expected;
   const branching = isBranching(lineage);
 
-  // 마우스를 올린 과제의 줄 — 앞으로(선행의 선행 …) · 뒤로(후속의 후속 …) 이어진 과제 전부 (TODO 180)
+  // 마우스를 올린 일의 줄 — 앞으로(선행의 선행 …) · 뒤로(후속의 후속 …) 이어진 일 전부 (TODO 180)
   let chain: Set<string> | null = null;
   if (active && rowOf.has(active)) {
     chain = new Set([active]);
@@ -490,7 +490,7 @@ function LineageBlock({
     walk(active, (item) => item.successors);
   }
 
-  // 선행 → 후속 화살표 — **평소에는 그리지 않는다**(선이 겹쳐 지저분했다, TODO 180). 마우스를 올린 과제의 줄만. 선행의 끝(없으면 시작) 에서 후속의 시작으로.
+  // 선행 → 후속 화살표 — **평소에는 그리지 않는다**(선이 겹쳐 지저분했다, TODO 180). 마우스를 올린 일의 줄만. 선행의 끝(없으면 시작) 에서 후속의 시작으로.
   const links: { key: string; d: string; broken: boolean }[] = [];
   if (width > 0 && chain) {
     for (const item of rows) {
@@ -507,7 +507,7 @@ function LineageBlock({
         const y1 = predIndex * ROW + ROW / 2;
         const x2 = pct(start) * width;
         const y2 = (rowOf.get(item.id) ?? 0) * ROW + ROW / 2;
-        // 선행 막대의 **아래 끝**에서 출발해 내려가며 후속 막대의 앞으로 — 막대 오른쪽에 쓴 과제명을 가리지 않게 (TODO 177)
+        // 선행 막대의 **아래 끝**에서 출발해 내려가며 후속 막대의 앞으로 — 막대 오른쪽에 쓴 일 이름을 가리지 않게 (TODO 177)
         const sx = Math.max(x1 - 4, 2);
         const sy = y1 + 11;
         const bend = Math.max(18, Math.abs(x2 - sx) / 2);
@@ -554,19 +554,19 @@ function LineageBlock({
             >
               <span className="rm-stage">{firstOfStage ? `${item.stage}단계` : ""}</span>
               {item.missing ? (
-                <span className="muted" title="삭제 보관함에 있거나 찾을 수 없는 과제입니다">
+                <span className="muted" title="삭제 보관함에 있거나 찾을 수 없는 일입니다">
                   <span className="project-id">{item.id}</span> 찾을 수 없음
                 </span>
               ) : (
                 <>
-                  {/* 이름은 막대에 싣는다(TODO 177) — 여기는 단계 · 번호 · 상태 점만. 이름 칸에 과제명을 두면 칸이 좁아 잘렸다 */}
+                  {/* 이름은 막대에 싣는다(TODO 177) — 여기는 단계 · 번호 · 상태 점만. 이름 칸에 일 이름을 두면 칸이 좁아 잘렸다 */}
                   <a className="rm-name" href={projectLink(item.id)} title={`${item.id} ${item.title ?? ""}`}>
                     {item.id}
                   </a>
                   <MineTag id={item.id} />
                   {/* 한 단계에 여럿인 줄기만 — 누가 누구를 이었는지 글자로 (TODO 180) */}
                   {branching && item.predecessors.length > 0 && (
-                    <span className="rm-preds" title={`앞 과제: ${item.predecessors.join(", ")}`}>
+                    <span className="rm-preds" title={`앞선 일: ${item.predecessors.join(", ")}`}>
                       ← {item.predecessors.join(", ")}
                     </span>
                   )}
@@ -662,9 +662,9 @@ function Bar({
   pct: (time: number) => number;
   today: number;
   meta: Meta;
-  /** 막대 칸의 폭(px) — 과제명을 막대 안에 둘지 밖에 둘지 정한다 */
+  /** 막대 칸의 폭(px) — 일 이름을 막대 안에 둘지 밖에 둘지 정한다 */
   width: number;
-  /** 다른 과제에 마우스를 올려 이 과제가 그 줄에 들지 않을 때 흐리게 */
+  /** 다른 일에 마우스를 올려 이 일이 그 줄에 들지 않을 때 흐리게 */
   dim: boolean;
   onActive: (id: string | null) => void;
 }) {
@@ -679,18 +679,18 @@ function Bar({
     `${label} · ${item.start_date ?? "시작일 없음"} ~ ${item.end_date ?? "마감일 없음"}`,
     (item.owners ?? []).length ? `담당 ${(item.owners ?? []).join(", ")}` : "",
     item.effect_expected != null ? `예산 ${effectNumber(item.effect_expected)}만원` : "",
-    item.predecessors.length ? `앞 과제 ${item.predecessors.join(", ")}` : "",
+    item.predecessors.length ? `앞선 일 ${item.predecessors.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join("\n");
   const go = () => (window.location.hash = projectLink(item.id));
-  // 마우스 · 키보드(Tab) 모두 — 올리면 그 과제의 줄이 이어진다
+  // 마우스 · 키보드(Tab) 모두 — 올리면 그 일의 줄이 이어진다
   const hover = {
     onMouseEnter: () => onActive(item.id),
     onFocus: () => onActive(item.id),
     onBlur: () => onActive(null),
   };
-  // 454 — 팀원 PC: 내 과제 막대는 테두리를 굵게(모든 막대 모양이 같은 이름표를 받도록 fade 에 붙인다)
+  // 454 — 팀원 PC: 내 일 막대는 테두리를 굵게(모든 막대 모양이 같은 이름표를 받도록 fade 에 붙인다)
   const fade = (dim ? " dim" : "") + (myPart(item.id) ? ` rm-mine rm-mine-${myPart(item.id)}` : "");
   const alive = item.status !== "done" && item.status !== "dropped";
 
@@ -738,7 +738,7 @@ function Bar({
   const overdue = alive && due !== null && due < today;
   const delayLeft = overdue ? pct(due as number) * 100 : 0;
   const delayRight = overdue ? pct(today) * 100 : 0;
-  // 과제명이 막대에 다 들어가면 안에, 아니면 막대(늦은 빗금까지) 오른쪽 밖에, 오른쪽도 모자라면 왼쪽 밖에.
+  // 일 이름이 막대에 다 들어가면 안에, 아니면 막대(늦은 빗금까지) 오른쪽 밖에, 오른쪽도 모자라면 왼쪽 밖에.
   // 어디에도 모자라면 막대 안에서 말줄임 — 전체 이름은 마우스를 올리면 보인다 (TODO 177)
   const need = textWidth(name) + 16;
   const barPx = ((right - left) / 100) * width;

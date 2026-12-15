@@ -31,7 +31,7 @@ _lock = threading.Lock()
 
 # 되돌릴 때 무엇을 다시 읽어야 하는지가 종류마다 다르다.
 KIND_LABELS = {
-    "project": "과제",
+    "project": "일",
     "entry": "진행일지",
     "report": "정리 문서",
     "attachment": "첨부 파일",
@@ -50,7 +50,7 @@ def _manifest_path() -> Path:
 # ── 번호 장부 (TODO 264) ───────────────────────────────────────────────────────
 # 지운 번호를 다시 쓰지 않는 규칙(146 · 257)은 보관함 기록을 정리 셌다. 그런데 **보관함은 백업에 들어가지 않고**
 # (export._vault_files — 버린 것이라), 디스크를 비우려고 `.trash` 폴더를 손으로 지워도 사라진다(도구에 [비우기]는 없다). 그러면 백업에서 되살린 뒤 · 지운 뒤에
-# 지운 번호가 새 과제 · 접수 · 경험에 다시 나간다. 그래서 쓴 번호를 vault 의 `.numbers/used.jsonl` 에도 적는다 —
+# 지운 번호가 새 일 · 접수 · 경험에 다시 나간다. 그래서 쓴 번호를 vault 의 `.numbers/used.jsonl` 에도 적는다 —
 # 이 폴더는 백업에 들어간다. 지울 때 한 줄씩 덧붙이고, 읽을 때 보관함 기록에만 있는 줄을 옮겨 적는다(이 기능 전에 지운 것).
 LEDGER_DIR = ".numbers"
 LEDGER = "used.jsonl"
@@ -218,7 +218,7 @@ def list_items() -> list[dict[str, Any]]:
 
 
 def trashed_projects() -> dict[str, str]:
-    """보관함에 간 과제의 번호 → 이름표 (TODO 145 — 이미 미아가 된 접수를 풀로 돌릴 때 쓴다)."""
+    """보관함에 간 일의 번호 → 이름표 (TODO 145 — 이미 미아가 된 접수를 풀로 돌릴 때 쓴다)."""
     return {
         str(item["project_id"]): str(item.get("label") or item["project_id"])
         for item in _read_manifest()
@@ -230,8 +230,8 @@ def used_folder_names(root: str) -> set[str]:
     """보관함 기록에 남은 `projects/<폴더>` · `intakes/<폴더>` 이름 (TODO 146).
 
     다음 번호를 셀 때 **지운 것의 번호도 쓴 번호로** 치려고 쓴다. 남아 있는 폴더만 세면 가장 최근
-    것을 지운 순간 그 번호가 빈 것으로 보여 새 과제가 같은 번호를 받고, 지운 것을 되돌리면 번호가
-    둘이 된다. 진행일지·정리처럼 과제 안에서 지운 것도 그 과제 폴더 이름을 알려 준다 — 상관없다,
+    것을 지운 순간 그 번호가 빈 것으로 보여 새 일이 같은 번호를 받고, 지운 것을 되돌리면 번호가
+    둘이 된다. 진행일지·정리처럼 일 안에서 지운 것도 그 일 폴더 이름을 알려 준다 — 상관없다,
     어느 쪽이든 **쓰인 적 있는 번호**다.
     """
     names: set[str] = set()
@@ -292,13 +292,13 @@ def restore(conn: sqlite3.Connection, trash_name: str) -> dict[str, Any]:
 
 
 def _put_back(conn: sqlite3.Connection, source: Path, info: dict[str, Any]) -> Path:
-    """보관함의 파일 하나(또는 과제 폴더)를 기록된 자리로 옮긴다. 옮긴 자리를 돌려준다."""
+    """보관함의 파일 하나(또는 일 폴더)를 기록된 자리로 옮긴다. 옮긴 자리를 돌려준다."""
     target = get_settings().vault_dir / _current_origin(conn, info)
     if target.exists():
         # 같은 자리에 새 항목이 생겼을 수 있다. 덮어쓰지 않고 옆에 놓는다.
         target = paths.unique_path(target.parent, f"{target.stem}-복구", target.suffix)
     target.parent.mkdir(parents=True, exist_ok=True)
-    # TODO 215 ④ — 파일 하나(기록 · 첨부)면 윈도우의 일시적 거부를 몇 번 다시. 폴더(과제)는 지금처럼 한 번
+    # TODO 215 ④ — 파일 하나(기록 · 첨부)면 윈도우의 일시적 거부를 몇 번 다시. 폴더(일)은 지금처럼 한 번
     paths.move(source, target, retry=True)
     return target
 
@@ -309,16 +309,16 @@ def _children_of(trash_name: str) -> list[dict[str, Any]]:
 
 
 def _current_origin(conn: sqlite3.Connection, info: dict[str, Any]) -> str:
-    """되돌릴 자리 — 과제 · 접수 **안의** 항목은 그 과제 · 접수의 **지금** 폴더로 (TODO 203).
+    """되돌릴 자리 — 일 · 접수 **안의** 항목은 그 일 · 접수의 **지금** 폴더로 (TODO 203).
 
     보관함 기록의 `origin` 은 지울 때의 폴더 이름이다. 그 뒤 제목을 바꾸면 폴더 이름이 달라져, 예전에는
     옛 폴더를 되살려 거기 넣었다 — 200 "복구됨" 인데 화면 어디에도 안 보이고 유령 폴더가 생겼다.
-    번호(폴더 이름의 앞부분 · 기록의 project_id)로 지금 폴더를 찾는다. 과제 · 접수가 이미 없으면 예전대로 기록의 자리.
+    번호(폴더 이름의 앞부분 · 기록의 project_id)로 지금 폴더를 찾는다. 일 · 접수가 이미 없으면 예전대로 기록의 자리.
     """
     origin = str(info["origin"])
     parts = origin.split("/")
     if len(parts) < 3 or parts[0] != "projects":
-        return origin  # 과제 폴더 자체, 또는 사람 기록 · 접수(가정용 TODO 2 — 뺀 기능) 등 — 기록대로
+        return origin  # 일 폴더 자체, 또는 사람 기록 · 접수(가정용 TODO 2 — 뺀 기능) 등 — 기록대로
     current = _current_folder(conn, parts[0], parts[1], info.get("project_id"))
     if current and current != parts[1]:
         parts[1] = current
@@ -358,14 +358,14 @@ def _current_folder(conn: sqlite3.Connection, root: str, folder: str, project_id
 def _refuse_duplicate_number(conn: sqlite3.Connection, source: Path, info: dict[str, Any]) -> None:
     """되돌리면 **같은 번호가 둘**이 되는 경우는 막는다 (TODO 146).
 
-    번호를 다시 쓰지 않게 된 뒤로는 새로 생기지 않지만, 그 전에 이미 같은 번호를 받은 과제·접수가
+    번호를 다시 쓰지 않게 된 뒤로는 새로 생기지 않지만, 그 전에 이미 같은 번호를 받은 일·접수가
     있을 수 있다. 되돌리면 색인은 번호가 열쇠라 **한쪽이 목록에서 사라진다** — 되돌리지 않고 까닭을 말한다.
     """
     from ..vault import markdown as md
 
     kind = info.get("kind")
     if kind == "project":
-        document, table, noun = source / "index.md", "project", "과제"
+        document, table, noun = source / "index.md", "project", "일"
     else:
         return
     try:
@@ -379,7 +379,7 @@ def _refuse_duplicate_number(conn: sqlite3.Connection, source: Path, info: dict[
         return
     raise RestoreError(
         f"같은 번호 {number} 의 {noun}(「{row['title']}」)가 이미 있어 되돌리지 않았습니다 — 되돌리면 "
-        f"둘 중 하나가 목록에서 사라집니다. 지금 있는 {noun}의 번호를 먼저 바꾼 뒤(설정 → 과제 번호 체계) "
+        f"둘 중 하나가 목록에서 사라집니다. 지금 있는 {noun}의 번호를 먼저 바꾼 뒤(설정 → 번호 체계) "
         "다시 되돌려 주세요."
     )
 
@@ -387,14 +387,14 @@ def _refuse_duplicate_number(conn: sqlite3.Connection, source: Path, info: dict[
 def rewrite_origins(mapping: dict[str, str] | str, new_name: str | None = None) -> int:
     """보관함 기록의 원래 경로를 바꾼다.
 
-    과제 번호를 일괄로 바꾸면 폴더 이름이 달라지는데, 보관함 기록에는 **옛 경로**가
+    일 번호를 일괄로 바꾸면 폴더 이름이 달라지는데, 보관함 기록에는 **옛 경로**가
     남아 있다. 그대로 두면 되돌렸을 때 옛 번호로 살아나, 목록에 두 형태가 섞인다
-    (TODO 60 — 2026-09-04 사용자가 "함께 바꾼다" 로 결정). 과제 · 접수의 **제목 변경**도
+    (TODO 60 — 2026-09-04 사용자가 "함께 바꾼다" 로 결정). 일 · 접수의 **제목 변경**도
     폴더 이름을 바꾸므로 같은 길을 쓴다 (TODO 203).
 
     두 가지로 부른다.
       · `rewrite_origins({옛 폴더명: 새 폴더명, …})` — `projects/` 와 `intakes/` 둘 다에서 가운데 토막을 바꾼다
-        (과제 번호 `2026-…` 와 접수 번호 `R2026-…` 는 겹치지 않는다).
+        (일 번호 `2026-…` 와 접수 번호 `R2026-…` 는 겹치지 않는다).
       · `rewrite_origins("projects/옛 폴더", "projects/새 폴더")` — 접두어 하나. 열쇠에 `/` 가 있으면
         그 자리(`projects/…` · `intakes/…`)에서만 바꾼다.
     바꾼 줄 수를 돌려준다.
@@ -446,7 +446,7 @@ def _rewrite_locked(path: Path, rules: dict[tuple[str, str], str]) -> int:
             continue
         origin = item.get("origin") or ""
         parts = str(origin).split("/")
-        # projects/<과제폴더>/… · intakes/<접수폴더>/… 형태에서 가운데만 바꾼다.
+        # projects/<일폴더>/… · intakes/<접수폴더>/… 형태에서 가운데만 바꾼다.
         if len(parts) >= 2 and (parts[0], parts[1]) in rules:
             parts[1] = rules[(parts[0], parts[1])]
             item["origin"] = "/".join(parts)

@@ -5,7 +5,7 @@
 
 * 기준 — 그 줄(같은 날 · 같은 사람 · 같은 글)의 **첫 수정 직전** 보관본 ↔ 지금. 여러 번 고친 것을 한 번에 본다.
 * 진행일지 추가 — 고치기 전이 없으므로 모두 "더한 줄".
-* 역할 · 회고 — 과제 파일의 담당과 역할 중 그 사람 줄만 견준다.
+* 역할 · 회고 — 일 파일의 담당과 역할 중 그 사람 줄만 견준다.
 * 첨부 — 파일 속은 견주지 않는다(화면이 첨부 줄을 강조만).
 * 보관본이 없으면(보관 기간이 지났거나 저장해도 달라진 것이 없었음) `kind="none"` — 화면은 그 자리만 강조한다.
 """
@@ -61,7 +61,7 @@ def _base_stamp(rel: str, since: datetime) -> str | None:
 
 
 def target_rel(conn: sqlite3.Connection, project_id: str | None, entry_id: int | None) -> str | None:
-    """그 쓰기가 고친 파일(vault 기준) — 일지면 일지 파일, 아니면 과제 파일."""
+    """그 쓰기가 고친 파일(vault 기준) — 일지면 일지 파일, 아니면 일 파일."""
     from . import entries as entries_service
     from . import projects as projects_service
 
@@ -194,7 +194,7 @@ def diff(conn: sqlite3.Connection, project_id: str, entry_id: int | None, action
         else:
             path = projects_service.project_dir(conn, project_id) / "index.md"
     except (KeyError, ValueError):
-        result["kind"] = "gone"           # 지워진 일지 · 과제
+        result["kind"] = "gone"           # 지워진 일지 · 일
         return result
     if action.startswith("첨부"):
         result["kind"] = "files"

@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
         print(f"\n  [주의] 읽지 못한 파일 {len(problems)}건 — front matter를 확인하세요:")
         for item in problems[:10]:
             print(f"    - {item.rel_path}: {item.reason}")
-    print(f"  과제 {indexed}건을 읽었습니다.")
+    print(f"  일 {indexed}건을 읽었습니다.")
 
     # 자동 백업은 프로그램이 켜져 있는 동안에만 돈다. 사내 PC 에 상주 서비스를 두는 것보다
     # 이 편이 단순하고, 이 도구는 쓸 때 켜 두는 물건이다.
@@ -87,9 +87,9 @@ def _money_unit_once() -> None:
         print(f"\n  [주의] 금액 단위(억원 → 만원)를 바꾸지 못했습니다 — {type(exc).__name__}: {exc}")
         return
     if result["converted"]:
-        print(f"\n  금액 단위를 억원 → 만원으로 바꿨습니다(× 10000) — 과제 {result['converted']}건. 바꾸기 전 내용은 이전 버전에 있습니다.")
+        print(f"\n  금액 단위를 억원 → 만원으로 바꿨습니다(× 10000) — 일 {result['converted']}건. 바꾸기 전 내용은 이전 버전에 있습니다.")
     for item in result["failed"][:10]:
-        print(f"  [주의] 금액을 바꾸지 못한 과제 — {item}")
+        print(f"  [주의] 금액을 바꾸지 못한 일 — {item}")
 
 
 def _startup_reindex(conn):
@@ -244,7 +244,7 @@ async def readonly_share(request: Request, call_next):
 
     * 관리자(서버 PC 안) — 모두. 읽기 전용 공유 전에도 지금도 같다(247 전에는 "대표" 이라 불렀다).
     * 대표(구성원 목록의 대표 IP, TODO 247) — 서버 운영(`permissions.ADMIN_ONLY_*`)을 뺀 모두.
-    * 구성원(구성원 목록에 등록한 IP) — 읽기는 읽기 전용과 같고(막힌 것도 같다, 자기 쓰다 만 글만 열린다), 쓰기는 **허용 목록**(담당 과제의
+    * 구성원(구성원 목록에 등록한 IP) — 읽기는 읽기 전용과 같고(막힌 것도 같다, 자기 쓰다 만 글만 열린다), 쓰기는 **허용 목록**(담당 일의
       진행일지 · 첨부 · 개요)만. 고친 것은 쓰기 기록(edits)에 남는다 — 대표 홈의 "구성원이 고친 것".
     * 그 밖(등록 안 한 사내 PC · 가상 PC · 공용 PC) — 읽기만 (191).
     * 누구든 — 다른 사이트에서 온 쓰기(Origin 이 이 서버가 아님)는 받지 않는다 (233 R5).
@@ -358,8 +358,8 @@ async def readonly_share(request: Request, call_next):
 
 
 def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] | None:
-    """쓰기 기록에 남길 것(무엇 · 과제 · 일지). 가정용 TODO 32 — 일지 주소(/api/entries/3)에는 과제 번호가 없어, 로그인한 가족이
-    일지를 고치거나 지운 줄이 과제 없이 남았다(기업용 팀원 길만 과제를 찾아 넣었다). **요청 전에** 일지로 과제를 찾아 둔다(지우면 못 찾는다)."""
+    """쓰기 기록에 남길 것(무엇 · 일 · 일지). 가정용 TODO 32 — 일지 주소(/api/entries/3)에는 일 번호가 없어, 로그인한 가족이
+    일지를 고치거나 지운 줄이 일 없이 남았다(기업용 팀원 길만 일을 찾아 넣었다). **요청 전에** 일지로 일을 찾아 둔다(지우면 못 찾는다)."""
     action = permissions.action_of(method, path)
     if action is None:
         return None
@@ -375,7 +375,7 @@ def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] |
 
 
 def _record_edit(user: "who.User", target: tuple[str, str | None, int | None] | None) -> None:
-    """서버 PC · 로그인한 가족의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 와 홈의 가족 소식에 쓴다."""
+    """서버 PC · 로그인한 가족의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 와 홈의 우리 가족 최근 소식에 쓴다."""
     if target is None:
         return
     name = user.author or settings_service.current_author() or "관리자"
@@ -387,7 +387,7 @@ async def record_failures(request: Request, call_next):
     """실패한 요청을 파일에 남긴다 (services/errorlog.py).
 
     화면에는 "요청에 실패했습니다" 한 줄만 뜨고 끝이라, 나중에 원인을 물어볼 근거가
-    아무것도 남지 않았다. 여기서 동작과 오류 종류만 남긴다 — 과제 내용은 담지 않는다.
+    아무것도 남지 않았다. 여기서 동작과 오류 종류만 남긴다 — 일 내용은 담지 않는다.
 
     HTTPException(409·507 …)은 아래 처리기가 사유까지 함께 남기므로 여기서는 세지 않는다.
     여기 걸리는 것은 **아무도 잡지 않은 예외**, 곧 진짜 고장이다.
@@ -584,9 +584,9 @@ app.include_router(errors.router)
 app.include_router(versions.router)
 app.include_router(folders.router)
 app.include_router(linkfix.router)
-# 과제 접수 풀 (TODO 136) — /intake-files 도 여기 있으므로 SPA 되돌림보다 먼저 선다
+# 일 접수 풀 (TODO 136) — /intake-files 도 여기 있으므로 SPA 되돌림보다 먼저 선다
 app.include_router(drafts.router)
-# 다년도 과제 로드맵 (TODO 174)
+# 다년도 일 로드맵 (TODO 174)
 app.include_router(roadmap.router)
 # 구성원 면담 (TODO 182)
 app.include_router(edits.router)
@@ -633,7 +633,7 @@ if FRONTEND_DIST.exists():
 
 
 # ── 가정용 TODO 27 — API 답 압축(gzip) ─────────────────────────────────────────────────────────────
-# 화면 묶음(JS · CSS)은 미리 압축한 .gz 를 보내는데 API 답(JSON)은 그대로 갔다 — 과제목록 196KB → 7KB(28배).
+# 화면 묶음(JS · CSS)은 미리 압축한 .gz 를 보내는데 API 답(JSON)은 그대로 갔다 — 우리집일 196KB → 7KB(28배).
 # **맨 바깥**에 둔다(위 미들웨어 · 답 나눠 쓰기가 만든 답을 마지막에 줄인다). /api/ 만, 이미 압축된 것(Content-Encoding)과
 # 받는 파일(zip · 그림 · 엑셀 · PDF …)은 건드리지 않는다 — 큰 첨부를 다시 압축하느라 CPU 를 쓰지 않게.
 from starlette.middleware.gzip import GZipMiddleware  # noqa: E402

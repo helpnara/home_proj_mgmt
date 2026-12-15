@@ -19,7 +19,7 @@ export default function AiPromptPanel({ reportId }: { reportId: number }) {
   const [error, setError] = useState<string | null>(null); // 불러오기 실패는 그 자리에(351 — 실행 오류가 아니다)
   const [copied, setCopied] = useState(false);
 
-  // 462 — 이 과제의 지난 확정 보고를 최근 것부터 함께(흐름을 잇고 같은 말을 되풀이하지 않게 · 받은 지시에 답하게)
+  // 462 — 이 일의 지난 확정 보고를 최근 것부터 함께(흐름을 잇고 같은 말을 되풀이하지 않게 · 받은 지시에 답하게)
   const [past, setPast] = useState<number>(() => { const kept = Number(storageGet(PAST_KEY)); return PAST_CHOICES.includes(kept) && storageGet(PAST_KEY) !== null ? kept : 3; });
 
   useEffect(() => {
@@ -47,8 +47,8 @@ export default function AiPromptPanel({ reportId }: { reportId: number }) {
     <div className="ai-prompt">
       <div className="ai-prompt-head">
         <strong>AI 요약 프롬프트</strong>
-        {/* 가정용 TODO 30 (기업용 462) — 이 과제의 지난 확정 정리를 최근 것부터 함께(이 PC 가 기억) */}
-        <label className="inline-label ai-prompt-level" title="이 과제의 지난 확정 정리를 최근 것부터 함께 넣습니다 — 흐름을 잇고 같은 말을 되풀이하지 않게, 받은 부탁에 답하게">
+        {/* 가정용 TODO 30 (기업용 462) — 이 일의 지난 확정 정리를 최근 것부터 함께(이 PC 가 기억) */}
+        <label className="inline-label ai-prompt-level" title="이 일의 지난 확정 정리를 최근 것부터 함께 넣습니다 — 흐름을 잇고 같은 말을 되풀이하지 않게, 받은 부탁에 답하게">
           지난 정리
           <select value={past} data-testid="ai-prompt-past"
             onChange={(event) => { const next = Number(event.target.value); setPast(next); storageSet(PAST_KEY, String(next)); }}>

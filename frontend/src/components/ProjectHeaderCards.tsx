@@ -19,7 +19,7 @@ import { jumpTo, stageYears } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
-/** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
+/** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectHeaderCards({ v }: { v: DetailView }) {
   const {
     meta, onMetaChange, back, changed, project, change, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, editingProject, setEditingProject, setRetroFor, setJustCompleted, overviewRef, cloneDraft, setCloneDraft, switchReport, openTasks, showTasks, setShowTasks, onlyUnreported, setOnlyUnreported, load, due, sinceLastReport,
@@ -37,12 +37,12 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <div className="meta-line">
               <StatusBadge status={project.status} meta={meta} />
               {project.type && <TypeBadge type={project.type} meta={meta} />}
-              {/* 과제 분류 넷 (TODO 136). 누르면 같은 분류의 과제만 걸러 본다. */}
+              {/* 일의 분류 넷 (TODO 136). 누르면 같은 분류의 일만 걸러 본다. */}
               {meta.classifications.map((info) => {
                 const value = project[info.key];
                 return value ? (
                   <a key={info.key} className="chip class-chip" href={listLink({ [info.key]: value, year: "all" })}
-                     title={`${info.label} — 같은 ${info.label}의 과제 보기`}>
+                     title={`${info.label} — 같은 ${info.label}의 일 보기`}>
                     <span className="class-chip-label">{info.label}</span> {value}
                   </a>
                 ) : null;
@@ -88,7 +88,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
             {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
-            {/* 가정용 TODO 20 · 26 — 반복(성격) · 지난 번 · 다음 번 과제 */}
+            {/* 가정용 TODO 20 · 26 — 반복(성격) · 지난 번 · 다음 번 일 */}
             {(project.repeat || project.repeat_from || project.repeat_next) && (
               <div className="meta-line repeat-line" data-testid="repeat-line">
                 <span>{repeatLabel(project.repeat) || "반복 없음"}</span>
@@ -106,8 +106,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 )}
               </div>
             )}
-            {/* 다년도 과제의 줄기 (TODO 172) — 이어진 과제를 단계별로. 한 단계에 여럿일 수 있다 */}
-            {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 과제만 걸러 본다 —
+            {/* 다년도 일의 줄기 (TODO 172) — 이어진 일을 단계별로. 한 단계에 여럿일 수 있다 */}
+            {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 일만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
             {(project.partners ?? []).length > 0 && (
               <div className="meta-line partner-line">
@@ -158,19 +158,19 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               </>
             )}
             <button data-write data-owner-only className="ghost" onClick={() => setEditingProject((value) => !value)}>
-              {editingProject ? "닫기" : "과제 정보 수정"}
+              {editingProject ? "닫기" : "정보 수정"}
             </button>
-            {/* 끝난 과제의 후속 과제 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다.
-                누르면 **미리 채운 새 과제 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173). */}
+            {/* 끝난 일의 이어지는 일 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다.
+                누르면 **미리 채운 새 일 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173). */}
             <button data-write data-owner-only
               className={cloneDraft ? "ghost on" : "ghost"}
-              title="이 과제의 개요·담당자·태그를 가져와 새 과제 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
+              title="이 일의 개요·담당자·태그를 가져와 새 일 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
               onClick={async () => {
                 if (cloneDraft) {
                   setCloneDraft(null);
                   return;
                 }
-                // 실패는 알림으로 — 불러오기 오류(error)에 넣으면 화면 전체가 "과제를 불러오지 못했습니다" 가 됐다 (TODO 209 ①)
+                // 실패는 알림으로 — 불러오기 오류(error)에 넣으면 화면 전체가 "일을 불러오지 못했습니다" 가 됐다 (TODO 209 ①)
                 try {
                   setCloneDraft(await api.cloneDraft(project.id));
                 } catch (err) {
@@ -178,15 +178,15 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 }
               }}
             >
-              이 과제로 새 과제
+              이 일로 새 일
             </button>
             <button
               className="ghost danger"
               data-owner-only
               onClick={async () => {
-                if (!window.confirm("이 과제를 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
+                if (!window.confirm("이 일을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
                 if (!(await attempt(() => api.archiveProject(project.id)))) return;
-                // 보관한 과제는 사라진다. 온 곳이 목록 성격이면 그리로 돌려보낸다.
+                // 보관한 일은 사라진다. 온 곳이 목록 성격이면 그리로 돌려보낸다.
                 window.location.hash = backTarget(back).href;
               }}
             >
@@ -196,12 +196,12 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           </div>
         </div>
 
-        {/* 다년도 과제의 단계 흐름 (TODO 172 · 176). 한 줄 띠는 한 단계에 과제가 여럿이면 꺾여 어느 과제가 몇 단계인지
-            흐려졌다 — 단계마다 칸 하나, 같은 단계의 과제는 그 칸 안에 위아래로. 머리 아래 카드 폭 전체를 쓴다. */}
+        {/* 다년도 일의 단계 흐름 (TODO 172 · 176). 한 줄 띠는 한 단계에 일이 여럿이면 꺾여 어느 일이 몇 단계인지
+            흐려졌다 — 단계마다 칸 하나, 같은 단계의 일은 그 칸 안에 위아래로. 머리 아래 카드 폭 전체를 쓴다. */}
         {project.lineage?.stage != null && (
-          <div className="stage-flow" aria-label="다년도 과제의 단계">
+          <div className="stage-flow" aria-label="다년도 일의 단계">
             <div className="stage-flow-head">
-              <b>다년도 과제</b>
+              <b>다년도 일</b>
               <span className="muted">
                 {project.lineage.stages.length}단계 중 <b className="stage-flow-now">{project.lineage.stage}단계</b>
               </span>
@@ -224,7 +224,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     </div>
                     {group.items.map((item) =>
                       item.missing ? (
-                        <div key={item.id} className="stage-flow-item missing" title="삭제 보관함에 있거나 찾을 수 없는 과제입니다">
+                        <div key={item.id} className="stage-flow-item missing" title="삭제 보관함에 있거나 찾을 수 없는 일입니다">
                           <span className="project-id">{item.id}</span>
                           <span className="stage-flow-title">찾을 수 없음</span>
                         </div>
@@ -233,7 +233,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                           key={item.id}
                           className={item.here ? "stage-flow-item here" : "stage-flow-item"}
                           href={item.here ? undefined : projectLink(item.id)}
-                          title={`${item.id} ${item.title ?? ""}${item.here ? " — 지금 보고 있는 과제" : ""}`}
+                          title={`${item.id} ${item.title ?? ""}${item.here ? " — 지금 보고 있는 일" : ""}`}
                           aria-current={item.here ? "page" : undefined}
                         >
                           <span className="stage-flow-top">
@@ -253,10 +253,10 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
 
         {cloneDraft && (
           <div className="card clone-panel">
-            <h2>새 과제 — {project.id} 를 바탕으로</h2>
+            <h2>새 일 — {project.id} 를 바탕으로</h2>
             <p className="hint">
-              과제명 · 담당자 · 함께하는 곳 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 과제가 <b>선행 과제</b>로 이어집니다. 진행일지 ·
-              정리 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 과제가 생깁니다 — [취소]하면 아무것도
+              일 이름 · 담당자 · 함께하는 곳 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 일이 <b>앞선 일</b>로 이어집니다. 진행일지 ·
+              정리 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 일이 생깁니다 — [취소]하면 아무것도
               남지 않습니다.
             </p>
             <ProjectForm
@@ -346,7 +346,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               {(project.unreported_entries ?? 0) > 0 ? (
                 <button
                   className={`linkish${onlyUnreported ? " on" : ""}`}
-                  title={onlyUnreported ? "모든 기록 보기" : "미정리 기록만 보기"}
+                  title={onlyUnreported ? "모든 기록 보기" : "아직 정리 전인 기록만 보기"}
                   onClick={() => setOnlyUnreported((value) => !value)}
                 >
                   {project.unreported_entries}건
@@ -378,10 +378,10 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <dd>
               {(() => {
                 const effect = effectText(project.effect_expected, project.effect_verified);
-                // 비대상 과제 — 금액이 있어도 합계에서 빠진다(흐리게) (TODO 214 D2). 진행중 과제의 실증은 중간 결산으로 합계에 든다 (217)
+                // 비대상 일 — 금액이 있어도 합계에서 빠진다(흐리게) (TODO 214 D2). 진행 중인 일의 실증은 중간 결산으로 합계에 든다 (217)
                 if (project.no_effect)
                   return (
-                    <span className="effect-dim" title="예산 관리 안 함 과제 — 적어 둔 금액은 합계에서 빠집니다">
+                    <span className="effect-dim" title="예산 관리를 안 하는 일 — 적어 둔 금액은 합계에서 빠집니다">
                       {effect ? effect.text : "비대상"}
                       {effect && <span className="muted"> · 비대상, 합계에서 빠집니다</span>}
                     </span>
@@ -392,7 +392,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     {effect.text}
                     {!effect.verified && <span className="muted"> · 예산</span>}
                     {effect.verified && project.status !== "done" && (
-                      <span className="muted" title="진행중 과제에 지금까지 쓴 돈 — 홈 합계에 들어갑니다">
+                      <span className="muted" title="진행 중인 일에 지금까지 쓴 돈 — 홈 합계에 들어갑니다">
                         {" "}· 지금까지
                       </span>
                     )}
@@ -415,7 +415,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                             </span>
                           )}
                           {(project.spent_entries ?? 0) > 0 && (
-                            <span className="muted" title="진행일지에 적은 쓴 돈을 합친 값입니다 — 과제 정보의 쓴 돈 칸 대신 씁니다">
+                            <span className="muted" title="진행일지에 적은 쓴 돈을 합친 값입니다 — 일의 정보의 쓴 돈 칸 대신 씁니다">
                               {" "}· 일지 {project.spent_entries}건의 합
                             </span>
                           )}
@@ -472,13 +472,13 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               // 완료로 **바뀌는** 순간 — 내가 담당이면 회고 양식을 연다 (TODO 237 A3). 비워 두고 닫아도 된다
               const opening = payload.status === "done" && project.status !== "done";
               if (opening) setJustCompleted(true);
-              // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 예산 · 선행 과제 연도)은 빼고 (TODO 214)
-              // 가정용 TODO 20 — 다음 번 과제를 만든 것은 경고가 아니라 알림
+              // 서버가 막지 않고 알린 것 — 폼이 저장 전에 이미 보인 것(같은 이름 · 예산 · 앞선 일 연도)은 빼고 (TODO 214)
+              // 가정용 TODO 20 — 다음 번 일을 만든 것은 경고가 아니라 알림
               for (const warning of warningList(saved, FORM_SHOWN_WARNING))
-                (/다음 번 과제|지난 회차|12-31 로 적었습니다|연도 말을 빼고/.test(warning) ? notifyInfo : notifyError)(`저장했습니다 — ${warning}`);
+                (/다음 번 일|지난 회차|12-31 로 적었습니다|연도 말을 빼고/.test(warning) ? notifyInfo : notifyError)(`저장했습니다 — ${warning}`);
               setEditingProject(false);
-              // 325 — 완료로 **바뀌는** 순간 내 줄의 회고 양식을 연다(TODO 237 A3). 과제를 다시 읽은 **뒤에** 연다 —
-              // 먼저 열면 양식이 저장 전 과제를 기준으로 잡아, 바로 써서 저장하면 내 저장에 내가 걸려 409 였다
+              // 325 — 완료로 **바뀌는** 순간 내 줄의 회고 양식을 연다(TODO 237 A3). 일을 다시 읽은 **뒤에** 연다 —
+              // 먼저 열면 양식이 저장 전 일을 기준으로 잡아, 바로 써서 저장하면 내 저장에 내가 걸려 409 였다
               await load();
               const me = myName(meta);
               if (opening && me && saved.owners.includes(me)) setRetroFor(me);
@@ -510,7 +510,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             : change.kind === "files" ? <p className="muted">첨부 파일 속은 비교하지 않습니다 — 아래 첨부 목록을 확인하세요.</p>
             : change.kind === "new" ? <p className="muted">새로 들어온 일지는 아래 진행일지에서 <b>새로 들어옴</b> 표시로 보입니다.</p>
             : changed.what.startsWith("역할") ? <DiffLines lines={change.lines} />   /* 역할 · 회고는 여기서 바로 */
-            : <p className="muted">바뀐 줄은 아래 {changed.entry ? "그 진행일지" : "과제 개요"}에 색으로 표시했습니다 — <span className="edit-diff-add">더한 줄</span> · <span className="edit-diff-new">고친 줄</span> · <span className="edit-diff-del">지운 줄</span>.</p>}
+            : <p className="muted">바뀐 줄은 아래 {changed.entry ? "그 진행일지" : "개요"}에 색으로 표시했습니다 — <span className="edit-diff-add">더한 줄</span> · <span className="edit-diff-new">고친 줄</span> · <span className="edit-diff-del">지운 줄</span>.</p>}
           {showBefore && change?.kind === "diff" && (
             <pre className="edit-before" data-testid="edit-before">{change.before || "(비어 있었음)"}</pre>
           )}

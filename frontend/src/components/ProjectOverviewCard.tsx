@@ -21,7 +21,7 @@ import { MarkdownBody } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
-/** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
+/** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectOverviewCard({ v }: { v: DetailView }) {
   const {
     meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
@@ -41,7 +41,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
       >
         <div className="card-head">
           <h2><TitleIcon icon={FileText} />
-            과제 개요
+            개요
             {/* 서식 그대로면 진짜 내용처럼 보인다 — 아직 안 썼다고 말해 준다 (TODO 106-B) */}
             {project.overview_blank && !editingOverview && (
               <span className="tag blank-tag" title="아래 안내 문장은 서식입니다. [수정]을 눌러 채워 주세요.">
@@ -72,14 +72,14 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
               className="attach-button"
               disabled={uploading !== null}
               onClick={() => overviewFileRef.current?.click()}
-              title="견적서 · 영수증 등 과제에 딸린 자료를 붙입니다 (엑셀 · PDF · 사진)"
+              title="견적서 · 영수증 등 일에 딸린 자료를 붙입니다 (엑셀 · PDF · 사진)"
             >
               {uploading ? `올리는 중… ${uploading}` : "📎 파일 첨부"}
             </button>
             <button data-write data-owner-only
               className={showOverviewVersions ? "ghost on" : "ghost"}
               onClick={() => setShowOverviewVersions((value) => !value)}
-              title="과제 개요의 이전 내용으로 되돌립니다."
+              title="개요의 이전 내용으로 되돌립니다."
             >
               이전 버전
             </button>

@@ -24,9 +24,9 @@ from ..services import my_work as my_work_service
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 def year_clause() -> str:
-    """번호의 연도(= 착수년도) — 과제목록의 [신규 착수만] 거르기가 쓴다 (TODO 181).
+    """번호의 연도(= 착수년도) — 우리집일의 [신규 착수만] 거르기가 쓴다 (TODO 181).
 
-    연도 거르기 자체는 **수행기간**으로 바뀌었다(`period` — 다년도 과제는 해마다 보인다).
+    연도 거르기 자체는 **수행기간**으로 바뀌었다(`period` — 다년도 일은 해마다 보인다).
     """
     return "SUBSTR(p.id, 1, 4) = ?"
 
@@ -67,13 +67,13 @@ def _split_terms(clause: str) -> list[str]:
 
 SORTS = {
     "updated": "p.updated_at DESC",
-    # 마지막 정리가 오래된 과제부터. 정리한 적 없는 과제가 맨 앞에 온다.
+    # 마지막 정리가 오래된 일부터. 정리한 적 없는 일이 맨 앞에 온다.
     "reported": "CASE WHEN p.last_reported_at IS NULL THEN 0 ELSE 1 END, p.last_reported_at ASC",
     "due": "CASE WHEN p.due_date IS NULL THEN 1 ELSE 0 END, p.due_date ASC",
     "title": "p.title ASC",
     "created": "p.created_at DESC",
-    # 예산이 큰 과제부터. 쓴 돈이 있으면 그것을, 없으면 예산을 기준으로 본다.
-    # 예산을 안 적은 과제는 맨 뒤로 보낸다 (0으로 취급하면 실제 0원 과제와 섞인다).
+    # 예산이 큰 일부터. 쓴 돈이 있으면 그것을, 없으면 예산을 기준으로 본다.
+    # 예산을 안 적은 일은 맨 뒤로 보낸다 (0으로 취급하면 실제 0원 일과 섞인다).
     "effect": (
         "CASE WHEN COALESCE(p.effect_verified, p.effect_expected) IS NULL THEN 1 ELSE 0 END,"
         " COALESCE(p.effect_verified, p.effect_expected) DESC, p.title ASC"
@@ -157,10 +157,10 @@ def _partners(conn: sqlite3.Connection, project_id: str) -> list[dict]:
 
 
 class _Batch:
-    """목록을 그릴 때 **과제마다 묻지 않고** 한 번에 모아 둔 것 (TODO 190).
+    """목록을 그릴 때 **일마다 묻지 않고** 한 번에 모아 둔 것 (TODO 190).
 
-    담당자 · 함께하는 곳 · 태그 · 선행 과제 · 기록 수 — 과제 200건이면 1,000 문장이 5 문장이 된다.
-    한 건만 그릴 때(`_serialize(conn, row)`)는 쓰지 않고 그 과제만 묻는다.
+    담당자 · 함께하는 곳 · 태그 · 앞선 일 · 기록 수 — 일 200건이면 1,000 문장이 5 문장이 된다.
+    한 건만 그릴 때(`_serialize(conn, row)`)는 쓰지 않고 그 일만 묻는다.
     """
 
     def __init__(self, conn: sqlite3.Connection) -> None:
@@ -188,7 +188,7 @@ class _Batch:
 def _serialize(
     conn: sqlite3.Connection, row: sqlite3.Row, stages: dict[str, int] | None = None, batch: _Batch | None = None
 ) -> dict:
-    # 여러 과제를 한 번에 그릴 때는 단계를 미리 세어 넘긴다 (TODO 175)
+    # 여러 일을 한 번에 그릴 때는 단계를 미리 세어 넘긴다 (TODO 175)
     if stages is None:
         stages = svc.stage_map(conn)
     pid = row["id"]
@@ -210,7 +210,7 @@ def _serialize(
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "last_reported_at": row["last_reported_at"],
-        # 금액 (만원). 쓴 돈은 과제가 끝나야 나오므로 대개 비어 있다.
+        # 금액 (만원). 쓴 돈은 일이 끝나야 나오므로 대개 비어 있다.
         "effect_expected": row["effect_expected"],
         "effect_verified": row["effect_verified"],
         # 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 파일에 손으로 적은 값 · 합에 든 일지 수
@@ -218,8 +218,8 @@ def _serialize(
         "spent_entries": row["spent_entries"] if "spent_entries" in row.keys() else 0,
         # 가정용 TODO 18 — 처음 예산(예산을 바꾼 적이 있을 때만)
         "effect_expected_original": row["effect_expected_original"] if "effect_expected_original" in row.keys() else None,
-        # 가정용 TODO 20 · 26 — 반복(성격이 정함) · 지난 번 · 다음 번. 삭제 보관함으로 간 과제를 가리키면 비운다
-        # (지난 회차 숨기기 · 다음 번 링크가 없는 과제를 붙잡지 않게)
+        # 가정용 TODO 20 · 26 — 반복(성격이 정함) · 지난 번 · 다음 번. 삭제 보관함으로 간 일을 가리키면 비운다
+        # (지난 회차 숨기기 · 다음 번 링크가 없는 일을 붙잡지 않게)
         "repeat": row["repeat"] if "repeat" in row.keys() else None,
         "repeat_from": row["repeat_from"] if "repeat_from" in row.keys() and svc._alive(conn, row["repeat_from"]) else None,
         "repeat_next": row["repeat_next"] if "repeat_next" in row.keys() and svc._alive(conn, row["repeat_next"]) else None,
@@ -228,28 +228,28 @@ def _serialize(
         # 필요 역량 (TODO 292 D)
         "need_skills": rules.split_list(row["need_skills"]) if "need_skills" in row.keys() else [],
         "completed_at": row["completed_at"],
-        # 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80).
+        # 별도 정리가 필요 없는 일 — 함께 돌아볼 일 후보에서만 빠진다 (TODO 80).
         "no_report": bool(row["no_report"]),
         "no_effect": bool(row["no_effect"]),
-        # 과제를 등록한 사람 (담당자와 다르다). 로그인이 생기면 자동으로 채워진다.
+        # 일을 등록한 사람 (담당자와 다르다). 로그인이 생기면 자동으로 채워진다.
         "created_by": row["created_by"],
-        # 과제 분류 넷 · 승격된 접수 번호 (TODO 136)
+        # 일의 분류 넷 · 승격된 접수 번호 (TODO 136)
         **{key: row[key] for key in CLASSIFICATION_KEYS},
         "intake_id": row["intake_id"],
-        # 선행 과제들 (TODO 172)
+        # 앞선 일들 (TODO 172)
         "predecessors": batch.predecessors.get(pid, []) if batch else svc._predecessors_of(conn, pid),
-        # 합계에 드는 예산 (TODO 214 D2 · D3) — 예산 관리 안 함은 0, 실증은 완료한 과제만, 연도를 고르면 그 해에 세는 것만.
-        # 홈 · 과제목록 합계 줄이 같은 값을 더해야 숫자가 같다(5.8). 목록에서만 온다.
+        # 합계에 드는 예산 (TODO 214 D2 · D3) — 예산 관리 안 함은 0, 실증은 완료한 일만, 연도를 고르면 그 해에 세는 것만.
+        # 홈 · 우리집일 합계 줄이 같은 값을 더해야 숫자가 같다(5.8). 목록에서만 온다.
         "effect_counted_expected": row["y_ee"] if "y_ee" in row.keys() else None,
         "effect_counted_verified": row["y_ev"] if "y_ev" in row.keys() else None,
         # 금액을 세는 해 — 끝나는 해 (TODO 181). 목록(연도 거르기)에서만 온다.
         "effect_year": row["y_effect_year"] if "y_effect_year" in row.keys() else None,
-        # 그 해의 상태 (TODO 184) — 목록(연도 거르기)에서만 온다. 2025~2026 과제를 2025 에서 보면 진행중.
+        # 그 해의 상태 (TODO 184) — 목록(연도 거르기)에서만 온다. 2025~2026 일을 2025 에서 보면 진행중.
         # 세고 거르는 곳(홈 · 대시보드 · [진행중] 거르기)이 모두 이것을 쓰므로 상태 칸도 이것을 보여야
         # 숫자를 눌러 나온 줄의 딱지가 그 숫자와 같다(DESIGN 5.8). `status` 는 **지금 상태** 그대로 둔다 —
         # 마감 경고 · 상세 화면 · 상태 바꾸기는 지금을 본다.
         "year_status": row["y_status"] if "y_status" in row.keys() else None,
-        # 다년도 과제의 단계 — 이어진 과제가 없으면 null (TODO 175)
+        # 다년도 일의 단계 — 이어진 일이 없으면 null (TODO 175)
         "stage": stages.get(row["id"]),
         "tags": batch.tags.get(pid, []) if batch else _tags(conn, pid),
         "entry_count": batch.entry_counts.get(pid, 0) if batch else conn.execute(
@@ -259,7 +259,7 @@ def _serialize(
 
 
 # 마감 기준 빠른 필터.
-# 끝난 과제(완료·중단)는 빼 둔다 — 마감이 지났다고 경고할 이유가 없고,
+# 끝난 일(완료·중단)는 빼 둔다 — 마감이 지났다고 경고할 이유가 없고,
 # 무엇보다 대시보드가 세는 수와 이 필터가 거르는 수가 어긋나면 안 된다.
 _NOT_FINISHED = f"p.status NOT IN ({','.join(repr(s) for s in FINISHED_STATUSES)})"
 _UPCOMING = f"p.due_date IS NOT NULL AND p.due_date >= app_today() AND {_NOT_FINISHED}"
@@ -281,36 +281,36 @@ def list_projects(
     owner: str | None = None,
     partner: str | None = None,
     q: str | None = None,
-    # 339 — 과제목록의 "과제 번호 · 이름" 칸: 번호 · 제목에만(본문까지 보는 q 와 다르다)
+    # 339 — 우리집일의 "번호 · 이름" 칸: 번호 · 제목에만(본문까지 보는 q 와 다르다)
     find: str | None = Query(None, max_length=100),
     due: str | None = None,
-    # 연도 — 수행기간이 그 해와 겹치는 과제 (TODO 181). 비우면 전체. 상태 · 예산 거르기도 **그 해 기준**이 된다.
+    # 연도 — 수행기간이 그 해와 겹치는 일 (TODO 181). 비우면 전체. 상태 · 예산 거르기도 **그 해 기준**이 된다.
     year: str | None = Query(None, pattern=r"^(\d{4})?$"),
-    # 그 해에 새로 착수한 과제만 — 번호의 연도 (TODO 181). 홈의 "신규 N" 이 이리로 이어 준다.
+    # 그 해에 새로 착수한 일만 — 번호의 연도 (TODO 181). 홈의 "신규 N" 이 이리로 이어 준다.
     new: str | None = Query(None, pattern="^(1)?$"),
-    # **완료일**의 연도 (TODO 104). 홈의 "올해 끝낸 과제" 가 이리로 이어 준다.
+    # **완료일**의 연도 (TODO 104). 홈의 "올해 끝낸 일" 가 이리로 이어 준다.
     done_year: str | None = Query(None, pattern=r"^(\d{4})?$"),
-    # 완료했는데 쓴 돈을 안 적은 과제만 (TODO 106-C). "none" 하나만 받는다.
+    # 완료했는데 쓴 돈을 안 적은 일만 (TODO 106-C). "none" 하나만 받는다.
     verified: str | None = Query(None, pattern="^(none)?$"),
-    # 금액이 적힌 과제만 (TODO 124). 홈의 "기대 N건 · 실증 N건에 입력됨" 이 이리로 온다.
+    # 금액이 적힌 일만 (TODO 124). 홈의 "기대 N건 · 실증 N건에 입력됨" 이 이리로 온다.
     effect: str | None = Query(None, pattern="^(expected|verified)?$"),
     # 예산 관리 안 함만/빼고 (TODO 125). "none" 은 비대상만, "only" 는 대상만.
     no_effect: str | None = Query(None, pattern="^(none|only)?$"),
-    # 떠난 담당자가 남아 있는 **끝나지 않은** 과제만 (TODO 122). 홈이 이리로 이어 준다.
+    # 떠난 담당자가 남아 있는 **끝나지 않은** 일만 (TODO 122). 홈이 이리로 이어 준다.
     owner_left: str | None = Query(None, pattern="^(1)?$"),
-    # 과제 분류 넷 (TODO 136). "none" 은 비어 있는 과제 — 홈의 '미지정' 줄이 쓴다.
+    # 일의 분류 넷 (TODO 136). "none" 은 비어 있는 일 — 홈의 '미지정' 줄이 쓴다.
     nature: str | None = None,
     category: str | None = None,
     delivery: str | None = None,
     cost_kind: str | None = None,
-    # 접수에서 승격된 과제만("yes") / 직접 만든 과제만("no") (TODO 136)
+    # 접수에서 승격된 일만("yes") / 직접 만든 일만("no") (TODO 136)
     from_intake: str | None = Query(None, pattern="^(yes|no)?$"),
     sort: str = Query("updated"),
     # 열 머리글을 눌러 방향을 뒤집는다 (TODO 57). 정렬 키는 SORTS 가 정의한다.
     order: str | None = Query(None, pattern="^(asc|desc)$"),
 ) -> list[dict]:
     where, params = [], []
-    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 예산 (TODO 181) — 홈 · 대시보드와 같은 모듈
+    # 그 해의 일 · 그 해의 상태 · 그 해에 세는 예산 (TODO 181) — 홈 · 대시보드와 같은 모듈
     source, source_params = period_service.scope(year or None)
     if effect == "expected":
         # 홈의 분모(ee_n)와 **같은 조건**이어야 한다 — 세는 수와 거르는 수가 같아야 한다.
@@ -324,7 +324,7 @@ def list_projects(
     if owner_left:
         names = [person["name"] for person in settings_service.left_people()]
         if not names:
-            return []  # 떠난 사람이 없으면 조건에 맞는 과제도 없다
+            return []  # 떠난 사람이 없으면 조건에 맞는 일도 없다
         marks = ",".join("?" for _ in names)
         unfinished = ",".join("?" for _ in FINISHED_STATUSES)
         where.append(
@@ -349,7 +349,7 @@ def list_projects(
         where.append("p.y_status = ?")
         params.append(status)
     if type == "none":
-        # 속성을 아직 안 정한 과제만. 대시보드의 '미지정' 칸이 이 값을 쓴다.
+        # 속성을 아직 안 정한 일만. 대시보드의 '미지정' 칸이 이 값을 쓴다.
         where.append("(p.type IS NULL OR p.type = '')")
     elif type:
         where.append("p.type = ?")
@@ -362,7 +362,7 @@ def list_projects(
         )
         params.extend([partner, partner])
     if group == "none":
-        # 그룹을 아직 안 정한 과제만. 홈의 그룹별 표 '미지정' 줄이 이 값을 쓴다 (TODO 90).
+        # 그룹을 아직 안 정한 일만. 홈의 그룹별 표 '미지정' 줄이 이 값을 쓴다 (TODO 90).
         # 세는 수와 거르는 수는 같아야 한다 (DESIGN 5.8).
         where.append("(p.grp IS NULL OR TRIM(p.grp) = '')")
     elif group:
@@ -374,7 +374,7 @@ def list_projects(
         )
         params.append(tag)
     if owner == "none":
-        # 담당자를 아직 안 정한 과제만. 대시보드의 '미지정' 칸이 이 값을 쓴다.
+        # 담당자를 아직 안 정한 일만. 대시보드의 '미지정' 칸이 이 값을 쓴다.
         where.append("NOT EXISTS (SELECT 1 FROM project_owner po WHERE po.project_id = p.id)")
     elif owner:
         where.append("p.id IN (SELECT po.project_id FROM project_owner po WHERE po.name = ?)")
@@ -388,14 +388,14 @@ def list_projects(
         where.append("p.status = 'done' AND SUBSTR(p.completed_at, 1, 4) = ?")
         params.append(done_year)
     if verified == "none":
-        # 홈의 done_unverified 와 같은 조건 — 그 해에 끝낸 과제 중 실증 미입력 (181: 그 해의 상태)
+        # 홈의 done_unverified 와 같은 조건 — 그 해에 끝낸 일 중 실증 미입력 (181: 그 해의 상태)
         # 예산 관리 안 함은 뺀다 — 홈의 done_unverified 가 빼고 세므로 눌렀을 때 같은 수여야 한다 (TODO 214 · 5.8)
         where.append("p.y_status = 'done' AND p.no_effect = 0 AND (p.effect_verified IS NULL OR p.effect_verified <= 0)")
     if find and find.strip():
         where.append("(LOWER(p.id) LIKE '%' || LOWER(?) || '%' OR LOWER(p.title) LIKE '%' || LOWER(?) || '%')")
         params.extend([find.strip(), find.strip()])
     if q and q.strip():
-        # 과제 본문뿐 아니라 진행일지·첨부 파일명에 걸려도 그 과제를 남긴다.
+        # 일 본문뿐 아니라 진행일지·첨부 파일명에 걸려도 그 일을 남긴다.
         matched = search_svc.project_ids_matching(conn, q.strip())
         if not matched:
             return []
@@ -420,28 +420,28 @@ def list_projects(
 
 @router.post("", status_code=201)
 def create_project(payload: ProjectCreate, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    # 같은 이름의 과제가 이미 있으면 막지 않고 알린다 (TODO 205 ㉞) — 해마다 같은 이름으로 도는 과제가 있다.
+    # 같은 이름의 일이 이미 있으면 막지 않고 알린다 (TODO 205 ㉞) — 해마다 같은 이름으로 도는 일이 있다.
     same = svc.same_title_ids(conn, payload.title)
     warnings: list[str] = []
     try:
         project_id = svc.create_project(conn, payload.model_dump(), warnings)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    # 가정용 TODO 32 — 새 과제도 가족 소식에(다른 PC 에서 이름으로 로그인한 사람이 만든 것). 서버 PC 는 소식의 "보는 쪽" 이라 남기지 않는다
+    # 가정용 TODO 32 — 새 일도 우리 가족 최근 소식에(다른 PC 에서 이름으로 로그인한 사람이 만든 것). 서버 PC 는 소식의 "보는 쪽" 이라 남기지 않는다
     user = who.of(request)
     if user.role in who.NAMED and user.name:
         from ..services import edits as edits_service
 
-        edits_service.record(user.name, user.role, "과제 추가", project_id)
+        edits_service.record(user.name, user.role, "새 일 추가", project_id)
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     data = _serialize(conn, row)
-    data["warnings"] = ([f"같은 이름의 과제가 이미 있습니다: {', '.join(same)}"] if same else []) + warnings
+    data["warnings"] = ([f"같은 이름의 일이 이미 있습니다: {', '.join(same)}"] if same else []) + warnings
     return data
 
 
 @router.get("/retro-due")
 def retro_due(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """회고를 적을 과제 (TODO 237 A3) — **내 것**, 끝난 지 1년 안, 회고(내가 한 일 · 결과)가 모두 빈 것. 홈 [할 일] 이 그린다.
+    """회고를 적을 일 (TODO 237 A3) — **내 것**, 끝난 지 1년 안, 회고(내가 한 일 · 결과)가 모두 빈 것. 홈 [할 일] 이 그린다.
 
     나 = 구성원 PC 면 그 사람, 서버 PC 면 구성원 목록의 대표(없으면 설정의 작성자). 읽기 전용(누군지 모름)은 빈 목록.
     """
@@ -462,7 +462,7 @@ def _me(request: Request) -> str:
 
 
 class BulkChange(BaseModel):
-    """353 — 과제목록에서 여러 개를 골라 한꺼번에. 보낸 칸만 바꾼다."""
+    """353 — 우리집일에서 여러 개를 골라 한꺼번에. 보낸 칸만 바꾼다."""
     ids: list[str]
     status: str | None = None
     group: str | None = None          # "" 이면 비운다
@@ -474,10 +474,10 @@ class BulkChange(BaseModel):
 
 @router.post("/bulk")
 def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """353 — 과제마다 보통의 저장 길로 하나씩(상태를 바꾸면 과제마다 진행일지 줄이 남는다). 실패한 과제는 이유와 함께 돌려준다."""
+    """353 — 일마다 보통의 저장 길로 하나씩(상태를 바꾸면 일마다 진행일지 줄이 남는다). 실패한 일은 이유와 함께 돌려준다."""
     ids = list(dict.fromkeys(i for i in payload.ids if i))
     if not ids:
-        raise HTTPException(status_code=400, detail="과제를 하나 이상 고르세요.")
+        raise HTTPException(status_code=400, detail="일을 하나 이상 고르세요.")
     if len(ids) > 500:
         raise HTTPException(status_code=400, detail="한 번에 500개까지 바꿀 수 있습니다.")
     done: list[str] = []
@@ -514,7 +514,7 @@ def bulk_change(payload: BulkChange, conn: sqlite3.Connection = Depends(get_db))
         except HTTPException:
             raise
         except KeyError:
-            failed.append({"id": project_id, "error": "과제를 찾을 수 없습니다."})
+            failed.append({"id": project_id, "error": "일을 찾을 수 없습니다."})
         except (ValueError, ExternalChangeError, FileInUseError) as exc:
             failed.append({"id": project_id, "error": str(exc)})
     return {"done": done, "failed": failed}
@@ -530,7 +530,7 @@ class RepeatTidy(BaseModel):
 def repeat_tidy(payload: RepeatTidy, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     ids = list(dict.fromkeys(i for i in payload.ids if i))
     if not ids:
-        raise HTTPException(status_code=400, detail="과제를 하나 이상 고르세요.")
+        raise HTTPException(status_code=400, detail="일을 하나 이상 고르세요.")
     if len(ids) > 200:
         raise HTTPException(status_code=400, detail="한 번에 200개까지 정리할 수 있습니다.")
     try:
@@ -538,7 +538,7 @@ def repeat_tidy(payload: RepeatTidy, conn: sqlite3.Connection = Depends(get_db))
             return {"plan": svc.repeat_tidy_plan(conn, ids), "done": [], "failed": []}
         return svc.repeat_tidy(conn, ids)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail=f"과제를 찾을 수 없습니다: {exc.args[0]}") from exc
+        raise HTTPException(status_code=404, detail=f"일을 찾을 수 없습니다: {exc.args[0]}") from exc
 
 
 class MemberRequest(BaseModel):
@@ -569,7 +569,7 @@ def make_request(project_id: str, payload: MemberRequest, request: Request,
     try:
         entry_id = member_requests.create(conn, project_id, payload.kind, payload.note, author)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"entry_id": entry_id}
@@ -589,7 +589,7 @@ def close_request(project_id: str, payload: RequestClose, conn: sqlite3.Connecti
 
 @router.get("/my-work")
 def my_work(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """내 할 일 (TODO 242 C1 · C3) — 내 진행 과제(마지막 일지 · 마감) · 회고를 적을 과제 · 대표의 인정 한 줄. 구성원 PC 의 홈 [할 일] 이 그린다."""
+    """내 할 일 (TODO 242 C1 · C3) — 내 진행 중인 일(마지막 일지 · 마감) · 회고를 적을 일 · 대표의 인정 한 줄. 구성원 PC 의 홈 [할 일] 이 그린다."""
     name = _me(request)
     if not name:
         return {"name": "", "projects": [], "retro_due": [], "praises": [], "stale_days": my_work_service.STALE_DAYS,
@@ -601,7 +601,7 @@ def my_work(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dic
 def title_check(
     title: str = Query(""), exclude: str | None = Query(None), conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
-    """같은 이름의 과제 (TODO 214 D11) — 화면이 **저장 전에** 묻는다(새 과제 · 제목 수정 · 승격 · 이 과제로 새 과제).
+    """같은 이름의 일 (TODO 214 D11) — 화면이 **저장 전에** 묻는다(새 일 · 제목 수정 · 승격 · 이 일로 새 일).
     `/{project_id}` 보다 먼저 서야 한다."""
     return {"same": svc.same_title_projects(conn, title, exclude or None)}
 
@@ -612,7 +612,7 @@ def next_id(start_date: str | None = Query(None)) -> dict:
 
     화면이 저장 전에 미리 보여 준다 — 번호의 연도가 **등록한 날이 아니라 착수년도**라는
     사실은 적어 두는 것보다 실제 번호를 보여 주는 편이 확실하다.
-    `/{project_id}` 보다 **먼저** 서야 한다. 아니면 `next-id` 가 과제 번호로 잡힌다.
+    `/{project_id}` 보다 **먼저** 서야 한다. 아니면 `next-id` 가 일 번호로 잡힌다.
     """
     year = svc.project_year(start_date)
     return {"id": svc.next_project_id(year), "year": year}
@@ -631,7 +631,7 @@ def hide_praise(rows: list[dict], user: "who.User") -> list[dict]:
 def get_project(project_id: str, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
     data = _serialize(conn, row)
     data["body"] = row["body"]
     data["body_rev"] = conflicts.rev(row["body"] or "")   # 325 — 개요를 연 때의 지문
@@ -665,7 +665,7 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     data["attachment_bytes"] = files["bytes"]
     # 새 진행일지를 빈칸이 아니라 서식에서 시작하도록 함께 실어 보낸다.
     data["entry_template"] = settings_service.entry_template(row["type"])
-    # 다년도 과제의 줄기 — 앞 단계들 · 다음 단계 · 단계 번호 (TODO 172)
+    # 다년도 일의 줄기 — 앞 단계들 · 다음 단계 · 단계 번호 (TODO 172)
     data["lineage"] = svc.lineage(conn, project_id)
     # 담당과 역할 — 사람마다 역할 · 맡은 부분 · 기술 · 도구 · 담당 기간 · 회고 (TODO 237 · 239)
     contribs = svc.contributions_of(conn, project_id)
@@ -676,11 +676,11 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
     from .. import contributions as contrib
 
     data["star_entries"] = contrib.star_entries(conn, project_id)
-    # 390 — 다른 과제로 옮긴 일지의 흔적(진행일지 위에 한 줄씩)
+    # 390 — 다른 일로 옮긴 일지의 흔적(진행일지 위에 한 줄씩)
     from ..services import entry_move
 
     data["moved_entries"] = entry_move.moved_trail(conn, project_id)
-    # 마친 과제 (TODO 244 A4) — 완료된 과제의 [담당과 역할] 위 띠
+    # 마친 일 (TODO 244 A4) — 완료된 일의 [담당과 역할] 위 띠
     data["done_summary"] = svc.done_summary(conn, project_id) if data["status"] == "done" else None
     # 가족 안에서 쓴 기술 · 도구 — 양식의 골라 넣기 (TODO 239)
     data["known_skills"] = svc.known_skills(conn)
@@ -689,11 +689,11 @@ def get_project(project_id: str, request: Request, conn: sqlite3.Connection = De
 
 @router.get("/{project_id}/tasks")
 def project_open_tasks(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """345 — 이 과제의 남은 할 일(개요 · 진행일지의 빈 체크박스 줄)."""
+    """345 — 이 일의 남은 할 일(개요 · 진행일지의 빈 체크박스 줄)."""
     from ..services import open_tasks
 
     if conn.execute("SELECT 1 FROM project WHERE id = ?", (project_id,)).fetchone() is None:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
     own = open_tasks.project_tasks(conn, project_id)
     # 389 — 끝난 앞 단계에서 넘어온 할 일(원본은 앞 단계 파일)
     return {"items": own, "carried": open_tasks.carried_tasks(conn, project_id, own)}
@@ -736,9 +736,9 @@ def update_contribution(
     user = who.of(request)
     current = conn.execute("SELECT updated_at FROM project WHERE id = ?", (project_id,)).fetchone()
     if current is None:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
     if payload.base_rev:
-        # 325 — 그 사람 줄이 바뀌었을 때만(과제의 다른 곳이 바뀐 것은 부딪힘이 아니다)
+        # 325 — 그 사람 줄이 바뀌었을 때만(일의 다른 곳이 바뀐 것은 부딪힘이 아니다)
         row = next((item for item in svc.contributions_of(conn, project_id) if item["name"] == name.strip()), None)
         conflicts.check_rev(payload.base_rev, svc.contribution_rev(row), payload.base_updated_at, project_id, None)
     else:
@@ -778,7 +778,7 @@ def update_project(
     try:
         warnings = svc.update_project(conn, project_id, changes) or []
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except FileInUseError as exc:
@@ -786,16 +786,16 @@ def update_project(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     data = get_project(project_id, request, conn)
-    # 제목을 바꿨으면 같은 이름의 과제를 알린다 — 만들 때와 같은 알림 (TODO 214 D11)
+    # 제목을 바꿨으면 같은 이름의 일을 알린다 — 만들 때와 같은 알림 (TODO 214 D11)
     if changes.get("title") and before is not None and data["title"] != before["title"]:
         same = [item["id"] for item in svc.same_title_projects(conn, data["title"], project_id)]
         if same:
-            warnings = [f"같은 이름의 과제가 이미 있습니다: {', '.join(same)}", *warnings]
+            warnings = [f"같은 이름의 일이 이미 있습니다: {', '.join(same)}", *warnings]
     data["warnings"] = warnings
     return data
 
 
-# ── 과제 번호의 연도를 착수년도에 맞추기 (TODO 95) ──────────────────────────
+# ── 일 번호의 연도를 착수년도에 맞추기 (TODO 95) ──────────────────────────
 #
 # **자동으로 바꾸지 않는다.** 번호는 이미 정리 자리에서 불린 이름이라, 시작일을 고쳤다고
 # 소리 없이 따라 움직이면 그 편이 더 위험하다. 화면이 어긋난 사실을 알리고,
@@ -806,7 +806,7 @@ def year_fix_plan(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -
     try:
         return renumber_service.year_plan(conn, project_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
 
 
 @router.post("/{project_id}/year-fix")
@@ -814,7 +814,7 @@ def year_fix_apply(project_id: str, conn: sqlite3.Connection = Depends(get_db)) 
     try:
         return renumber_service.year_apply(conn, project_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except FileInUseError as exc:
@@ -823,15 +823,15 @@ def year_fix_apply(project_id: str, conn: sqlite3.Connection = Depends(get_db)) 
 
 @router.get("/{project_id}/clone")
 def clone_draft(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """이 과제를 바탕으로 새 과제 (TODO 109) — **미리 채울 값만** 준다. 만들지 않는다 (TODO 173).
+    """이 일을 바탕으로 새 일 (TODO 109) — **미리 채울 값만** 준다. 만들지 않는다 (TODO 173).
 
-    화면이 이 값으로 새 과제 칸을 열고, [만들기] 가 `POST /api/projects` 를 부른다 — [취소] 하면
+    화면이 이 값으로 새 일 칸을 열고, [만들기] 가 `POST /api/projects` 를 부른다 — [취소] 하면
     아무것도 남지 않고 번호도 쓰지 않는다.
     """
     try:
         return svc.clone_draft(conn, project_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
 
 
 @router.post("/{project_id}/archive", status_code=204)
@@ -839,6 +839,6 @@ def archive_project(project_id: str, conn: sqlite3.Connection = Depends(get_db))
     try:
         svc.archive_project(conn, project_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except FileInUseError as exc:
         raise HTTPException(status_code=423, detail=str(exc)) from exc

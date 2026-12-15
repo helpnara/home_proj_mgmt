@@ -22,7 +22,7 @@ STATUS_KEYS: list[str] = [key for key, _, _ in STATUSES]
 STATUS_LABELS: dict[str, str] = {key: label for key, label, _ in STATUSES}
 DEFAULT_STATUS = "in_progress"
 
-# 과제 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다.
+# 일 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다.
 # 값은 이 단위의 숫자로만 저장하고(예: 1.2), 화면에서 단위를 붙여 보여 준다.
 EFFECT_UNIT = "만원"
 # 예산(착수 시 예상) / 쓴 돈(끝난 뒤 확인). 둘은 반드시 나눠 둔다 —
@@ -39,12 +39,12 @@ DEFAULT_ENTRY_TEMPLATE = """## 내용
 """
 # 보드에서 기본 접어 두는 상태
 COLLAPSED_STATUSES = {"done", "dropped"}
-# 끝난 과제 — 마감이 지났다고 경고하지 않는다.
+# 끝난 일 — 마감이 지났다고 경고하지 않는다.
 # (보류는 멈춰 있을 뿐 끝난 것이 아니라서 그대로 경고한다. util.ts 의 FINISHED_STATUSES 와 같은 뜻)
 FINISHED_STATUSES: tuple[str, ...] = ("done", "dropped")
 
-# 과제 속성 — 과제의 '성격'. 상태와 달리 시간이 지나도 잘 바뀌지 않는다.
-# 과제당 하나만 지정한다.
+# 일의 속성 — 일의 '성격'. 상태와 달리 시간이 지나도 잘 바뀌지 않는다.
+# 일당 하나만 지정한다.
 PROJECT_TYPES: list[tuple[str, str]] = [
     # 가정용 TODO 6 — 집의 일. **새로 설치할 때만** 이 목록이다(사용자 결정 2026-12-07):
     # 이미 쓰던 설정 파일에 속성 목록이 없으면 아래 LEGACY_PROJECT_TYPES(기업용 기본값)를 그대로 쓴다 — services/settings.project_types
@@ -63,12 +63,12 @@ LEGACY_PROJECT_TYPES: list[tuple[str, str]] = [
     ("plan_report", "기획보고"),
     ("national", "국책과제"),
     # 이미 돌아가는 것을 고쳐 가며 유지하는 일. 시작과 끝이 뚜렷한 위 넷과 성격이 다르지만
-    # 가족이 실제로 시간을 쓰는 축이라 과제로 세운다 (TODO 99).
+    # 가족이 실제로 시간을 쓰는 축이라 일로 세운다 (TODO 99).
     ("maintenance", "유지보수"),
 ]
 TYPE_KEYS: list[str] = [key for key, _ in PROJECT_TYPES]
 
-# 과제 분류 넷 (TODO 136). **속성과 다른 축**이다 — 속성은 과제의 종류(스마트과제·기획보고…)이고,
+# 일의 분류 넷 (TODO 136). **속성과 다른 축**이다 — 속성은 일의 종류(스마트과제·기획보고…)이고,
 # 이 넷은 주로 스마트과제 안에서 거르고 세는 축이다: 성격 · 기술 분류 · 수행 방식 · 예산의 비용 구분.
 # 값은 **글자 그대로** 파일에 적는다(키를 따로 두지 않는다). 목록은 설정에서 고치고,
 # 목록에서 빠진 값도 파일에서 지우지 않는다 — 구성원 목록에 없는 담당자 이름을 지우지 않는 것과 같다.
@@ -84,12 +84,12 @@ LEGACY_CLASSIFICATIONS: list[tuple[str, str, list[str]]] = [
     ("nature", "성격", ["연구과제/PoC", "현장적용", "확대전개", "기타"]),
     ("category", "분류", ["스마트 센싱", "원인분석/이상탐지", "예측/분류모델 개발", "가이던스/제어", "기타"]),
     ("delivery", "하는 방법", ["현업 자체 개발", "전문부서 개발", "외부 전문업체 협업"]),
-    # KPI 가 여럿이면 고정비·변동비가 섞일 수 있다. 과제 칸은 대표값 하나다 — 그래서 '혼합'.
+    # KPI 가 여럿이면 고정비·변동비가 섞일 수 있다. 일 칸은 대표값 하나다 — 그래서 '혼합'.
     ("cost_kind", "돈 구분", ["고정비", "변동비", "혼합"]),
 ]
 # ── 가정용 TODO 26 — 성격 = 반복 주기 ────────────────────────────────────────────────────────────────
 # 성격의 고정 넷. 설정에서 고치기 · 지우기 · 이름 바꾸기를 못 하고 늘 목록 맨 앞에 선다(사용자 값은 그 뒤에 더하기만).
-# 반복하는 셋은 완료하면 다음 번 과제가 생긴다(간격 = 파일의 `repeat`: 1y · 6m · 3m — 성격에서 도구가 정한다).
+# 반복하는 셋은 완료하면 다음 번 일이 생긴다(간격 = 파일의 `repeat`: 1y · 6m · 3m — 성격에서 도구가 정한다).
 # 사용자가 더한 값(기타 등)은 반복하지 않는 이름표다.
 RHYTHM_YEARLY, RHYTHM_HALF, RHYTHM_QUARTER, RHYTHM_NONE = "매년 반복", "반기별 반복", "분기별 반복", "반복 없음"
 RHYTHMS: list[str] = [RHYTHM_YEARLY, RHYTHM_HALF, RHYTHM_QUARTER, RHYTHM_NONE]
@@ -116,14 +116,14 @@ def normalize_rhythm(nature: object, repeat: object = None) -> str | None:
 CLASSIFICATION_KEYS: list[str] = [key for key, _, _ in CLASSIFICATIONS]
 CLASSIFICATION_LABELS: dict[str, str] = {key: label for key, label, _ in CLASSIFICATIONS}
 # 이 칸들을 입력 화면에 세우는 속성. 다른 속성에는 의미가 없어 칸만 늘어난다.
-# 가정용 TODO 12 — 속성 목록에 이 속성이 없으면(가족용 속성) 분류 칸은 **모든 과제**의 칸이다 — services/settings.classified_type
+# 가정용 TODO 12 — 속성 목록에 이 속성이 없으면(가족용 속성) 분류 칸은 **모든 일**의 칸이다 — services/settings.classified_type
 CLASSIFIED_TYPE = "smart"
 
 # 가정용 TODO 21 — 접수 상태 · 판정 · 우선순위와 구성원 역량 이력 구분은 뺐다(기능은 TODO 2 에서 빠짐)
 TYPE_LABELS: dict[str, str] = {key: label for key, label in [*LEGACY_PROJECT_TYPES, *PROJECT_TYPES]}
 
 # 예전 값 → 새 값. 상태로 잘못 들어가 있던 '성격'은 속성으로 옮긴다.
-# (기획보고 상태의 과제는 영영 '완료'가 될 수 없었다)
+# (기획보고 상태의 일은 영영 '완료'가 될 수 없었다)
 LEGACY_STATUS_MAP: dict[str, tuple[str, str | None]] = {
     "plan_report": ("planned", "plan_report"),   # 기획보고: 상태는 예정, 속성은 기획보고
     "proposal": ("planned", None),               # 제안: 아직 시작 전
@@ -157,12 +157,12 @@ class Settings:
 
     @property
     def people_dir(self) -> Path:
-        """구성원 역량 이력. 과제가 아니므로 projects 밑에 두지 않는다 (TODO 72)."""
+        """구성원 역량 이력. 일이 아니므로 projects 밑에 두지 않는다 (TODO 72)."""
         return self.vault_dir / "people"
 
     @property
     def intakes_dir(self) -> Path:
-        """접수 풀 (TODO 136). 요청 하나가 폴더 하나 — 과제와 같은 짜임이다."""
+        """접수 풀 (TODO 136). 요청 하나가 폴더 하나 — 일과 같은 짜임이다."""
         return self.vault_dir / "intakes"
 
     @property

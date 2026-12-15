@@ -33,7 +33,7 @@ def clear_errors() -> dict:
 
 
 class ClientError(BaseModel):
-    """화면 쪽 오류 한 건 (TODO 166). **과제 내용은 받지 않는다** — 어느 화면에서 · 무엇이 · 왜."""
+    """화면 쪽 오류 한 건 (TODO 166). **일 내용은 받지 않는다** — 어느 화면에서 · 무엇이 · 왜."""
 
     screen: str = Field("", max_length=80)
     kind: str = Field("", max_length=40)

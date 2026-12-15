@@ -27,7 +27,7 @@ import {
 import { useNotifyError } from "../notify";
 
 /**
- * 같은 이름 과제를 저장 **전에** 묻는다 (TODO 214 D11) — 새 과제 · 제목 수정 · 승격 · [이 과제로 새 과제].
+ * 같은 이름 일을 저장 **전에** 묻는다 (TODO 214 D11) — 새 일 · 제목 수정 · 승격 · [이 일로 새 일].
  * 계속 저장해도 되면 true. 서버에 묻지 못하면(아직 그 길이 없거나 끊김) 묻지 않고 true.
  */
 export async function confirmSameTitle(title: string, exclude?: string | null): Promise<boolean> {
@@ -35,7 +35,7 @@ export async function confirmSameTitle(title: string, exclude?: string | null): 
   if (same.length === 0) return true;
   const shown = same.slice(0, 5).map((row) => `${row.id} · ${row.title}`);
   const more = same.length > shown.length ? ` 외 ${same.length - shown.length}건` : "";
-  return window.confirm(`같은 이름의 과제가 이미 있습니다: ${shown.join(", ")}${more}\n\n그래도 저장할까요?`);
+  return window.confirm(`같은 이름의 일이 이미 있습니다: ${shown.join(", ")}${more}\n\n그래도 저장할까요?`);
 }
 
 /** 함께하는 곳 담당자 칸의 이름들 — 서버처럼 쉼표 · 세미콜론 · 줄바꿈으로 나눈다 */
@@ -53,16 +53,16 @@ interface Props {
 
 export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCancel, onMetaChange = () => undefined }: Props) {
   // 자동완성은 구성원 목록을 먼저 보여 주고, 구성원 목록에 없지만 이미 쓰이는 이름을 뒤에 붙인다.
-  // 떠난 사람은 고르는 자리에서 뺀다 (TODO 122) — 새 과제에 실수로 들어가는 것을 막는다.
-  // 이미 그 사람이 담당인 과제를 고칠 때는 값이 그대로 있으므로 사라지지 않는다.
+  // 떠난 사람은 고르는 자리에서 뺀다 (TODO 122) — 새 일에 실수로 들어가는 것을 막는다.
+  // 이미 그 사람이 담당인 일을 고칠 때는 값이 그대로 있으므로 사라지지 않는다.
   // 떠난 날이 아직 오지 않았으면 아직 있는 사람이다 (TODO 214 D8)
   const left = new Set((meta.people_left ?? []).filter(isDeparted).map((person) => person.name));
   const ownerOptions = [
     ...meta.people.filter((name) => !left.has(name)),
     ...meta.owners.filter((name) => !meta.people.includes(name) && !left.has(name)),
   ];
-  // 선행 과제 고르기 (TODO 172) — 번호와 이름을 함께 보여 고른다. 자기 자신은 뺀다.
-  // 폼을 열 때마다 전체 과제를 받지 않는다 — 창마다 한 번 받은 번호 · 제목을 쓴다 (TODO 212, api.projectOptions)
+  // 앞선 일 고르기 (TODO 172) — 번호와 이름을 함께 보여 고른다. 자기 자신은 뺀다.
+  // 폼을 열 때마다 전체 일을 받지 않는다 — 창마다 한 번 받은 번호 · 제목을 쓴다 (TODO 212, api.projectOptions)
   const [projectOptions, setProjectOptions] = useState<{ id: string; title: string }[]>([]);
   // 목록을 받았는가 — 받기 전 · 못 받았을 때는 번호를 검사하지 않는다(서버가 마지막에 본다) (TODO 214 D15)
   const [optionsLoaded, setOptionsLoaded] = useState(false);
@@ -80,7 +80,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       alive = false;
     };
   }, [initial?.id]);
-  // 선행 과제 — 여럿일 수 있다(앞 단계 과제 둘을 이어받는 과제). 칩으로 넣고 뺀다 (TODO 172)
+  // 앞선 일 — 여럿일 수 있다(앞 단계 일 둘을 이어받는 일). 칩으로 넣고 뺀다 (TODO 172)
   const [predecessors, setPredecessors] = useState<string[]>(initial?.predecessors ?? []);
   const [predecessorInput, setPredecessorInput] = useState("");
   const addPredecessor = (raw: string) => {
@@ -122,7 +122,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     setPartners((prev) => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
 
   /**
-   * 과제 분류 넷 (TODO 136) — 성격 · 분류 · 수행 방식 · 비용구분.
+   * 일의 분류 넷 (TODO 136) — 성격 · 분류 · 수행 방식 · 비용구분.
    * 입력 칸은 **분류를 쓰는 속성(스마트과제)일 때만** 선다. 속성을 바꿔 칸이 숨어도 값은 지우지
    * 않는다 — 실수로 속성을 잠깐 바꿨다가 되돌렸을 때 적어 둔 것이 사라지면 안 된다.
    */
@@ -137,10 +137,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   /**
-   * 저장하면 붙을 과제 번호 (TODO 95).
+   * 저장하면 붙을 일 번호 (TODO 95).
    *
    * 번호의 연도는 **등록한 날이 아니라 착수년도**다. 그 사실은 문장으로 적어 두는 것보다
-   * **실제 번호를 미리 보여 주는 편**이 확실하다 — 지난해 과제를 등록하면서 시작일을
+   * **실제 번호를 미리 보여 주는 편**이 확실하다 — 지난해 일을 등록하면서 시작일을
    * 비워 둔 채 저장하면 올해 번호가 붙는데, 저장 뒤에는 알아채기 어렵다.
    * 고칠 때는 띄우지 않는다 — 이미 붙은 번호는 이 폼이 바꾸지 않는다.
    */
@@ -162,14 +162,14 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
 
   // 비우면 null 로 보낸다 — "아직 안 정했다"와 "0원"은 다른 뜻이다.
   const effect = (value: string): number | null => (value.trim() === "" ? null : Number(value));
-  // 단순 현황 관리를 과제로 세운 경우. 정리 대상 후보에서만 빠진다 (TODO 80).
+  // 단순 현황 관리를 일로 세운 경우. 함께 돌아볼 일 후보에서만 빠진다 (TODO 80).
   const [noReport, setNoReport] = useState(Boolean(initial?.no_report));
-  // 금액으로 재지 않는 과제 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
+  // 금액으로 재지 않는 일 (TODO 125). 유지보수·기획보고처럼 금액을 적지 않는 일이
   // "완료했는데 쓴 돈 미입력" 에 계속 남으면, 줄지 않는 그 숫자를 곧 안 보게 된다.
   const [noEffect, setNoEffect] = useState(Boolean(initial?.no_effect));
-  // 가정용 TODO 13 — 일지 쓴 돈의 합이 과제의 쓴 돈이면 칸을 잠근다(서버도 이 값을 파일에 적지 않는다)
+  // 가정용 TODO 13 — 일지 쓴 돈의 합이 일의 쓴 돈이면 칸을 잠근다(서버도 이 값을 파일에 적지 않는다)
   const spentLocked = (initial?.spent_entries ?? 0) > 0;
-  // 쓰다가 떠나면 묻는다 (TODO 162). 함께하는 곳 · 분류 · 적다 만 선행 과제 칸까지 (TODO 211 ①)
+  // 쓰다가 떠나면 묻는다 (TODO 162). 함께하는 곳 · 분류 · 적다 만 앞선 일 칸까지 (TODO 211 ①)
   const snapshot = { form, noReport, noEffect, predecessors, predecessorInput, partners, classes };
   useFormUnsaved(`project-form:${initial?.id ?? "new"}`, snapshot, busy);
   const [initialSnapshot] = useState(() => JSON.stringify(snapshot));
@@ -193,7 +193,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           : null) ??
         dateOrderProblem(form.start_date, form.completed_at, "시작일", "완료일"));
   // 제목 · 그룹 (TODO 214 D14 · U6) — 상한 · 줄바꿈 · 제어문자
-  const titleError = titleProblem(form.title, "과제명");
+  const titleError = titleProblem(form.title, "일 이름");
   const titleLeft = lengthHint(form.title, LIMITS.title);
   const groupError = hasControlChars(form.group)
     ? "그룹에 줄바꿈 · 탭 같은 제어문자를 쓸 수 없습니다."
@@ -204,7 +204,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const partnerMissingTeam = partners
     .map((row, index) => (!row.team.trim() && row.people.trim() ? index : -1))
     .filter((index) => index >= 0);
-  // 선행 과제 (TODO 214 D15) — 이미 저장돼 있던 번호는 보관함에 갔어도 그대로 둔다(칩에 "찾을 수 없음").
+  // 앞선 일 (TODO 214 D15) — 이미 저장돼 있던 번호는 보관함에 갔어도 그대로 둔다(칩에 "찾을 수 없음").
   // **새로 넣는** 번호만 목록과 맞춰 본다.
   const storedPredecessors = initial?.predecessors ?? [];
   const typedPredecessor = predecessorInput.trim().split(/\s+/)[0] ?? "";
@@ -216,7 +216,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const unknownPredecessors = optionsLoaded
     ? allPredecessors.filter((id) => !storedPredecessors.includes(id) && !known(id))
     : [];
-  // 연도가 거꾸로 — 2026 과제가 2027 과제를 앞 단계로 (경고만)
+  // 연도가 거꾸로 — 2026 일이 2027 일을 앞 단계로 (경고만)
   const ownYear = idYear(initial?.id) ?? (form.start_date ? Number(form.start_date.slice(0, 4)) : Number(todayDay.slice(0, 4)));
   const laterPredecessors = allPredecessors.filter((id) => (idYear(id) ?? 0) > ownYear);
   // 예산 (TODO 214 D2 · D3) — 비대상이면 칸을 잠근다(값은 남는다). 쓴 돈만 있거나 완료 전 쓴 돈은 알린다
@@ -242,7 +242,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     dateProblem,
     completedProblem,
     partnerMissingTeam.length > 0 ? "함께하는 곳 줄에 곳 이름을 적어 주세요." : null,
-    unknownPredecessors.length > 0 ? `선행 과제 번호를 확인해 주세요: ${unknownPredecessors.join(", ")}` : null,
+    unknownPredecessors.length > 0 ? `앞선 일 번호를 확인해 주세요: ${unknownPredecessors.join(", ")}` : null,
   ].filter((item): item is string => Boolean(item));
 
   async function handleSubmit(event: React.FormEvent) {
@@ -251,7 +251,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     setBusy(true);
     setError(null);
     try {
-      // 같은 이름 과제 — 만들 때 · 제목을 바꿀 때 (D11)
+      // 같은 이름 일 — 만들 때 · 제목을 바꿀 때 (D11)
       const titleChanged = creating || form.title.trim() !== (initial?.title ?? "").trim();
       if (titleChanged && !(await confirmSameTitle(form.title, initial?.id))) return;
       // 구성원 목록에 없는 담당자 · 떠난 사람 — 이번에 새로 적은 이름만 묻는다 (D6 · D7)
@@ -268,7 +268,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         !(await confirmOutsiders(newPartnerPeople, meta, { role: "함께하는 곳 담당자", known: meta.partner_people ?? [] }))
       )
         return;
-      // 단위 실수 — 기준선을 넘는 금액은 한 번 묻는다 (D4). 비대상 과제의 금액은 합계에 안 들어가니 묻지 않는다
+      // 단위 실수 — 기준선을 넘는 금액은 한 번 묻는다 (D4). 비대상 일의 금액은 합계에 안 들어가니 묻지 않는다
       if (
         !noEffect &&
         !confirmEffects(
@@ -337,7 +337,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     >
       <label>
         {/* 필수 표시 * (TODO 214 U1) · 남은 글자 (D14 · U6) */}
-        과제명 *
+        일 이름 *
         <input
           value={form.title}
           onChange={(event) => update("title", event.target.value)}
@@ -390,7 +390,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           </select>
         </label>
         <div className="label-like predecessor-field">
-          <span>선행 과제 (여러 해에 걸친 과제의 앞 단계 — 여럿이면 하나씩 추가)</span>
+          <span>앞선 일 (여러 해에 걸친 일의 앞 단계 — 여럿이면 하나씩 추가)</span>
           <div className="predecessor-chips">
             {predecessors.map((id) => {
               // 목록에 없는 번호 — 저장돼 있던 것은 "찾을 수 없음"(그대로 둔다), 새로 넣은 것은 고칠 것 (D15)
@@ -403,8 +403,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                 title={
                   missing
                     ? stored
-                      ? "삭제 보관함에 있거나 찾을 수 없는 과제입니다 — 이어진 번호는 그대로 둡니다"
-                      : "과제 목록에 없는 번호입니다"
+                      ? "삭제 보관함에 있거나 찾을 수 없는 일입니다 — 이어진 번호는 그대로 둡니다"
+                      : "우리집일에 없는 번호입니다"
                     : undefined
                 }
               >
@@ -440,8 +440,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   addPredecessor(predecessorInput);
                 }
               }}
-              placeholder={predecessors.length ? "더 이을 과제 번호" : "예: 2025-003 — 1단계면 비워 둡니다"}
-              aria-label="선행 과제 번호"
+              placeholder={predecessors.length ? "더 이을 일 번호" : "예: 2025-003 — 1단계면 비워 둡니다"}
+              aria-label="앞선 일 번호"
             />
             <datalist id="predecessor-options">
               {projectOptions
@@ -455,12 +455,12 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           </div>
           {unknownPredecessors.length > 0 && (
             <span className="form-warn">
-              목록에 없는 과제 번호입니다: {unknownPredecessors.join(", ")} — 목록에서 고르거나 번호를 고쳐 주세요.
+              목록에 없는 일 번호입니다: {unknownPredecessors.join(", ")} — 목록에서 고르거나 번호를 고쳐 주세요.
             </span>
           )}
           {laterPredecessors.length > 0 && (
             <span className="hint warn-text">
-              선행 과제 {laterPredecessors.join(", ")} 의 연도가 이 과제({ownYear})보다 뒤입니다 — 앞뒤가 바뀌지 않았는지 확인해 주세요.
+              앞선 일 {laterPredecessors.join(", ")} 의 연도가 이 일({ownYear})보다 뒤입니다 — 앞뒤가 바뀌지 않았는지 확인해 주세요.
             </span>
           )}
         </div>
@@ -502,7 +502,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           />
         </label>
       </div>
-      {/* ── 과제 분류 넷 (TODO 136) ─────────────────────────────────────
+      {/* ── 일의 분류 넷 (TODO 136) ─────────────────────────────────────
           스마트과제일 때만 선다. 다른 속성에 이미 값이 있으면(예전에 적어 둔 것) 그대로 보인다. */}
       {/* 가정용 TODO 25 · 26 — 성격(= 반복 주기) 칸은 늘 선다(속성에 따라 숨는 것은 나머지 분류 셋뿐). "선택 안 함" 없이 처음 값은 반복 없음 */}
       {(() => {
@@ -511,7 +511,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         <div className="form-row class-row">
           {meta.classifications.filter((info) => info.key === "nature" || showClasses).map((info) => info.key === "nature" ? (
             <label key="nature" className="rhythm-field"
-              title="매년 · 반기별 · 분기별 반복을 고르면 완료로 바꿀 때 같은 이름 · 담당 · 예산 · 개요로 다음 번 과제가 날짜만 옮겨 예정으로 생깁니다. 저장하면 같은 이름의 지난 회차와 이어지고, 매년 반복인데 마감이 비면 그 해 12-31 로 적습니다.">
+              title="매년 · 반기별 · 분기별 반복을 고르면 완료로 바꿀 때 같은 이름 · 담당 · 예산 · 개요로 다음 번 일이 날짜만 옮겨 예정으로 생깁니다. 저장하면 같은 이름의 지난 회차와 이어지고, 매년 반복인데 마감이 비면 그 해 12-31 로 적습니다.">
               {info.label}
               <select value={classes.nature} onChange={(event) => setClasses((prev) => ({ ...prev, nature: event.target.value }))} aria-label="성격">
                 {(classes.nature && !info.items.includes(classes.nature) ? [...info.items, classes.nature] : info.items).map((item) => (
@@ -627,7 +627,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         {/* 349 — 바꾼 까닭은 바꾼 칸 바로 옆에(마감을 바꿨으면 여기, 예산만 바꿨으면 예산 옆) */}
         {dueChanged && reasonField}
         {/* 완료일 (TODO 104 · 214 D1) — 상태가 완료일 때만 선다. 비워 두면 오늘로 남는다.
-            지난 과제를 뒤늦게 넣을 때는 여기서 실제 끝난 날을 적는다. 미래 · 시작일보다 앞은 막는다. */}
+            지난 일을 뒤늦게 넣을 때는 여기서 실제 끝난 날을 적는다. 미래 · 시작일보다 앞은 막는다. */}
         {form.status === "done" && (
           <label>
             완료일
@@ -667,7 +667,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           적어 두기보다 붙을 번호를 그대로 보여 주는 편이 확실하다. */}
       {creating && (
         <p className="hint next-id-hint">
-          과제 번호는 <b>시작일의 연도</b>로 붙습니다
+          일 번호는 <b>시작일의 연도</b>로 붙습니다
           {nextId && (
             <>
               {" "}— 지금 저장하면 <b className="next-id">{nextId}</b>
@@ -700,7 +700,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             min="0"
             value={spentLocked ? String(initial?.effect_verified ?? "") : form.effect_verified}
             onChange={(event) => update("effect_verified", event.target.value)}
-            placeholder="과제가 끝난 뒤 채웁니다 · 진행일지에 적으면 합이 채워집니다"
+            placeholder="일이 끝난 뒤 채웁니다 · 진행일지에 적으면 합이 채워집니다"
             disabled={noEffect || spentLocked}
             aria-label="쓴 돈 (만원)"
           />
@@ -713,10 +713,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           {/* 완료로 바꾸는 순간 한 번 묻는다 (TODO 106-C). 막지는 않는다 — 아직 모를 수 있다. */}
           {!noEffect && form.status === "done" && !verifiedFilled && (
             <span className="hint warn-text">
-              완료 과제입니다. 쓴 돈을 적어 두면 홈의 쓴 돈 합계에 잡힙니다. (모르면 비워 두어도 됩니다)
+              완료 일입니다. 쓴 돈을 적어 두면 홈의 쓴 돈 합계에 잡힙니다. (모르면 비워 두어도 됩니다)
             </span>
           )}
-          {/* 진행중 과제의 쓴 돈은 중간 결산으로 홈 합계에 바로 든다 (TODO 217 — 214 D3 를 되돌림) */}
+          {/* 진행 중인 일의 쓴 돈은 중간 결산으로 홈 합계에 바로 든다 (TODO 217 — 214 D3 를 되돌림) */}
           {!noEffect && verifiedFilled && form.status !== "done" && (
             <span className="hint effect-note">
               지금까지 쓴 돈으로 홈의 쓴 돈 합계에 들어갑니다 — 돈을 더 쓸 때마다 고쳐 적으세요.
@@ -734,7 +734,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         <p className="hint effect-hint">
           <b>소수점 둘째 자리까지</b> 적을 수 있습니다 (만원 단위라 둘째 자리가 100원).
           <br />
-          예산을 어떻게 잡았는지(견적 · 비교) 같은 메모는 <b>과제 개요</b>에 적습니다.
+          예산을 어떻게 잡았는지(견적 · 비교) 같은 메모는 <b>개요</b>에 적습니다.
           근거 자료(견적서 · 영수증 사진)는 개요의 [파일 첨부]로 붙일 수 있습니다.
         </p>
       </div>
@@ -760,11 +760,11 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onChange={(event) => setNoEffect(event.target.checked)}
           />
           <span>
-            <b>예산 관리 안 함 과제</b>
+            <b>예산 관리를 안 하는 일</b>
             <span className="hint">
-              늘 하는 집안일처럼 <b>금액으로 재지 않는</b> 과제입니다. 체크하면 홈의{" "}
+              늘 하는 집안일처럼 <b>금액으로 재지 않는</b> 일입니다. 체크하면 홈의{" "}
               <b>[완료했는데 쓴 돈 미입력]</b> 에서 빠지고, 금액의 분모에도 들어가지 않습니다.
-              과제 자체는 그대로 관리됩니다.
+              일 자체는 그대로 관리됩니다.
             </span>
           </span>
         </label>
@@ -780,8 +780,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <span>
             <b>별도 정리 불필요</b>
             <span className="hint">
-              단순 현황 관리처럼 주간정리에 올리지 않는 과제입니다. 체크하면{" "}
-              <b>정리 대상 후보에서 빠집니다</b> — 필요할 때 손으로 정리를 남기는 길은 그대로입니다.
+              단순 현황 관리처럼 주간정리에 올리지 않는 일입니다. 체크하면{" "}
+              <b>함께 돌아볼 일 후보에서 빠집니다</b> — 필요할 때 손으로 정리를 남기는 길은 그대로입니다.
             </span>
           </span>
         </label>

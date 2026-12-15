@@ -160,12 +160,12 @@ def export_project(
     job: str = Query("", max_length=64),
     conn: sqlite3.Connection = Depends(get_db),
 ) -> Response:
-    """과제 이력을 한 덩어리로 내보낸다.
+    """일 이력을 한 덩어리로 내보낸다.
 
     - md   : 마크다운 한 파일 (assets=inline이면 이미지를 파일 안에 심는다)
     - zip  : 병합 마크다운 + 참조된 첨부 (압축을 풀면 링크가 그대로 살아 있다)
     - html : 이미지까지 담긴 단일 HTML
-    - backup: 과제 폴더 원본 구조 그대로 — **읽기 전용 공유의 바깥에는 열지 않는다** (TODO 206 ㉙, 결정 ④):
+    - backup: 일 폴더 원본 구조 그대로 — **읽기 전용 공유의 바깥에는 열지 않는다** (TODO 206 ㉙, 결정 ④):
       화면에 없는 수기 파일까지 통째로 나간다. md · zip · html 내보내기는 바깥에서도 된다.
     """
     from .. import who
@@ -177,7 +177,7 @@ def export_project(
 
     # 화면은 `job` 을 붙여 보내고 /api/running?key= 로 진행을 본다(TODO 268) — 링크로 받는 일이라 끝났는지도 거기서 안다
     try:
-        with running.track("과제 내보내기", job):
+        with running.track("일 내보내기", job):
             if format in ("zip", "backup"):
                 # zip 은 데이터 폴더 드라이브의 작업 자리에 흘려 쓰고 보낸 뒤 지운다 — 첨부가 GB 여도 메모리에 올리지 않는다
                 import uuid
@@ -207,7 +207,7 @@ def export_project(
         raise HTTPException(status_code=507, detail=str(exc)) from exc
     except OSError as exc:
         if exc.errno == 28:
-            raise HTTPException(status_code=507, detail=str(workspace.space_error_from(exc, workspace.work_dir("export"), "과제 내보내기"))) from exc
+            raise HTTPException(status_code=507, detail=str(workspace.space_error_from(exc, workspace.work_dir("export"), "일 내보내기"))) from exc
         raise
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc

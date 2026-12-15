@@ -10,14 +10,14 @@ import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
 
 /**
- * 과제 속성 더하고 빼고 고치기 (TODO 100).
+ * 일의 속성 더하고 빼고 고치기 (TODO 100).
  *
  * 속성은 오래 **코드에 박힌 목록**이었다. 가족마다 쓰는 말이 다르고, 하나 더하려면
  * 개발자를 불러야 했다.
  *
  * 화면이 지켜야 할 것 둘.
  *
- * 1. **이름을 고쳐도 과제는 속성을 잃지 않는다.** 과제 파일에 남는 것은 *열쇠*이고
+ * 1. **이름을 고쳐도 일은 속성을 잃지 않는다.** 일 파일에 남는 것은 *열쇠*이고
  *    여기서 고치는 것은 *이름*이다. 그래서 줄마다 열쇠를 그대로 들고 다닌다.
  * 2. **쓰고 있는 속성은 뺄 수 없다.** 몇 건이 쓰는지 줄마다 적어 두고, 0건일 때만
  *    [빼기]가 켜진다. 서버도 같은 것을 한 번 더 막는다.
@@ -70,7 +70,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
       setRows([...family.map((item) => ({ key: item.key, label: item.label, count: count(item.key) })), ...kept]);
       setNotice(
         kept.length
-          ? `기본 속성으로 채웠습니다 — 쓰는 과제가 있는 ${kept.map((row) => row.label).join(" · ")} 은(는) 남겼습니다. [저장] 을 눌러야 바뀝니다.`
+          ? `기본 속성으로 채웠습니다 — 쓰는 일이 있는 ${kept.map((row) => row.label).join(" · ")} 은(는) 남겼습니다. [저장] 을 눌러야 바뀝니다.`
           : "기본 속성으로 채웠습니다. [저장] 을 눌러야 바뀝니다.",
       );
     } catch (err) {
@@ -102,11 +102,11 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
   return (
     // 이름 칸에서 Enter = [저장] (TODO 214 U9)
     <div className="card project-type-card" onKeyDown={enterToSave(() => void save(), !busy && changed)}>
-      <IconTitle icon={Tags}>과제 속성</IconTitle>
+      <IconTitle icon={Tags}>일의 속성</IconTitle>
       <CardIntro id="project-type">
-        과제를 만들 때 고르는 <b>성격</b>입니다. 우리 집에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
+        일을 만들 때 고르는 <b>성격</b>입니다. 우리 집에서 쓰는 말로 더하고 빼고 고칠 수 있습니다.
         <br />
-        <b>이름을 고쳐도 이미 만든 과제는 속성을 잃지 않습니다</b> — 과제 파일에 남는 것은
+        <b>이름을 고쳐도 이미 만든 일은 속성을 잃지 않습니다</b> — 일 파일에 남는 것은
         이름이 아니라 속성 자체이기 때문입니다. <b>쓰고 있는 속성은 뺄 수 없습니다.</b>
       </CardIntro>
 
@@ -121,7 +121,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
               maxLength={20}
             />
             <span className={row.count > 0 ? "type-used" : "muted type-used"}>
-              {row.count > 0 ? `${row.count}건` : "쓰는 과제 없음"}
+              {row.count > 0 ? `${row.count}건` : "쓰는 일 없음"}
             </span>
             <span className="type-move">
               <button
@@ -146,7 +146,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
               disabled={row.count > 0}
               title={
                 row.count > 0
-                  ? `${row.count}건이 쓰고 있어 뺄 수 없습니다. 그 과제들의 속성을 먼저 바꿔 주세요.`
+                  ? `${row.count}건이 쓰고 있어 뺄 수 없습니다. 그 일들의 속성을 먼저 바꿔 주세요.`
                   : "이 속성을 뺍니다"
               }
               onClick={() => setRows(rows.filter((_, at) => at !== index))}
@@ -157,7 +157,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
         ))}
         {rows.length === 0 && (
           <li className="type-empty">
-            속성이 하나도 없습니다. 과제를 만들 때 속성 칸이 서지 않습니다.
+            속성이 하나도 없습니다. 일을 만들 때 속성 칸이 서지 않습니다.
           </li>
         )}
       </ul>
@@ -171,7 +171,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
           + 속성 추가
         </button>
         <button data-write className="ghost small" onClick={() => void fillDefaults()}
-                title="집안일 · 수리 · 서류 · 재정 · 학교 · 여행 — 체험 자료와 같은 목록. 쓰는 과제가 있는 속성은 남깁니다">
+                title="집안일 · 수리 · 서류 · 재정 · 학교 · 여행 — 체험 자료와 같은 목록. 쓰는 일이 있는 속성은 남깁니다">
           기본값으로
         </button>
       </div>

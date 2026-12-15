@@ -67,7 +67,7 @@ def apply(payload: ApplyRequest, conn: sqlite3.Connection = Depends(get_db)) -> 
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-# ── 과제 하나만 되살리기 (TODO 371) ───────────────────────────────────────────
+# ── 일 하나만 되살리기 (TODO 371) ───────────────────────────────────────────
 class ProjectApply(BaseModel):
     token: str
     key: str = ""
@@ -76,7 +76,7 @@ class ProjectApply(BaseModel):
 
 @router.post("/project/inspect")
 async def inspect_project(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """371 — 올린 ZIP(전체 백업 · 과제 백업) 안의 과제 목록과 지금 같은 번호가 있는지."""
+    """371 — 올린 ZIP(전체 백업 · 일 백업) 안의 우리집일과 지금 같은 번호가 있는지."""
     from ..services import restore_project
     from ..services import workspace
 
@@ -95,7 +95,7 @@ async def inspect_project(request: Request, conn: sqlite3.Connection = Depends(g
 
 @router.post("/project")
 def apply_project(payload: ProjectApply, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """371 — 고른 과제 하나를 지금 데이터에 넣는다. 같은 번호가 있으면 새 번호로 · 덮어쓰기(지금 것은 보관함으로)."""
+    """371 — 고른 일 하나를 지금 데이터에 넣는다. 같은 번호가 있으면 새 번호로 · 덮어쓰기(지금 것은 보관함으로)."""
     from ..services import restore_project
 
     try:

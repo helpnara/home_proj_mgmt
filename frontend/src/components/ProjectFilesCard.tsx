@@ -8,7 +8,7 @@ import { cleanupOrphans } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
-/** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
+/** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectFilesCard({ v }: { v: DetailView }) {
   const {
     project, files, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, load,

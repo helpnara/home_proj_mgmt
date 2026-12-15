@@ -55,13 +55,13 @@ class Rename(BaseModel):
 
 class Handover(BaseModel):
     old: str
-    # 받을 사람 — 352: 과제마다 다르게 주면(`assignments`) 그쪽이 먼저, 여기는 접수 과제리더 · 나머지의 기본
+    # 받을 사람 — 352: 일마다 다르게 주면(`assignments`) 그쪽이 먼저, 여기는 접수 일리더 · 나머지의 기본
     new: str = ""
-    # 끝난 과제까지 바꿀지. 기본은 **바꾸지 않는다** — 지난 성과는 사실이다.
+    # 끝난 일까지 바꿀지. 기본은 **바꾸지 않는다** — 지난 성과는 사실이다.
     include_finished: bool = False
-    # 352 — 과제 번호 → 받을 사람. 빈 값이면 그 과제는 넘기지 않는다
+    # 352 — 일 번호 → 받을 사람. 빈 값이면 그 일은 넘기지 않는다
     assignments: dict[str, str] | None = None
-    # 352 — 인수인계 메모(선택). 넘긴 과제마다 진행일지 "(담당) A → B" 줄에 함께 남는다
+    # 352 — 인수인계 메모(선택). 넘긴 일마다 진행일지 "(담당) A → B" 줄에 함께 남는다
     memo: str | None = None
 
 
@@ -178,7 +178,7 @@ def add_person(payload: AddPerson, conn: sqlite3.Connection = Depends(get_db)) -
 
 @router.get("/handover")
 def handover_targets(old: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """352 — 넘기기 창에 보일 끝나지 않은 과제."""
+    """352 — 넘기기 창에 보일 끝나지 않은 일."""
     return {"projects": svc.handover_targets(conn, old)}
 
 
@@ -198,7 +198,7 @@ def handover(payload: Handover, conn: sqlite3.Connection = Depends(get_db)) -> d
 
 @router.post("/rename")
 def rename(payload: Rename, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """이미 쓰인 표기를 한 번에 바꾼다 (과제 파일까지 반영)."""
+    """이미 쓰인 표기를 한 번에 바꾼다 (일 파일까지 반영)."""
     try:
         return svc.rename_owner(conn, payload.old, payload.new)
     except ValueError as exc:

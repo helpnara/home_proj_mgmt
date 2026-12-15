@@ -7,7 +7,7 @@ type Value = string | number | null | undefined;
 /**
  * 357 (C9) — 화면 안에서만 정렬하는 표(홈 구성원별 · 구성원역량 사람별). 머리를 누르면 그 열로, 다시 누르면 방향을 바꾼다.
  * 고른 정렬은 브라우저에 기억해 다른 화면에 갔다 와도 그대로. 빈 값(-)은 방향과 상관없이 맨 아래.
- * 모양은 접수 · 과제목록과 같은 `SortHeader`.
+ * 모양은 접수 · 우리집일과 같은 `SortHeader`.
  */
 export function useLocalSort<T>(storeKey: string, getters: Record<string, (row: T) => Value>) {
   const key = `sort:${storeKey}`;

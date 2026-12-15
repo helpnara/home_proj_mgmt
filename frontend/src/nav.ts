@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 /**
  * 화면 이동 — 어디서 왔는지와 무엇을 걸러 놨는지를 **주소가 기억한다.**
  *
- * 과제 상세로 들어오는 길은 다섯이다 (메인·정리 대상·정리 이력·검색·과제 목록).
- * 그런데 나가는 길은 "과제 목록" 하나뿐이라, 정리 이력에서 과제를 열어 본 뒤에는
+ * 일 화면로 들어오는 길은 다섯이다 (메인·함께 돌아볼 일·정리 이력·검색·우리집일).
+ * 그런데 나가는 길은 "우리집일" 하나뿐이라, 정리 이력에서 일을 열어 본 뒤에는
  * 메뉴를 다시 눌러 돌아가야 했다.
  *
  * 클릭 이력을 따로 들고 있는 방법도 있지만 쓰지 않는다. 기억과 주소가 따로 놀기
@@ -30,19 +30,19 @@ const LABELS: Record<string, string> = {
   "": "홈",
   [HOME_BACK]: "홈",
   // 313 — 메뉴 이름과 같게(붙여 씀)
-  projects: "과제목록",
+  projects: "우리집일",
   reports: "주간정리",
   history: "정리이력",
   roadmap: "로드맵",
   search: "검색 결과",
   help: "도움말",
-  // 293 — 이름표가 없어 모두 "과제 목록" 으로 가던 화면
+  // 293 — 이름표가 없어 모두 "우리집일" 으로 가던 화면
   settings: "설정",
 };
 
 /**
  * 이 도구 안의 화면 주소 앞부분 (TODO 293). 이름표가 없는 화면에서 왔어도 이 안이면 **그 주소 그대로** 돌아간다 —
- * 예전에는 모르는 화면이면 모두 과제 목록으로 보내, "들어갔다 돌아오면 다른 곳" 이 됐다.
+ * 예전에는 모르는 화면이면 모두 우리집일으로 보내, "들어갔다 돌아오면 다른 곳" 이 됐다.
  */
 const KNOWN_SCREENS = ["projects", "roadmap", "reports", "history", "settings", "help", "search"];
 
@@ -54,7 +54,7 @@ export function currentLocation(): string {
 /**
  * 지금 화면을 `back` 에 실을 때 쓸 값. 홈이면 빈 글자가 아니라 `home` 이다 (TODO 127).
  *
- * 이미 과제 상세에 있으면 **그 화면의 back 을 그대로 물려준다** — 그러지 않으면
+ * 이미 일 화면에 있으면 **그 화면의 back 을 그대로 물려준다** — 그러지 않으면
  * 상세 → 상세로 이어질 때 되돌아갈 곳이 상세 자신이 되어 제자리를 맴돈다.
  */
 export function backValue(): string {
@@ -76,7 +76,7 @@ export function queryOf(location: string): URLSearchParams {
 }
 
 /**
- * 과제 상세로 가는 주소. 지금 화면을 `back` 에 실어 보낸다.
+ * 일 화면로 가는 주소. 지금 화면을 `back` 에 실어 보낸다.
  *
  * 이미 상세 화면에 있을 때(정리 문서 열기 등)는 **그 화면의 back 을 그대로 물려준다.**
  * 그러지 않으면 상세 → 상세로 이어질 때 되돌아갈 곳이 상세 자신이 되어 제자리를 맴돈다.
@@ -96,7 +96,7 @@ export function projectLink(projectId: string, extra?: Record<string, string | n
 /**
  * 어느 화면으로든 가는 주소 (TODO 127 · 128).
  *
- * **`projectLink` 와 같은 규칙으로 `back` 을 싣는다.** 예전에는 홈과 과제 상세가 각자
+ * **`projectLink` 와 같은 규칙으로 `back` 을 싣는다.** 예전에는 홈과 일 화면가 각자
  * 같은 함수를 따로 들고 있었고 둘 다 온 곳을 안 실었다 — 그래서 홈에서 숫자를 누르면
  * 화면은 제대로 걸러지는데 돌아올 길이 없었다. 주소를 만드는 자리를 하나로 모아 두면
  * 다음에 링크를 붙일 때 저절로 따라온다.
@@ -122,29 +122,29 @@ export function screenLink(
   return `#/${screen}${text ? `?${text}` : ""}`;
 }
 
-/** 과제 목록으로 가는 주소 — 가장 많이 쓰는 길이라 이름을 따로 둔다. */
+/** 우리집일으로 가는 주소 — 가장 많이 쓰는 길이라 이름을 따로 둔다. */
 export function listLink(params: Record<string, string | number | undefined> = {}): string {
   return screenLink("projects", params);
 }
 
 /** 뒤로 가기가 가리킬 곳과 거기에 쓸 문구. */
 export function backTarget(back: string | null | undefined): { href: string; label: string } {
-  // 어디서 왔는지 모르면 과제 목록으로 보낸다. 홈이 아니라 목록인 이유는,
-  // 과제 상세를 여는 길이 대부분 목록이기 때문이다.
-  if (!back) return { href: "#/projects", label: "과제목록" };
+  // 어디서 왔는지 모르면 우리집일으로 보낸다. 홈이 아니라 목록인 이유는,
+  // 일 화면를 여는 길이 대부분 목록이기 때문이다.
+  if (!back) return { href: "#/projects", label: "우리집일" };
   const path = back.split("?")[0].replace(/\/$/, "");
   // 홈은 주소가 `#/` 라 이름을 따로 쓴다 (TODO 127). 연도 · 기간이 실려 있으면 그대로 되살린다 (TODO 210 ④)
   if (path === HOME_BACK || path === "") {
     const query = back.split("?")[1] ?? "";
     return { href: query ? `#/?${query}` : "#/", label: "홈" };
   }
-  // 과제 상세에서 온 경우 — 함께하는 곳 링크처럼 상세에서 목록으로 가는 길이 있다.
-  if (path.startsWith("projects/")) return { href: `#/${back}`, label: "과제" };
+  // 일 화면에서 온 경우 — 함께하는 곳 링크처럼 상세에서 목록으로 가는 길이 있다.
+  if (path.startsWith("projects/")) return { href: `#/${back}`, label: "일" };
   const label = LABELS[path];
   if (label === undefined) {
-    // 이 도구 안의 주소면 그대로 돌아간다 (TODO 293). 정말 모르는 주소(손으로 고친 것)만 과제 목록으로.
+    // 이 도구 안의 주소면 그대로 돌아간다 (TODO 293). 정말 모르는 주소(손으로 고친 것)만 우리집일으로.
     if (KNOWN_SCREENS.some((prefix) => path === prefix.replace(/\/$/, "") || path.startsWith(prefix))) return { href: `#/${back}`, label: "이전 화면" };
-    return { href: "#/projects", label: "과제목록" };
+    return { href: "#/projects", label: "우리집일" };
   }
   return { href: `#/${back}`, label };
 }
@@ -180,7 +180,7 @@ export function syncQuery(screen: string, values: Record<string, string>): boole
  *
  * 나가는 쪽: 조건이 바뀌면 주소에 적는다.
  * 들어오는 쪽: **우리가 적지 않은 주소 변화**(상단 메뉴를 눌렀다든가)면 조건을 그리로 맞춘다.
- *   이게 없으면 `#/?status=done` 에서 [과제] 메뉴를 눌렀을 때 주소는 `#/` 인데
+ *   이게 없으면 `#/?status=done` 에서 [일] 메뉴를 눌렀을 때 주소는 `#/` 인데
  *   목록은 여전히 걸러진 채로 남아, 주소가 화면을 속이게 된다.
  */
 export function useAddressBar(
@@ -189,7 +189,7 @@ export function useAddressBar(
   onAddressChanged: (params: URLSearchParams) => void,
 ): void {
   const written = useRef<string | null>(null);
-  // 주소를 고친 뒤 한 번 더 그린다 (TODO 294). 화면 안의 링크(이력 · 과제 …)는 **그릴 때의 주소**를 back 에 싣는데,
+  // 주소를 고친 뒤 한 번 더 그린다 (TODO 294). 화면 안의 링크(이력 · 일 …)는 **그릴 때의 주소**를 back 에 싣는데,
   // 주소는 그린 **뒤에** 고쳐진다 — 탭 · 거르기를 바꾼 직후의 링크가 옛 주소(예: 가족 역량 탭)를 물고 있었다.
   // 홈에만 있던 같은 고침(232)을 여기로 모아 주소를 쓰는 모든 화면이 따라오게 한다.
   const [, redraw] = useState(0);
@@ -228,7 +228,7 @@ export function useAddressBar(
 /** 메뉴 화면의 브라우저 탭 제목 (TODO 169). 탭 이름과 같다. */
 export const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
-  list: "과제목록",
+  list: "우리집일",
   reports: "주간정리",
   history: "정리이력",
   roadmap: "로드맵",
@@ -237,7 +237,7 @@ export const SCREEN_TITLES: Record<string, string> = {
   search: "검색",
 };
 
-/** 브라우저 탭 제목 — 과제를 여러 탭으로 열어도 구분되게 (TODO 169). */
+/** 브라우저 탭 제목 — 일을 여러 탭으로 열어도 구분되게 (TODO 169). */
 export function setPageTitle(text: string): void {
   document.title = text ? `${text} · 느린 가족` : "느린 가족";
 }

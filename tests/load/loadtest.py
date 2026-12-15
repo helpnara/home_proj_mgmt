@@ -1,9 +1,9 @@
 """느린 가족 다중 읽기 부하 시험 (기업용 TODO 190 · 가정용 TODO 27).
 
-가정용 기준(2026-12-12, 과제 200 · 진행일지 1,600, 동시 10명 + 고치는 사람): 고치기 전 p95 8.6초(찾기 · 정리 대상) → 고친 뒤는 docs/TODO.md TODO 27.
+가정용 기준(2026-12-12, 일 200 · 진행일지 1,600, 동시 10명 + 고치는 사람): 고치기 전 p95 8.6초(찾기 · 함께 돌아볼 일) → 고친 뒤는 docs/TODO.md TODO 27.
 
 사용자 N 명이 **동시에** 화면을 여는 것을 흉내 낸다 — 한 사람 = 첫 화면 한 번(index.html + JS + meta + home)
-그리고 과제목록 · 상세 · 기록 · 보고대상 · 검색을 차례로. 지연의 p50 · p95 · 최대와 오류 수를 센다.
+그리고 우리집일 · 상세 · 기록 · 보고대상 · 검색을 차례로. 지연의 p50 · p95 · 최대와 오류 수를 센다.
 
     python loadtest.py --base http://127.0.0.1:8095 --users 10 50 100 --rounds 2
     python loadtest.py ... --writer          # 읽는 동안 한 사람이 0.2초마다 고치고, 중간에 다시 읽기(POST /api/reindex)
@@ -45,7 +45,7 @@ async def one_user(client: httpx.AsyncClient, base: str, ids: list[str], asset: 
 
 
 async def writer(client: httpx.AsyncClient, base: str, ids: list[str], stop: asyncio.Event, out: list) -> None:
-    """읽는 동안 한 사람(주인)이 고친다 — 0.2초마다 과제 하나 PATCH, 중간에 한 번 다시 읽기."""
+    """읽는 동안 한 사람(주인)이 고친다 — 0.2초마다 일 하나 PATCH, 중간에 한 번 다시 읽기."""
     n = 0
     while not stop.is_set():
         pid = random.choice(ids)

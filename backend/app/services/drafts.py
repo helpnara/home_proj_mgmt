@@ -5,12 +5,12 @@
 다시 읽지도 않는다. 그래서 **데이터 폴더**(`.drafts/`)로 옮긴다 — 어느 창에서 열어도 같은 글이 돌아오고,
 홈이 "작성 중이던 글" 을 모아 보여 줄 수 있다.
 
-한 글 = 파일 하나(`<열쇠>.json`). 저장 · [버리기] · [취소] 때 지운다. 과제 파일이 아니므로 버전 보관 · 색인 · 검색에
+한 글 = 파일 하나(`<열쇠>.json`). 저장 · [버리기] · [취소] 때 지운다. 일 파일이 아니므로 버전 보관 · 색인 · 검색에
 들어가지 않는다. 백업에는 함께 담긴다(데이터 폴더 안이므로) — 쓰다 만 글도 잃으면 아깝다.
 
 열쇠 모양 — 화면이 쓰는 이름 그대로:
-  entry:new-<과제>   새 진행일지        entry:<번호>    기존 진행일지 고치기
-  overview:<과제>    과제 개요          report:<번호>   정리 초안
+  entry:new-<일>   새 진행일지        entry:<번호>    기존 진행일지 고치기
+  overview:<일>    개요          report:<번호>   정리 초안
   intake:<접수>      접수 요청 내용
 """
 from __future__ import annotations
@@ -152,7 +152,7 @@ def pending_keys() -> set[str]:
 
 
 def _describe(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
-    """홈의 "작성 중이던 글" 한 줄 — 무엇을(종류) · 어디에(과제 · 접수) · 어디로 가면 이어 쓰나(link)."""
+    """홈의 "작성 중이던 글" 한 줄 — 무엇을(종류) · 어디에(일 · 접수) · 어디로 가면 이어 쓰나(link)."""
     kind, _, ident = key.partition(":")
     out: dict[str, Any] = {"kind": kind, "label": "", "where": "", "link": None, "missing": False}
     if kind == "entry" and ident.startswith("new-"):
@@ -170,7 +170,7 @@ def _describe(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
                    link=f"#/projects/{row['project_id']}?draft=entry-{ident}" if row else None, missing=row is None)
     elif kind == "overview":
         row = conn.execute("SELECT title FROM project WHERE id = ?", (ident,)).fetchone()
-        out.update(label="과제 개요", where=f"{ident} {row['title']}" if row else ident,
+        out.update(label="개요", where=f"{ident} {row['title']}" if row else ident,
                    link=f"#/projects/{ident}?draft=overview", missing=row is None)
     elif kind == "report":
         row = conn.execute(

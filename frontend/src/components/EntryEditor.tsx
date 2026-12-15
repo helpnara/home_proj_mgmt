@@ -44,7 +44,7 @@ interface Props {
   dirName?: string;
   initial?: Partial<Entry>;
   onSaved: (entry: Entry, options: { close: boolean }) => void;
-  /** 392 — 새 일지를 저장할 과제 고르기(같은 줄기가 있을 때만). 단추 줄의 [저장] 바로 앞에 선다 */
+  /** 392 — 새 일지를 저장할 일 고르기(같은 줄기가 있을 때만). 단추 줄의 [저장] 바로 앞에 선다 */
   saveTargets?: { id: string; label: string }[];
   saveTo?: string;
   onSaveTo?: (projectId: string) => void;
@@ -53,13 +53,13 @@ interface Props {
   docPath?: string;
   /** 되돌린 뒤 화면을 다시 읽는다. */
   onRestored?: () => void;
-  /** 과제 기간 — 기록 날짜가 밖이면 알린다(막지는 않는다) (TODO 214 D5) */
+  /** 이 일의 기간 — 기록 날짜가 밖이면 알린다(막지는 않는다) (TODO 214 D5) */
   period?: { start?: string | null; due?: string | null };
-  /** 가정용 TODO 13 — 과제 예산(만원). 있으면 [쓴 돈] 칸이 선다 */
+  /** 가정용 TODO 13 — 일 예산(만원). 있으면 [쓴 돈] 칸이 선다 */
   budget?: number | null;
 }
 
-/** 임시 보관 열쇠 (TODO 170) — 새 기록은 과제로, 고치는 기록은 그 번호로. 데이터 폴더의 `.drafts/` 에 남는다. */
+/** 임시 보관 열쇠 (TODO 170) — 새 기록은 일로, 고치는 기록은 그 번호로. 데이터 폴더의 `.drafts/` 에 남는다. */
 function draftKey(projectId: string, entryId: number | null): string {
   return `entry:${entryId ?? `new-${projectId}`}`;
 }
@@ -115,18 +115,18 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   const [discarding, setDiscarding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // 저장은 했지만 서버가 알린 것 — 과제 기간 밖 등 (TODO 214 D5)
+  // 저장은 했지만 서버가 알린 것 — 이 일의 기간 밖 등 (TODO 214 D5)
   const [notice, setNotice] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
   const [preview, togglePreview] = usePreview();
-  // 날짜 · 제목 검사 (TODO 214 D5 · D14) — 미래 날짜는 막고, 과제 기간 밖은 알린다
+  // 날짜 · 제목 검사 (TODO 214 D5 · D14) — 미래 날짜는 막고, 이 일의 기간 밖은 알린다
   const todayDay = today();
   const dateError =
     dateProblem(date, "날짜") ??
     (date && date > todayDay ? `진행일지는 오늘(${todayDay}) 이후 날짜로 적을 수 없습니다 — 계획은 본문의 「계획」에 적습니다.` : null);
   const outsidePeriod =
     !dateError && date && ((period?.start && date < period.start) || (period?.due && date > period.due))
-      ? `과제 기간(${period?.start ?? "…"} ~ ${period?.due ?? "…"}) 밖의 날짜입니다 — 맞는지 확인해 주세요.`
+      ? `이 일의 기간(${period?.start ?? "…"} ~ ${period?.due ?? "…"}) 밖의 날짜입니다 — 맞는지 확인해 주세요.`
       : null;
   const titleError = titleProblem(title, "제목");
   const titleLeft = lengthHint(title, LIMITS.title);
@@ -491,7 +491,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
                 markDirty();
               }}
               placeholder="예: 30 · 환급은 -5"
-              title="이 일지에서 쓴 돈. 과제의 쓴 돈은 일지 쓴 돈의 합으로 채워집니다. 들어온 돈(환급 · 판매)은 앞에 - 를 붙입니다"
+              title="이 일지에서 쓴 돈. 일의 쓴 돈은 일지 쓴 돈의 합으로 채워집니다. 들어온 돈(환급 · 판매)은 앞에 - 를 붙입니다"
             />
             {spentError && <span className="form-warn">{spentError}</span>}
           </label>
@@ -714,12 +714,12 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           >
             {discarding ? "지우는 중…" : "닫기"}
           </button>
-          {/* 392 — 저장할 과제: [저장] 바로 앞(고르고 → 누른다는 읽는 순서). 다른 과제를 고르면 단추 글이 바뀌어 어디로 가는지 늘 보인다 */}
+          {/* 392 — 저장할 일: [저장] 바로 앞(고르고 → 누른다는 읽는 순서). 다른 일을 고르면 단추 글이 바뀌어 어디로 가는지 늘 보인다 */}
           {saveTargets && saveTargets.length > 0 && onSaveTo && (
             <label className={`save-to${saveTo && saveTo !== projectId ? " elsewhere" : ""}`} data-testid="entry-save-to">
-              저장할 과제
+              저장할 일
               <select value={saveTo ?? projectId} onChange={(event) => onSaveTo(event.target.value)}>
-                <option value={projectId}>이 과제 ({projectId})</option>
+                <option value={projectId}>이 일 ({projectId})</option>
                 {saveTargets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </label>

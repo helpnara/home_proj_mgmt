@@ -39,12 +39,12 @@ export default function VersionPanel({ path, onRestored }: { path: string; onRes
       ) : (
         <>
           <p className="hint">
-            고쳐 저장할 때마다 <b>직전 내용</b>이 남습니다. 되돌리기는 <b>본문만</b> 되돌립니다 — 과제명·상태·
+            고쳐 저장할 때마다 <b>직전 내용</b>이 남습니다. 되돌리기는 <b>본문만</b> 되돌립니다 — 일 이름·상태·
             담당 같은 정보는 지금 것 그대로입니다. 되돌리기도 하나의 저장이라, 되돌린 뒤에 다시 되돌릴 수 있습니다.
           </p>
           {hiddenCount > 0 && (
             <p className="hint version-folded">
-              과제명·상태 같은 <b>정보만 바뀐 저장 {hiddenCount}벌</b>은 본문이 같아 접어 두었습니다.{" "}
+              일 이름·상태 같은 <b>정보만 바뀐 저장 {hiddenCount}벌</b>은 본문이 같아 접어 두었습니다.{" "}
               <button className="linkish" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? "접기" : "펼치기"}
               </button>
@@ -79,7 +79,7 @@ export default function VersionPanel({ path, onRestored }: { path: string; onRes
                     onClick={async () => {
                       if (
                         !window.confirm(
-                          `${item.saved_at} 의 본문으로 되돌릴까요?\n\n과제명·상태 같은 정보는 지금 것 그대로입니다. 지금 내용도 버전으로 남습니다.`,
+                          `${item.saved_at} 의 본문으로 되돌릴까요?\n\n일 이름·상태 같은 정보는 지금 것 그대로입니다. 지금 내용도 버전으로 남습니다.`,
                         )
                       )
                         return;

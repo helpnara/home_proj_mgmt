@@ -253,7 +253,7 @@ export function toggleTask(text: string, line: number): string | null {
   return lines.join("\n");
 }
 
-// ── >> 과제 연결 (321 2단계) ─────────────────────────────────────────────────
+// ── >> 일 연결 (321 2단계) ─────────────────────────────────────────────────
 /** 커서 바로 앞이 `>>찾을말` 이면 {처음, 찾을말}. 빈칸 · 줄바꿈이 끼면 끝난 것 */
 export function linkQuery(text: string, caret: number): { from: number; query: string } | null {
   const head = text.slice(Math.max(0, caret - 40), caret);
@@ -262,7 +262,7 @@ export function linkQuery(text: string, caret: number): { from: number; query: s
   return { from: caret - m[0].length, query: m[1] };
 }
 
-/** `>>찾을말` 을 과제 링크로 — 파일에는 표준 마크다운 링크만 남는다(`[제목](#/projects/번호)`) */
+/** `>>찾을말` 을 일 링크로 — 파일에는 표준 마크다운 링크만 남는다(`[제목](#/projects/번호)`) */
 export function linkProject(text: string, caret: number, id: string, title: string): Edit | null {
   const q = linkQuery(text, caret);
   if (!q) return null;

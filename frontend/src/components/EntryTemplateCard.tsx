@@ -15,7 +15,7 @@ function filled(templates: Record<string, string>): Record<string, string> {
 /**
  * 진행일지 서식.
  *
- * 빈칸에서 시작하면 무엇을 적을지부터 고민하게 된다. 과제 속성마다 적는 것이
+ * 빈칸에서 시작하면 무엇을 적을지부터 고민하게 된다. 일의 속성마다 적는 것이
  * 다르므로(R&D 는 시험 조건, 투자는 검토 항목) 속성별로 따로 둘 수 있게 한다.
  * 비워 두면 공통 서식을, 공통도 비어 있으면 기본 서식을 쓴다.
  */
@@ -79,7 +79,7 @@ export default function EntryTemplateCard({ meta }: { meta: Meta }) {
         {target === "" ? (
           <> 비워 두면 아래 기본 서식을 씁니다.</>
         ) : (
-          <> <b>{label}</b> 과제에만 쓰입니다. 비워 두면 공통 서식을 씁니다.</>
+          <> <b>{label}</b> 일에만 쓰입니다. 비워 두면 공통 서식을 씁니다.</>
         )}
       </CardIntro>
       <textarea

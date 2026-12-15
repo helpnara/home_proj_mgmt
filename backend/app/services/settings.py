@@ -17,7 +17,7 @@ from ..config import get_settings
 FILENAME = "settings.json"
 
 # 빈 문자열이면 코드에 있는 기본 서식을 쓴다. 사용자가 채우면 그것이 우선한다.
-# 진행일지 서식은 과제 속성마다 다를 수 있어 사전으로 둔다 ("" 키가 공통 서식).
+# 진행일지 서식은 일의 속성마다 다를 수 있어 사전으로 둔다 ("" 키가 공통 서식).
 DEFAULTS: dict[str, Any] = {
     "author": "",
     "entry_templates": {},
@@ -25,12 +25,12 @@ DEFAULTS: dict[str, Any] = {
     # 가족 구성원. 표기 흔들림(권경락 / 권 경락)을 막고, 나중에 계정을 붙일 자리다.
     # [{"name": "권경락", "employee_id": "", "account": ""}]
     "people": [],
-    # 과제 속성 (TODO 100). **null 이면 아직 정한 적이 없다는 뜻**이고, 그때는 코드에 든
+    # 일의 속성 (TODO 100). **null 이면 아직 정한 적이 없다는 뜻**이고, 그때는 코드에 든
     # 기본 여섯을 쓴다. 빈 목록 `[]` 은 "속성을 쓰지 않는다" 는 **정한 값**이라 다르다 —
     # 둘을 같게 두면 속성을 다 뺀 가족에게 다음 실행에서 여섯이 되살아난다.
     # [{"key": "smart", "label": "스마트과제"}, …]
     "project_types": None,
-    # 과제 번호의 번호 앞 코드. 비우면 2026-001, "소재" 를 넣으면 2026-소재-001.
+    # 일 번호의 번호 앞 코드. 비우면 2026-001, "소재" 를 넣으면 2026-소재-001.
     # 여러 대표가 함께 쓰게 될 때 번호가 겹치지 않게 하는 자리다.
     "project_code": "",
     # 가족 주간 정리를 하는 요일 (0=월 … 6=일). 가족마다 다르다.
@@ -51,12 +51,12 @@ DEFAULTS: dict[str, Any] = {
     # 도구가 AI 를 부르지는 않는다 — 붙여넣기 좋은 글을 만들어 줄 뿐이다.
     "ai_prompt_prefix": "",
     "ai_prompt_suffix": "",
-    # 과제 분류 넷의 목록 (TODO 136). **null 이면 아직 정한 적이 없다** — 코드의 기본 목록을 쓴다.
+    # 일의 분류 넷의 목록 (TODO 136). **null 이면 아직 정한 적이 없다** — 코드의 기본 목록을 쓴다.
     # {"nature": [...], "category": [...], "delivery": [...], "cost_kind": [...]}
     "classifications": None,
     # 335 — 첨부 한 개의 최대 크기(MB). 넘으면 올리기 전에 거절한다 — 수 GB 파일 하나로 서버 PC 가 멈추지 않게
     "attach_max_mb": 2048,
-    # 369 — 정리 기준 주기(일). 마지막 정리에서 이 날수가 지나면 홈 "오래 정리되지 않은 과제" 에 서고, 주간 정리의 D+ 가 노랗게(두 배면 빨갛게)
+    # 369 — 정리 기준 주기(일). 마지막 정리에서 이 날수가 지나면 홈 "한동안 돌아보지 못한 일" 에 서고, 주간 정리의 D+ 가 노랗게(두 배면 빨갛게)
     "report_cycle_days": 30,   # 가정용 TODO 21 — 가족은 한 달에 한 번 정리(기업용 7일)
     # 백업에 첨부(assets)를 넣지 않는다 (TODO 202 · 197) — 첨부가 GB 단위면 백업이 조용히 실패했다.
     # 끄면(False, 기본) 지금처럼 전부 넣는다. 백업 서비스가 읽는다.
@@ -386,7 +386,7 @@ def current_author(explicit: str | None = None) -> str:
 def entry_template(project_type: str | None) -> str:
     """진행일지 기본 서식.
 
-    과제 속성별 서식이 있으면 그것을, 없으면 공통 서식을, 그것도 없으면
+    일의 속성별 서식이 있으면 그것을, 없으면 공통 서식을, 그것도 없으면
     코드에 든 기본값을 쓴다. 빈칸에서 시작하면 무엇을 적을지부터 고민하게 된다.
     """
     from ..config import DEFAULT_ENTRY_TEMPLATE
@@ -408,7 +408,7 @@ def report_template() -> str:
     return text if "{summary}" in text else DRAFT_TEMPLATE
 
 
-# ── 과제 분류 넷 · 접수 (TODO 136) ────────────────────
+# ── 일의 분류 넷 · 접수 (TODO 136) ────────────────────
 
 CLASSIFICATION_MAX_ITEMS = 20
 CLASSIFICATION_MAX_LEN = 30
@@ -447,7 +447,7 @@ def nature_list(items: list[str]) -> list[str]:
 
 
 def classified_type() -> str:
-    """분류 칸을 세우는 속성. 가정용 TODO 12 — 속성 목록에 스마트과제(`smart`)가 없으면 빈 글: 모든 과제가 분류 칸을 가진다."""
+    """분류 칸을 세우는 속성. 가정용 TODO 12 — 속성 목록에 스마트과제(`smart`)가 없으면 빈 글: 모든 일이 분류 칸을 가진다."""
     from ..config import CLASSIFIED_TYPE
 
     return CLASSIFIED_TYPE if CLASSIFIED_TYPE in type_keys() else ""
@@ -551,7 +551,7 @@ def normalize_people(value: object) -> list[dict[str, str]]:
                 # 구성원 목록에서 지우면 지난 성과가 "구성원 목록에 없는 이름" 이 되어 오타와 뒤섞인다.
                 "left_on": _left_on(item.get("left_on")),
                 "left_reason": _left_reason(item.get("left_reason")),
-                # 이 사람의 PC 주소 (TODO 233) — 여기서 온 요청은 이 사람으로 본다(담당 과제를 고칠 수 있다).
+                # 이 사람의 PC 주소 (TODO 233) — 여기서 온 요청은 이 사람으로 본다(담당 일을 고칠 수 있다).
                 # 손으로 고친 파일의 틀린 값은 말없이 뺀다(읽기는 멈추지 않는다) — 저장할 때의 검사는 check_people
                 "ips": _ips(item.get("ips")),
                 # 대표 (TODO 235) — 구성원 목록에 **한 명**. 손으로 고친 파일에 둘이면 먼저 나온 사람만
@@ -569,7 +569,7 @@ def normalize_people(value: object) -> list[dict[str, str]]:
 LEFT_REASONS = ("독립", "이사", "기타")
 LEGACY_LEFT_REASONS = ("전배", "퇴사")
 ACCEPTED_LEFT_REASONS = LEFT_REASONS + LEGACY_LEFT_REASONS
-# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(과제 · 기록 · 정리를 모두 고친다) · 보기만
+# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(일 · 기록 · 정리를 모두 고친다) · 보기만
 ROLES = ("admin", "member", "viewer")
 ROLE_LABELS = {"admin": "관리자", "member": "구성원", "viewer": "보기만"}
 
@@ -679,10 +679,10 @@ def add_person(name: str) -> list[dict[str, str]]:
     return save({"people": current})["people"]
 
 
-# ── 과제 번호 코드 ────────────────────────────────────
+# ── 일 번호 코드 ────────────────────────────────────
 
 def project_code() -> str:
-    """과제 번호에 넣을 번호 앞 코드. 비어 있으면 번호는 지금 형태 그대로다.
+    """일 번호에 넣을 번호 앞 코드. 비어 있으면 번호는 지금 형태 그대로다.
 
     손으로 고친 설정 파일의 틀린 코드는 load() 가 빈 코드로 읽고 `unreadable` 에 적는다 (TODO 214 F3).
     """
@@ -690,7 +690,7 @@ def project_code() -> str:
 
 
 # 번호 앞 코드는 **그대로 폴더 이름에 들어간다** (`2026-소재-001-제목`).
-# 과제명은 슬러그로 다듬어지지만 코드는 다듬지 않으므로, 여기서 막지 않으면
+# 일 이름은 슬러그로 다듬어지지만 코드는 다듬지 않으므로, 여기서 막지 않으면
 # 윈도우에서 폴더를 아예 만들지 못하는 이름이 된다.
 _CODE_FORBIDDEN = '/\\:*?"<>| \t\r\n'
 MAX_CODE_LEN = 20
@@ -702,7 +702,7 @@ _CODE_SHAPE = __import__("re").compile(r"[가-힣A-Za-z0-9]+")
 
 
 def validate_project_code(code: str) -> str:
-    """과제 번호에 쓸 번호 앞 코드를 검사한다 — 한글 · 영문 · 숫자 1~20자, 숫자만은 안 됨 (TODO 214 D16).
+    """일 번호에 쓸 번호 앞 코드를 검사한다 — 한글 · 영문 · 숫자 1~20자, 숫자만은 안 됨 (TODO 214 D16).
 
     막는 것:
       · 숫자만  — 일련번호와 구분되지 않는다
@@ -840,16 +840,16 @@ def effect_confirm_over() -> float | int:
     return value if _confirm_over_ok(value) else DEFAULTS["effect_confirm_over"]
 
 
-# ── 과제 속성 (TODO 100) ──────────────────────────────
+# ── 일의 속성 (TODO 100) ──────────────────────────────
 #
 # 속성은 오래 **코드에 박힌 다섯**이었다 (스마트과제·R&D·투자·기획보고·국책과제).
 # 가족마다 쓰는 말이 다르고, 하나 더하려면 개발자를 불러야 했다. 설정으로 옮긴다.
 #
 # 다루는 규칙 셋.
 #
-# 1. **열쇠(key)와 이름(label)을 나눈다.** 과제 파일에 남는 것은 열쇠고, 화면에 보이는
-#    것은 이름이다. 그래서 이름을 고쳐도 이미 만든 과제가 속성을 잃지 않는다.
-# 2. **쓰고 있는 속성은 뺄 수 없다.** 빼면 그 과제들이 색인에서 미지정이 된다.
+# 1. **열쇠(key)와 이름(label)을 나눈다.** 일 파일에 남는 것은 열쇠고, 화면에 보이는
+#    것은 이름이다. 그래서 이름을 고쳐도 이미 만든 일이 속성을 잃지 않는다.
+# 2. **쓰고 있는 속성은 뺄 수 없다.** 빼면 그 일들이 색인에서 미지정이 된다.
 #    몇 건이 쓰고 있는지 말해 주고, 옮겨 놓은 뒤에 빼게 한다 (API 가 막는다).
 # 3. **비워 두면 기본 여섯.** 설정 파일이 없는 vault, 예전 vault 가 그대로 열린다.
 
@@ -858,7 +858,7 @@ MAX_TYPES = 24
 
 
 def project_types() -> list[dict[str, str]]:
-    """과제 속성 목록 — 설정에 있으면 그것, 없으면 코드의 기본값.
+    """일의 속성 목록 — 설정에 있으면 그것, 없으면 코드의 기본값.
 
     **여기가 유일한 출처다.** 거르기 상자도, 대시보드 칩도, 홈의 속성별 표도,
     진행일지 서식의 속성별 갈래도 이 목록을 본다.
@@ -882,7 +882,7 @@ def project_types() -> list[dict[str, str]]:
 def default_project_types(fresh: bool) -> list[dict[str, str]]:
     """가정용 TODO 6 — 새로 설치한 집(설정 파일이 아직 없음)은 가족용 기본 속성, 기업용 판에서 갈아탄 집은 그때의 기본값 그대로.
 
-    사용자 결정(2026-12-07): *새로 설치할 때만* — 이미 쓰던 과제의 속성이 "목록에 없는 속성" 이 되지 않게.
+    사용자 결정(2026-12-07): *새로 설치할 때만* — 이미 쓰던 일의 속성이 "목록에 없는 속성" 이 되지 않게.
     설정 파일을 처음 만들 때 가족용 목록을 적어 두므로(save) 그 뒤로는 이 갈림이 바뀌지 않는다.
     """
     from .. import config
@@ -918,20 +918,20 @@ def validate_project_types(items: Any) -> list[dict[str, str]]:
     """화면이 보낸 속성 목록을 다듬는다.
 
     새로 더한 줄은 열쇠가 비어 있다 — 이름에서 지어 붙인다.
-    이미 있는 줄은 **열쇠를 그대로 둔다.** 그래야 이름만 고쳐도 과제가 속성을 잃지 않는다.
+    이미 있는 줄은 **열쇠를 그대로 둔다.** 그래야 이름만 고쳐도 일이 속성을 잃지 않는다.
     """
     if not isinstance(items, list):
-        raise ValueError("과제 속성 목록의 형태가 올바르지 않습니다.")
+        raise ValueError("일의 속성 목록의 형태가 올바르지 않습니다.")
     # 빈 목록은 **정한 값**이다 — 속성을 아예 안 쓰는 가족(TODO 100, 사용자 결정). 205 에서 막자는 안이 나왔으나 그 결정을 따른다.
     if len(items) > MAX_TYPES:
-        raise ValueError(f"과제 속성은 {MAX_TYPES}개까지 둘 수 있습니다.")
+        raise ValueError(f"일의 속성은 {MAX_TYPES}개까지 둘 수 있습니다.")
 
     found: list[dict[str, str]] = []
     keys: set[str] = set()
     labels: set[str] = set()
     for item in items:
         if not isinstance(item, dict):
-            raise ValueError("과제 속성 목록의 형태가 올바르지 않습니다.")
+            raise ValueError("일의 속성 목록의 형태가 올바르지 않습니다.")
         label = str(item.get("label") or "").strip()
         if not label:
             raise ValueError("속성 이름을 적어 주세요. 빈 이름은 둘 수 없습니다.")
@@ -944,7 +944,7 @@ def validate_project_types(items: Any) -> list[dict[str, str]]:
         key = str(item.get("key") or "").strip()
         if not key:
             key = _type_key(label, keys)
-        # 열쇠는 과제 파일 · 주소에 그대로 들어간다 — 경로 기호 · 공백은 받지 않는다 (TODO 205 ㉞)
+        # 열쇠는 일 파일 · 주소에 그대로 들어간다 — 경로 기호 · 공백은 받지 않는다 (TODO 205 ㉞)
         if any(mark in key for mark in ("/", "\\", "..")) or any(ch.isspace() for ch in key):
             raise ValueError(f"속성 열쇠에는 / \\ .. 와 공백을 쓸 수 없습니다: {key}")
         if key in keys:

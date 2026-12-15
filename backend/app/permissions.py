@@ -2,14 +2,14 @@
 
 사용자 결정(2026-11-03):
 
-* 구성원은 **본인이 담당인 과제**만 고친다 — 그중 **진행일지 · 첨부 · 과제 개요 본문** 만(②).
+* 구성원은 **본인이 담당인 일**만 고친다 — 그중 **진행일지 · 첨부 · 개요 본문** 만(②).
   상태 · 일정 · 금액 · 담당자 · 속성 · 분류 · 그룹 · 번호 · 보관 · 지우기 · 정리는 대표만(④).
-* 같은 과제라도 **남이 쓴 진행일지는 보기만**(③) — 고치고 지우는 것은 본인이 쓴 것만.
+* 같은 일이라도 **남이 쓴 진행일지는 보기만**(③) — 고치고 지우는 것은 본인이 쓴 것만.
 * 본인 면담은 **보기만**(⑤ — 고치는 것은 대표), 구성원역량 기록도 보기만(⑦).
 
 규칙은 **허용 목록**이다 — 여기 없는 쓰기는 모두 403. 끝점이 늘어도 구성원에게 저절로 열리지 않는다.
 담당인지 · 본인이 썼는지는 **서버가 색인에서** 본다(화면이 보낸 값을 믿지 않는다).
-과제 개요 PATCH 의 "본문만" 은 몸통을 읽어야 알 수 있어 `api/projects.py` 가 한 번 더 본다(`member_fields_ok`).
+개요 PATCH 의 "본문만" 은 몸통을 읽어야 알 수 있어 `api/projects.py` 가 한 번 더 본다(`member_fields_ok`).
 """
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from urllib.parse import unquote
 
 from .who import MEMBER, User
 
-DENIED = "담당 과제의 진행일지 · 첨부 · 개요 · 자기 역할과 돌아보기만 고칠 수 있습니다."
+DENIED = "담당 일의 진행일지 · 첨부 · 개요 · 자기 역할과 돌아보기만 고칠 수 있습니다."
 NOT_YOURS = "남이 쓴 진행일지는 고치거나 지울 수 없습니다 — 쓴 사람이나 관리자에게 말해 주세요."
-NOT_OWNER = "담당 과제만 고칠 수 있습니다 — 이 과제의 담당자가 아닙니다."
+NOT_OWNER = "담당 일만 고칠 수 있습니다 — 이 일의 담당자가 아닙니다."
 NOT_YOUR_ROW = "자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 돌아보기는 그 사람이나 관리자가 고칩니다."
-PROJECT_FIELDS_DENIED = "구성원은 과제 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 관리자가 고칩니다."
+PROJECT_FIELDS_DENIED = "구성원은 개요 본문만 고칠 수 있습니다 — 상태 · 일정 · 예산 · 담당자 같은 칸은 관리자가 고칩니다."
 
 # 구성원이 PATCH /api/projects/{id} 로 보낼 수 있는 칸
 MEMBER_PROJECT_FIELDS = frozenset({"body", "base_updated_at", "base_body_rev"})
@@ -38,17 +38,17 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments$"), "첨부 추가"),
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), "첨부 삭제"),
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
-    # 370 — 대표 메모에 답하기 — 담당 과제의 일지면(남이 쓴 일지여도) 답할 수 있다
+    # 370 — 대표 메모에 답하기 — 담당 일의 일지면(남이 쓴 일지여도) 답할 수 있다
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/answer$"), "메모에 답"),
     # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 대표 메모는 403)
     ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
     ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
     # 389 — 앞 단계에서 넘어온 할 일 닫기(체크 · 넘기지 않음) — **뒤 단계** 담당이면(원본이 앞 단계 파일이어도, 끝점이 앞 단계인지 본다)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/carried$"), "넘어온 할 일 닫기"),
-    # 390 — 진행일지를 다른 과제로 옮기기 · 다음 단계로 이어 쓰기 — 자기 일지 · 담당 과제(옮겨 갈 과제도 담당인지는 끝점이 본다)
+    # 390 — 진행일지를 다른 일로 옮기기 · 다음 단계로 이어 쓰기 — 자기 일지 · 맡은 일(옮겨 갈 일도 담당인지는 끝점이 본다)
     ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/move$"), "진행일지 옮기기"),
     ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/continue$"), "진행일지 이어 쓰기"),
-    # 365 — 담당 과제의 완료 · 보류 요청(진행일지 한 줄로 남는다)
+    # 365 — 담당 일의 완료 · 보류 요청(진행일지 한 줄로 남는다)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/request$"), "완료 · 보류 요청"),
     # 담당과 역할 · 회고 (TODO 237) — 자기 줄만(`person` 이 자기 이름)
     ("PUT", re.compile(r"^/api/projects/(?P<project>[^/]+)/contributions/(?P<person>[^/]+)$"), "역할 · 회고 수정"),
@@ -75,14 +75,14 @@ def owns(conn: sqlite3.Connection, project_id: str, name: str) -> bool:
 
 
 def member_projects(conn: sqlite3.Connection, name: str) -> list[str]:
-    """이 사람이 담당인 과제 번호 — 화면이 [수정] 단추를 세울 곳(`/api/me`)."""
+    """이 사람이 담당인 일 번호 — 화면이 [수정] 단추를 세울 곳(`/api/me`)."""
     return [row["project_id"] for row in conn.execute(
         "SELECT po.project_id FROM project_owner po JOIN project p ON p.id = po.project_id"
         " WHERE po.name = ? ORDER BY po.project_id", (name,))]
 
 
 def joined_projects(conn: sqlite3.Connection, name: str) -> list[str]:
-    """담당은 아니지만 [담당과 역할]에 이름이 있는 과제 번호 (TODO 454 — 팀원 화면에 "참여" 로 옅게 표시)."""
+    """담당은 아니지만 [담당과 역할]에 이름이 있는 일 번호 (TODO 454 — 팀원 화면에 "참여" 로 옅게 표시)."""
     return [row["project_id"] for row in conn.execute(
         "SELECT DISTINCT pc.project_id FROM project_contribution pc JOIN project p ON p.id = pc.project_id"
         " WHERE pc.name = ? AND NOT EXISTS (SELECT 1 FROM project_owner po WHERE po.project_id = pc.project_id AND po.name = ?)"
@@ -196,7 +196,7 @@ def leader_signature(people: list[dict]) -> tuple | None:
 
 
 # ── 가정용 TODO 5 — 구성원(로그인한 가족, who.FAMILY) ───────────────────────
-# 과제 · 진행일지 · 정리 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
+# 일 · 진행일지 · 정리 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
 # 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 구성원 목록)이 있다.
 FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 관리자에게 말해 주세요."
 FAMILY_BLOCKED_PREFIXES = ("/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",

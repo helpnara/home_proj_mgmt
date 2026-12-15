@@ -9,7 +9,7 @@ import { useNotifyError } from "../notify";
  *
  * `prompt()` 는 아무것도 검사하지 않아 `"가, 나"` 가 한 사람으로 굳고 `../x` 도 들어갔다. 여기서는
  * 서버와 같은 이름 규칙(쉼표 · `/ \ ..` · 줄바꿈 금지, 40자)을 칸 옆에 먼저 보이고, 구성원 목록 이름을 자동완성으로 내준다.
- * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(과제 담당 · 함께하는 곳)를 창 안에 보인다.
+ * 서버가 답하면 **종류별로 무엇을 몇 건 바꿨는지**(일의 담당 · 함께하는 곳)를 창 안에 보인다.
  */
 export interface NameDialogProps {
   title: string;
@@ -147,11 +147,11 @@ export default function NameDialog({
 
 /** 서버가 준 종류별 수의 이름 (TODO 214 D9) — 모양이 달라도(묶음 `counts` 또는 평평한 칸) 읽는다 */
 const KIND_LABELS: [string[], string][] = [
-  [["projects", "owners", "project_owners"], "과제 담당"],
+  [["projects", "owners", "project_owners"], "일의 담당"],
   [["partners", "partner_people", "partner_persons"], "함께하는 곳 담당"],
 ];
 
-/** 결과를 "과제 담당 3건 · 함께하는 곳 담당 2건" 처럼 */
+/** 결과를 "일의 담당 3건 · 함께하는 곳 담당 2건" 처럼 */
 export function changeCounts(result: unknown): string {
   const body = (result ?? {}) as Record<string, unknown>;
   const counts = body.counts && typeof body.counts === "object" ? (body.counts as Record<string, unknown>) : null;
@@ -164,8 +164,8 @@ export function changeCounts(result: unknown): string {
       found = read(counts?.[key]) ?? (key === "projects" || key === "owners" ? null : read(body[key]));
       if (found !== null) break;
     }
-    // 과제 수는 예전부터 `count` 로 온다
-    if (found === null && label === "과제 담당") found = read(body.count);
+    // 일의 수는 예전부터 `count` 로 온다
+    if (found === null && label === "일의 담당") found = read(body.count);
     if (found) parts.push(`${label} ${found}건`);
   }
   return parts.length > 0 ? parts.join(" · ") : "바꾼 기록이 없습니다";

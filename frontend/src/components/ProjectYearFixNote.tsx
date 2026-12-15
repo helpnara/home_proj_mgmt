@@ -5,8 +5,8 @@ import type { Project, YearFix } from "../types";
 /**
  * 번호의 연도가 시작일과 어긋났다는 알림 (TODO 95).
  *
- * 지난해 과제를 올해 뒤늦게 등록하면 그때까지는 `2026-…` 이 붙었다. 연도를 가르는 기준이
- * **번호 앞 네 자리**라, 그 과제는 홈·대시보드·목록에서 전부 올해 것으로 세인다.
+ * 지난해 일을 올해 뒤늦게 등록하면 그때까지는 `2026-…` 이 붙었다. 연도를 가르는 기준이
+ * **번호 앞 네 자리**라, 그 일은 홈·대시보드·목록에서 전부 올해 것으로 세인다.
  * 만들 때는 이제 시작일을 보지만, **시작일을 나중에 채우거나 고치는 일**이 남는다.
  *
  * 그때 번호를 소리 없이 따라 움직이게 하지 않는다 — 번호는 이미 정리 자리에서 불린
@@ -34,8 +34,8 @@ export function YearFixNote({ project, onMoved }: { project: Project; onMoved: (
   return (
     <div className="year-fix">
       <span className="year-fix-text">
-        과제 번호는 <b>{plan.from_year}년</b>인데 시작일은 <b>{plan.to_year}년</b>입니다.
-        번호의 연도는 <b>시작 연도</b>라, 이대로 두면 이 과제가 {plan.from_year}년 것으로 세입니다.
+        일 번호는 <b>{plan.from_year}년</b>인데 시작일은 <b>{plan.to_year}년</b>입니다.
+        번호의 연도는 <b>시작 연도</b>라, 이대로 두면 이 일이 {plan.from_year}년 것으로 세입니다.
         {plan.renumbered && (
           <> 옮기면 일련번호도 {plan.to_year}년의 다음 번호로 다시 붙습니다.</>
         )}
@@ -45,8 +45,8 @@ export function YearFixNote({ project, onMoved }: { project: Project; onMoved: (
         disabled={busy}
         onClick={async () => {
           const ok = window.confirm(
-            `과제 번호를 ${plan.id} → ${plan.new_id} 로 옮깁니다.\n\n` +
-              "과제 폴더 이름도 함께 바뀝니다. 진행일지·정리·첨부는 폴더째 따라옵니다.\n" +
+            `일 번호를 ${plan.id} → ${plan.new_id} 로 옮깁니다.\n\n` +
+              "일 폴더 이름도 함께 바뀝니다. 진행일지·정리·첨부는 폴더째 따라옵니다.\n" +
               "다만 이미 정리 문서에 적어 둔 옛 번호는 그대로 남습니다.\n\n계속할까요?",
           );
           if (!ok) return;

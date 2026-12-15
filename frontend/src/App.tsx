@@ -29,7 +29,7 @@ import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
 
 type Route =
-  // 홈이 `#/` 를 쓰고, 과제 목록은 `#/projects` 로 내려간다 (TODO 56).
+  // 홈이 `#/` 를 쓰고, 우리집일은 `#/projects` 로 내려간다 (TODO 56).
   // 기준 연도 · 기간은 주소에 (TODO 210 ④)
   | { name: "home"; query: string }
   // 목록 화면은 거른 조건을 주소에 두고 그대로 돌려받는다 (nav.ts).
@@ -38,7 +38,7 @@ type Route =
   | { name: "search"; query: string; back: string | null }
   | { name: "reports"; query: string }
   | { name: "history"; query: string }
-  // 다년도 과제 로드맵 (TODO 174)
+  // 다년도 일 로드맵 (TODO 174)
   | { name: "roadmap"; query: string }
   | { name: "settings"; back: string | null; query: string }
   | { name: "help" };
@@ -62,7 +62,7 @@ function readRoute(): Route {
     const entryId = params.get("entry");
     return {
       name: "project",
-      // 브라우저는 주소의 한글을 `%ED%8C%80` 처럼 바꿔 돌려준다. 그대로 쓰면 번호 앞 코드에 한글이 든 과제
+      // 브라우저는 주소의 한글을 `%ED%8C%80` 처럼 바꿔 돌려준다. 그대로 쓰면 번호 앞 코드에 한글이 든 일
       // (`2026-ABC가족-001`)에서 화면이 쓰는 번호와 서버가 준 번호가 **서로 다른 글자**가 된다 — v7 B-6 에서
       // "작성 중이던 기록 있음" 이 안 뜬 까닭이 이것이었다(보관은 한글 번호로, 표시는 바뀐 번호로 찾았다). 접수처럼 풀어 쓴다.
       id: safeDecode(path.slice("projects/".length)),
@@ -92,7 +92,7 @@ function readRoute(): Route {
 const ROLE_NAMES: Record<string, string> = { leader: "관리자", family: "구성원", viewer: "보기만" };
 const ROLE_TITLES: Record<string, string> = {
   leader: "로그인한 관리자 — 서버 운영(데이터 위치 · 업데이트 · 되살리기)만 빼고 모두",
-  family: "로그인한 구성원 — 과제 · 기록 · 정리를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
+  family: "로그인한 구성원 — 일 · 기록 · 정리를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
   viewer: "로그인한 보기만 — 읽기만 합니다",
 };
 
@@ -158,7 +158,7 @@ export default function App() {
   // 화면을 옮기면 맨 위에서 시작한다.
   //
   // 해시 이동은 같은 문서 안에서 일어나 **스크롤이 그대로 남는다.** 그래서 목록을 한참
-  // 내려보다 과제를 열면 상세가 중간부터 보였다. 옮긴 화면은 처음부터 보여야 한다.
+  // 내려보다 일을 열면 상세가 중간부터 보였다. 옮긴 화면은 처음부터 보여야 한다.
   //
   // 다만 정리·진행일지를 지정해 여는 경우(`?report=` `?entry=`)는 건드리지 않는다 —
   // 그쪽은 해당 문서 자리로 데려가는 것이 목적이고(util.ts scrollEditorIntoView),
@@ -259,7 +259,7 @@ export default function App() {
         setMe(who ?? { role: loaded.readonly ? "viewer" : "owner", name: "", projects: [], ip: "", share: false });
         setMeInfo(getMe());
         // 읽기 전용 공유 (191) — 화면이 서기 **전에** body 에 건다. 자식 화면의 effect 가 부모보다 먼저 돌기 때문이다.
-        // 구성원이 담당 과제를 고치는 중이면(ProjectDetail 이 readonly 를 뗐다, TODO 233) 다시 걸지 않는다 — 저장 뒤 meta 를 다시 읽어도 단추가 사라지지 않게
+        // 구성원이 담당 일을 고치는 중이면(ProjectDetail 이 readonly 를 뗐다, TODO 233) 다시 걸지 않는다 — 저장 뒤 meta 를 다시 읽어도 단추가 사라지지 않게
         document.body.classList.toggle("readonly", Boolean(loaded.readonly) && !document.body.classList.contains("member-editing"));
         applyServerLimits(loaded.limits); // 364 — 입력 한도는 서버의 것
         setMeta(loaded);
@@ -288,7 +288,7 @@ export default function App() {
       api.meta()
         .then((loaded) => setMeta((now) => (now && JSON.stringify(now) === JSON.stringify(loaded) ? now : loaded)))
         .catch(() => undefined);
-      // 가정용 TODO 30 (기업용 463) — 이름으로 로그인한 화면의 "내 과제 · 참여 과제"도 다시 받는다(그사이 맡거나 넘겨준 과제)
+      // 가정용 TODO 30 (기업용 463) — 이름으로 로그인한 화면의 "내 일 · 참여 일"도 다시 받는다(그사이 맡거나 넘겨준 일)
       api.me().then((who) => { if (who) setMe(who); }).catch(() => undefined);
     };
     window.addEventListener("focus", refresh);
@@ -299,7 +299,7 @@ export default function App() {
     };
   }, []);
 
-  // 브라우저 탭 제목 (TODO 169) — 과제를 여러 탭으로 열어도 구분되게. 과제 화면은
+  // 브라우저 탭 제목 (TODO 169) — 일을 여러 탭으로 열어도 구분되게. 일 화면은
   // 제목을 알고 나서 스스로 고친다(pageTitle).
   useEffect(() => {
     if (route.name === "project") return;
@@ -342,9 +342,9 @@ export default function App() {
             홈
           </a>
           <a href="#/projects" className={route.name === "list" ? "active" : undefined}>
-            과제목록
+            우리집일
           </a>
-          {/* 다년도 과제의 줄기를 한 화면에 (TODO 174) — 과제목록 바로 뒤: 과제를 다른 모양으로 보는 자리다 */}
+          {/* 다년도 일의 줄기를 한 화면에 (TODO 174) — 우리집일 바로 뒤: 일을 다른 모양으로 보는 자리다 */}
           <a href="#/roadmap" className={route.name === "roadmap" ? "active" : undefined}>
             로드맵
           </a>
@@ -369,7 +369,7 @@ export default function App() {
             event.preventDefault();
             setPreviewOpen(false);
             const query = term.trim();
-            // 검색어를 비우고 누르면 검색을 그만두는 것이므로 과제 목록으로 돌려보낸다.
+            // 검색어를 비우고 누르면 검색을 그만두는 것이므로 우리집일으로 돌려보낸다.
             window.location.hash = query ? `#/search?q=${encodeURIComponent(query)}` : "#/projects";
           }}
         >
@@ -448,9 +448,9 @@ export default function App() {
       {meta.readonly && meInfo.role === "member" ? (
         // 구성원 PC (TODO 233) — 누구로 알아봤는지 · 무엇을 고칠 수 있는지
         <div className="readonly-band member-band" role="status">
-          <b>{meInfo.name}</b> 님으로 접속 — 담당 과제 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
+          <b>{meInfo.name}</b> 님으로 접속 — 맡은 일 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
           다른 것은 보기만 됩니다.
-          {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 과제 보기 →</a>}
+          {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 일 보기 →</a>}
         </div>
       ) : meta.readonly && meInfo.login ? (
         <div className="readonly-band" role="status">
@@ -477,7 +477,7 @@ export default function App() {
         {/* 화면 하나가 그리다 멈춰도 메뉴는 살아 있게 (TODO 166) */}
         <ErrorBoundary resetKey={screenKey}>
         {route.name === "project" && (
-          // 과제가 바뀌면 부품을 새로 세운다 — 열어 둔 편집 상태가 다른 과제로 새지 않게 (TODO 207, 접수 상세와 같이)
+          // 일이 바뀌면 부품을 새로 세운다 — 열어 둔 편집 상태가 다른 일로 새지 않게 (TODO 207, 접수 상세와 같이)
           <ProjectDetail
             key={route.id}
             projectId={route.id}

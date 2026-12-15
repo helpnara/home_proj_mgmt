@@ -15,13 +15,13 @@ export function daysUntil(due: string | null | undefined): number | null {
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
-/** 끝난 과제 — 마감이 지났다고 경고할 이유가 없다. */
+/** 끝난 일 — 마감이 지났다고 경고할 이유가 없다. */
 const FINISHED_STATUSES = new Set(["done", "dropped"]);
 
 /**
  * 마감 표시.
  * 빨간 초과 표시는 "기한이 지났는데 아직 못 끝냈다"는 경고이므로,
- * 이미 끝난 과제(완료·중단)에는 띄우지 않는다. 그래야 진짜 늦은 과제가 눈에 띈다.
+ * 이미 끝난 일(완료·중단)에는 띄우지 않는다. 그래야 진짜 늦은 일이 눈에 띈다.
  * 보류는 멈춰 있을 뿐 끝난 것이 아니라서 그대로 경고한다.
  */
 /**
@@ -40,7 +40,7 @@ export function dueLabel(
   const days = daysUntil(due);
   if (days === null) return null;
   if (status && FINISHED_STATUSES.has(status)) return null;
-  if (days < 0) return { text: -days >= 365 ? `${sinceText(-days)} 초과` : `D+${-days} 초과`, tone: "danger" };
+  if (days < 0) return { text: -days >= 365 ? `${sinceText(-days)} 지남` : `D+${-days} 지남`, tone: "danger" };
   if (days === 0) return { text: "D-day", tone: "danger" };
   if (days <= 7) return { text: `D-${days}`, tone: "warn" };
   return { text: `D-${days}`, tone: "muted" };
@@ -90,7 +90,7 @@ export function scrollEditorIntoView(
   });
 }
 
-/** 과제 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다 (backend/app/config.py 와 같은 값). */
+/** 일 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다 (backend/app/config.py 와 같은 값). */
 export const EFFECT_UNIT = "만원";
 
 /**
@@ -98,8 +98,8 @@ export const EFFECT_UNIT = "만원";
  *
  * 예산과 쓴 돈은 시점이 다른 별개의 값이다. 둘 다 있으면 `1.2 → 1.4` 로 나란히
  * 보여 "예상은 얼마였고 실제로 얼마였나"가 한눈에 들어오게 한다.
- * 아무것도 안 적힌 과제는 null 을 돌려주고, 화면에서는 아예 그리지 않는다 —
- * "0"으로 적으면 실제로 예산이 0인 과제와 구분되지 않는다.
+ * 아무것도 안 적힌 일은 null 을 돌려주고, 화면에서는 아예 그리지 않는다 —
+ * "0"으로 적으면 실제로 예산이 0인 일과 구분되지 않는다.
  */
 /**
  * 금액 한 숫자를 글자로 — **어디서나 소수 첫째 자리, 끝의 0 도 적는다** (TODO 156).
@@ -233,7 +233,7 @@ export function useLatest(): () => () => boolean {
 /**
  * 입력 양식의 Enter 규칙 (TODO 211 ⑥) — **한 줄 칸에서 누른 Enter** 인가.
  * 여러 줄 칸(textarea) · 단추 · 선택 상자 · 체크 · 한글 조합 중(IME) · Shift/Ctrl/Alt 와 함께면 아니다.
- * 목록에 줄을 더하는 칸(하기로 한 것 · 선행 과제)은 `data-enter="add"` 로 표시해 따로 다룬다.
+ * 목록에 줄을 더하는 칸(하기로 한 것 · 앞선 일)은 `data-enter="add"` 로 표시해 따로 다룬다.
  */
 export function isPlainEnter(event: React.KeyboardEvent): boolean {
   if (event.key !== "Enter" || event.defaultPrevented) return false;

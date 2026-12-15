@@ -8,7 +8,7 @@ import type { OpenTask } from "../types";
 /**
  * 앞 단계에서 넘어온 확인 사항 (TODO 389).
  *
- * 다년도 과제에서 앞 단계를 완료 · 중단하면 거기 남은 할 일(`- [ ]`)이 뒤 단계 과제 머리에 이어 보인다. 복사가 아니라
+ * 다년도 일에서 앞 단계를 완료 · 중단하면 거기 남은 할 일(`- [ ]`)이 뒤 단계 일의 머리에 이어 보인다. 복사가 아니라
  * **원본 줄 그대로** — [완료] · [넘기지 않음]은 앞 단계 파일의 그 줄에 적는다(뒤 단계가 여럿이면 한 곳에서 닫아도 모두에서 사라진다).
  * 처음에는 접어 두고 건수만(습관적으로 남긴 할 일이 많을 수 있다).
  */
@@ -54,7 +54,7 @@ export default function CarriedTasks({ projectId, refreshKey }: { projectId: str
             <li key={`${task.from_project}-${task.entry_id ?? "o"}-${task.line}`}>
               <span className="tag" title={task.from_title}>{task.from_project}</span>{" "}
               <a href={projectLink(task.from_project!, task.entry_id ? { entry: String(task.entry_id) } : undefined)}
-                title={`${task.from_title} · ${task.entry_id ? task.entry_title : "과제 개요"} — 원본으로`}>
+                title={`${task.from_title} · ${task.entry_id ? task.entry_title : "개요"} — 원본으로`}>
                 ☐ {task.text}
               </a>
               <span className="muted"> · {task.date ?? "개요"}</span>

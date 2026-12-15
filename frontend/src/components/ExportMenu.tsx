@@ -28,7 +28,7 @@ const OPTIONS = [
   },
   {
     key: "backup",
-    label: "과제 폴더 백업 (zip)",
+    label: "일 폴더 백업 (zip)",
     hint: "원본 폴더 구조 그대로 내려받습니다.",
     query: "format=backup",
   },
@@ -37,7 +37,7 @@ const OPTIONS = [
 type Making = { job: string; label: string; started: number; task: RunningTask | null; seen: boolean; finished: boolean };
 
 /**
- * 과제 내보내기 (TODO 268 — 진행 표시). 예전에는 누르면 메뉴만 닫히고, 서버가 zip 을 다 만들 때까지 화면에 아무 변화가 없어
+ * 일 내보내기 (TODO 268 — 진행 표시). 예전에는 누르면 메뉴만 닫히고, 서버가 zip 을 다 만들 때까지 화면에 아무 변화가 없어
  * 다시 누르게 됐다. 이제 링크에 `job` 표를 붙이고 `/api/running?key=` 를 1초마다 보아 "zip 만들기 n / N · 크기 · 남은 시간" 을
  * 메뉴 안에 보이고, 다 만들면 "내려받기를 시작했습니다" 로 바꾼다. 받는 것은 지금처럼 브라우저가 한다(링크).
  */
@@ -96,7 +96,7 @@ export default function ExportMenu({ projectId }: Props) {
           </label>
           <ul>
             {OPTIONS.map((option) => (
-              // 과제 폴더 백업은 서버 PC 에서만 — 바깥(읽기 전용 · 구성원)에서는 서버가 403 이라 항목을 숨긴다 (TODO 238 ③)
+              // 일 폴더 백업은 서버 PC 에서만 — 바깥(읽기 전용 · 구성원)에서는 서버가 403 이라 항목을 숨긴다 (TODO 238 ③)
               <li key={option.key} {...(option.key === "backup" ? { "data-write": true, "data-owner-only": true } : {})}>
                 <a
                   href={`/api/projects/${projectId}/export?${option.query}${

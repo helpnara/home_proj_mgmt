@@ -8,7 +8,7 @@ import CardIntro from "./CardIntro";
 import IconTitle from "./IconTitle";
 
 /**
- * 과제 하나만 되살리기 (TODO 371 · 전수 검토 D9) — 전체 백업 · 과제 백업 ZIP 에서 과제 하나를 골라 지금 데이터에 넣는다.
+ * 일 하나만 되살리기 (TODO 371 · 전수 검토 D9) — 전체 백업 · 일 백업 ZIP 에서 일 하나를 골라 지금 데이터에 넣는다.
  * 같은 번호가 있으면 [새 번호로](함께 둔다) 또는 [덮어쓰기](지금 것은 삭제 보관함으로). 서버 PC(관리자)에서만.
  */
 export default function RestoreProjectCard() {
@@ -50,7 +50,7 @@ export default function RestoreProjectCard() {
     try {
       const result = await api.applyProjectRestore(token, chosen.key, chosen.exists ? mode : "new");
       const text = result.renumbered
-        ? `${result.from_id} 를 새 번호 ${result.id} 로 되살렸습니다 — 지금 있던 과제는 그대로입니다.`
+        ? `${result.from_id} 를 새 번호 ${result.id} 로 되살렸습니다 — 지금 있던 일은 그대로입니다.`
         : result.replaced
           ? `${result.id} 를 백업의 것으로 바꿨습니다 — 바꾸기 전 것은 설정 › 삭제 보관함에 있습니다.`
           : `${result.id} 를 되살렸습니다.`;
@@ -68,10 +68,10 @@ export default function RestoreProjectCard() {
 
   return (
     <div className="card restore-project-card" data-testid="restore-project-card">
-      <IconTitle icon={ArchiveRestore}>과제 하나만 되살리기</IconTitle>
+      <IconTitle icon={ArchiveRestore}>일 하나만 되살리기</IconTitle>
       <CardIntro id="restore-project">
-        전체 백업 ZIP 이나 과제 백업 ZIP(과제 상세 › 내보내기 › 원본 폴더 그대로)에서 <b>과제 하나만</b> 골라 지금 데이터에 넣습니다.
-        다른 과제는 건드리지 않습니다. 같은 번호가 있으면 <b>새 번호로</b>(둘 다 둠) 또는 <b>덮어쓰기</b>(지금 것은 삭제 보관함으로)를 고릅니다.
+        전체 백업 ZIP 이나 일 백업 ZIP(일 화면 › 내보내기 › 원본 폴더 그대로)에서 <b>일 하나만</b> 골라 지금 데이터에 넣습니다.
+        다른 일은 건드리지 않습니다. 같은 번호가 있으면 <b>새 번호로</b>(둘 다 둠) 또는 <b>덮어쓰기</b>(지금 것은 삭제 보관함으로)를 고릅니다.
         합친 문서 · HTML 내보내기는 원본이 아니라 되살릴 수 없습니다.
       </CardIntro>
       <label className="stack-label">
@@ -85,7 +85,7 @@ export default function RestoreProjectCard() {
           {items.length > 8 && (
             <input type="search" placeholder="번호 · 제목으로 찾기" value={find} onChange={(event) => setFind(event.target.value)} />
           )}
-          <ul className="restore-project-list" role="radiogroup" aria-label="되살릴 과제">
+          <ul className="restore-project-list" role="radiogroup" aria-label="되살릴 일">
             {shown.map((item) => (
               <li key={item.key || item.id}>
                 <label>
@@ -105,7 +105,7 @@ export default function RestoreProjectCard() {
           )}
           <div className="form-actions">
             <button disabled={busy || !chosen} onClick={() => void apply()} data-testid="restore-project-apply">
-              {busy ? "되살리는 중…" : "이 과제 되살리기"}
+              {busy ? "되살리는 중…" : "이 일 되살리기"}
             </button>
           </div>
         </>

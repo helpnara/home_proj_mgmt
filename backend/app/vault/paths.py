@@ -98,7 +98,7 @@ def validate_date(value: object, default: str | None = None) -> str:
     """YYYY-MM-DD 만 받아들인다.
 
     날짜는 파일명과 폴더명에 그대로 들어가므로, 검증하지 않으면
-    "../../" 같은 값이 과제 폴더 밖에 파일을 만들 수 있다.
+    "../../" 같은 값이 일 폴더 밖에 파일을 만들 수 있다.
     """
     from datetime import date as date_cls
 

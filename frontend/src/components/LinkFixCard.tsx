@@ -74,7 +74,7 @@ export default function LinkFixCard() {
       <CardIntro id="link-fix">
         이름에 <b>공백이나 괄호</b>가 있는 첨부는 예전에 넣은 링크가 그 자리에서 끊겨 그림이
         안 뜹니다. 지금은 넣을 때 <code>&lt;…&gt;</code> 로 감싸므로 새 문서는 괜찮고, 이미 쌓인
-        문서만 여기서 한 번에 고칩니다. 고치는 것은 <b>이 과제의 실제 첨부를 가리키는 링크뿐</b>이고,
+        문서만 여기서 한 번에 고칩니다. 고치는 것은 <b>이 일의 실제 첨부를 가리키는 링크뿐</b>이고,
         본문의 다른 글은 건드리지 않습니다.
       </CardIntro>
 
@@ -92,7 +92,7 @@ export default function LinkFixCard() {
         <span className="hint">확정된 정리는 "그때 무엇을 정리했는가"라 기본으로 두지 않습니다.</span>
       </label>
 
-      {/* 과제가 많으면 오래 — 과제 n / N (TODO 268) */}
+      {/* 일이 많으면 오래 — 일 n / N (TODO 268) */}
       <RunningLine active={busy} runKey="link-fix" label={applying ? "첨부 링크 고치기" : "첨부 링크 세기"} />
 
       {report && (

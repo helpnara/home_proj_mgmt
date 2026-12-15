@@ -16,14 +16,14 @@ import { MarkdownBody, hasWaitingMemo, splitMemos } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
-/** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
+/** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectTimeline({ v }: { v: DetailView }) {
   const {
     projectId, meta, onMetaChange, changed, project, change, changeOn, entries, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, setDraftEntryId, editingEntryId, setEditingEntryId, setExpandedIds, expandAll, setExpandAll, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, load, editingNow, editGate, current, entryBase, needle, visibleEntries, latestReportBoundary, AUTO_OPEN, isOpen, collapsedCount, filesByEntry,
   } = v;
   // 390 — [옮기기] 창을 연 일지
   const [moving, setMoving] = useState<Entry | null>(null);
-  // 390 ① — 새 일지를 저장할 과제(기본은 이 과제). 다음 단계가 있을 때만 고르는 칸이 선다
+  // 390 ① — 새 일지를 저장할 일(기본은 이 일). 다음 단계가 있을 때만 고르는 칸이 선다
   const [saveTo, setSaveTo] = useState(projectId);
   const [lineage, setLineage] = useState<{ id: string; title: string; relation: string }[]>([]);
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   )}
                   {!entry.reported_on && (
                     <span className="tag unreported" title="아직 확정된 정리에 담기지 않았습니다.">
-                      미정리
+                      아직 정리 전
                     </span>
                   )}
                   {entry.spent != null && (
@@ -165,9 +165,9 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
                   </button>
-                  {/* 390 — 다른 과제(다음 단계)로 옮기기 · 이어 쓰기 */}
+                  {/* 390 — 다른 일(다음 단계)로 옮기기 · 이어 쓰기 */}
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost"
-                    title="다른 과제(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
+                    title="다른 일(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
                     옮기기
                   </button>
                   <button
@@ -255,20 +255,20 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
           {needle && <span className="muted"> · 찾은 것 {visibleEntries.length}건</span>}
           {onlyUnreported && !needle && (
             <button className="linkish small" onClick={() => setOnlyUnreported(false)}>
-              · 미정리만 보는 중 — 모두 보기
+              · 아직 정리 전인 기록만 보는 중 — 모두 보기
             </button>
           )}
         </h2>
         <div className="timeline-actions">
-          {/* 이 과제 안에서만 찾는다. 상단 검색은 전체를 훑지만, 여기서는
-              "이 과제의 그 기록" 하나를 찾는 일이 더 흔하다 (TODO 68). */}
+          {/* 이 일 안에서만 찾는다. 상단 검색은 전체를 훑지만, 여기서는
+              "이 일의 그 기록" 하나를 찾는 일이 더 흔하다 (TODO 68). */}
           <input
             type="search"
             className="entry-find"
             value={entryFind}
             onChange={(event) => setEntryFind(event.target.value)}
-            placeholder="이 과제에서 찾기"
-            aria-label="이 과제의 진행일지에서 찾기"
+            placeholder="이 일에서 찾기"
+            aria-label="이 일의 진행일지에서 찾기"
           />
           {collapsedCount > 0 && !needle && (
             <button className="ghost small" onClick={() => setExpandAll((value) => !value)}>
@@ -281,18 +281,18 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
               작성 중이던 기록 있음
             </span>
           )}
-          {/* 317 — 다른 창에서 이 과제에 새 기록을 쓰는 중 */}
+          {/* 317 — 다른 창에서 이 일에 새 기록을 쓰는 중 */}
           <PencilBadge people={editingNow.get(`entry:new-${projectId}`)} label="새 기록 쓰는 중" />
           <button onClick={() => setCreatingEntry(true)}>기록 추가</button>
         </div>
       </div>
 
-      {/* 390 — 다른 과제로 옮긴 일지의 흔적 */}
+      {/* 390 — 다른 일로 옮긴 일지의 흔적 */}
       {(project?.moved_entries?.length ?? 0) > 0 && (
         <ul className="moved-trail" data-testid="moved-trail">
           {project!.moved_entries!.map((item, index) => (
             <li key={`${item.to}-${item.date}-${index}`}>
-              → {item.date} · {item.title} — 옮겨 간 과제: <a href={projectLink(item.to)}>{item.to} {item.to_title}</a> ({item.at} 옮김)
+              → {item.date} · {item.title} — 옮겨 간 일: <a href={projectLink(item.to)}>{item.to} {item.to_title}</a> ({item.at} 옮김)
             </li>
           ))}
         </ul>
@@ -325,7 +325,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
               setCreatingEntry(false);
               setEntrySeed(null);
               setDraftEntryId(null);
-              // 390 ① — 다른 과제(다음 단계)를 골랐으면 저장한 뒤 그리로 옮긴다
+              // 390 ① — 다른 일(다음 단계)를 골랐으면 저장한 뒤 그리로 옮긴다
               if (saveTo !== projectId) {
                 const to = saveTo;
                 void api.moveEntry(entry.id, to).then((done) => {
@@ -333,7 +333,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                     label: "되돌리기", run: async () => { await api.moveEntry(done.id, projectId); load(); },
                   });
                   load();
-                }).catch((err: Error) => notifyError(`이 과제에 저장했습니다 — 옮기지 못했습니다: ${err.message}`));
+                }).catch((err: Error) => notifyError(`이 일에 저장했습니다 — 옮기지 못했습니다: ${err.message}`));
               }
             } else {
               setDraftEntryId(entry.id);
@@ -349,7 +349,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
           <Fragment key={entry.id}>
             {/* 선은 **가장 최근 정리 하나만** 긋는다 (TODO 35).
                 정리마다 그으면 이력이 쌓일수록 선이 늘어 정작 경계가 안 보인다.
-                그 아래에서 개별 기록의 정리 여부는 각 기록의 [미정리] 딱지가 말해 준다. */}
+                그 아래에서 개별 기록의 정리 여부는 각 기록의 [아직 정리 전] 딱지가 말해 준다. */}
             {entry.id === latestReportBoundary && (
               <li className="report-marker" aria-hidden="true">
                 <span>여기까지 {entry.reported_on} 정리함</span>

@@ -12,9 +12,9 @@ import { DoneCard } from "./DoneCard";
 
 /**
  * 담당과 역할 (TODO 237 · 239) — 사람마다 역할 · 맡은 부분 · 보유 기술(도구) · 담당 기간 · 회고(내가 한 일 · 결과).
- * 회고는 둘 — 배경 · 목적은 과제 개요에 있어 담당자마다 적지 않는다(239 ⑤).
+ * 회고는 둘 — 배경 · 목적은 개요에 있어 담당자마다 적지 않는다(239 ⑤).
  *
- * 구성원이 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료다. 업무 이력 한 줄은 **과제 · 기간 · 내 역할 · 내가 한 일 · 성과**인데,
+ * 구성원이 나중에 본인의 업무 이력 · 성과를 정리할 때의 재료다. 업무 이력 한 줄은 **일 · 기간 · 내 역할 · 내가 한 일 · 성과**인데,
  * 담당자 명단만으로는 셋을 알 수 없다. 화면 · 내보내기는 나중에 붙여도 되지만 **기록은 지금부터 쌓지 않으면 되살릴 수 없다.**
  *
  * * 대표는 누구 줄이든, 구성원은 **자기 줄만** 고친다(담당 기간은 대표). 숨기는 것은 편의 — 막는 것은 서버다.
@@ -67,7 +67,7 @@ export default function ContributionsCard({
   project: Project;
   meta: Meta;
   onSaved: (saved: Project) => void;
-  /** 방금 완료로 바꿨다 — 마친 과제 띠를 강조 (TODO 244 A4) */
+  /** 방금 완료로 바꿨다 — 마친 일 띠를 강조 (TODO 244 A4) */
   celebrate?: boolean;
   /** 이 사람의 양식을 열어 둔다 — 완료로 바꾼 직후 */
   openFor?: string | null;
@@ -104,24 +104,24 @@ export default function ContributionsCard({
         lead={<>사람마다 <b>역할 · 맡은 부분 · 쓴 도구 · 담당 기간 · 돌아보기</b>를 남깁니다 — 나중에 무엇을 했는지 돌아볼 때의 재료입니다.</>}
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
-        구성원은 자기 줄의 역할 · 맡은 부분 · 돌아보기를 고치고, 담당 기간은 관리자가 고칩니다. 과제 [내보내기]에도 이 내용이 함께 나갑니다.
+        구성원은 자기 줄의 역할 · 맡은 부분 · 돌아보기를 고치고, 담당 기간은 관리자가 고칩니다. 일 [내보내기]에도 이 내용이 함께 나갑니다.
       </Explain>
       {rows.length === 0 ? (
-        <p className="muted">담당자가 없습니다 — [과제 정보 수정]에서 담당자를 정하면 여기에 줄이 생깁니다.</p>
+        <p className="muted">담당자가 없습니다 — [정보 수정]에서 담당자를 정하면 여기에 줄이 생깁니다.</p>
       ) : (
         <ul className="contrib-list">
           {rows.map((row) => (
             <li key={row.name} className={row.current ? "contrib-row" : "contrib-row former"} data-person={row.name}>
               <div className="contrib-main">
                 <span className="contrib-name">
-                  <a href={listLink({ owner: row.name, year: "all" })} title={`${row.name} — 맡은 과제`}>{row.name}</a>
+                  <a href={listLink({ owner: row.name, year: "all" })} title={`${row.name} — 맡은 일`}>{row.name}</a>
                   {isLeader(meta, row.name) && <span className="tag leader-tag">대표</span>}
                   {!row.current && <span className="tag former-tag">예전 담당</span>}
                   {leftLabel(meta, row.name) && <span className="tag left-tag">{leftLabel(meta, row.name)}</span>}
                 </span>
                 <span className={row.role ? "contrib-role" : "contrib-role muted"}>{row.role ? roleLabel(row.role) : "역할 미정"}</span>
                 <span className="contrib-part">{row.part || <span className="muted">맡은 부분 —</span>}</span>
-                <span className="contrib-period" title={row.derived ? "기록이 없어 과제 시작일부터로 읽었습니다" : undefined}>
+                <span className="contrib-period" title={row.derived ? "기록이 없어 일 시작일부터로 읽었습니다" : undefined}>
                   {row.from ?? "?"} ~ {endText(row, project)}
                   {row.derived && <span className="muted"> · 시작일부터</span>}
                 </span>
@@ -219,9 +219,9 @@ export function ContributionForm({
   const chosenSkills = skills.split(",").map((item) => item.trim()).filter(Boolean);
   const chosenKeys = new Set(chosenSkills.map((item) => item.toLowerCase()));
   const suggestions = (project.known_skills ?? []).filter((item) => !chosenKeys.has(item.toLowerCase())).slice(0, 12);
-  // 담당 기간의 기본값 = 과제 수행 기간 (TODO 239 ④) — 비어 있는 칸만 채운다. 끝은 완료한 과제면 완료일, 아니면 마감일.
+  // 담당 기간의 기본값 = 일 수행 기간 (TODO 239 ④) — 비어 있는 칸만 채운다. 끝은 완료한 일이면 완료일, 아니면 마감일.
   // 대표 양식에서만 — 구성원은 기간을 저장하지 않으므로(서버가 막는다) 채워 보이면 저장된 값으로 오해한다.
-  // 시작보다 빠른 끝(마감이 지난 과제에 오늘 든 사람)은 채우지 않는다 — 그대로 저장하면 400 이다.
+  // 시작보다 빠른 끝(마감이 지난 일에 오늘 든 사람)은 채우지 않는다 — 그대로 저장하면 400 이다.
   const defaultFrom = row.from ?? project.start_date ?? "";
   const projectEnd = (project.status === "done" ? project.completed_at : project.due_date) ?? "";
   const defaultTo = row.to ?? (row.current && projectEnd && (!defaultFrom || projectEnd >= defaultFrom) ? projectEnd : "");
@@ -239,7 +239,7 @@ export function ContributionForm({
   const [error, setError] = useState<string | null>(null);
   // 연 때의 수정 시각 — 그 사이 누가 먼저 고쳤으면 409 (TODO 233 R7)
   const base = useRef(project.updated_at);
-  // 325 — 연 때의 **이 줄** 지문. 서버는 이것으로 본다 — 과제의 다른 곳(상태 · 일지)이 바뀐 것은 부딪힘이 아니다
+  // 325 — 연 때의 **이 줄** 지문. 서버는 이것으로 본다 — 일의 다른 곳(상태 · 일지)이 바뀐 것은 부딪힘이 아니다
   const baseRev = useRef(row.rev);
 
   async function save() {
@@ -276,7 +276,7 @@ export function ContributionForm({
     >
       {justDone && (
         <p className="contrib-done-note">
-          과제가 끝났습니다 — 기억이 생생할 때 <b>돌아보기</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [할 일]에 1년 동안 남습니다).
+          일이 끝났습니다 — 기억이 생생할 때 <b>돌아보기</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [할 일]에 1년 동안 남습니다).
         </p>
       )}
       <div className="contrib-form-row">
@@ -326,7 +326,7 @@ export function ContributionForm({
                  aria-label="담당 끝" />
         </label>
         {!ownerView && <p className="hint contrib-period-hint">담당 기간은 관리자가 고칩니다.</p>}
-        {filledFromProject && <p className="hint contrib-period-hint">빈 칸은 과제 기간으로 채워 두었습니다 — 저장하면 그대로 남습니다.</p>}
+        {filledFromProject && <p className="hint contrib-period-hint">빈 칸은 이 일의 기간으로 채워 두었습니다 — 저장하면 그대로 남습니다.</p>}
       </div>
       {/* 중간 결과 (TODO 243 B2) — 진행 중에 분기 · 반기마다 한 줄. 끝날 때 회고의 재료 */}
       <div className="milestone-fields">

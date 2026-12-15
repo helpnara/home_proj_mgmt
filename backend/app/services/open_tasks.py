@@ -1,8 +1,8 @@
 """일지 속 남은 할 일(`- [ ]`) 모아 보기 (TODO 345 — 전수 검토 B2).
 
-321 에서 읽기 화면의 할 일을 체크할 수 있게 됐지만, 할 일이 일지마다 흩어져 과제 · 사람 · 가족 단위로 "아직 남은 것" 을
-볼 곳이 없었다. 색인에 든 본문(과제 개요 · 진행일지)에서 빈 체크박스 줄을 읽는다 — 따로 표를 두지 않아 파일이 그대로 원본이다.
-완료 · 중단 과제의 할 일은 세지 않는다(끝난 일).
+321 에서 읽기 화면의 할 일을 체크할 수 있게 됐지만, 할 일이 일지마다 흩어져 일 · 사람 · 가족 단위로 "아직 남은 것" 을
+볼 곳이 없었다. 색인에 든 본문(개요 · 진행일지)에서 빈 체크박스 줄을 읽는다 — 따로 표를 두지 않아 파일이 그대로 원본이다.
+완료 · 중단 일의 할 일은 세지 않는다(끝난 일).
 """
 from __future__ import annotations
 
@@ -33,13 +33,13 @@ def tasks_in(text: str | None) -> list[tuple[int, str]]:
 
 
 def project_tasks(conn: sqlite3.Connection, project_id: str) -> list[dict[str, Any]]:
-    """한 과제의 남은 할 일 — 개요 먼저, 그다음 진행일지 새것부터."""
+    """한 일의 남은 할 일 — 개요 먼저, 그다음 진행일지 새것부터."""
     items: list[dict[str, Any]] = []
     row = conn.execute("SELECT body FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None:
         return items
     for line, text in tasks_in(row["body"]):
-        items.append({"source": "overview", "entry_id": None, "date": None, "entry_title": "과제 개요", "line": line, "text": text})
+        items.append({"source": "overview", "entry_id": None, "date": None, "entry_title": "개요", "line": line, "text": text})
     for entry in conn.execute("SELECT id, date, title, body FROM entry WHERE project_id = ? ORDER BY date DESC, COALESCE(created_at, '') DESC, id DESC", (project_id,)):
         for line, text in tasks_in(entry["body"]):
             items.append({"source": "entry", "entry_id": entry["id"], "date": entry["date"], "entry_title": entry["title"],
@@ -48,7 +48,7 @@ def project_tasks(conn: sqlite3.Connection, project_id: str) -> list[dict[str, A
 
 
 def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limit: int = 5) -> dict[str, Any]:
-    """여러 과제의 남은 할 일 — 과제마다 수 · 전체 수 · 앞 몇 건(오래된 일지 것 먼저 — 오래 남은 일이 위)."""
+    """여러 일의 남은 할 일 — 일마다 수 · 전체 수 · 앞 몇 건(오래된 일지 것 먼저 — 오래 남은 일이 위)."""
     placeholders = ",".join("?" * len(FINISHED_STATUSES))
     where = f"p.status NOT IN ({placeholders})"
     params: list[Any] = [*FINISHED_STATUSES]
@@ -71,7 +71,7 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
             by_project[entry["pid"]] = by_project.get(entry["pid"], 0) + 1
             items.append({"project_id": entry["pid"], "project_title": entry["ptitle"], "entry_id": entry["id"],
                           "date": entry["date"], "line": line, "text": text})
-    # 389 — 끝난 앞 단계에서 넘어온 할 일도 뒤 단계(끝나지 않은 과제)의 것으로 센다
+    # 389 — 끝난 앞 단계에서 넘어온 할 일도 뒤 단계(끝나지 않은 일)의 것으로 센다
     linked = [r["project_id"] for r in conn.execute(
         f"SELECT DISTINCT pp.project_id FROM project_predecessor pp JOIN project p ON p.id = pp.project_id WHERE {where}", params)]
     for project_id in linked:
@@ -84,13 +84,13 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
 
 
 # ── 389 앞 단계에서 넘어온 할 일 ─────────────────────────────────────────────
-# 다년도 과제(선행 · 후속, 172)에서 앞 단계를 **완료 · 중단**하면 거기 남은 할 일이 어디에도 안 보였다(끝난 과제는 세지 않는다).
+# 다년도 일(선행 · 후속, 172)에서 앞 단계를 **완료 · 중단**하면 거기 남은 할 일이 어디에도 안 보였다(끝난 일은 세지 않는다).
 # 복사하지 않고 **앞 단계 것을 그대로 이어서 보인다** — 원본은 앞 단계 파일 하나. 뒤 단계에서 체크하면 원본 줄에 적는다.
-# 앞 단계가 아직 진행 중이면 넘기지 않는다(그 과제에서 보인다). 2단계도 끝나면 1단계 것까지 3단계로 이어진다(끝난 앞 단계를 거슬러 오른다).
+# 앞 단계가 아직 진행 중이면 넘기지 않는다(그 일에서 보인다). 2단계도 끝나면 1단계 것까지 3단계로 이어진다(끝난 앞 단계를 거슬러 오른다).
 # 뒤 단계가 이미 같은 글의 할 일을 갖고 있으면(이어 쓰기 · 손으로 옮김) 넘어온 쪽은 빼 겹쳐 보이지 않게.
 
 def finished_ancestors(conn: sqlite3.Connection, project_id: str) -> list[str]:
-    """끝난 앞 단계들 — 바로 앞부터, 끝난 과제를 따라 거슬러 오른다(끝나지 않은 앞 단계에서 멈춘다)."""
+    """끝난 앞 단계들 — 바로 앞부터, 끝난 일을 따라 거슬러 오른다(끝나지 않은 앞 단계에서 멈춘다)."""
     out: list[str] = []
     seen = {project_id}
     frontier = [project_id]
@@ -109,7 +109,7 @@ def finished_ancestors(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def carried_tasks(conn: sqlite3.Connection, project_id: str, own: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """이 과제로 넘어온 할 일 — 끝난 앞 단계들의 남은 할 일(개요 · 진행일지). 줄마다 어느 과제에서 왔는지."""
+    """이 일로 넘어온 할 일 — 끝난 앞 단계들의 남은 할 일(개요 · 진행일지). 줄마다 어느 일에서 왔는지."""
     ancestors = finished_ancestors(conn, project_id)
     if not ancestors:
         return []
@@ -133,7 +133,7 @@ def close_carried(conn: sqlite3.Connection, project_id: str, source_project: str
                   line: int, text: str, action: str) -> None:
     """넘어온 할 일을 **원본 줄에서** 닫는다 — `done`(체크) · `drop`(넘기지 않음: 체크 + 줄 긋기 + 날짜).
 
-    `source_project` 가 이 과제의 끝난 앞 단계인지 서버가 본다(화면이 보낸 값을 믿지 않는다). 줄 번호와 글이 지금 파일과
+    `source_project` 가 이 일의 끝난 앞 단계인지 서버가 본다(화면이 보낸 값을 믿지 않는다). 줄 번호와 글이 지금 파일과
     같을 때만 바꾼다 — 다르면 고치지 않고 알린다.
     """
     from .. import clock
@@ -144,7 +144,7 @@ def close_carried(conn: sqlite3.Connection, project_id: str, source_project: str
     if action not in ("done", "drop"):
         raise ValueError("done 또는 drop 만 됩니다.")
     if source_project not in finished_ancestors(conn, project_id):
-        raise PermissionError("이 과제로 넘어온 할 일이 아닙니다 — 끝난 앞 단계의 것만 여기서 닫습니다.")
+        raise PermissionError("이 일로 넘어온 할 일이 아닙니다 — 끝난 앞 단계의 것만 여기서 닫습니다.")
     directory = project_dir(conn, source_project)
     if entry_id is None:
         path = directory / "index.md"

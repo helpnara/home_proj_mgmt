@@ -10,7 +10,7 @@ import { roleLabel } from "./ContributionsCard";
 /**
  * 구성원의 내 할 일 (TODO 242 C1 · C2 · C3) — 구성원 PC 의 홈 [할 일] 자리. 대표 PC 는 지금처럼 가족 중심(242-3).
  *
- * * 내 진행 과제 — 일지가 필요한 것 먼저, 그다음 마감이 가까운 것. 줄마다 [일지 쓰기] 로 새 일지 편집기가 열린 채 간다.
+ * * 내 진행 중인 일 — 일지가 필요한 것 먼저, 그다음 마감이 가까운 것. 줄마다 [일지 쓰기] 로 새 일지 편집기가 열린 채 간다.
  * * **일지 쓸 때가 됐어요** — 진행중 · 검토중인데 마지막 일지가 2주를 넘었으면 흐린 안내(빨간 경고가 아니다).
  * * 대표의 인정 한 줄 — 이 사람과 대표에게만 보인다. 2주 안의 것은 "새" 딱지.
  * * 순위 · 다른 구성원과의 비교는 만들지 않는다(242 지키는 선).
@@ -33,7 +33,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
     <div className="card my-work" data-my-work>
       <h2><TitleIcon icon={ListChecks} />
         {work.name} 님의 할 일
-        {stale > 0 && <span className="hint"> · 일지를 쓸 때가 된 과제 {stale}건</span>}
+        {stale > 0 && <span className="hint"> · 일지를 쓸 때가 된 일 {stale}건</span>}
       </h2>
 
       {work.praises.length > 0 && (
@@ -55,14 +55,14 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       )}
 
       <p className="hint">
-        <b>내 진행 과제 {work.projects.length}건</b> — 지금 담당인 끝나지 않은 과제. 진행중인데 일지가 {work.stale_days}일 넘게 없으면 알려 드립니다.
+        <b>내 진행 중인 일 {work.projects.length}건</b> — 지금 담당인 끝나지 않은 일. 진행중인데 일지가 {work.stale_days}일 넘게 없으면 알려 드립니다.
         {/* 337 — 대표가 정리 초안을 쓰기 전에 일지를 채울 수 있게 */}
         {work.next_report_date && (
           <> 다음 정리일은 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 정리할 내용을 일지에 남겨 주세요.</>
         )}
       </p>
       {work.projects.length === 0 ? (
-        <p className="muted">지금 맡은 진행 과제가 없습니다.</p>
+        <p className="muted">지금 맡은 진행 중인 일가 없습니다.</p>
       ) : (
         <ul className="my-projects">
           {work.projects.map((item) => (
@@ -76,7 +76,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
               </span>
               <span className="muted my-report-state" data-testid="my-report-state">{reportStateText(item.report)}</span>
               {(item.open_tasks ?? 0) > 0 && (
-                <a className="muted my-open-tasks" href={projectLink(item.id)} title="일지 · 개요에 체크하지 않은 할 일 — 과제 머리의 [남은 할 일]에서 봅니다">
+                <a className="muted my-open-tasks" href={projectLink(item.id)} title="일지 · 개요에 체크하지 않은 할 일 — 일의 머리의 [남은 할 일]에서 봅니다">
                   남은 할 일 {item.open_tasks}
                 </a>
               )}
@@ -99,11 +99,11 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </ul>
       )}
 
-      {/* 370 — 내 과제 일지에 대표가 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
+      {/* 370 — 내 일의 일지에 대표가 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
       {(work.memos_open?.length ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답할 메모 {work.memos_open!.length}건</b> — 가족이 내 과제 일지에 남긴 메모(질문)입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
+            <b>답할 메모 {work.memos_open!.length}건</b> — 가족이 내 일의 일지에 남긴 메모(질문)입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
           </p>
           <ul className="home-stale my-memos" data-testid="my-memos">
             {work.memos_open!.map((item) => (
@@ -116,11 +116,11 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
           </ul>
         </>
       )}
-      {/* 334 — 내 과제에 받은 지시 중 아직 답하지 않은 것 */}
+      {/* 334 — 내 일에 받은 지시 중 아직 답하지 않은 것 */}
       {(work.feedback_open?.total ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답하지 않은 부탁 {work.feedback_open!.total}건</b> — 내 과제 정리에 받은 부탁 · 질문입니다. 다음 일지 · 정리에 반영해 주세요.
+            <b>답하지 않은 부탁 {work.feedback_open!.total}건</b> — 내 일 정리에 받은 부탁 · 질문입니다. 다음 일지 · 정리에 반영해 주세요.
           </p>
           <ul className="home-stale my-feedback" data-testid="my-feedback">
             {work.feedback_open!.items.map((item) => (
@@ -134,11 +134,11 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </>
       )}
 
-      {/* 최근 마친 내 과제 (TODO 244 A4) — 끝난 지 30일 안 */}
+      {/* 최근 마친 내 일 (TODO 244 A4) — 끝난 지 30일 안 */}
       {(work.recent_done?.length ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>최근 마친 과제 {work.recent_done!.length}건</b> — 수고하셨습니다. 과제의 [담당과 역할]에 마친 과제 요약이 있습니다.
+            <b>최근 마친 일 {work.recent_done!.length}건</b> — 수고하셨습니다. 일의 [담당과 역할]에 마친 일 요약이 있습니다.
           </p>
           <ul className="home-stale my-recent-done">
             {work.recent_done!.map((item) => (
@@ -153,7 +153,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {work.retro_due.length > 0 && (
         <>
           <p className="hint">
-            <b>돌아보기를 적을 과제 {work.retro_due.length}건</b> — 끝난 내 과제(1년 안) 가운데 돌아보기(내가 한 일 · 결과)가 빈 것.
+            <b>돌아보기를 적을 일 {work.retro_due.length}건</b> — 끝난 내 일(1년 안) 가운데 돌아보기(내가 한 일 · 결과)가 빈 것.
           </p>
           <ul className="home-stale home-retro">
             {work.retro_due.slice(0, 5).map((item) => (
@@ -167,7 +167,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       )}
 
       <p className="my-work-links">
-        <a href={listLink({ owner: work.name, year: "all" })}>내 과제 목록 →</a>
+        <a href={listLink({ owner: work.name, year: "all" })}>내 우리집일 →</a>
       </p>
     </div>
   );
@@ -184,7 +184,7 @@ function nextReportText(date: string): string {
   return same ? `오늘 ${text}` : text;
 }
 
-/** 337 — 과제 줄의 정리 상태 한 마디 */
+/** 337 — 일 줄의 정리 상태 한 마디 */
 function reportStateText(report: MyWorkProject["report"]): string {
   if (report === null) return "정리 불필요";
   if (!report) return "";

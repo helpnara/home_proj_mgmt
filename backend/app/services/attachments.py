@@ -1,7 +1,7 @@
 """첨부 파일 저장.
 
 용량 상한이 없으므로 전체를 메모리에 올리지 않고 청크 단위로 흘려보낸다.
-저장 위치는 과제 폴더 안의 상대 경로라, 외부 뷰어에서도 링크가 그대로 열린다.
+저장 위치는 일 폴더 안의 상대 경로라, 외부 뷰어에서도 링크가 그대로 열린다.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .projects import now_iso, project_dir
 from . import trash as trash_service
 
 CHUNK_SIZE = 1024 * 1024  # 1MB
-# 문서가 놓인 폴더(과제 폴더 기준 상대 경로). 링크는 이 위치를 기준으로 만든다.
+# 문서가 놓인 폴더(일 폴더 기준 상대 경로). 링크는 이 위치를 기준으로 만든다.
 ENTRY_DOC_DIR = "logs"
 PROJECT_DOC_DIR = ""
 MIN_FREE_BYTES = 200 * 1024 * 1024  # 여유 공간이 이보다 적으면 중단한다
@@ -110,7 +110,7 @@ def save_attachment(
     report_id: int | None = None,
     content_type: str | None = None,
 ) -> dict:
-    """첨부를 bucket_rel(과제 폴더 기준) 아래에 저장한다.
+    """첨부를 bucket_rel(일 폴더 기준) 아래에 저장한다.
 
     doc_dir는 이 첨부를 링크할 문서가 놓인 폴더로, 마크다운 링크를 만드는 데 쓴다.
     """
@@ -122,9 +122,9 @@ def save_attachment(
     # 같은 문서에 내용도 이름도 같은 파일이 이미 있으면 다시 저장하지 않는다.
     # 내용만 같고 이름이 다르면 별개 파일로 둔다 — 빈 파일이나 같은 템플릿에서
     # 파생된 서로 다른 자료가 한 파일로 합쳐지면 이름과 확장자가 어긋난다.
-    # **같은 문서(진행일지 · 정리 · 과제 개요)일 때만** 합친다 (TODO 204 ⑮) — 예전에는 과제 단위로 봐서,
+    # **같은 문서(진행일지 · 정리 · 개요)일 때만** 합친다 (TODO 204 ⑮) — 예전에는 일 단위로 봐서,
     # 다른 진행일지에 같은 파일을 올리면 201 `deduplicated` 인데 그 일지의 첨부 목록은 0건이었다.
-    # 첨부 한 줄은 파일 하나(과제 · 경로가 열쇠)라, 다른 문서에 붙인 것은 그 문서의 폴더에 따로 둔다.
+    # 첨부 한 줄은 파일 하나(일 · 경로가 열쇠)라, 다른 문서에 붙인 것은 그 문서의 폴더에 따로 둔다.
     existing = conn.execute(
         "SELECT * FROM attachment WHERE project_id = ? AND sha256 = ? AND orig_name = ?"
         " AND entry_id IS ? AND report_id IS ?",
@@ -175,7 +175,7 @@ def sync_doc_meta(
     """문서 front matter의 attachments 목록을 실제 첨부와 맞춘다.
 
     본문에서 참조하지 않는 자료도 md 파일만 정리 알 수 있게 하기 위함이다.
-    경로는 과제 폴더 기준으로 적어 어디서 읽어도 가리키는 대상이 분명하다.
+    경로는 일 폴더 기준으로 적어 어디서 읽어도 가리키는 대상이 분명하다.
     """
     from ..vault import markdown as md
 
@@ -250,7 +250,7 @@ def spreadsheet_preview(conn: sqlite3.Connection, attachment_id: int) -> dict:
 
 
 def spreadsheet_preview_path(path: Path, orig_name: str) -> dict:
-    """파일 경로로 바로 뽑는다 — 과제 첨부(색인에 id 가 있다)와 접수 첨부(없다)가 함께 쓴다 (TODO 138)."""
+    """파일 경로로 바로 뽑는다 — 일 첨부(색인에 id 가 있다)와 접수 첨부(없다)가 함께 쓴다 (TODO 138)."""
     import base64
 
     from openpyxl import load_workbook
@@ -295,7 +295,7 @@ class UnreadableImage(Exception):
 
 UNREADABLE_IMAGE_DETAIL = "그림으로 열 수 없는 파일이라 미리보기를 만들 수 없습니다 — 원본을 내려받아 확인하세요."
 
-# 그림으로 열리는지 — 파일 내용(sha256)마다 한 번만 본다. 목록을 열 때마다 파일 머리를 다시 읽지 않게.
+# 그림으로 열리는지 — 파일 내용(sha256)마다 한 번만 본다. 목록을 열 때마다 파일의 머리를 다시 읽지 않게.
 _readable_cache: dict[str, bool] = {}
 
 
@@ -327,7 +327,7 @@ def readable_image(path: Path, sha256: str | None) -> bool:
 
 
 def thumbnail(conn: sqlite3.Connection, attachment_id: int) -> Path:
-    """썸네일은 vault/.index/thumbs 아래 캐시한다 (과제 폴더를 어지럽히지 않는다)."""
+    """썸네일은 vault/.index/thumbs 아래 캐시한다 (일 폴더를 어지럽히지 않는다)."""
     row, path = attachment_file(conn, attachment_id)
     if not is_image(row["mime"]):
         raise ValueError("이미지가 아닙니다.")
@@ -383,7 +383,7 @@ def link_target(link: str) -> str:
 
 
 def resolve_link(link: str, doc_dir: str) -> str | None:
-    """문서 기준 상대 링크를 과제 폴더 기준 경로로 되돌린다."""
+    """문서 기준 상대 링크를 일 폴더 기준 경로로 되돌린다."""
     if not link or "://" in link or link.startswith(("/", "#")):
         return None
     resolved = posixpath.normpath(posixpath.join(doc_dir, link)) if doc_dir else posixpath.normpath(link)
@@ -391,7 +391,7 @@ def resolve_link(link: str, doc_dir: str) -> str | None:
 
 
 def referenced_paths(documents: Iterable[tuple[str, str]]) -> set[str]:
-    """(본문, 문서 폴더) 목록에서 참조하는 첨부 경로를 과제 폴더 기준으로 모은다."""
+    """(본문, 문서 폴더) 목록에서 참조하는 첨부 경로를 일 폴더 기준으로 모은다."""
     found: set[str] = set()
     for body, doc_dir in documents:
         for angled, plain in _REF_PATTERN.findall(body or ""):
@@ -403,7 +403,7 @@ def referenced_paths(documents: Iterable[tuple[str, str]]) -> set[str]:
 
 
 def list_attachments(conn: sqlite3.Connection, project_id: str) -> list[dict]:
-    """과제의 첨부 목록. 본문에서 참조되지 않는 파일은 orphan으로 표시만 한다."""
+    """일의 첨부 목록. 본문에서 참조되지 않는 파일은 orphan으로 표시만 한다."""
     documents: list[tuple[str, str]] = [
         (row["body"] or "", ENTRY_DOC_DIR)
         for row in conn.execute("SELECT body FROM entry WHERE project_id = ?", (project_id,))
@@ -432,9 +432,9 @@ def cleanup_orphans(conn: sqlite3.Connection, project_id: str) -> list[str]:
     """본문에서 쓰지 않는 첨부(고아)를 보관함으로 옮긴다 (TODO 204 · 197 ③ — 고아 첨부 [정리]).
 
     지우는 길은 하나씩 지울 때와 같다(`delete_attachment`) — 보관함 기록이 남아 하나씩 되돌릴 수 있다.
-    옮긴 것의 원래 이름 목록을 돌려준다. 없는 과제면 KeyError.
+    옮긴 것의 원래 이름 목록을 돌려준다. 없는 일이면 KeyError.
     """
-    project_dir(conn, project_id)  # 없는 과제면 KeyError
+    project_dir(conn, project_id)  # 없는 일이면 KeyError
     names: list[str] = []
     for item in list_attachments(conn, project_id):
         if not item["orphan"]:
@@ -445,7 +445,7 @@ def cleanup_orphans(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def total_usage(conn: sqlite3.Connection) -> tuple[int, int]:
-    """전체 첨부의 (용량 바이트, 개수) — 과제 첨부(색인) (TODO 204 · 197 ③). 가정용 TODO 2 — 접수 첨부는 뺐다."""
+    """전체 첨부의 (용량 바이트, 개수) — 일 첨부(색인) (TODO 204 · 197 ③). 가정용 TODO 2 — 접수 첨부는 뺐다."""
     row = conn.execute(
         "SELECT COUNT(*) AS n, COALESCE(SUM(size_bytes), 0) AS total FROM attachment"
     ).fetchone()

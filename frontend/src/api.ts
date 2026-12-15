@@ -5,8 +5,8 @@ import { notifyError, notifyInfo } from "./notify";
 import { isManager } from "./me";
 
 /**
- * 선행 과제 고르기용 가벼운 목록 (TODO 212) — 과제 폼이 열릴 때마다 전체 과제(200+ 줄, 모든 칸)를 받던 것을
- * **창마다 한 번** 받아 번호 · 제목만 들고 있는다. 과제를 만들거나 · 고치거나 · 지우거나 · 번호를 바꾸면 비운다.
+ * 앞선 일 고르기용 가벼운 목록 (TODO 212) — 일 폼이 열릴 때마다 전체 일(200+ 줄, 모든 칸)를 받던 것을
+ * **창마다 한 번** 받아 번호 · 제목만 들고 있는다. 일을 만들거나 · 고치거나 · 지우거나 · 번호를 바꾸면 비운다.
  */
 let projectOptionsCache: Promise<{ id: string; title: string }[]> | null = null;
 
@@ -130,7 +130,7 @@ export const api = {
     const query = params.toString();
     return request<Home>(`/api/home${query ? `?${query}` : ""}`);
   },
-  /** 과제 × 월 정리 표 (정리 이력 화면) */
+  /** 일 × 월 정리 표 (정리 이력 화면) */
   monthGrid: (year: string) => request<MonthGrid>(`/api/report-month-grid?year=${year}`),
   listProjects: (params: Record<string, string>) => {
     // `year=all` 은 **주소의 말**이다(연도 전체). 서버는 네 자리 연도나 빈 값만 받는다 —
@@ -141,19 +141,19 @@ export const api = {
     return request<Project[]>(`/api/projects?${query.toString()}`);
   },
   /**
-   * 과제 만들기. 서버가 막지는 않지만 알릴 것(같은 이름 과제 등, `warnings`)을 주면 아래 알림으로 띄운다 (TODO 205 · 212) —
-   * 만드는 길이 여럿(새 과제 · 이 과제로 새 과제)이라 한 자리에서.
+   * 일 만들기. 서버가 막지는 않지만 알릴 것(같은 이름 일 등, `warnings`)을 주면 아래 알림으로 띄운다 (TODO 205 · 212) —
+   * 만드는 길이 여럿(새 일 · 이 일로 새 일)이라 한 자리에서.
    */
   createProject: (payload: Partial<Project>) =>
     invalidating(request<Project>("/api/projects", { method: "POST", body: JSON.stringify(payload) })).then((created) => {
       for (const warning of Array.isArray(created?.warnings) ? created.warnings : []) {
-        // 같은 이름 · 예산 · 선행 과제 연도는 과제 폼이 저장 **전에** 보였다 — 두 번 알리지 않는다 (TODO 214 D11)
-        if (typeof warning === "string" && warning.trim() && !/같은 이름|예산|선행 과제/.test(warning))
+        // 같은 이름 · 예산 · 앞선 일 연도는 일 폼이 저장 **전에** 보였다 — 두 번 알리지 않는다 (TODO 214 D11)
+        if (typeof warning === "string" && warning.trim() && !/같은 이름|예산|앞선 일/.test(warning))
           notifyError(`만들었습니다 — ${warning}`);
       }
       return created;
     }),
-  /** 선행 과제 자동완성용 번호 · 제목 (TODO 212) — 창마다 한 번, 바뀌면 다시 */
+  /** 앞선 일 자동완성용 번호 · 제목 (TODO 212) — 창마다 한 번, 바뀌면 다시 */
   projectOptions: () => {
     if (!projectOptionsCache) {
       projectOptionsCache = request<Project[]>("/api/projects")
@@ -166,7 +166,7 @@ export const api = {
     return projectOptionsCache;
   },
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),
-  /** 353 — 여러 과제 한꺼번에(상태 · 그룹 · 태그 · 정리 불필요 · 보관) */
+  /** 353 — 여러 일 한꺼번에(상태 · 그룹 · 태그 · 정리 불필요 · 보관) */
   bulkProjects: (payload: Record<string, unknown>) =>
     invalidating(request<{ done: string[]; failed: { id: string; error: string }[] }>("/api/projects/bulk", { method: "POST", body: JSON.stringify(payload) })),
   /** 가정용 TODO 22 — [해마다 되풀이로 정리]. dryRun 이면 바꿀 계획만 */
@@ -175,7 +175,7 @@ export const api = {
       "/api/projects/repeat-tidy", { method: "POST", body: JSON.stringify({ ids, dry_run: dryRun }) });
     return dryRun ? call : invalidating(call);
   },
-  /** 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐) */
+  /** 345 — 이 일의 남은 할 일(개요 · 일지의 ☐) */
   projectTasks: (id: string) => request<{ items: OpenTask[]; carried?: OpenTask[] }>(`/api/projects/${encodeURIComponent(id)}/tasks`),
   /** 389 — 넘어온 할 일 닫기(원본 줄에) */
   closeCarried: (id: string, payload: { source_project: string; entry_id: number | null; line: number; text: string; action: "done" | "drop" }) =>
@@ -226,16 +226,16 @@ export const api = {
     request<{ field: string; old: string; new: string; merged: boolean; projects: number }>("/api/settings/classifications/rename", {
       method: "POST", body: JSON.stringify({ field, old, new: next }),
     }),
-  // 341 — 그룹 · 과제 태그 이름 바꾸기 · 합치기
+  // 341 — 그룹 · 태그 이름 바꾸기 · 합치기
   labelUsage: () =>
     request<{ usage: Record<"group" | "tag", { value: string; projects: number }[]> }>("/api/settings/labels/usage"),
   renameLabel: (kind: "group" | "tag", old: string, next: string) =>
     request<{ kind: string; old: string; new: string; merged: boolean; projects: number }>("/api/settings/labels/rename", {
       method: "POST", body: JSON.stringify({ kind, old, new: next }),
     }),
-  /** 내 할 일 — 내 진행 과제 · 일지 알림 · 회고를 적을 과제 · 인정 한 줄 (TODO 242) */
+  /** 내 할 일 — 내 진행 중인 일 · 일지 알림 · 회고를 적을 일 · 인정 한 줄 (TODO 242) */
   myWork: () => request<MyWork>("/api/projects/my-work"),
-  /** 회고를 적을 과제 — 내 것, 끝난 지 1년 안 (TODO 237) */
+  /** 회고를 적을 일 — 내 것, 끝난 지 1년 안 (TODO 237) */
   retroDue: () => request<RetroDue>("/api/projects/retro-due"),
   archiveProject: (id: string) => invalidating(request<void>(`/api/projects/${id}/archive`, { method: "POST" })),
   /**
@@ -248,10 +248,10 @@ export const api = {
     ),
   /** 번호의 연도가 시작일과 어긋났는지, 옮기면 몇 번이 되는지. 파일은 건드리지 않는다. */
   yearFixPlan: (id: string) => request<YearFix>(`/api/projects/${id}/year-fix`),
-  /** 미리보기대로 이 과제 하나의 번호를 옮긴다. */
+  /** 미리보기대로 이 일 하나의 번호를 옮긴다. */
   yearFixApply: (id: string) => invalidating(request<YearFix>(`/api/projects/${id}/year-fix`, { method: "POST" })),
-  /** 끝난 과제를 바탕으로 새 과제를 만든다 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다. */
-  // 다년도 과제 로드맵 (TODO 174)
+  /** 끝난 일을 바탕으로 새 일을 만든다 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다. */
+  // 다년도 일 로드맵 (TODO 174)
   roadmap: () => request<Roadmap>("/api/roadmap"),
   // 미리 채울 값만 — 만들지 않는다. [만들기] 가 createProject 를 부른다 (TODO 173)
   cloneDraft: (id: string) => request<Partial<Project>>(`/api/projects/${encodeURIComponent(id)}/clone`),
@@ -283,7 +283,7 @@ export const api = {
       "/api/settings/defaults",
     ),
   /** 이 정리를 AI 에게 넘길 글. **서버가 AI 를 부르지는 않는다** (TODO 71). */
-  // 가정용 TODO 30 (기업용 462) — past: 이 과제의 지난 확정 정리 몇 건을 함께(최근 것부터)
+  // 가정용 TODO 30 (기업용 462) — past: 이 일의 지난 확정 정리 몇 건을 함께(최근 것부터)
   aiPrompt: (reportId: number, past = 3) => request<{ text: string }>(`/api/reports/${reportId}/ai-prompt?past=${past}`),
   people: () => request<{ people: Person[]; unregistered: { name: string; used: number }[] }>("/api/people"),
   // 오늘 바깥에서 접속한 주소 (TODO 233)
@@ -308,7 +308,7 @@ export const api = {
     request<{ people: Person[] }>("/api/people", { method: "PUT", body: JSON.stringify({ people }) }),
   addPerson: (name: string) =>
     request<{ people: Person[] }>("/api/people", { method: "POST", body: JSON.stringify({ name }) }),
-  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **구성원 목록은 그대로** 두고, 끝난 과제는 뺀다. */
+  /** 담당자를 넘긴다 (TODO 122). 표기 통일과 달리 **구성원 목록은 그대로** 두고, 끝난 일은 뺀다. */
   handover: (old: string, next: string, includeFinished = false, more?: { assignments?: Record<string, string>; memo?: string }) =>
     request<{ count: number; changed: string[] }>("/api/people/handover", {
       method: "POST",
@@ -324,7 +324,7 @@ export const api = {
     request<Entry>(`/api/entries/${entryId}/memo/${index}`, { method: "PATCH", body: JSON.stringify({ text, expect }) }),
   deleteEntryMemo: (entryId: number, index: number, expect: string) =>
     request<Entry>(`/api/entries/${entryId}/memo/${index}?expect=${encodeURIComponent(expect)}`, { method: "DELETE" }),
-  /** 371 — 과제 하나 되살리기: ZIP 을 올려 살펴보고, 고른 과제를 넣는다 */
+  /** 371 — 일 하나 되살리기: ZIP 을 올려 살펴보고, 고른 일을 넣는다 */
   inspectProjectRestore: (file: File) =>
     request<{ items: RestoreProjectItem[]; token: string }>("/api/backup/restore/project/inspect", {
       method: "POST", body: file, headers: { "Content-Type": "application/zip" },
@@ -342,7 +342,7 @@ export const api = {
     request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(projectId)}/request/close`, {
       method: "POST", body: JSON.stringify({ note }),
     }),
-  /** 352 — 넘기기 창에 보일 끝나지 않은 과제(담당 · 함께하는 곳 담당) */
+  /** 352 — 넘기기 창에 보일 끝나지 않은 일(담당 · 함께하는 곳 담당) */
   handoverTargets: (old: string) =>
     request<{ projects: { id: string; title: string; status: string; role: string }[] }>(
       `/api/people/handover?old=${encodeURIComponent(old)}`,
@@ -386,7 +386,7 @@ export const api = {
   listReportAttachments: (id: number) => request<Attachment[]>(`/api/reports/${id}/attachments`),
   /** 지난 정리 대비 변경분 (T11). */
   reportDiff: (id: number) => request<ReportDiff>(`/api/reports/${id}/diff`),
-  /** 과제를 가로질러 정리를 찾는다 (T13). */
+  /** 일을 가로질러 정리를 찾는다 (T13). */
   searchReports: (filters: {
     audience?: string;
     from?: string;
@@ -410,7 +410,7 @@ export const api = {
     }
     params.set("limit", String(limit));
     params.set("with_total", "1");
-    if (withIds) params.set("with_ids", "1");   // 452 — 과제 × 월 표가 같은 조건에 든 정리를 붉게(조건이 있을 때만)
+    if (withIds) params.set("with_ids", "1");   // 452 — 일 × 월 표가 같은 조건에 든 정리를 붉게(조건이 있을 때만)
     return request<{ items: ReportHistoryItem[]; total: number; ids?: number[] }>(`/api/reports?${params.toString()}`);
   },
   /**
@@ -425,7 +425,7 @@ export const api = {
       body: JSON.stringify({ parent, name }),
     }),
   /**
-   * 과제 속성 목록 (TODO 100). 줄마다 **그 속성을 쓰는 과제 수**가 함께 온다 —
+   * 일의 속성 목록 (TODO 100). 줄마다 **그 속성을 쓰는 일의 수**가 함께 온다 —
    * 쓰고 있는 속성은 뺄 수 없으므로 화면이 그 사실을 알아야 한다.
    */
   projectTypes: () =>
@@ -437,7 +437,7 @@ export const api = {
       "/api/settings/project-types",
       { method: "PUT", body: JSON.stringify({ types }) },
     ),
-  /** 과제 번호를 새 번호 앞 코드로 한 번에 맞춘다. preview 는 파일을 건드리지 않는다. */
+  /** 일 번호를 새 번호 앞 코드로 한 번에 맞춘다. preview 는 파일을 건드리지 않는다. */
   renumberPreview: (code: string) =>
     request<RenumberPlan>("/api/settings/project-code/renumber/preview", {
       method: "POST",
@@ -472,7 +472,7 @@ export const api = {
   },
   spreadsheetPreview: (attachmentId: number) =>
     request<SpreadsheetPreview>(`/api/attachments/${attachmentId}/preview`),
-  /** 첨부가 알려 준 미리보기 주소로 — 과제 첨부와 접수 첨부가 주소만 다르다 (TODO 138) */
+  /** 첨부가 알려 준 미리보기 주소로 — 일 첨부와 접수 첨부가 주소만 다르다 (TODO 138) */
   spreadsheetPreviewAt: (url: string) => request<SpreadsheetPreview>(url),
   search: (query: string, sort: "relevance" | "recent" = "relevance", limit?: number) =>
     request<SearchResults>(`/api/search?q=${encodeURIComponent(query)}${sort === "recent" ? "&sort=recent" : ""}${limit ? `&limit=${limit}` : ""}`),
@@ -533,8 +533,8 @@ export const api = {
   running: (key = "") => request<{ tasks: RunningTask[] }>(`/api/running${key ? `?key=${encodeURIComponent(key)}` : ""}`),
 };
 
-// ── TODO 214 D11 — 같은 이름 과제를 저장 **전에** 묻는다 ─────────────────────────────
-/** 같은 제목의 과제들. 서버가 아직 이 길을 모르거나 실패하면 빈 목록 — 묻지 못해도 저장은 막지 않는다 */
+// ── TODO 214 D11 — 같은 이름 일을 저장 **전에** 묻는다 ─────────────────────────────
+/** 같은 제목의 일들. 서버가 아직 이 길을 모르거나 실패하면 빈 목록 — 묻지 못해도 저장은 막지 않는다 */
 export function projectTitleCheck(title: string, exclude?: string | null): Promise<{ id: string; title: string }[]> {
   const params = new URLSearchParams({ title });
   if (exclude) params.set("exclude", exclude);

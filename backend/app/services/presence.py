@@ -5,8 +5,8 @@
 
 * 메모리에만 둔다 — 파일 · 색인에 남기지 않는다. 서버를 다시 켜면 비고, 다음 알림에서 다시 찬다.
 * 45초 동안 알림이 없으면(창을 닫음 · 잠듦 · 네트워크) 저절로 사라진다.
-* 대상 열쇠는 쓰다 만 글(drafts)과 같다 — `entry:<번호>` · `entry:new-<과제>` · `overview:<과제>` · `report:<번호>` · `intake:<번호>` …
-  과제 화면은 `?prefix=` 로 그 과제에 걸린 것을 한 번에 본다(대상에 과제 번호가 들어 있다).
+* 대상 열쇠는 쓰다 만 글(drafts)과 같다 — `entry:<번호>` · `entry:new-<일>` · `overview:<일>` · `report:<번호>` · `intake:<번호>` …
+  일 화면은 `?prefix=` 로 그 일에 걸린 것을 한 번에 본다(대상에 일 번호가 들어 있다).
 * 같은 사람의 다른 창(탭)도 따로 센다 — 내 창은 `client`(창마다 무작위 값)로 뺀다.
 """
 from __future__ import annotations
@@ -77,7 +77,7 @@ def _others(target: str, client: str, now: float) -> list[dict[str, Any]]:
 
 
 def listing(prefix: str = "", client: str = "") -> list[dict[str, Any]]:
-    """대상 이름에 `prefix` 가 든 것 — 과제 화면이 그 과제의 일지 · 개요 · 정리를 한 번에 본다. 내 창은 뺀다."""
+    """대상 이름에 `prefix` 가 든 것 — 일 화면이 그 일의 일지 · 개요 · 정리를 한 번에 본다. 내 창은 뺀다."""
     now = time.time()
     with _lock:
         _clean(now)

@@ -24,7 +24,7 @@ export default function ReportDiff({ reportId }: { reportId: number }) {
   if (error) return <p className="form-error">{error}</p>;
   if (!data) return <p className="hint">비교하는 중…</p>;
   if (!data.previous) {
-    return <p className="hint">이 과제에서 이번이 첫 정리입니다. 비교할 지난 정리가 없습니다.</p>;
+    return <p className="hint">이 일에서 이번이 첫 정리입니다. 비교할 지난 정리가 없습니다.</p>;
   }
   if (data.lines.length === 0) {
     return (

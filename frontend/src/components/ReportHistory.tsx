@@ -17,8 +17,8 @@ const HISTORY_PAGE = 200;
 /**
  * 정리 이력 찾기.
  *
- * 정리 문서는 과제 폴더마다 흩어져 쌓인다. 그래서 "그 회의체에 마지막으로 뭘 정리했더라"를
- * 확인하려면 과제를 하나씩 열어 봐야 했다. 여기서는 과제를 가로질러 한 번에 훑는다.
+ * 정리 문서는 일 폴더마다 흩어져 쌓인다. 그래서 "그 회의체에 마지막으로 뭘 정리했더라"를
+ * 확인하려면 일을 하나씩 열어 봐야 했다. 여기서는 일을 가로질러 한 번에 훑는다.
  *
  * 거르는 기준은 실제로 찾을 때 쓰는 셋뿐이다 — **받는 사람·기간·검색어**.
  * 기준을 늘리면 화면만 복잡해지고, 정작 쓰는 것은 이 셋이다.
@@ -38,7 +38,7 @@ export default function ReportHistory({ meta, query }: Props) {
   const [state, setState] = useState(() => initial.get("state") ?? "");
   // 답하지 않은 지시가 적힌 정리만 (TODO 107). 주소에는 feedback=open 으로 실린다.
   const [feedback, setFeedback] = useState(() => initial.get("feedback") ?? "");
-  // 454 — 팀원 PC 의 [내 과제만](서버가 거른다 — 목록이 나눠 오므로). 표는 내 과제 줄만
+  // 454 — 팀원 PC 의 [내 일만](서버가 거른다 — 목록이 나눠 오므로). 표는 내 일 줄만
   const [mineOnly, setMineOnly] = useState(() => initial.get("mine") ?? "");
   const [mineTotal, setMineTotal] = useState<number | null>(null);
   // 어디서 왔는지 (TODO 128). 거르는 조건이 아니라 **돌아갈 곳**이라 서버로 보내지 않고,
@@ -48,7 +48,7 @@ export default function ReportHistory({ meta, query }: Props) {
   // 330 — 최근 몇 건까지 보이나 · 조건에 맞는 전체 수. 예전에는 200건에서 말없이 잘려 "정리 200건" 이 전체처럼 보였다
   const [limit, setLimit] = useState(HISTORY_PAGE);
   const [total, setTotal] = useState<number | null>(null);
-  // 452 — 조건에 맞는 보고 번호 모두(목록은 최근 몇 건뿐) — 과제 × 월 표가 이것을 붉게 세운다
+  // 452 — 조건에 맞는 보고 번호 모두(목록은 최근 몇 건뿐) — 일 × 월 표가 이것을 붉게 세운다
   // 453 — 어느 조건의 답인지 함께 둔다. 조건을 바꾼 순간 앞 답(조건 없음 = 모든 보고)으로 칠하면 표 전체가 한 번 붉게 깜빡였다
   const [matchIds, setMatchIds] = useState<{ key: string; ids: number[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +79,7 @@ export default function ReportHistory({ meta, query }: Props) {
   // 조건이 바뀌면 다시 처음 200건부터
   useEffect(() => setLimit(HISTORY_PAGE), [audience, from, to, q, state, feedback]);
 
-  // 454 — [내 과제만 n] 의 n: 끈 상태에서도 지금 조건에서 내 보고가 몇 건인지(가벼운 물음 하나)
+  // 454 — [내 일만 n] 의 n: 끈 상태에서도 지금 조건에서 내 보고가 몇 건인지(가벼운 물음 하나)
   useEffect(() => {
     if (!showsMine() || mineOnly) return;
     const timer = window.setTimeout(() => {
@@ -113,7 +113,7 @@ export default function ReportHistory({ meta, query }: Props) {
   const useMarks = byServer && !orderProblem(from, to, "x") && marks !== null;
   // 기간이 거꾸로면 말없이 0건을 보이지 않고 칸 옆에 알린다 (TODO 214 U3)
   const periodProblem = orderProblem(from, to, "기간 끝이 시작보다 앞섭니다 — 끝을 시작 뒤로 옮겨 주세요.");
-  // 과제 × 월 표가 볼 연도. **기간 조건에서 받아 온다** — 화면 하나에 연도 고르는 곳이
+  // 일 × 월 표가 볼 연도. **기간 조건에서 받아 온다** — 화면 하나에 연도 고르는 곳이
   // 둘이면 어느 쪽이 이기는지 매번 헷갈린다 (TODO 79).
   const gridYear = (from || to || "").slice(0, 4) || String(new Date().getFullYear());
 
@@ -128,7 +128,7 @@ export default function ReportHistory({ meta, query }: Props) {
       )}
       <div className="page-head">
         <h1>정리이력</h1>
-        <p className="hint page-desc">과제를 가로질러 지난 정리를 찾습니다 — 받는 사람·기간·검색어. 과제 × 월 표에서 조건에 맞는 정리가 붉게 섭니다.</p>
+        <p className="hint page-desc">일을 가로질러 지난 정리를 찾습니다 — 받는 사람·기간·검색어. 일 × 월 표에서 조건에 맞는 정리가 붉게 섭니다.</p>
       </div>
       <div className="card">
         <div className="card-head">
@@ -201,7 +201,7 @@ export default function ReportHistory({ meta, query }: Props) {
               type="search"
               value={q}
               onChange={(event) => setQ(event.target.value)}
-              placeholder="과제명·제목·본문"
+              placeholder="일 이름·제목·본문"
             />
           </label>
           <label>
@@ -262,7 +262,7 @@ export default function ReportHistory({ meta, query }: Props) {
       <ol className="history-list">
         {items?.map((item) => (
           <li key={item.id} className={[item.frozen ? "frozen" : "draft", mineClass(item.project_id)].filter(Boolean).join(" ")}>
-            {/* 가정용 TODO 30 (기업용 462) — 누르면 그 자리에서 펼쳐 본문 · 받은 부탁을 읽는다. 여럿을 함께 펼쳐 견줄 수 있고, 과제로는 [과제로 가기] */}
+            {/* 가정용 TODO 30 (기업용 462) — 누르면 그 자리에서 펼쳐 본문 · 받은 부탁을 읽는다. 여럿을 함께 펼쳐 견줄 수 있고, 일로는 [일로 가기] */}
             <ReportPeek reportId={item.id} rowClassName="history-row" goHref={projectLink(item.project_id, { report: item.id })}
               summary={<>
                 <span className="history-date">{item.report_date}</span>

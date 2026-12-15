@@ -11,7 +11,7 @@ import { ReportEditorLoader } from "./ProjectDetailParts";
 
 import type { DetailView } from "./ProjectDetailState";
 
-/** 381 — 과제 상세의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
+/** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectReportsCard({ v }: { v: DetailView }) {
   const {
     meta, project, reports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, load, editingNow,
@@ -19,7 +19,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
 
   return (
     <>
-      {/* 정리는 대표의 일 (TODO 233 ④) — 구성원이 담당 과제를 고칠 때도 이 칸은 읽기 전용 그대로 */}
+      {/* 정리는 대표의 일 (TODO 233 ④) — 구성원이 담당 일을 고칠 때도 이 칸은 읽기 전용 그대로 */}
       <div className="card reports-card readonly-zone" id="detail-reports">
         <div className="card-head">
           <h2><TitleIcon icon={History} />

@@ -87,7 +87,7 @@ def create_entry(conn: sqlite3.Connection, project_id: str, data: dict[str, Any]
 def check_entry_date(value: object, default: str) -> str:
     """진행일지 날짜 (TODO 214 D5) — 형식 · 2000~2100 년은 `strict_day`, 그리고 **오늘보다 뒤는 안 된다**.
 
-    진행일지는 한 일의 기록이다. `9999-12-31` 하나가 그 과제의 "최근 갱신" 을 영영 고정해 정렬 · 묵힘이 깨졌다.
+    진행일지는 한 일의 기록이다. `9999-12-31` 하나가 그 일의 "최근 갱신" 을 영영 고정해 정렬 · 묵힘이 깨졌다.
     """
     day = rules.strict_day(value, "date", default=default)
     if day > clock.today().isoformat():
@@ -96,9 +96,9 @@ def check_entry_date(value: object, default: str) -> str:
 
 
 def period_warnings(conn: sqlite3.Connection, project_id: str, entry_date: str | None) -> list[str]:
-    """과제 기간 밖의 날짜면 알린다 — 막지는 않는다 (TODO 214 D5). 착수 전 준비 · 끝난 뒤 정리 기록도 있다.
+    """이 일의 기간 밖의 날짜면 알린다 — 막지는 않는다 (TODO 214 D5). 착수 전 준비 · 끝난 뒤 정리 기록도 있다.
 
-    기간의 끝은 완료한 과제면 완료일, 아니면 마감일.
+    기간의 끝은 완료한 일이면 완료일, 아니면 마감일.
     """
     if not entry_date:
         return []
@@ -110,12 +110,12 @@ def period_warnings(conn: sqlite3.Connection, project_id: str, entry_date: str |
     start = row["start_date"]
     end = row["completed_at"] if row["status"] == "done" and row["completed_at"] else row["due_date"]
     if (start and entry_date < start) or (end and entry_date > end):
-        return [f"과제 기간({start or ''}~{end or ''}) 밖의 날짜입니다."]
+        return [f"이 일의 기간({start or ''}~{end or ''}) 밖의 날짜입니다."]
     return []
 
 
 def require_project_folder(directory: Path) -> None:
-    """과제 폴더가 아직 그 자리에 있는가 (TODO 200). 탐색기에서 옮기거나 지운 뒤 [다시 읽기] 전이면 색인에는
+    """일 폴더가 아직 그 자리에 있는가 (TODO 200). 탐색기에서 옮기거나 지운 뒤 [다시 읽기] 전이면 색인에는
     있는데 폴더는 없다 — 그대로 진행하면 `logs/` 를 만들며 **유령 폴더**를 되살리고 색인은 500 이었다."""
     if not (directory / "index.md").is_file():
         raise FileNotFoundError(str(directory / "index.md"))
@@ -269,7 +269,7 @@ def _owned_attachments(conn: sqlite3.Connection, row: sqlite3.Row) -> list[sqlit
     """기록을 지울 때 함께 옮길 첨부 — 이 기록의 것이고 **다른 곳에서 쓰지 않는** 것 (TODO 218).
 
     이 기록의 것: 이 기록에 올린 첨부(`entry_id`)이거나 이 기록 본문이 링크하는 `assets/` 파일.
-    다른 기록 · 과제 개요 · 정리 본문이 같은 파일을 링크하면 남긴다 — 옮기면 그쪽 링크가 끊긴다.
+    다른 기록 · 개요 · 정리 본문이 같은 파일을 링크하면 남긴다 — 옮기면 그쪽 링크가 끊긴다.
     정리 자료(`report_id`)는 정리의 것이라 건드리지 않는다.
     """
     from .attachments import ENTRY_DOC_DIR, PROJECT_DOC_DIR, referenced_paths
@@ -306,7 +306,7 @@ def _owned_attachments(conn: sqlite3.Connection, row: sqlite3.Row) -> list[sqlit
 # ── 다음 할 일 (TODO 112) ──────────────────────────────────────────────────
 #
 # 진행일지 서식에 `## 계획` 이 있다. 거기 쓴 것이 다음 기록을 쓸 때까지 어디에도 안 보였다.
-# 마지막 기록의 계획 절만 뽑아 과제 상세와 홈이 **표시**한다 — 체크박스도 마감도 두지
+# 마지막 기록의 계획 절만 뽑아 일 화면와 홈이 **표시**한다 — 체크박스도 마감도 두지
 # 않는다. 할 일 관리 도구가 되려 하면 이력 도구로서도 어중간해진다.
 
 import re as _re
@@ -356,7 +356,7 @@ def latest_plan(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | N
 
 
 def latest_plan_from_rows(rows: list[sqlite3.Row]) -> dict[str, Any] | None:
-    """`latest_plan` 의 규칙을 **이미 모아 둔 줄**(최근 것부터)에 적용한다 — 홈이 과제마다 묻지 않고 한 번에 모아 쓴다 (TODO 190)."""
+    """`latest_plan` 의 규칙을 **이미 모아 둔 줄**(최근 것부터)에 적용한다 — 홈이 일마다 묻지 않고 한 번에 모아 쓴다 (TODO 190)."""
     for row in rows:
         if str(row["title"] or "").startswith("(상태)"):
             continue

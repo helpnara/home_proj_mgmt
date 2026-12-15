@@ -7,7 +7,7 @@ import IconTitle from "./IconTitle";
 
 /**
  * 정리 기준 주기 (TODO 369) — 예전에는 7일로 굳은 글자였고, 실제로는 어디에도 쓰이지 않았다.
- * 이제 설정에서 고치고, 두 곳이 따른다: 홈 "오래 정리되지 않은 과제"(주기를 넘긴 것만) ·
+ * 이제 설정에서 고치고, 두 곳이 따른다: 홈 "한동안 돌아보지 못한 일"(주기를 넘긴 것만) ·
  * 주간 정리의 마지막 정리 D+ 색(주기를 넘기면 노랑, 두 배를 넘기면 빨강).
  */
 export default function ReportCycleCard({ current, onSaved }: { current: number; onSaved: () => void }) {
@@ -47,7 +47,7 @@ export default function ReportCycleCard({ current, onSaved }: { current: number;
       <CardIntro id="report-cycle">
         마지막 정리에서 <b>이 날수가 지나면 "정리가 밀렸다"</b>고 봅니다. 가족 기본은 <b>한 달(30일)</b>입니다 — 매주 정리하면 7일, 격주면 14일로 바꾸세요.
         <br />
-        홈의 <b>오래 정리되지 않은 과제</b>에는 이 날수를 넘긴 과제만 서고, 주간정리의 <b>마지막 정리</b> 칸은 이 날수를 넘기면 노랗게,
+        홈의 <b>한동안 돌아보지 못한 일</b>에는 이 날수를 넘긴 일만 서고, 주간정리의 <b>마지막 정리</b> 칸은 이 날수를 넘기면 노랗게,
         두 배를 넘기면 빨갛게 보입니다.
       </CardIntro>
       <div className="form-row">

@@ -37,7 +37,7 @@ def create(conn: sqlite3.Connection, project_id: str, kind: str, note: str, auth
 
 
 def pending(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """아직 답하지 않은 요청 — 과제마다 `(요청) · (상태) · (요청 답)` 줄 중 가장 늦은 것이 요청이면."""
+    """아직 답하지 않은 요청 — 일마다 `(요청) · (상태) · (요청 답)` 줄 중 가장 늦은 것이 요청이면."""
     rows = conn.execute(
         "SELECT e.id, e.project_id, e.title, e.author, e.date, e.body, e.created_at, p.title AS project_title, p.status"
         " FROM entry e JOIN project p ON p.id = e.project_id"

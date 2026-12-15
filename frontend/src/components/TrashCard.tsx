@@ -60,7 +60,7 @@ export default function TrashCard() {
         )}
       </div>
       <CardIntro id="trash">
-        지운 과제·진행일지·정리·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
+        지운 일·진행일지·정리·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
       </CardIntro>
       {notice && <p className="hint notice">{notice}</p>}
       {items.length === 0 && <p className="hint">보관함이 비어 있습니다.</p>}
@@ -102,7 +102,7 @@ export default function TrashCard() {
           ))}
         </ul>
       )}
-      {/* 되돌린 뒤 색인을 다시 만든다 — 과제 n / N (TODO 268) */}
+      {/* 되돌린 뒤 색인을 다시 만든다 — 일 n / N (TODO 268) */}
       <RunningLine active={busy !== null} runKey="trash-restore" label="삭제 보관함에서 되돌리기" />
     </div>
   );

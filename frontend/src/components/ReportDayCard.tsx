@@ -68,7 +68,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
         가족이 <b>한 주를 정리하는 요일</b>입니다. 정리 예정일, 정리 초안의 기본 날짜,
         그리고 알림이 모두 이 요일을 따라갑니다.
         <br />
-        정리 대상을 고르라는 알림은 <b>그 하루 전</b>에 뜹니다.
+        함께 돌아볼 일을 고르라는 알림은 <b>그 하루 전</b>에 뜹니다.
       </CardIntro>
       <div className="form-row">
         <label>
@@ -84,7 +84,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
         <p className="hint effect-hint">
           다음 정리 예정일 → <code>{nextDate}</code> ({DAYS[weekday]})
           <br />
-          정리 대상 선정 알림 → {DAYS[(weekday + 6) % 7]}
+          함께 돌아볼 일 선정 알림 → {DAYS[(weekday + 6) % 7]}
         </p>
       </div>
       {notice && <p className="hint notice">{notice}</p>}

@@ -113,7 +113,7 @@ def _run(job: Job) -> None:
 
         return progress
 
-    # 다른 저장은 끝나기를 기다린다 — 되살리는 사이에 과제를 만들면 바꾸기 · 색인에서 사라진다
+    # 다른 저장은 끝나기를 기다린다 — 되살리는 사이에 일을 만들면 바꾸기 · 색인에서 사라진다
     deps._write_lock.acquire()
     conn = None
     try:

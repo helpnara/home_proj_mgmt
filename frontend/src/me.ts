@@ -9,7 +9,7 @@ import type { Me } from "./types";
  * * 관리자(owner) — 서버 PC. 모든 단추 + 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 대표 지정과 대표 PC 주소).
  * * 대표(leader) — 구성원 목록의 대표 IP (TODO 247). 서버 운영만 빼고 관리자와 같다 — `isManager`.
  * * 구성원(member) — 설정 → 구성원 목록에 IP 를 등록한 PC. 화면 전체는 읽기 전용(body.readonly)이고,
- *   **담당 과제의 상세에서만** 진행일지 · 첨부 · 개요 단추가 선다(`canEditProject`). 본인 면담은 보기만.
+ *   **담당 일의 상세에서만** 진행일지 · 첨부 · 개요 단추가 선다(`canEditProject`). 본인 면담은 보기만.
  * * 읽기(viewer) — 그 밖. 지금(191)의 읽기 전용 그대로.
  *
  * **숨기는 것은 편의다. 막는 것은 서버다**(readonly.ts 와 같은 원칙) — 단추가 보여도 허용 목록 밖의 쓰기는 403 이다.
@@ -28,9 +28,9 @@ export function getMe(): Me {
   return current;
 }
 
-/** 가족을 맡은 쪽 — 관리자(서버 PC) · 대표(대표 PC, TODO 247). 모든 과제 · 구성원 목록 · 면담 · 설정 */
+/** 가족을 맡은 쪽 — 관리자(서버 PC) · 대표(대표 PC, TODO 247). 모든 일 · 구성원 목록 · 면담 · 설정 */
 export function isManager(me: Me = current): boolean {
-  // 가정용 TODO 5 — 구성원(family)도 과제 · 기록 · 정리를 모두 고친다
+  // 가정용 TODO 5 — 구성원(family)도 일 · 기록 · 정리를 모두 고친다
   return me.role === "owner" || me.role === "leader" || me.role === "family";
 }
 
@@ -48,7 +48,7 @@ export function isMember(): boolean {
   return current.role === "member";
 }
 
-/** 이 과제를 고칠 수 있나 — 대표면 늘, 구성원이면 담당일 때만 */
+/** 이 일을 고칠 수 있나 — 대표면 늘, 구성원이면 담당일 때만 */
 export function canEditProject(projectId: string): boolean {
   return isManager() || (current.role === "member" && current.projects.includes(projectId));
 }

@@ -11,9 +11,9 @@ export function shownStatus(project: Project): string {
 }
 
 /**
- * 과제목록 · 보드의 상태 딱지 (TODO 184).
+ * 우리집일 · 보드의 상태 딱지 (TODO 184).
  *
- * 연도를 고르면 **그 해의 상태**를 보인다 — 2025~2026 과제를 2025 에서 보면 진행중. 홈 · 대시보드가 그렇게 세고
+ * 연도를 고르면 **그 해의 상태**를 보인다 — 2025~2026 일을 2025 에서 보면 진행중. 홈 · 대시보드가 그렇게 세고
  * [진행중] 거르기도 그렇게 거르므로, 딱지만 지금 상태(완료)를 말하면 숫자를 눌러 나온 줄이 숫자와 어긋난다.
  * 지금 상태가 다르면 옆에 작게 적어 "왜 진행중이지?" 가 그 자리에서 풀리게 한다.
  */
@@ -60,7 +60,7 @@ export function typeClass(key: string): string {
   return `type-c${hash % TYPE_PALETTE}`;
 }
 
-/** 과제 속성(성격). 상태와 구분되도록 다른 모양으로 보여 준다. */
+/** 일의 속성(성격). 상태와 구분되도록 다른 모양으로 보여 준다. */
 export function TypeBadge({ type, meta }: { type: string | null; meta: Meta }) {
   if (!type) return <span className="muted">—</span>;
   const info = meta.types.find((item) => item.key === type);

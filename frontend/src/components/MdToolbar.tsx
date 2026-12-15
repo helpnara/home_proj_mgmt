@@ -5,7 +5,7 @@ import {
   activeAt, enterInList, insertLink, insertTable, linkProject, linkQuery, repairLineBreaks, shiftLines, toggleLine, toggleWrap,
 } from "../mdEdit";
 
-// 321 2단계 — `>>` 과제 연결의 후보(과제 전체를 한 번 받아 둔다 — 치는 동안 서버를 부르지 않게)
+// 321 2단계 — `>>` 일 연결의 후보(일 전체를 한 번 받아 둔다 — 치는 동안 서버를 부르지 않게)
 type Pick = { id: string; title: string; status: string };
 let projectCache: Promise<Pick[]> | null = null;
 function projectsOnce(): Promise<Pick[]> {
@@ -45,7 +45,7 @@ export function caretPoint(area: HTMLTextAreaElement, pos: number): { left: numb
 }
 
 /**
- * 마크다운 도구 띠 (TODO 321 1단계) — 글 편집 칸(과제 개요 · 진행일지 · 정리 초안 · 접수 요청 내용 · 검토기록) 위.
+ * 마크다운 도구 띠 (TODO 321 1단계) — 글 편집 칸(개요 · 진행일지 · 정리 초안 · 접수 요청 내용 · 검토기록) 위.
  *
  * 규칙은 `mdEdit.ts`(순수 함수)가 정하고, 여기서는 그 결과를 **`insertText` 한 번**으로 넣는다 —
  * Ctrl+Z 한 번에 되돌아가고, 칸의 onChange(임시 보관 · 고치는 중 알림 · 떠날 때 묻기)가 그대로 돈다.
@@ -55,7 +55,7 @@ export function caretPoint(area: HTMLTextAreaElement, pos: number): { left: numb
  */
 export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaElement | null> }) {
   const [active, setActive] = useState<Active>({ wraps: [], line: null });
-  // `>>찾을말` — 과제 고르기 목록
+  // `>>찾을말` — 일 고르기 목록
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [pickAt, setPickAt] = useState(0);
   // 목록 자리(화면 기준) — 커서 바로 밑, 모자라면 위. 편집 칸 폭을 넘지 않는다
@@ -248,11 +248,11 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
         return fixed === null ? null : { from: 0, to: t.length, insert: fixed, selStart: 0, selEnd: 0 };
       }), "md-repair")}
       {picks !== null && (
-        <div className="md-picks" role="listbox" aria-label="과제 연결" data-testid="md-picks" ref={listRef}
+        <div className="md-picks" role="listbox" aria-label="일 연결" data-testid="md-picks" ref={listRef}
           style={pickPos ? { left: pickPos.left, top: pickPos.top, width: pickPos.width } : undefined}
           onMouseDown={(event) => event.preventDefault()}>
-          <span className="muted md-picks-head">과제 연결 — ↑↓ 고르고 Enter (Esc 닫기)</span>
-          {picks.length === 0 && <span className="muted">맞는 과제가 없습니다</span>}
+          <span className="muted md-picks-head">일 연결 — ↑↓ 고르고 Enter (Esc 닫기)</span>
+          {picks.length === 0 && <span className="muted">맞는 일이 없습니다</span>}
           {picks.map((p, i) => (
             <button key={p.id} type="button" role="option" aria-selected={i === pickAt} className={i === pickAt ? "md-pick on" : "md-pick"}
               onMouseDown={(event) => event.preventDefault()} onClick={() => choose(p)}>

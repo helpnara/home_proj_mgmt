@@ -1,8 +1,8 @@
-"""그룹 · 과제 태그의 이름 바꾸기 · 합치기 (TODO 341 — 전수 검토 D4).
+"""그룹 · 태그의 이름 바꾸기 · 합치기 (TODO 341 — 전수 검토 D4).
 
 그룹과 태그는 자유 입력이라 "MES" / "mes" / "MES 고도화" 처럼 표기가 흔들리면 홈 표 · 거르기가 두 줄로 갈라졌다.
-분류 넷(`classify.py`, TODO 275)처럼 **쓰는 과제 수**를 보이고, [이름 바꾸기]는 쓰는 과제 파일의 값을 함께 고친다 —
-새 이름을 이미 쓰는 과제가 있으면 그대로 **합치기**. 파일부터 고치고 색인을 다시 만든다.
+분류 넷(`classify.py`, TODO 275)처럼 **쓰는 일의 수**를 보이고, [이름 바꾸기]는 쓰는 일 파일의 값을 함께 고친다 —
+새 이름을 이미 쓰는 일이 있으면 그대로 **합치기**. 파일부터 고치고 색인을 다시 만든다.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _clean(text: str) -> str:
 
 
 def rename(conn: sqlite3.Connection, kind: str, old: str, new: str) -> dict[str, Any]:
-    """`kind`(group · tag)의 `old` 를 `new` 로 — 쓰는 과제 파일을 함께. new 를 이미 쓰면 합친다."""
+    """`kind`(group · tag)의 `old` 를 `new` 로 — 쓰는 일 파일을 함께. new 를 이미 쓰면 합친다."""
     from .projects import now_iso, project_dir
     from ..vault.indexer import index_project
 

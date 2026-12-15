@@ -24,7 +24,7 @@ import { withLeftMark } from "../people";
 const PICKS_KEY = "md-mgmt:report-picks";
 /** 이만큼 지나면 붉게 — 가족 주간 정리 기준으로 두 주를 넘긴 것. */
 
-/** 이번 주 정리 묶음. 월요일에 고른 과제를 화요일 정리까지 들고 간다. */
+/** 이번 주 정리 묶음. 월요일에 고른 일을 화요일 정리까지 들고 간다. */
 function loadPicks(): string[] {
   // 막힌 PC · 깨진 값이어도 넘어지지 않게 (TODO 212)
   const picks = storageGetJson<unknown>(PICKS_KEY, []);
@@ -71,12 +71,12 @@ export default function ReportCandidates({ meta, query }: Props) {
   const [defaultDate, setDefaultDate] = useState("");
   const [reportDate, setReportDate] = useState(() => initial.get("date") ?? "");
   const [includeInactive, setIncludeInactive] = useState(() => initial.get("all") === "1");
-  // 거르기 (TODO 49). 과제 화면의 일곱 개를 다 세우지 않는다 — 이 화면의 물음은
+  // 거르기 (TODO 49). 일 화면의 일곱 개를 다 세우지 않는다 — 이 화면의 물음은
   // "이번 주에 무엇을 정리할까" 하나라, 상태·속성·담당이면 충분하다.
   const [status, setStatus] = useState(() => initial.get("status") ?? "");
   const [type, setType] = useState(() => initial.get("type") ?? "");
   const [owner, setOwner] = useState(() => initial.get("owner") ?? "");
-  // 454 — 가족 PC 의 [내 과제만](화면에서 거른다)
+  // 454 — 가족 PC 의 [내 일만](화면에서 거른다)
   const [mineOnly, setMineOnly] = useState(() => initial.get("mine") === "1");
   // 정렬 (TODO 57). 비어 있으면 기본 순서 — 정리 이력 없음 먼저, 그다음 오래된 순.
   const [sort, setSort] = useState(() => initial.get("sort") ?? "");
@@ -106,7 +106,7 @@ export default function ReportCandidates({ meta, query }: Props) {
   }, [includeInactive, status, type, owner, serverSort, serverOrder, latest]);
 
   useEffect(load, [load]);
-  // 과제를 열었다 돌아오면 보던 자리로 (TODO 210 ③)
+  // 일을 열었다 돌아오면 보던 자리로 (TODO 210 ③)
   useScrollMemory(loaded !== null);
   const ordered = loaded === null ? [] : sort === ELAPSED_SORT ? sortByElapsed(loaded, order) : loaded;
   // 454 C — 보고 준비는 내 일이라 팀원 PC 에서는 내 보고 대상을 위로 모은다(그 안의 순서는 그대로). 나머지 화면은 순서를 바꾸지 않는다
@@ -119,7 +119,7 @@ export default function ReportCandidates({ meta, query }: Props) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, CANDIDATE_ROWS);
 
-  // 고른 조건과 주소를 맞춘다. 과제를 열어 정리 돌아와도 그대로다.
+  // 고른 조건과 주소를 맞춘다. 일을 열어 정리 돌아와도 그대로다.
   useAddressBar(
     "reports",
     { date: reportDate, all: includeInactive ? "1" : "", status, type, owner, mine: mineOnly ? "1" : "", sort, order, back },
@@ -186,7 +186,7 @@ export default function ReportCandidates({ meta, query }: Props) {
         <div>
           <h1>주간정리</h1>
           <p className="hint page-desc">
-            정리 대상 후보 — 한 번도 정리하지 않은 과제가 맨 위, 그다음은 마지막 정리가 오래된 것부터입니다.
+            함께 돌아볼 일 후보 — 한 번도 정리하지 않은 일이 맨 위, 그다음은 마지막 정리가 오래된 것부터입니다.
             열 이름을 누르면 그 열로 정렬합니다.
           </p>
         </div>
@@ -257,9 +257,9 @@ export default function ReportCandidates({ meta, query }: Props) {
           )}
         </div>
         <div className="toolbar-actions sort-reset">
-          {/* 이번 주 정리 대상 표를 회의 안건으로 (TODO 108) */}
+          {/* 이번 주 함께 돌아볼 일 표를 회의 안건으로 (TODO 108) */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "담당자", "마지막 정리", "받는 사람", "경과일", "미정리 기록", "최근 기록"]}
+            headers={["번호", "일", "상태", "담당자", "마지막 정리", "받는 사람", "경과일", "미정리 기록", "최근 기록"]}
             rows={() =>
               items.map((item) => [
                 item.id,
@@ -300,14 +300,14 @@ export default function ReportCandidates({ meta, query }: Props) {
             {/* 줄을 누르면 무엇이 열리는지 미리 말해 준다 (TODO 130) — 단추가 없어졌으므로
                 누를 곳이 어디인지 글로 알려 주어야 한다. */}
             <span className="hint">
-              ※ 목록에서 과제를 클릭하면 해당 과제의 초안 편집 화면으로 이동합니다
+              ※ 목록에서 일을 클릭하면 해당 일의 초안 편집 화면으로 이동합니다
             </span>
           </div>
           <ul className="picked-list draft-rows">
             {drafts.map((draft) => (
               <li key={draft.id}>
-                {/* 줄 전체가 초안으로 가는 링크다 (TODO 130). 정리 편집기는 과제 상세 화면
-                    *안에서* 열리므로, 과제를 훑어보는 길도 이 한 줄이 함께 데려간다.
+                {/* 줄 전체가 초안으로 가는 링크다 (TODO 130). 정리 편집기는 일 화면 화면
+                    *안에서* 열리므로, 일을 훑어보는 길도 이 한 줄이 함께 데려간다.
                     `<li onClick>` 이 아니라 `<a>` 를 줄만큼 넓힌다 — 키보드로 닿고,
                     가운데 단추로 새 탭에 열리고, 주소가 미리 보인다.
                     칸은 비어 있어도 그린다 (TODO 131) — 자리를 지켜야 날짜가 세로로 읽힌다. */}
@@ -328,7 +328,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           <p className="hint">
             {/* 날짜를 가리지 않는다 (TODO 103-A) — 지난주에 쓰다 만 것도 여기 선다. */}
             오래된 것부터 서며 날짜를 가리지 않습니다. 정리를 마치고 <b>[정리 확정]</b>을 누르면
-            그 시점 문서가 그대로 굳고, 그 과제의 미정리 분량이 0으로 돌아갑니다.
+            그 시점 문서가 그대로 굳고, 그 일의 미정리 분량이 0으로 돌아갑니다.
           </p>
         </div>
       )}
@@ -381,7 +381,7 @@ export default function ReportCandidates({ meta, query }: Props) {
         <thead>
           <tr>
             {!readonly && <th className="pick-col">담기</th>}
-            <SortHeader sortKey="title" current={sortState} onSort={onSort} className="fill-col">과제</SortHeader>
+            <SortHeader sortKey="title" current={sortState} onSort={onSort} className="fill-col">일</SortHeader>
             <SortHeader sortKey="status" current={sortState} onSort={onSort}>상태</SortHeader>
             <SortHeader sortKey="last_reported_at" current={sortState} onSort={onSort}>
               마지막 정리
@@ -404,7 +404,7 @@ export default function ReportCandidates({ meta, query }: Props) {
             {grouped && !mineOnly && (index === 0 || isMine(visible[index - 1].id) !== isMine(item.id)) && (
               <tr className="candidate-group-row" data-testid={isMine(item.id) ? "group-mine" : "group-team"}>
                 <td colSpan={readonly ? 7 : 8}>
-                  {isMine(item.id) ? <>내 정리 대상 <b>{mineCount}</b></> : <>가족 전체 <b>{ordered.length - mineCount}</b></>}
+                  {isMine(item.id) ? <>내 함께 돌아볼 일 <b>{mineCount}</b></> : <>가족 전체 <b>{ordered.length - mineCount}</b></>}
                 </td>
               </tr>
             )}

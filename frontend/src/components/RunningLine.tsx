@@ -22,7 +22,7 @@ export function ProgressBar({ ratio, label }: { ratio: number | null; label?: st
   );
 }
 
-/** 진행 한 줄의 글 — "과제 읽기 12 / 80 · 3.1 MB / 9 MB · 지난 시간 4초 · 남은 시간 약 9초" */
+/** 진행 한 줄의 글 — "일 읽기 12 / 80 · 3.1 MB / 9 MB · 지난 시간 4초 · 남은 시간 약 9초" */
 export function progressText(task: Pick<RunningTask, "phase" | "done" | "total" | "bytes_done" | "bytes_total" | "elapsed" | "eta">,
   unit = ""): string {
   const parts: string[] = [];
@@ -92,7 +92,7 @@ export default function RunningLine({ active, runKey, label }: { active: boolean
 type Meter = { name: string; loaded: number; total: number; started: number };
 
 /**
- * 파일 올리기의 진행 (TODO 268) — 과제 개요 · 접수의 [📎 파일 첨부] 도 진행일지 편집기처럼 크기 · % · 속도 · 남은 시간을 보인다.
+ * 파일 올리기의 진행 (TODO 268) — 개요 · 접수의 [📎 파일 첨부] 도 진행일지 편집기처럼 크기 · % · 속도 · 남은 시간을 보인다.
  * `progress(file)` 를 `uploadAttachment` 의 onProgress 로 넘기고, 다 올리면 `clear()`.
  */
 export function useUploadMeter() {

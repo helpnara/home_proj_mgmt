@@ -53,7 +53,7 @@ def _serialize(row: dict, dir_name: str, doc_dir: str = svc.ENTRY_DOC_DIR) -> di
 def _dir_name(conn: sqlite3.Connection, project_id: str) -> str:
     row = conn.execute("SELECT dir_name FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
     return row["dir_name"]
 
 
@@ -99,19 +99,19 @@ def list_entry_attachments(entry_id: RowId, conn: sqlite3.Connection = Depends(g
 def upload_to_project(
     project_id: str, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
-    """과제 개요에 직접 붙이는 첨부.
+    """개요에 직접 붙이는 첨부.
 
-    예산 산출 근거(엑셀·PPT)처럼 특정 진행일지가 아니라 **과제 자체에 딸린 자료**를 위한 것이다.
-    진행일지·정리 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/과제` 아래에 모은다.
+    예산 산출 근거(엑셀·PPT)처럼 특정 진행일지가 아니라 **일 자체에 딸린 자료**를 위한 것이다.
+    진행일지·정리 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/일` 아래에 모은다.
     """
-    dir_name = _dir_name(conn, project_id)  # 없는 과제면 여기서 404
+    dir_name = _dir_name(conn, project_id)  # 없는 일이면 여기서 404
     try:
         saved = svc.save_attachment(
             conn,
             project_id=project_id,
             filename=file.filename or "attachment",
             source=file.file,
-            bucket_rel="assets/과제",
+            bucket_rel="assets/일",
             doc_dir=svc.PROJECT_DOC_DIR,
             content_type=file.content_type,
         )
@@ -126,7 +126,7 @@ def upload_to_project(
 @router.get("/api/projects/{project_id}/attachments")
 def list_project_attachments(project_id: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     dir_name = _dir_name(conn, project_id)
-    # 과제 전체 목록은 개요 문서(과제 폴더) 기준 링크로 보여 준다.
+    # 일 전체 목록은 개요 문서(일 폴더) 기준 링크로 보여 준다.
     items = [
         _serialize(row, dir_name, svc.PROJECT_DOC_DIR)
         for row in svc.list_attachments(conn, project_id)
@@ -168,11 +168,11 @@ def cleanup_orphan_attachments(project_id: str, conn: sqlite3.Connection = Depen
 
     `{"moved": 옮긴 수, "names": [원래 이름, …]}`. 정리 자료는 고아로 치지 않아 옮기지 않는다.
     """
-    _dir_name(conn, project_id)  # 없는 과제면 404
+    _dir_name(conn, project_id)  # 없는 일이면 404
     try:
         names = svc.cleanup_orphans(conn, project_id)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except FileInUseError as exc:
         raise HTTPException(status_code=423, detail=str(exc)) from exc
     return {"moved": len(names), "names": names}
@@ -195,7 +195,7 @@ def serve_project_file(
     """md 본문의 상대 경로 링크를 그대로 열기 위한 정적 서빙."""
     known = conn.execute("SELECT 1 FROM project WHERE dir_name = ?", (dir_name,)).fetchone()
     if known is None:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
     try:
         target = paths.safe_join(get_settings().projects_dir / dir_name, rel_path)
     except ValueError as exc:

@@ -44,7 +44,7 @@ export async function attempt(action: () => Promise<unknown>): Promise<boolean> 
 }
 
 /**
- * 화면 쪽 오류를 **최근 오류 기록**에 남긴다 (TODO 166). 과제 내용은 보내지 않는다 — 화면 이름 ·
+ * 화면 쪽 오류를 **최근 오류 기록**에 남긴다 (TODO 166). 일 내용은 보내지 않는다 — 화면 이름 ·
  * 오류 종류 · 메시지(300자)만. 보내다 실패해도 조용히 넘어간다(기록 때문에 사용자가 막히면 안 된다).
  */
 export function reportClientError(kind: string, message: string): void {

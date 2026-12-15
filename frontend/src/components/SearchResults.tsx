@@ -22,7 +22,7 @@ function Highlight({ text, query }: { text: string; query: string | string[] }) 
 
 /** 결과 갈래 — 칩의 이름과 순서(TODO 254 C) */
 const GROUPS: { key: string; label: string }[] = [
-  { key: "projects", label: "과제" }, { key: "entries", label: "진행일지" },
+  { key: "projects", label: "일" }, { key: "entries", label: "진행일지" },
   { key: "reports", label: "정리" }, { key: "attachments", label: "첨부" }, { key: "contributions", label: "담당과 역할" },
 ];
 const FIELD_LABELS: Record<string, string> = { owner: "담당", tag: "태그", status: "상태", year: "연도" };
@@ -30,7 +30,7 @@ const FIELD_LABELS: Record<string, string> = { owner: "담당", tag: "태그", s
 export default function SearchResults({ query, meta, back }: { query: string; meta: Meta; back?: string | null }) {
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // 정렬 · 종류 칩 (TODO 254 C) — 과제는 관련도 순이 기본
+  // 정렬 · 종류 칩 (TODO 254 C) — 일은 관련도 순이 기본
   const [sort, setSort] = useState<"relevance" | "recent">("relevance");
   const [only, setOnly] = useState<string>("");
 
@@ -96,7 +96,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         /* 잘린 줄 모르면 "이게 전부" 라고 믿게 된다. 흔한 낱말일수록 그렇다. */
         <p className="hint search-cut">
           찾은 것이 많아 <b>일부만 보여 주고 있습니다.</b> 낱말을 더 붙이거나
-          <b> 정리이력</b>·<b>과제목록</b>의 조건으로 좁혀 보세요.
+          <b> 정리이력</b>·<b>우리집일</b>의 조건으로 좁혀 보세요.
         </p>
       )}
 
@@ -110,8 +110,8 @@ export default function SearchResults({ query, meta, back }: { query: string; me
             </button>
           ))}
         </span>
-        <label className="search-sort">과제 정렬
-          <select aria-label="과제 정렬" value={sort} onChange={(event) => setSort(event.target.value as "relevance" | "recent")}>
+        <label className="search-sort">일 순서
+          <select aria-label="일 순서" value={sort} onChange={(event) => setSort(event.target.value as "relevance" | "recent")}>
             <option value="relevance">관련도 순</option>
             <option value="recent">최근 순</option>
           </select>
@@ -123,13 +123,13 @@ export default function SearchResults({ query, meta, back }: { query: string; me
         <div className="empty card">
           <p>일치하는 내용이 없습니다.</p>
           <p className="hint">찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
-            <code> 담당:이름</code> · <code>태그:여행</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(과제 · 일지 · 정리 · 첨부 · 역할)</p>
+            <code> 담당:이름</code> · <code>태그:여행</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(일 · 일지 · 정리 · 첨부 · 역할)</p>
         </div>
       )}
 
       {show("projects") && (
         <div className="card">
-          <h2><TitleIcon icon={FolderKanban} />과제 {results.projects.length}건{results.truncated?.projects && " 이상"}</h2>
+          <h2><TitleIcon icon={FolderKanban} />일 {results.projects.length}건{results.truncated?.projects && " 이상"}</h2>
           <ul className="result-list">
             {results.projects.map((project) => (
               <li key={project.id}>

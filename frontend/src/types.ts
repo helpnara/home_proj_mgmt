@@ -16,13 +16,13 @@ export interface Meta {
   statuses: StatusInfo[];
   types: TypeInfo[];
   groups: string[];
-  /** 그룹을 안 적은 과제가 있는가 — 거르기 상자에 [미지정] 을 세울지 정한다 (TODO 96) */
+  /** 그룹을 안 적은 일이 있는가 — 거르기 상자에 [미지정] 을 세울지 정한다 (TODO 96) */
   groups_none: boolean;
-  /** 어디든(과제·진행일지) 실제로 붙어 있는 태그 — 자동완성용 */
+  /** 어디든(일·진행일지) 실제로 붙어 있는 태그 — 자동완성용 */
   tags: string[];
-  /** **과제에** 붙어 있는 태그만 — 과제 목록의 거르기 상자용 (TODO 96) */
+  /** **일에** 붙어 있는 태그만 — 우리집일의 거르기 상자용 (TODO 96) */
   project_tags: string[];
-  /** 과제가 실제로 있는 해, 최근 것부터. 거르기 상자는 이것만 세운다 (TODO 96) */
+  /** 일이 실제로 있는 해, 최근 것부터. 거르기 상자는 이것만 세운다 (TODO 96) */
   years: string[];
   owners: string[];
   /** 지금 돌고 있는 배포본 — 배포본-정보.txt (TODO 117). 저장소에서 실행하면 null */
@@ -37,7 +37,7 @@ export interface Meta {
   audiences: string[];
   /** 가족 구성원 — 자동완성이 먼저 쓰는 표준 이름 목록 */
   people: string[];
-  /** 과제 번호의 번호 앞 코드 (비면 2026-001) */
+  /** 일 번호의 번호 앞 코드 (비면 2026-001) */
   project_code: string;
   /** 가족 주간 정리 요일 (0=월 … 6=일) */
   report_weekday: number;
@@ -47,7 +47,7 @@ export interface Meta {
   /** 공유를 켠 주인(서버 PC)에게만 — 구성원에게 알려 줄 주소와 오늘 접속 수 (TODO 192) */
   share?: { url: string; visitors: number; requests: number } | null;
   report_cycle_days: number;
-  /** 과제 분류 넷 — 성격 · 분류 · 수행 방식 · 비용구분 (TODO 136). 목록은 설정에서 고친다 */
+  /** 일의 분류 넷 — 성격 · 분류 · 수행 방식 · 비용구분 (TODO 136). 목록은 설정에서 고친다 */
   classifications: ClassificationInfo[];
   /** 분류 칸을 입력 화면에 세우는 속성 (스마트과제) */
   classified_type: string;
@@ -70,13 +70,13 @@ export interface Partner {
   people: string[];
 }
 
-/** 390 — 다른 과제로 옮긴 일지의 흔적 */
+/** 390 — 다른 일로 옮긴 일지의 흔적 */
 export interface MovedEntry { date: string; title: string; to: string; to_title: string; at: string }
 
 export interface Project {
-  /** 390 — 다른 과제로 옮긴 일지의 흔적 */
+  /** 390 — 다른 일로 옮긴 일지의 흔적 */
   moved_entries?: MovedEntry[];
-  /** 필요 역량 (TODO 292 D) — 과제 편성 도우미 */
+  /** 필요 역량 (TODO 292 D) — 일 편성 도우미 */
   need_skills?: string[];
   id: string;
   title: string;
@@ -93,7 +93,7 @@ export interface Project {
   created_at: string | null;
   updated_at: string | null;
   last_reported_at: string | null;
-  /** 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다. */
+  /** 일 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다. */
   effect_expected: number | null;
   effect_verified: number | null;
   /** 가정용 TODO 13 — 일지 쓴 돈이 있으면 effect_verified 는 그 합. 손으로 적은 값 · 합에 든 일지 수 */
@@ -101,32 +101,32 @@ export interface Project {
   spent_entries?: number;
   /** 가정용 TODO 18 — 예산을 처음 바꿀 때 남겨 둔 처음 예산 */
   effect_expected_original?: number | null;
-  /** 가정용 TODO 20 — 되풀이(1m · 3m · 6m · 1y · 2y) · 지난 번 · 다음 번 과제 번호 */
+  /** 가정용 TODO 20 — 되풀이(1m · 3m · 6m · 1y · 2y) · 지난 번 · 다음 번 일 번호 */
   repeat?: string | null;
   repeat_from?: string | null;
   repeat_next?: string | null;
-  /** 별도 정리가 필요 없는 과제 — 정리 대상 후보에서만 빠진다 (TODO 80) */
+  /** 별도 정리가 필요 없는 일 — 함께 돌아볼 일 후보에서만 빠진다 (TODO 80) */
   no_report?: boolean;
-  /** 금액으로 관리하지 않는 과제 (TODO 125) */
+  /** 금액으로 관리하지 않는 일 (TODO 125) */
   no_effect?: boolean;
-  /** 과제를 등록한 사람. 담당자(누가 하는가)와 다르다. */
+  /** 일을 등록한 사람. 담당자(누가 하는가)와 다르다. */
   created_by?: string | null;
-  /** 과제 분류 넷 (TODO 136) — 값은 글자 그대로다 */
+  /** 일의 분류 넷 (TODO 136) — 값은 글자 그대로다 */
   nature?: string | null;
   category?: string | null;
   delivery?: string | null;
   cost_kind?: string | null;
-  /** 이 과제가 승격된 접수 번호 (TODO 136). 직접 만든 과제는 null */
+  /** 이 일이 승격된 접수 번호 (TODO 136). 직접 만든 일은 null */
   intake_id?: string | null;
-  /** 선행 과제 번호들 — 다년도 과제의 앞 단계, 여럿일 수 있다 (TODO 172) */
+  /** 앞선 일 번호들 — 다년도 일의 앞 단계, 여럿일 수 있다 (TODO 172) */
   predecessors?: string[];
-  /** 다년도 과제의 단계 — 이어진 과제가 없으면 null (TODO 175) */
+  /** 다년도 일의 단계 — 이어진 일이 없으면 null (TODO 175) */
   stage?: number | null;
-  /** 금액을 세는 해 — 끝나는 해 (TODO 181). 과제목록에서만 온다 */
+  /** 금액을 세는 해 — 끝나는 해 (TODO 181). 우리집일에서만 온다 */
   effect_year?: string | null;
-  /** 그 해의 상태 — 그 해 뒤에 끝났으면 진행중 (TODO 184). 과제목록에서만 온다. `status` 는 지금 상태 */
+  /** 그 해의 상태 — 그 해 뒤에 끝났으면 진행중 (TODO 184). 우리집일에서만 온다. `status` 는 지금 상태 */
   year_status?: string | null;
-  /** 다년도 과제의 줄기 (상세 조회에서만, TODO 172) */
+  /** 다년도 일의 줄기 (상세 조회에서만, TODO 172) */
   lineage?: Lineage;
   tags: string[];
   entry_count: number;
@@ -145,7 +145,7 @@ export interface Project {
   open_feedback?: OpenFeedback[];
   /** 최근 진행일지의 `## 계획` — 다음 할 일 (TODO 112). 없으면 null */
   next_plan?: NextPlan | null;
-  /** 만들 때만 — 같은 이름 과제가 있다 등 막지는 않는 알림 (TODO 205) */
+  /** 만들 때만 — 같은 이름 일이 있다 등 막지는 않는 알림 (TODO 205) */
   warnings?: string[];
 }
 
@@ -247,7 +247,7 @@ export interface Report {
   feedback?: string | null;
   /** 지시에 답한 날. 비어 있으면 아직 답하지 않은 지시다. */
   feedback_done?: string | null;
-  /** 462 — 과제 폴더(본문 속 그림 · 첨부 경로) */
+  /** 462 — 일 폴더(본문 속 그림 · 첨부 경로) */
   project_dir?: string | null;
 }
 
@@ -264,7 +264,7 @@ export interface ReportCandidate {
   last_report_audience: string | null;
   /** 그 정리 문서. 눌러서 바로 열 수 있게 한다. */
   last_report_id: number | null;
-  /** 담당자. 정리 대상 표에서 거르기에 쓴다. */
+  /** 담당자. 함께 돌아볼 일 표에서 거르기에 쓴다. */
   owners: string[];
   days_since_report: number | null;
   unreported_entries: number;
@@ -287,7 +287,7 @@ export interface Person {
   /** 예전에 쓰던 칸 (TODO 126). 화면에서는 빼고 파일의 값은 그대로 둔다 */
   account?: string;
   used?: number;
-  /** 아직 끝나지 않은 과제 중 이 사람이 담당인 수 (TODO 122) */
+  /** 아직 끝나지 않은 일 중 이 사람이 담당인 수 (TODO 122) */
   unfinished?: number;
   /** 떠난 날. 비어 있으면 지금 있는 사람이다 (TODO 122) */
   left_on?: string;
@@ -295,9 +295,9 @@ export interface Person {
   left_reason?: string;
   /** 대표 (TODO 235) — 구성원 목록에 한 명 */
   leader?: boolean;
-  /** 이 사람의 PC 주소 (TODO 233) — 여기서 연 화면은 이 사람으로 본다(담당 과제의 진행일지 · 첨부 · 개요를 고친다) */
+  /** 이 사람의 PC 주소 (TODO 233) — 여기서 연 화면은 이 사람으로 본다(담당 일의 진행일지 · 첨부 · 개요를 고친다) */
   ips?: string[];
-  /** 과제 담당 말고 이 이름이 적힌 기록 수 — 면담 · 교육 · 경험 · 접수 리더 · 담당과 역할 (TODO 275) */
+  /** 일의 담당 말고 이 이름이 적힌 기록 수 — 면담 · 교육 · 경험 · 접수 리더 · 담당과 역할 (TODO 275) */
   records?: number;
   /** 화면에서 이름 칸을 고쳤으면 옛 이름 — 서버가 계정 · PC 주소를 물려준다 (TODO 275) */
   former?: string;
@@ -315,9 +315,9 @@ export interface Me {
   /** 로그인해서 들어왔나 — 머리에 [로그아웃] */
   login?: boolean;
   name: string;
-  /** 구성원이면 담당인 과제 번호 — 그 과제에서만 [수정] 이 선다 */
+  /** 구성원이면 담당인 일 번호 — 그 일에서만 [수정] 이 선다 */
   projects: string[];
-  /** 가정용 TODO 28 (기업용 454) — 이름으로 로그인한 사람의 담당 과제("내 과제") · 담당은 아니지만 [담당과 역할]에 이름이 있는 과제("참여") */
+  /** 가정용 TODO 28 (기업용 454) — 이름으로 로그인한 사람의 맡은 일("내 일") · 담당은 아니지만 [담당과 역할]에 이름이 있는 일("참여") */
   mine?: string[];
   joined?: string[];
   /** 대표 · 구성원 PC 의 주소 — 머리의 "대표 · 10.x.x.x" (TODO 247) */
@@ -335,7 +335,7 @@ export interface Visitor {
   name: string;
 }
 
-/** 구성원이 고친 것 한 줄 (TODO 233 ⑥) — 같은 날 같은 사람 · 과제 · 무엇은 묶어 횟수로 */
+/** 구성원이 고친 것 한 줄 (TODO 233 ⑥) — 같은 날 같은 사람 · 일 · 무엇은 묶어 횟수로 */
 export interface EditItem {
   at: string;
   name: string;
@@ -376,13 +376,13 @@ export interface AppSettings {
   leader?: string;
   /** 설정 파일에서 읽지 못해 기본값을 쓰는 열쇠 — "*" 는 파일 전체 (TODO 163, 읽을 때만 온다) */
   unreadable?: string[];
-  /** 과제 속성별 진행일지 서식. "" 키가 공통 서식. */
+  /** 일의 속성별 진행일지 서식. "" 키가 공통 서식. */
   entry_templates: Record<string, string>;
   /** 정리 초안 서식. {summary} 자리에 미정리 진행일지가 들어간다. */
   report_template: string;
   /** 가족 구성원 (설정 파일에 저장되는 원본) */
   people: Person[];
-  /** 과제 번호의 번호 앞 코드. 비우면 2026-001. */
+  /** 일 번호의 번호 앞 코드. 비우면 2026-001. */
   project_code: string;
   /** 가족 주간 정리 요일 (0=월 … 6=일). 정리 예정일과 알림이 함께 따라간다. */
   report_weekday: number;
@@ -403,7 +403,7 @@ export interface AppSettings {
   /** AI 요약 프롬프트의 앞뒤에 붙일 글 (TODO 71). 도구가 AI 를 부르지는 않는다. */
   ai_prompt_prefix: string;
   ai_prompt_suffix: string;
-  /** 과제 분류 넷의 목록. null 이면 기본 목록을 쓴다 (TODO 136) */
+  /** 일의 분류 넷의 목록. null 이면 기본 목록을 쓴다 (TODO 136) */
   classifications: Record<string, string[]> | null;
   /** 자동 백업에서 첨부를 빼고 문서만 (TODO 202 · 197 ③) — 서버가 아직 모르면 없다 */
   backup_skip_assets?: boolean;
@@ -511,7 +511,7 @@ export interface Dashboard {
   total: number;
   statuses: DashboardCount[];
   types: DashboardCount[];
-  /** 담당자별 과제 수. 한 과제에 여러 명일 수 있어 합이 total 보다 클 수 있다. */
+  /** 담당자별 일의 수. 한 일에 여러 명일 수 있어 합이 total 보다 클 수 있다. */
   owners: DashboardCount[];
   due_soon: number;
   due_soon_days: number;
@@ -519,7 +519,7 @@ export interface Dashboard {
   report_date: string;
   /** 지금 보고 있는 연도 (없으면 전체) */
   year: string | null;
-  /** 그 연도 밖인데 아직 끝나지 않은 과제 수 — 걸러 두면 숨는다 */
+  /** 그 연도 밖인데 아직 끝나지 않은 일의 수 — 걸러 두면 숨는다 */
   other_year_active: number;
   /** 오늘이 선정일·정리일일 때만 채워진다. 매일 뜨면 곧 안 보게 된다. */
   reminder: ReportReminder | null;
@@ -529,13 +529,13 @@ export interface Dashboard {
   candidate_total: number;
 }
 
-/** 아직 확정되지 않은 정리 한 건. 배너와 정리 대상 화면이 여기로 곧장 간다 (TODO 91). */
+/** 아직 확정되지 않은 정리 한 건. 배너와 함께 돌아볼 일 화면이 여기로 곧장 간다 (TODO 91). */
 export interface OpenDraft {
   id: number;
   project_id: string;
   project_title: string;
   audience: string | null;
-  /** 정리 대상의 확정 대기 카드는 모든 날짜의 초안을 세우므로 날짜가 함께 온다 (TODO 103-A) */
+  /** 함께 돌아볼 일의 확정 대기 카드는 모든 날짜의 초안을 세우므로 날짜가 함께 온다 (TODO 103-A) */
   report_date?: string;
   overdue_days?: number;
 }
@@ -551,11 +551,11 @@ export interface ReportReminder {
   draft_items: OpenDraft[];
   /** 그 날짜로 이미 확정한 정리 수 */
   done: number;
-  /** 아직 정리에 담기지 않은 진행일지를 가진 과제 수 */
+  /** 아직 정리에 담기지 않은 진행일지를 가진 일의 수 */
   pending: number;
 }
 
-/** 과제를 가로질러 본 정리 한 건 (T13). 본문은 담지 않는다. */
+/** 일을 가로질러 본 정리 한 건 (T13). 본문은 담지 않는다. */
 export interface ReportHistoryItem {
   id: number;
   project_id: string;
@@ -584,7 +584,7 @@ export interface ReportDiff {
   lines: { kind: "add" | "del" | "same" | "gap"; text: string }[];
 }
 
-/** 과제 번호 일괄 변경 미리보기. */
+/** 일 번호 일괄 변경 미리보기. */
 export interface RenumberPlan {
   code: string;
   total: number;
@@ -599,7 +599,7 @@ export interface RenumberPlan {
   skipped: { id: string; title: string; skip: string }[];
 }
 
-/** 오류 기록 한 줄. 과제 내용은 담기지 않는다 — 동작과 오류 종류뿐이다. */
+/** 오류 기록 한 줄. 일 내용은 담기지 않는다 — 동작과 오류 종류뿐이다. */
 /** 깨진 첨부 링크 정리 결과 (TODO 116). applied=false 면 세기만 한 것이다. */
 export interface LinkFixReport {
   applied: boolean;
@@ -635,7 +635,7 @@ export interface DocumentVersion {
   /** 사람이 읽는 시각 */
   saved_at: string;
   size_bytes: number;
-  /** 그 다음 저장이 본문을 바꿨는가 — 아니면 정보(과제명·상태 …)만 바뀐 저장이다 (TODO 152) */
+  /** 그 다음 저장이 본문을 바꿨는가 — 아니면 정보(일 이름·상태 …)만 바뀐 저장이다 (TODO 152) */
   body_changed?: boolean;
 }
 
@@ -663,7 +663,7 @@ export interface BackupStatus {
 
 /** 홈(첫 화면) 집계 (TODO 56). 연도 기준이 둘이라는 점은 home.py 주석 참고. */
 export interface HomeTeam {
-  /** 346 — 기한 준수율: 그 해에 끝낸 과제 중 마감이 있던 것 · 처음 마감일까지 끝낸 것 · 마감을 미룬 것 */
+  /** 346 — 기한 준수율: 그 해에 끝낸 일 중 마감이 있던 것 · 처음 마감일까지 끝낸 것 · 마감을 미룬 것 */
   on_time?: { done_with_due: number; on_time: number; moved: number };
   total: number;
   done: number;
@@ -674,18 +674,18 @@ export interface HomeTeam {
   effect_expected: number;
   effect_verified: number;
   /** 그 금액이 **몇 건에서 나왔는지**. 없으면 화살표가 달성률로 읽힌다 (TODO 86) */
-  /** 금액으로 관리하는 과제 수 — total 과 같으면 비대상이 없다 (TODO 125) */
+  /** 금액으로 관리하는 일의 수 — total 과 같으면 비대상이 없다 (TODO 125) */
   effect_managed?: number;
   effect_expected_projects?: number;
   effect_verified_projects?: number;
-  /** 쓴 돈 합계 가운데 진행중 과제의 중간 결산 — 금액 · 건수 (TODO 217) */
+  /** 쓴 돈 합계 가운데 진행 중인 일의 중간 결산 — 금액 · 건수 (TODO 217) */
   effect_verified_interim?: number;
   effect_verified_interim_projects?: number;
   /** 완료일 기준으로 센 완료 수 (TODO 104). done 은 번호의 연도 기준이라 둘이 다르다. */
   done_in_year?: number;
-  /** 그 해에 새로 착수한 과제 — 번호의 연도 (TODO 181) */
+  /** 그 해에 새로 착수한 일 — 번호의 연도 (TODO 181) */
   new?: number;
-  /** 완료했는데 쓴 돈을 안 적은 과제 수 (TODO 106-C) */
+  /** 완료했는데 쓴 돈을 안 적은 일의 수 (TODO 106-C) */
   done_unverified?: number;
 }
 
@@ -716,12 +716,12 @@ export interface HomeClassSlice extends HomeSlice {
   filter: Record<string, string>;
 }
 
-/** 과제 × 월 표의 재료 (TODO 77). 열두 칸으로 나누는 일은 화면이 한다. */
+/** 일 × 월 표의 재료 (TODO 77). 열두 칸으로 나누는 일은 화면이 한다. */
 export interface MonthGrid {
-  /** 줄 = (그 해 번호의 과제) ∪ (그 해에 정리가 있었던 과제). 정리 불필요 과제는 빠진다 */
+  /** 줄 = (그 해 번호의 일) ∪ (그 해에 정리가 있었던 일). 정리 불필요 일은 빠진다 */
   projects: { id: string; title: string; status: string }[];
   reports: { id: number; project_id: string; date: string; audience: string | null }[];
-  /** 정리 불필요로 표시해 뺀 과제 수 — 몇 건이 빠졌는지 화면이 밝힌다 */
+  /** 정리 불필요로 표시해 뺀 일의 수 — 몇 건이 빠졌는지 화면이 밝힌다 */
   skipped: number;
 }
 
@@ -737,31 +737,31 @@ export interface Home {
     due_soon: number;
     overdue: number;
     stale: ReportCandidate[];
-    /** 오래 방치된 과제의 **자르기 전** 수 — 위 목록은 앞의 몇 건이다 (TODO 103-B) */
+    /** 오래 방치된 일의 **자르기 전** 수 — 위 목록은 앞의 몇 건이다 (TODO 103-B) */
     stale_total: number;
-    /** 아직 확정하지 않은 정리 수 — 날짜를 가리지 않는다 (TODO 101) */
+    /** 마무리하지 않은 정리 수 — 날짜를 가리지 않는다 (TODO 101) */
     drafts: number;
     /** 그중 **정리일이 이미 지난** 것 — 진짜 밀린 것이다 */
     drafts_overdue: number;
     /** 앞의 몇 건. 건수를 말할 때 이 길이를 세면 안 된다 */
     draft_items: UnfinishedDraft[];
-    /** 과제별 다음 할 일 — 최근 진행일지의 계획 칸 (TODO 112). 앞의 몇 건 */
+    /** 일마다 다음 할 일 — 최근 진행일지의 계획 칸 (TODO 112). 앞의 몇 건 */
     plans: HomePlan[];
     plans_total: number;
-    /** 떠난 담당자가 남아 있는 끝나지 않은 과제 (TODO 122). 건수는 **과제 수** 다 */
+    /** 떠난 담당자가 남아 있는 끝나지 않은 일 (TODO 122). 건수는 **일의 수** 다 */
     owner_gaps: OwnerGap[];
     owner_gaps_total: number;
     /** 334 — 답하지 않은 지시사항(오래된 것 먼저, 앞 몇 건) */
     feedback_open?: OpenFeedback;
     /** 365 — 답하지 않은 구성원의 완료 · 보류 요청 */
     member_requests?: MemberRequestItem[];
-    /** 345 — 일지 속 남은 할 일(끝나지 않은 과제) */
+    /** 345 — 일지 속 남은 할 일(끝나지 않은 일) */
     open_tasks?: { total: number; projects: number; items: OpenTask[] };
-    /** 347 — 재검토일이 지난 보류 과제 */
+    /** 347 — 재검토일이 지난 보류 일 */
     hold_review?: { total: number; items: { id: string; title: string; review_on: string; hold_reason: string }[] };
-    /** 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제 */
+    /** 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 일 */
     budget_alerts?: { total: number; items: { id: string; title: string; effect_expected: number; effect_verified: number; percent: number }[] };
-    /** 가정용 TODO 20 — 30일 안에 마감(kind=due) · 시작(kind=start, 예정 과제)하는 과제. days 는 오늘부터 남은 날 */
+    /** 가정용 TODO 20 — 30일 안에 마감(kind=due) · 시작(kind=start, 예정 일)하는 일. days 는 오늘부터 남은 날 */
     upcoming?: { total: number; week: number; days: number; items: { id: string; title: string; date: string; days: number; kind: "due" | "start"; repeat: string }[] };
   };
   team: HomeTeam;
@@ -774,7 +774,7 @@ export interface Home {
     income: number;
   };
   /** 최근 몇 해를 나란히. 왼쪽이 과거다. */
-  /** 과제가 있는 모든 해 — 지난해 · 올해 · 미래 (TODO 228). 왼쪽이 과거다 */
+  /** 일이 있는 모든 해 — 지난해 · 올해 · 미래 (TODO 228). 왼쪽이 과거다 */
   compare: (HomeTeam & { year: string; when?: "past" | "current" | "future" })[];
   /** 담당 중복 포함 — 합이 team 보다 클 수 있다 */
   members: HomeMember[];
@@ -783,16 +783,16 @@ export interface Home {
   groups: HomeSlice[];
   /** 성격별 · 분류별 (TODO 136) */
   natures: HomeClassSlice[];
-  /** 스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229) */
+  /** 스마트과제가 아닌데 성격 · 분류가 적힌 일의 수 (TODO 229) */
   classified_outside?: { nature: number; category: number };
   categories: HomeClassSlice[];
-  /** 예산을 비용구분으로 나눈 것 — 적힌 과제만 (TODO 136) */
+  /** 예산을 비용구분으로 나눈 것 — 적힌 일만 (TODO 136) */
   effect_by_cost: { key: string; count: number; effect_expected: number; effect_verified: number }[];
 }
 
-// ── 과제 접수 풀 (TODO 136) ────────────────────────────────────────────────
+// ── 일 접수 풀 (TODO 136) ────────────────────────────────────────────────
 
-/** 대체 담당자를 정해야 하는 과제 한 줄 (TODO 122). */
+/** 대체 담당자를 정해야 하는 일 한 줄 (TODO 122). */
 export interface OwnerGap {
   id: string;
   title: string;
@@ -802,14 +802,14 @@ export interface OwnerGap {
   left_on: string;
 }
 
-/** 홈에 서는 과제별 다음 할 일 (TODO 112). */
+/** 홈에 서는 일마다 다음 할 일 (TODO 112). */
 export interface HomePlan extends NextPlan {
   project_id: string;
   project_title: string;
 }
 
 /**
- * 과제 번호의 연도를 착수년도에 맞추기 (TODO 95).
+ * 일 번호의 연도를 착수년도에 맞추기 (TODO 95).
  *
  * 옮길 것이 없으면 `new_id` 가 null 이고 `reason` 이 왜 그런지 말한다
  * ("이미 맞습니다." · "시작일이 비어 있습니다." · "번호 형태가 아니라 옮길 수 없습니다.").
@@ -851,13 +851,13 @@ export interface FolderListing {
   truncated: boolean;
 }
 
-/** 설정에서 다루는 과제 속성 한 줄 (TODO 100). */
+/** 설정에서 다루는 일의 속성 한 줄 (TODO 100). */
 export interface ProjectTypeRow {
-  /** 과제 파일에 남는 값. 새 줄은 비어 있고 저장할 때 서버가 이름에서 짓는다. */
+  /** 일 파일에 남는 값. 새 줄은 비어 있고 저장할 때 서버가 이름에서 짓는다. */
   key: string;
-  /** 화면에 보이는 이름. 고쳐도 과제가 속성을 잃지 않는다. */
+  /** 화면에 보이는 이름. 고쳐도 일이 속성을 잃지 않는다. */
   label: string;
-  /** 이 속성을 쓰는 과제 수 — 0건일 때만 뺄 수 있다. */
+  /** 이 속성을 쓰는 일의 수 — 0건일 때만 뺄 수 있다. */
   count: number;
 }
 
@@ -873,29 +873,29 @@ export interface UnfinishedDraft {
 }
 
 
-/** 다년도 과제의 줄기 (TODO 172) — 앞 단계들(오래된 것부터) · 바로 다음 단계 · 이 과제의 단계 번호 */
+/** 다년도 일의 줄기 (TODO 172) — 앞 단계들(오래된 것부터) · 바로 다음 단계 · 이 일의 단계 번호 */
 export interface LineageItem {
   id: string;
   title: string | null;
   status: string | null;
   start_date?: string | null;
-  /** 기간의 끝 — 끝난 과제는 끝낸 날, 아니면 마감일 (TODO 176) */
+  /** 기간의 끝 — 끝난 일은 끝낸 날, 아니면 마감일 (TODO 176) */
   end_date?: string | null;
-  /** 보관함에 있거나 찾을 수 없는 과제 */
+  /** 보관함에 있거나 찾을 수 없는 일 */
   missing?: boolean;
-  /** 지금 보고 있는 과제 */
+  /** 지금 보고 있는 일 */
   here?: boolean;
 }
 export interface Lineage {
-  /** 이 과제의 단계 — 이어진 과제가 없으면(단년도) null */
+  /** 이 일의 단계 — 이어진 일이 없으면(단년도) null */
   stage: number | null;
-  /** 이어진 과제 전부를 단계별로 — 한 단계에 여럿일 수 있다 */
+  /** 이어진 일 전부를 단계별로 — 한 단계에 여럿일 수 있다 */
   stages: { stage: number; items: LineageItem[] }[];
   predecessors: string[];
   successors: string[];
 }
 
-/** 로드맵 (TODO 174) — 선행으로 이어진 줄기 하나의 과제 한 줄 */
+/** 로드맵 (TODO 174) — 선행으로 이어진 줄기 하나의 일 한 줄 */
 export interface RoadmapProject {
   id: string;
   title: string | null;
@@ -906,7 +906,7 @@ export interface RoadmapProject {
   start_date?: string | null;
   due_date?: string | null;
   completed_at?: string | null;
-  /** 막대의 끝 — 끝난 과제는 끝낸 날, 아니면 마감일 */
+  /** 막대의 끝 — 끝난 일은 끝낸 날, 아니면 마감일 */
   end_date?: string | null;
   effect_expected?: number | null;
   effect_verified?: number | null;
@@ -950,7 +950,7 @@ export interface Meta {
   effect_confirm_over?: number | null;
 }
 export interface Entry {
-  /** 저장은 했지만 알릴 것 — 과제 기간 밖 날짜 등 (D5) */
+  /** 저장은 했지만 알릴 것 — 이 일의 기간 밖 날짜 등 (D5) */
   warnings?: string[];
 }
 
@@ -976,7 +976,7 @@ export interface ErrorListing {
   inputs?: InputRejection[];
 }
 
-// TODO 214 D2 · 217 — 목록 줄이 실어 오는 "세는 금액"(예산 관리 안 함은 0, 진행중 과제의 중간 결산은 센다). 합계 줄이 홈과 같은 수를 더하게
+// TODO 214 D2 · 217 — 목록 줄이 실어 오는 "세는 금액"(예산 관리 안 함은 0, 진행 중인 일의 중간 결산은 센다). 합계 줄이 홈과 같은 수를 더하게
 export interface Project {
   effect_counted_expected?: number | null;
   effect_counted_verified?: number | null;
@@ -1021,7 +1021,7 @@ export interface PersonProject {
   /** 맡기 시작한 해 */
   year: string;
   from: string | null;
-  /** 담당 끝 · 과제 완료일 — 없으면 아직(화면이 "지금") */
+  /** 담당 끝 · 일 완료일 — 없으면 아직(화면이 "지금") */
   to: string | null;
   current: boolean;
   derived: boolean;
@@ -1078,7 +1078,7 @@ export interface MyWorkProject {
   days_since_entry: number | null;
   /** 진행중 · 검토중인데 마지막 일지가 stale_days 를 넘었다 */
   stale: boolean;
-  /** 337 — 마지막 정리 뒤 며칠 · 정리 뒤 쓴 일지 수. null 이면 "정리 불필요" 로 정한 과제 */
+  /** 337 — 마지막 정리 뒤 며칠 · 정리 뒤 쓴 일지 수. null 이면 "정리 불필요" 로 정한 일 */
   report?: { last_reported_at: string | null; days_since_report: number | null; unreported_entries: number; never_reported: boolean } | null;
 }
 export interface MyWork {
@@ -1106,14 +1106,14 @@ export interface Project {
   done_summary?: DoneSummary | null;
 }
 export interface PersonProject {
-  /** 과제 개요의 배경 · 목표 — STAR 의 상황 · 과제 */
+  /** 개요의 배경 · 목표 — STAR 의 상황 · 일 */
   context?: { background: string; goal: string };
 }
 export interface MyWork {
   recent_done?: { id: string; title: string; completed_at: string }[];
-  /** 334 — 내 과제에 받은 지시 중 아직 답하지 않은 것 */
+  /** 334 — 내 일에 받은 지시 중 아직 답하지 않은 것 */
   feedback_open?: OpenFeedback;
-  /** 370 — 내 과제 일지에 대표가 남긴, 아직 답하지 않은 메모 */
+  /** 370 — 내 일의 일지에 대표가 남긴, 아직 답하지 않은 메모 */
   memos_open?: EntryMemoItem[];
 }
 
@@ -1129,7 +1129,7 @@ export interface EntryMemoItem {
   memo_by: string;
 }
 
-/** 371 — 과제 하나 되살리기: ZIP 안의 과제 */
+/** 371 — 일 하나 되살리기: ZIP 안의 일 */
 export interface RestoreProjectItem {
   key: string;
   id: string;
@@ -1239,7 +1239,7 @@ export interface PresenceHolder { name: string; minutes: number; idle_minutes: n
 
 // ── TODO 325 — 내용 지문으로 부딪힘 보기 ─────────────────────────────────────────
 export interface Project {
-  /** 개요 본문의 지문 — 개요를 고칠 때 [저장] 이 보낸다(과제의 수정 시각 대신) */
+  /** 개요 본문의 지문 — 개요를 고칠 때 [저장] 이 보낸다(일의 수정 시각 대신) */
   body_rev?: string;
 }
 export interface Contribution {
@@ -1263,7 +1263,7 @@ export interface Project {
 }
 /** 345 — 일지 속 남은 할 일 한 줄 */
 export interface OpenTask {
-  /** 389 — 앞 단계에서 넘어온 것이면 그 과제 */
+  /** 389 — 앞 단계에서 넘어온 것이면 그 일 */
   from_project?: string;
   from_title?: string;
   project_id?: string;
@@ -1276,7 +1276,7 @@ export interface OpenTask {
   text: string;
 }
 export interface MyWorkProject {
-  /** 345 — 이 과제의 남은 할 일 수 */
+  /** 345 — 이 일의 남은 할 일 수 */
   open_tasks?: number;
 }
 export interface SuccessionPlan {

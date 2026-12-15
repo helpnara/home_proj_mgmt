@@ -80,7 +80,7 @@ def answer(conn: sqlite3.Connection, entry_id: int, text: str, author: str) -> N
 
 
 def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> list[dict[str, Any]]:
-    """답을 기다리는 메모 — 과제 번호로 거를 수 있다(구성원의 내 할 일)."""
+    """답을 기다리는 메모 — 일 번호로 거를 수 있다(구성원의 내 할 일)."""
     sql = ("SELECT e.id, e.project_id, e.title, e.date, e.body, p.title AS project_title FROM entry e"
            " JOIN project p ON p.id = e.project_id WHERE e.body LIKE ?")
     params: list[Any] = ["%💬 **%메모**%"]   # 새 표식 · 옛 표식(팀장 메모) 모두

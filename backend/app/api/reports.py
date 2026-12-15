@@ -57,7 +57,7 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
     }
     if with_body:
         data["body"] = row["body"]
-        # 462 — 보고이력에서 펼쳐 볼 때 본문 속 그림 · 첨부 경로(과제 폴더)
+        # 462 — 보고이력에서 펼쳐 볼 때 본문 속 그림 · 첨부 경로(일 폴더)
         found = conn.execute("SELECT dir_name FROM project WHERE id = ?", (row["project_id"],)).fetchone()
         data["project_dir"] = found["dir_name"] if found else None
     return data
@@ -76,15 +76,15 @@ def search_reports(
     limit: int = Query(svc.SEARCH_LIMIT, ge=1, le=5000),
     # 330 — 1 이면 {items, total} 로(정리 이력 화면이 "최근 n건 / 전체 N건" · [더 보기]). 없으면 예전처럼 목록만
     with_total: int = Query(0, ge=0, le=1),
-    # 452 — 1 이면 조건에 맞는 보고 번호 **모두**도(과제 × 월 표가 같은 조건에 든 보고를 붉게). with_total 과 함께
+    # 452 — 1 이면 조건에 맞는 보고 번호 **모두**도(일 × 월 표가 같은 조건에 든 보고를 붉게). with_total 과 함께
     with_ids: int = Query(0, ge=0, le=1),
-    # 가정용 TODO 28 (기업용 454) — 1 이면 이름으로 로그인한 사람의 내 과제(담당 · 참여)만. 서버 PC · 읽기 전용은 듣지 않는다
+    # 가정용 TODO 28 (기업용 454) — 1 이면 이름으로 로그인한 사람의 내 일(담당 · 참여)만. 서버 PC · 읽기 전용은 듣지 않는다
     mine: int = Query(0, ge=0, le=1),
     *,
     request: Request,
     conn: sqlite3.Connection = Depends(get_db),
 ) -> list[dict] | dict:
-    """과제를 가로질러 정리 문서를 찾는다 (받는 사람·기간·검색어)."""
+    """일을 가로질러 정리 문서를 찾는다 (받는 사람·기간·검색어)."""
     filters = {"audience": audience, "date_from": date_from, "date_to": date_to, "query": q,
                "project_id": project_id, "state": state, "feedback": feedback}
     if mine:
@@ -135,7 +135,7 @@ def create_draft(
     try:
         report_id = svc.create_draft(conn, project_id, payload.report_date, audience=payload.audience)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.") from exc
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except paths.InvalidDateError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
@@ -162,7 +162,7 @@ def update_report(
     except (PermissionError, ExternalChangeError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except FileInUseError as exc:
-        # 파일 잠김은 어디서나 423 (TODO 200) — 과제 · 진행일지 · 삭제와 같은 코드
+        # 파일 잠김은 어디서나 423 (TODO 200) — 일 · 진행일지 · 삭제와 같은 코드
         raise HTTPException(status_code=423, detail=str(exc)) from exc
     except ValueError as exc:  # 날짜(InvalidDateError) · 본문 길이 · 제어문자 (TODO 214)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -282,7 +282,7 @@ def month_grid(
     year: str = Query(..., pattern=r"^\d{4}$"),
     conn: sqlite3.Connection = Depends(get_db),
 ) -> dict:
-    """과제 × 월 정리 표 (TODO 77). 정리 이력 화면이 쓴다 (TODO 79)."""
+    """일 × 월 정리 표 (TODO 77). 정리 이력 화면이 쓴다 (TODO 79)."""
     return svc.month_grid(conn, year)
 
 
@@ -296,7 +296,7 @@ def report_candidates(
     order: str = Query("asc", pattern="^(asc|desc)$"),
     conn: sqlite3.Connection = Depends(get_db),
 ) -> dict:
-    """정리 대상 후보. 거르기(TODO 49)와 열 정렬(TODO 57)을 함께 받는다.
+    """함께 돌아볼 일 후보. 거르기(TODO 49)와 열 정렬(TODO 57)을 함께 받는다.
 
     `sort` 를 주지 않으면 기본 순서다 — 정리 이력 없음 먼저, 그다음 오래된 순(TODO 52).
     """

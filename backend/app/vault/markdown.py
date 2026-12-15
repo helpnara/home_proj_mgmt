@@ -32,7 +32,7 @@ def _dump_yaml(meta: dict[str, Any]) -> str:
 class _TolerantLoader(yaml.SafeLoader):
     """날짜처럼 생겼지만 없는 날짜(`2026-02-30`)를 **글자로** 읽는 YAML 읽개 (TODO 164).
 
-    기본 읽개는 그런 값에서 예외를 던져 **파일 전체**를 못 읽었다 — 날짜 하나를 잘못 적으면 과제가
+    기본 읽개는 그런 값에서 예외를 던져 **파일 전체**를 못 읽었다 — 날짜 하나를 잘못 적으면 일이
     목록에서 통째로 사라졌다. 글자로 받아 두면 색인이 그 값만 비우고 알린다(indexer._as_date).
     """
 
@@ -58,7 +58,7 @@ BOM = "\ufeff"
 
 def strip_bom(text: str) -> str:
     """맨 앞의 BOM 을 뗀다 (TODO 198). `frontmatter` 는 `\ufeff---` 를 front matter 로 보지 않아,
-    BOM 하나로 과제의 머리 정보가 통째로 본문 글자가 됐다."""
+    BOM 하나로 일의 머리 정보가 통째로 본문 글자가 됐다."""
     return text[1:] if text.startswith(BOM) else text
 
 

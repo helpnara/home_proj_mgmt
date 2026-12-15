@@ -21,7 +21,7 @@ export default function TotalRow({
 }: {
   label: ReactNode;
   span?: number;
-  /** 이름표 칸의 모양 — 과제 × 월 표처럼 첫 칸이 옆으로 붙어 있는 표 */
+  /** 이름표 칸의 모양 — 일 × 월 표처럼 첫 칸이 옆으로 붙어 있는 표 */
   labelClass?: string;
   cells: TotalCell[];
 }) {

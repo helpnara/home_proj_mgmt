@@ -4,7 +4,7 @@
 `![이름](../assets/…/001-측정 결과.png)` 은 그대로 남아 있다. 설정의 [점검]에서
 **먼저 세어 정리**, 그다음 한 번에 고친다.
 
-무엇을 고치나 — 목적지가 **그 과제의 실제 첨부 경로와 정확히 같은** 링크만.
+무엇을 고치나 — 목적지가 **그 일의 실제 첨부 경로와 정확히 같은** 링크만.
 본문을 마크다운으로 해석해서 "공백이 있으면 감싼다" 식으로 가면 사람이 쓴 글 속의
 괄호까지 건드린다. 알고 있는 파일 이름을 그대로 찾아 바꾸는 것이 안전하다.
 
@@ -70,7 +70,7 @@ def run(conn: sqlite3.Connection, *, apply: bool, include_frozen: bool) -> dict[
 
     projects = conn.execute("SELECT id, title FROM project ORDER BY id").fetchall()
     for position, project in enumerate(projects, start=1):
-        running.report(position, len(projects), phase="과제 문서 살피기")   # 화면 진행(TODO 268)
+        running.report(position, len(projects), phase="일 문서 살피기")   # 화면 진행(TODO 268)
         rel_paths = [
             row["rel_path"]
             for row in conn.execute("SELECT rel_path FROM attachment WHERE project_id = ?", (project["id"],))

@@ -5,9 +5,9 @@ import type { PresenceHolder, PresencePerson } from "./types";
 /**
  * 지금 고치는 중 (TODO 317) — 편집기가 열려 있는 동안 15초마다 서버에 알리고, 같은 글을 고치는 다른 창을 받는다.
  *
- * * 열쇠는 쓰다 만 글과 같다(`entry:<번호>` · `overview:<과제>` · `report:<번호>` · `intake:<번호>` …) — `useDraftKeeper` 가 알린다.
+ * * 열쇠는 쓰다 만 글과 같다(`entry:<번호>` · `overview:<일>` · `report:<번호>` · `intake:<번호>` …) — `useDraftKeeper` 가 알린다.
  * * 내 창은 창마다 다른 값(`client`)으로 뺀다 — 같은 사람이 창 두 개로 열어도 서로 보인다.
- * * 과제 · 접수 화면은 `usePresenceList()` 로 모두 받아 목록 줄에 연필을 붙인다.
+ * * 일 · 접수 화면은 `usePresenceList()` 로 모두 받아 목록 줄에 연필을 붙인다.
  */
 const BEAT_MS = 15000;
 
@@ -106,7 +106,7 @@ export function EditingNow({ target }: { target: string | null }) {
   );
 }
 
-/** 과제 · 접수 화면 — 모든 "고치는 중"(내 창 빼고). 15초마다 다시 받는다 */
+/** 일 · 접수 화면 — 모든 "고치는 중"(내 창 빼고). 15초마다 다시 받는다 */
 export function usePresenceList(enabled = true): Map<string, PresencePerson[]> {
   const [items, setItems] = useState<Map<string, PresencePerson[]>>(new Map());
   useEffect(() => {

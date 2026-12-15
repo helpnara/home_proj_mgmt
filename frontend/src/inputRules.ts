@@ -6,7 +6,7 @@
  */
 import type { Meta, Person } from "./types";
 
-/** 날짜가 놓일 수 있는 해 (D5) — 9999 같은 값이 "최근 갱신" · 정리 대상을 망가뜨렸다 */
+/** 날짜가 놓일 수 있는 해 (D5) — 9999 같은 값이 "최근 갱신" · 함께 돌아볼 일을 망가뜨렸다 */
 export const YEAR_MIN = 2000;
 export const YEAR_MAX = 2100;
 
@@ -177,10 +177,10 @@ export function confirmEffects(
   const big = values.filter((item) => typeof item.value === "number" && (item.value as number) > limit);
   if (big.length === 0) return true;
   const lines = big.map((item) => `${item.label} ${item.value}만원`).join(", ");
-  return window.confirm(`${lines} — 한 과제에 ${limit}만원을 넘습니다.\n단위(만원)가 맞는지 확인해 주세요. 이대로 저장할까요?`);
+  return window.confirm(`${lines} — 한 일에 ${limit}만원을 넘습니다.\n단위(만원)가 맞는지 확인해 주세요. 이대로 저장할까요?`);
 }
 
-// ── TODO 214 과제 · 기록 · 접수 입력 (F1) ──────────────────────────────────────
+// ── TODO 214 일 · 기록 · 접수 입력 (F1) ──────────────────────────────────────
 
 /** 금액 한 칸의 문제 (U4) — `<form>` 밖 칸은 `min` · `step` 이 꾸밈뿐이라 직접 본다. 비면 문제 아님 */
 export const EFFECT_MAX = 1_000_000;
@@ -210,14 +210,14 @@ export function lengthHint(value: string, limit: number = LIMITS.title): string 
   return left <= 20 ? `${left}자 남음` : null;
 }
 
-/** 과제 번호의 연도 (2026-003 · 가족2026-003 모두) — 없으면 null */
+/** 일 번호의 연도 (2026-003 · 가족2026-003 모두) — 없으면 null */
 export function idYear(id: string | null | undefined): number | null {
   const hit = /(\d{4})-\d+$/.exec(id ?? "");
   return hit ? Number(hit[1]) : null;
 }
 
 /**
- * 구성원 목록 밖 사람이 올 수 있는 칸(함께하는 곳 담당자 · 접수 과제리더)의 확인 (TODO 214 D6 · D7).
+ * 구성원 목록 밖 사람이 올 수 있는 칸(함께하는 곳 담당자 · 접수 일리더)의 확인 (TODO 214 D6 · D7).
  * 떠난 사람이면 묻고, 처음 보는 이름이면 —
  *  - `addPerson` 이 있으면 "그대로(구성원 목록 밖) 적을까요?" → [취소] 면 "구성원 목록에 추가하고 저장할까요?"
  *  - 없으면 "그대로 적을까요?" 만 (다른 가족 사람을 우리 가족 구성원 목록에 넣지 않는다)
@@ -260,8 +260,8 @@ export function warningList(value: unknown, skip?: RegExp): string[] {
 
 /** 저장 전에 확인한 같은 이름 알림은 저장 뒤에 다시 띄우지 않는다 (D11) */
 export const SAME_TITLE_WARNING = /같은 이름/;
-/** 과제 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 예산 · 선행 과제 연도 · 구성원 목록 (D2 · D3 · D6 · D11 · D15) */
-export const FORM_SHOWN_WARNING = /같은 이름|예산|선행 과제|구성원 목록에 없는|떠난 사람/;
+/** 일 폼 · 승격 창이 저장 **전에** 이미 보인 알림 — 같은 이름 · 예산 · 앞선 일 연도 · 구성원 목록 (D2 · D3 · D6 · D11 · D15) */
+export const FORM_SHOWN_WARNING = /같은 이름|예산|앞선 일|구성원 목록에 없는|떠난 사람/;
 
 // ── TODO 214 · 216 사람 · 면담 · 설정 화면이 쓰는 규칙 ─────────────────────────────
 
@@ -344,7 +344,7 @@ export function daySpan(start: string, end: string | null | undefined): number {
   return Math.round((toUtc(end) - toUtc(start)) / 86400000) + 1;
 }
 
-// ── TODO 214 과제 · 기록 · 접수 입력 (F1) — 정리일 ─────────────────────────────
+// ── TODO 214 일 · 기록 · 접수 입력 (F1) — 정리일 ─────────────────────────────
 /** 정리 초안 날짜는 오늘 ±1년 (TODO 214 D5) — 다음 주 화요일 정리처럼 미래도 받는다 */
 export const REPORT_DRAFT_DAYS = 365;
 /** 정리일이 오늘보다 이만큼 넘게 뒤면 확정하지 않는다 (D5) */

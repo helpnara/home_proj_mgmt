@@ -148,13 +148,13 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
   }
 
   const save = () => {
-    // 275 — 이름 칸을 고친 줄: 구성원 목록만 바뀌면 과제는 옛 이름으로 남는다. 함께 바꿀지 묻는다
+    // 275 — 이름 칸을 고친 줄: 구성원 목록만 바뀌면 일은 옛 이름으로 남는다. 함께 바꿀지 묻는다
     const renamed = people.filter((p) => p.former && p.name.trim() && p.former !== p.name.trim());
     const withRecords = renamed.filter((p) => (p.used ?? 0) + (p.records ?? 0) > 0);
     let follow = false;
     if (withRecords.length) {
-      const list = withRecords.map((p) => `${p.former} → ${p.name.trim()} (과제 ${p.used ?? 0} · 다른 기록 ${p.records ?? 0})`).join("\n");
-      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 과제의 이름도 함께 바꿉니다(권장).\n[취소] 구성원 목록의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
+      const list = withRecords.map((p) => `${p.former} → ${p.name.trim()} (일 ${p.used ?? 0} · 다른 기록 ${p.records ?? 0})`).join("\n");
+      follow = window.confirm(`이름을 바꾼 사람이 있습니다:\n${list}\n\n[확인] 일의 이름도 함께 바꿉니다(권장).\n[취소] 구성원 목록의 이름만 바꿉니다 — 기록은 옛 이름으로 남습니다.`);
     }
     return run(async () => {
       if (follow) {
@@ -276,7 +276,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         오른쪽 <b>구성원 목록에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
         <br />
         <b>역할</b> — 다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).{" "}
-        <b>관리자</b>: 설정 · 가족 구성원까지 모두 · <b>구성원</b>: 과제 · 기록 · 정리를 모두 고침(설정 · 백업 · 업데이트는 아님) ·{" "}
+        <b>관리자</b>: 설정 · 가족 구성원까지 모두 · <b>구성원</b>: 일 · 기록 · 정리를 모두 고침(설정 · 백업 · 업데이트는 아님) ·{" "}
         <b>보기만</b>: 읽기만.
         <br />
         <b>로그인</b> — [비밀번호 정하기] 로 정한 사람만 로그인할 수 있습니다. 비밀번호를 바꾸거나 지우면 그 사람의 다른 기기는 로그아웃됩니다.
@@ -334,7 +334,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
             <tr>
               <th title="이름 왼쪽 동그라미 — 대표 한 명(서버 PC 에서 쓴 기록의 작성자)">이름 · 대표</th>
               <th title="다른 PC · 휴대폰에서 로그인했을 때 — 관리자 · 구성원 · 보기만 (가정용 TODO 5)">역할</th>
-              <th>과제</th>
+              <th>일</th>
               <th title="비밀번호를 정한 사람만 다른 PC · 휴대폰에서 로그인합니다">로그인</th>
               <th>떠난 날</th>
               <th />
@@ -441,7 +441,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                     <button
                       className="ghost small"
                       disabled={busy}
-                      title="끝나지 않은 과제만 다른 사람에게 넘깁니다."
+                      title="끝나지 않은 일만 다른 사람에게 넘깁니다."
                       onClick={() => handover(person.name, person.unfinished ?? 0)}
                     >
                       넘기기
@@ -454,7 +454,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                     onClick={() => {
                       // 275 — 기록이 있는 사람은 빼도 기록은 남는다(구성원 목록에 없는 이름으로) — 먼저 알린다
                       const records = (person.used ?? 0) + (person.records ?? 0);
-                      if (records > 0 && !window.confirm(`${person.name} 의 기록(과제 ${person.used ?? 0} · 다른 기록 ${person.records ?? 0})은 그대로 남고 "구성원 목록에 없는 이름" 으로 보입니다. 떠난 사람이면 [빼기] 대신 떠난 날을 적는 것을 권합니다. 그래도 뺄까요?`)) return;
+                      if (records > 0 && !window.confirm(`${person.name} 의 기록(일 ${person.used ?? 0} · 다른 기록 ${person.records ?? 0})은 그대로 남고 "구성원 목록에 없는 이름" 으로 보입니다. 떠난 사람이면 [빼기] 대신 떠난 날을 적는 것을 권합니다. 그래도 뺄까요?`)) return;
                       setPeople((prev) => prev.filter((_, i) => i !== index));
                     }}
                   >
@@ -479,7 +479,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
           <span className="muted">오타이거나 구성원 목록에 넣어야 할 사람</span>
         </div>
         {unregistered.length === 0 ? (
-          <p className="hint people-side-empty">없습니다 — 과제에 적힌 이름이 모두 구성원 목록에 있습니다.</p>
+          <p className="hint people-side-empty">없습니다 — 일에 적힌 이름이 모두 구성원 목록에 있습니다.</p>
         ) : (
           <ul className="unregistered-list">
             {unregistered.map((item) => (
@@ -487,7 +487,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                 <div className="unregistered-who">
                   <b>{item.name}</b>
                   <span className="muted">
-                    {[item.used ? `과제 ${item.used}건` : "", item.records ? `다른 기록 ${item.records}건` : ""].filter(Boolean).join(" · ")}
+                    {[item.used ? `일 ${item.used}건` : "", item.records ? `다른 기록 ${item.records}건` : ""].filter(Boolean).join(" · ")}
                   </span>
                 </div>
                 <div className="unregistered-act">
@@ -549,7 +549,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
           departed={departedSet}
           message={
             <>
-              과제 담당 · 함께하는 곳 담당의 표기를 함께 바꾸고, 구성원 목록의 이름도 바꿉니다.
+              일의 담당 · 함께하는 곳 담당의 표기를 함께 바꾸고, 구성원 목록의 이름도 바꿉니다.
               작성자는 그때의 사실이라 그대로 둡니다.
             </>
           }

@@ -1,8 +1,8 @@
-"""과제 분류 넷(성격 · 분류 · 수행 방식 · 비용구분)의 값 정리 (TODO 275).
+"""일의 분류 넷(성격 · 분류 · 수행 방식 · 비용구분)의 값 정리 (TODO 275).
 
-값은 과제 · 접수 파일에 **글자 그대로** 적힌다(config.CLASSIFICATIONS). 그래서 설정의 목록에서 이름을 고치면
-이미 적힌 과제 · 접수는 옛 이름으로 남아 홈 표에 따로 한 줄로 서고, 접수 풀의 거르기 상자에서는 고를 수 없었다(전수 조사 빈틈 1).
-이제 ① 값마다 **쓰는 수**(과제 · 접수 — 목록에 없는 옛 값까지)를 보이고 ② **[이름 바꾸기]** 는 쓰는 과제 · 접수의 값과 목록을 함께 고친다
+값은 일 · 접수 파일에 **글자 그대로** 적힌다(config.CLASSIFICATIONS). 그래서 설정의 목록에서 이름을 고치면
+이미 적힌 일 · 접수는 옛 이름으로 남아 홈 표에 따로 한 줄로 서고, 접수 풀의 거르기 상자에서는 고를 수 없었다(전수 조사 빈틈 1).
+이제 ① 값마다 **쓰는 수**(일 · 접수 — 목록에 없는 옛 값까지)를 보이고 ② **[이름 바꾸기]** 는 쓰는 일 · 접수의 값과 목록을 함께 고친다
 — 새 이름이 이미 목록에 있으면 **합치기**(옛 값이 그 이름으로). 구성원 목록의 [다른 이름으로 통일](people.rename_owner)과 같은 결 — 파일부터 고친다.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ def usage(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
 
 
 def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str, Any]:
-    """`field` 의 값 `old` 를 `new` 로 — 쓰는 과제 파일과 설정 목록을 함께. new 가 이미 목록에 있으면 합친다."""
+    """`field` 의 값 `old` 를 `new` 로 — 쓰는 일 파일과 설정 목록을 함께. new 가 이미 목록에 있으면 합친다."""
     from ..services.projects import now_iso, project_dir
     from ..vault.indexer import index_project
 
@@ -50,7 +50,7 @@ def rename(conn: sqlite3.Connection, field: str, old: str, new: str) -> dict[str
         if old in RHYTHMS:
             raise ValueError(f"{label}: '{old}' 은 고정 값이라 이름을 바꿀 수 없습니다.")
         if new in RHYTHMS or new in OLD_RHYTHM_WORDS:
-            raise ValueError(f"{label}: '{new}' 은 고정 값입니다 — 반복 주기는 과제 정보의 성격에서 고릅니다.")
+            raise ValueError(f"{label}: '{new}' 은 고정 값입니다 — 반복 주기는 일의 정보의 성격에서 고릅니다.")
     if len(new) > settings_service.CLASSIFICATION_MAX_LEN:
         raise ValueError(f"{label}: 새 이름이 너무 깁니다({settings_service.CLASSIFICATION_MAX_LEN}자 이하).")
     projects = 0

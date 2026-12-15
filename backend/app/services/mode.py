@@ -44,7 +44,7 @@ def mine_dir() -> Path:
 
 
 def has_data(folder: Path) -> bool:
-    """과제 · 접수 · 사람 중 하나라도 있으면 쓰던 폴더다(설정 파일만 있는 것은 빈 폴더로 본다)."""
+    """일 · 접수 · 사람 중 하나라도 있으면 쓰던 폴더다(설정 파일만 있는 것은 빈 폴더로 본다)."""
     for name in ("projects", "intakes", "people"):
         sub = folder / name
         try:

@@ -72,7 +72,7 @@ export function ReportEditorLoader({
 
 /**
  * 본문에서 쓰지 않는 첨부를 보관함으로 (TODO 204 · 197). api.ts 에 아직 없어 같은 규칙(오류 문구 · 연결 실패)으로 여기서 부른다.
- * 404 — 없는 과제, 423 — 다른 프로그램이 파일을 쓰는 중. 정리 자료는 서버가 옮기지 않는다.
+ * 404 — 없는 일, 423 — 다른 프로그램이 파일을 쓰는 중. 정리 자료는 서버가 옮기지 않는다.
  */
 export async function cleanupOrphans(projectId: string): Promise<{ moved: number; names: string[] }> {
   let response: Response;
@@ -88,7 +88,7 @@ export async function cleanupOrphans(projectId: string): Promise<{ moved: number
   return (await response.json()) as { moved: number; names: string[] };
 }
 
-/** 마크다운 본문 — 변환은 글이 바뀔 때만 (TODO 212). 개요를 치거나 이 과제에서 찾을 때 기록 100건을 매번 다시 바꾸지 않게. */
+/** 마크다운 본문 — 변환은 글이 바뀔 때만 (TODO 212). 개요를 치거나 이 일에서 찾을 때 기록 100건을 매번 다시 바꾸지 않게. */
 export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTask }: { text: string; base?: string; onToggleTask?: (next: string) => Promise<unknown> }) {
   const tasks = Boolean(onToggleTask);
   // 325 — 저장하고 다시 읽는 동안은 다른 체크박스를 받지 않는다. 받으면 아직 옛 글로 계산해 앞의 체크를 되돌리거나
@@ -110,7 +110,7 @@ export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTas
   );
 });
 
-/** 단계 칸 머리의 연도 — 그 단계 과제들의 시작 ~ 끝 연도 (TODO 176) */
+/** 단계 칸 머리의 연도 — 그 단계 일들의 시작 ~ 끝 연도 (TODO 176) */
 export function stageYears(items: { start_date?: string | null; end_date?: string | null; missing?: boolean }[]): string {
   const years = items
     .filter((item) => !item.missing)

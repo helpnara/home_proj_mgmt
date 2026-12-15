@@ -100,7 +100,7 @@ def money_text(value: float) -> str:
 
 
 def spent_line(entries: list[sqlite3.Row], project: sqlite3.Row | None) -> str | None:
-    """가정용 TODO 13 — 이번 정리 기간 일지의 쓴 돈 합과 과제 예산 대비. 쓴 돈이 적힌 일지가 없으면 None."""
+    """가정용 TODO 13 — 이번 정리 기간 일지의 쓴 돈 합과 일 예산 대비. 쓴 돈이 적힌 일지가 없으면 None."""
     spent = [row["spent"] for row in entries if "spent" in row.keys() and row["spent"] is not None]
     if not spent:
         return None
@@ -143,7 +143,7 @@ def create_draft(
     directory = project_dir(conn, project_id)
     from .entries import require_project_folder
 
-    require_project_folder(directory)  # 지워진 과제 폴더를 되살리지 않는다 (TODO 200)
+    require_project_folder(directory)  # 지워진 일 폴더를 되살리지 않는다 (TODO 200)
     # 정리일 — 다른 날짜 칸과 같은 엄격한 규칙(F15: `20260101` · `2026-W02-1` 을 받았다) + 오늘 ±1년 (TODO 214 D5)
     report_date = check_report_date(report_date, default_report_date())
     # 같은 날짜에 중간·완료 정리를 각각 남길 수 있어야 한다.
@@ -185,7 +185,7 @@ def create_draft(
 
 # 정리일로 받는 범위 — 오늘 앞뒤 1년 (TODO 214 D5). 다음 주 화요일 정리를 미리 쓰므로 미래도 받는다.
 REPORT_DATE_SPAN_DAYS = 365
-# 확정할 수 있는 정리일의 끝 — 오늘 + 1주. 먼 미래 날짜로 확정하면 그 과제가 정리 대상에서 영영 빠졌다.
+# 확정할 수 있는 정리일의 끝 — 오늘 + 1주. 먼 미래 날짜로 확정하면 그 일이 함께 돌아볼 일에서 영영 빠졌다.
 FREEZE_AHEAD_DAYS = 7
 
 
@@ -201,7 +201,7 @@ def check_report_date(value: object, default: str | None = None) -> str:
 
 
 def open_feedback(conn: sqlite3.Connection, project_id: str) -> list[sqlite3.Row]:
-    """이 과제의 확정된 정리 중 **지시를 받았는데 아직 답하지 않은** 것. 오래된 것 먼저."""
+    """이 일의 확정된 정리 중 **지시를 받았는데 아직 답하지 않은** 것. 오래된 것 먼저."""
     return conn.execute(
         "SELECT id, report_date, audience, feedback FROM report"
         " WHERE project_id = ? AND frozen_at IS NOT NULL"
@@ -213,7 +213,7 @@ def open_feedback(conn: sqlite3.Connection, project_id: str) -> list[sqlite3.Row
 
 
 def open_feedback_list(conn: sqlite3.Connection, project_ids: list[str] | None = None, limit: int = 5) -> dict[str, Any]:
-    """334 — 답하지 않은 지시사항, 가족 전체(또는 그 과제들). 오래된 것 먼저 · 건수는 자르기 전 수.
+    """334 — 답하지 않은 지시사항, 가족 전체(또는 그 일들). 오래된 것 먼저 · 건수는 자르기 전 수.
     예전에는 정리 이력에서 거르기를 켜야만 보였다 — 홈 · 구성원 내 할 일에 세운다."""
     # 정리 이력의 "답하지 않은 지시만" 거르기와 같은 조건 — 두 곳의 건수가 늘 같다
     where = ("r.frozen_at IS NOT NULL AND r.feedback IS NOT NULL AND TRIM(r.feedback) <> ''"
@@ -345,7 +345,7 @@ def update_report(conn: sqlite3.Connection, report_id: int, updates: dict[str, A
             path = _move_report_folder(conn, row["id"], directory, path, new_date)
         except (paths.FileInUseError, OSError):
             # TODO 200 — report.md 는 저장됐는데 폴더 이동만 실패. 색인의 file_mtime 을 지금 파일에 맞춰 두어야
-            # 다음 저장이 409 로 막히지 않는다 (과제 제목 변경과 같은 틈 — services/projects.update_project).
+            # 다음 저장이 409 로 막히지 않는다 (일 제목 변경과 같은 틈 — services/projects.update_project).
             index_project(conn, directory)
             conn.commit()
             raise
@@ -356,7 +356,7 @@ def update_report(conn: sqlite3.Connection, report_id: int, updates: dict[str, A
 def freeze_report(conn: sqlite3.Connection, report_id: int) -> None:
     """정리 확정. 이 시점의 문서를 그대로 굳히고 포함된 진행일지를 기록한다."""
     row, path = report_path(conn, report_id)
-    # 먼 미래의 정리일로 확정하면 그 과제는 정리 대상에서 영영 빠진다 (TODO 214 D5)
+    # 먼 미래의 정리일로 확정하면 그 일은 함께 돌아볼 일에서 영영 빠진다 (TODO 214 D5)
     limit = (clock.today() + timedelta(days=FREEZE_AHEAD_DAYS)).isoformat()
     if str(row["report_date"] or "") > limit:
         raise ValueError(f"정리일이 1주 넘게 남은 정리는 확정할 수 없습니다 (정리일 {row['report_date']}).")
@@ -445,7 +445,7 @@ def last_report_info(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row |
     ).fetchone()
 
 
-# 정리 대상 표에서 열 머리글을 눌러 정렬할 수 있는 값들 (TODO 57).
+# 함께 돌아볼 일 표에서 열 머리글을 눌러 정렬할 수 있는 값들 (TODO 57).
 # 기본은 아래 `_default_key` — 어느 한 열로 표현할 수 없는 순서라 여기 넣지 않는다.
 CANDIDATE_SORTS = ("id", "title", "status", "type", "last_reported_at", "audience", "unreported")
 
@@ -460,22 +460,22 @@ def candidates(
     sort: str | None = None,
     order: str = "asc",
 ) -> list[dict]:
-    """정리 대상 후보.
+    """함께 돌아볼 일 후보.
 
     **기본 순서** (TODO 52 — 사용자가 정한 규칙)
 
-    1. **한 번도 정리하지 않은 과제가 맨 위.** 시작이 오래된 것부터.
+    1. **한 번도 정리하지 않은 일이 맨 위.** 시작이 오래된 것부터.
     2. 그다음은 **마지막 정리가 오래된 것부터** (D+150 이 D+100 보다 위).
-    3. 같으면 미정리 진행일지가 많은 쪽, 그래도 같으면 과제 번호 순.
-    4. **착수일이 아직 오지 않은 과제는 맨 뒤.** 시작도 안 한 과제는 이번 주 정리 후보가 아니다.
+    3. 같으면 미정리 진행일지가 많은 쪽, 그래도 같으면 일 번호 순.
+    4. **착수일이 아직 오지 않은 일은 맨 뒤.** 시작도 안 한 일은 이번 주 정리 후보가 아니다.
 
-    **별도 정리가 필요 없다고 표시한 과제는 아예 빠진다** (TODO 80). 단순 현황 관리를
-    과제로 세운 경우가 있고, 그런 과제를 매주 눈으로 걸러 내는 것이 실제 부담이었다.
+    **별도 정리가 필요 없다고 표시한 일은 아예 빠진다** (TODO 80). 단순 현황 관리를
+    일로 세운 경우가 있고, 그런 일을 매주 눈으로 걸러 내는 것이 실제 부담이었다.
     빼는 것은 **후보 목록에서뿐**이다 — 손으로 정리를 남기는 길은 그대로 열려 있다.
 
     예전에는 점수 하나로 줄을 세웠는데 두 가지가 어긋났다.
     경과일에 상한(기준 주기의 8배 = 56일)이 있어 **D+100 과 D+150 이 같은 값**이 됐고,
-    정리한 적 없는 과제는 기준일이 시작일이라 오히려 **맨 아래**로 갔다.
+    정리한 적 없는 일은 기준일이 시작일이라 오히려 **맨 아래**로 갔다.
     "오래 방치된 것이 먼저"라는 규칙은 상한도 예외도 없어야 지켜진다.
     """
     from ..config import STATUSES
@@ -483,15 +483,15 @@ def candidates(
     active = {key for key, _, candidate in STATUSES if candidate}
     today = clock.today()
 
-    stages = stage_map(conn)  # 과제명 뒤 단계 띠 (TODO 175)
-    # 과제마다 따로 묻지 않는다 (TODO 190) — 담당자 · 미정리 기록 · 마지막 확정 정리를 **각각 한 번**에 모아 둔다.
-    # 과제 200건이면 600 문장이 3 문장이 된다. 혼자 쓸 땐 안 보이던 비용이 열 명이 동시에 열면 수십 초였다.
+    stages = stage_map(conn)  # 일 이름 뒤 단계 띠 (TODO 175)
+    # 일마다 따로 묻지 않는다 (TODO 190) — 담당자 · 미정리 기록 · 마지막 확정 정리를 **각각 한 번**에 모아 둔다.
+    # 일 200건이면 600 문장이 3 문장이 된다. 혼자 쓸 땐 안 보이던 비용이 열 명이 동시에 열면 수십 초였다.
     owners_by = _owners_by_project(conn)
     unreported_by = _unreported_dates_by_project(conn)
     last_report_by = _last_report_by_project(conn)
     results = []
     for project in conn.execute("SELECT * FROM project ORDER BY id"):
-        # 정리가 필요 없다고 정해 둔 과제. 상태와 무관하게 후보에서 뺀다.
+        # 정리가 필요 없다고 정해 둔 일. 상태와 무관하게 후보에서 뺀다.
         if project["no_report"]:
             continue
         if not include_inactive and project["status"] not in active:
@@ -546,7 +546,7 @@ def candidates(
 
 
 def _owners_by_project(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """과제별 담당자 — 한 문장으로 전부 (TODO 190). 순서는 `project_owner.position`."""
+    """일마다 담당자 — 한 문장으로 전부 (TODO 190). 순서는 `project_owner.position`."""
     found: dict[str, list[str]] = {}
     for row in conn.execute("SELECT project_id, name FROM project_owner ORDER BY project_id, position, name"):
         found.setdefault(row["project_id"], []).append(row["name"])
@@ -554,7 +554,7 @@ def _owners_by_project(conn: sqlite3.Connection) -> dict[str, list[str]]:
 
 
 def _unreported_dates_by_project(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """과제별 **미정리 진행일지의 날짜**(오름차순) — `unreported_entries` 와 같은 조건을 한 문장으로 (TODO 190).
+    """일마다 **미정리 진행일지의 날짜**(오름차순) — `unreported_entries` 와 같은 조건을 한 문장으로 (TODO 190).
     후보 목록이 쓰는 것은 수와 마지막 날짜뿐이라 날짜만 모은다."""
     found: dict[str, list[str]] = {}
     for row in conn.execute(
@@ -568,7 +568,7 @@ def _unreported_dates_by_project(conn: sqlite3.Connection) -> dict[str, list[str
 
 
 def _last_report_by_project(conn: sqlite3.Connection) -> dict[str, sqlite3.Row]:
-    """과제별 마지막 **확정** 정리 — `last_report_info` 와 같은 순서(정리일 → 번호)를 창 함수 한 문장으로 (TODO 190)."""
+    """일마다 마지막 **확정** 정리 — `last_report_info` 와 같은 순서(정리일 → 번호)를 창 함수 한 문장으로 (TODO 190)."""
     rows = conn.execute(
         "SELECT project_id, report_date, audience, title, id FROM ("
         "  SELECT project_id, report_date, audience, title, id,"
@@ -590,11 +590,11 @@ def _days_between(baseline: object, today: date_cls) -> int | None:
 def _default_key(item: dict) -> tuple:
     """기본 순서 — 정리 이력 없음 먼저, 그다음 마지막 정리가 오래된 것부터.
 
-    착수 전 과제는 정리 이력이 없더라도 맨 뒤에 둔다. 시작하지 않은 과제가
-    "가장 오래 방치된 과제" 자리를 차지하면 목록의 뜻이 흐려진다 (TODO 70).
+    착수 전 일은 정리 이력이 없더라도 맨 뒤에 둔다. 시작하지 않은 일이
+    "가장 오래 방치된 일" 자리를 차지하면 목록의 뜻이 흐려진다 (TODO 70).
     """
-    # 시작일 없는 `예정` 과제에 미정리 기록도 없으면 **아직 정리할 일이 없는 것**이다.
-    # 그런 과제가 "정리 이력 없음" 규칙으로 맨 위에 서면 목록이 시작도 안 한 것들로
+    # 시작일 없는 `예정` 일에 미정리 기록도 없으면 **아직 정리할 일이 없는 것**이다.
+    # 그런 일이 "정리 이력 없음" 규칙으로 맨 위에 서면 목록이 시작도 안 한 것들로
     # 시작한다 (TODO 106-F). 기록이 생기는 순간 제자리(맨 위)로 온다.
     idle_planned = (
         item.get("status") == "planned"
@@ -664,7 +664,7 @@ class _Reversed:
 # ─────────────────────────────────────────────────────────────────────────────
 # 정리 이력 찾기 (T13)
 #
-# 정리 문서는 과제 폴더 안에 흩어져 있다. 과제를 가로질러 한 번에 훑을 수 있게,
+# 정리 문서는 일 폴더 안에 흩어져 있다. 일을 가로질러 한 번에 훑을 수 있게,
 # 정리만 따로 모아 보는 길을 낸다. (상단 검색창은 TODO 53 에서 따로 다룬다)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -703,7 +703,7 @@ def search_count(conn: sqlite3.Connection, **filters: Any) -> int:
 
 
 def search_ids(conn: sqlite3.Connection, **filters: Any) -> list[int]:
-    """조건에 맞는 보고의 번호 **모두** (TODO 452) — 보고이력의 과제 × 월 표가 목록과 같은 조건에 든 보고를 붉게 세운다.
+    """조건에 맞는 보고의 번호 **모두** (TODO 452) — 보고이력의 일 × 월 표가 목록과 같은 조건에 든 보고를 붉게 세운다.
     목록은 최근 몇 건만 오므로 따로 센다. 번호만이라 가볍다."""
     where, params = _search_where(**filters)
     return [row[0] for row in conn.execute(
@@ -725,7 +725,7 @@ def _search_where(
     where = ["1=1"]
     params: list[Any] = []
     if project_ids is not None:
-        # 454 — 팀원 PC 의 [내 과제만](담당 · 참여 과제). 빈 목록이면 하나도 없다
+        # 454 — 팀원 PC 의 [내 일만](담당 · 참여 일). 빈 목록이면 하나도 없다
         if not project_ids:
             where.append("0")
         else:
@@ -860,7 +860,7 @@ DIFF_CONTEXT = 2  # 바뀐 줄 앞뒤로 함께 보여 줄 줄 수
 
 
 def previous_report(conn: sqlite3.Connection, row: sqlite3.Row) -> sqlite3.Row | None:
-    """같은 과제에서 이 정리 **직전에 확정된** 정리.
+    """같은 일에서 이 정리 **직전에 확정된** 정리.
 
     초안끼리 비교하면 기준이 흔들린다. "지난번에 실제로 정리한 것"만 상대로 삼는다.
     같은 날짜에 여러 건이면 id 가 작은 쪽이 앞선 것이다.
@@ -1001,14 +1001,14 @@ def open_drafts(conn: sqlite3.Connection, report_date: str) -> list[dict]:
     ]
 
 
-# 홈에 이름을 세우는 초안은 몇 건까지인가. 그 위는 정리 대상 화면이 맡는다.
+# 홈에 이름을 세우는 초안은 몇 건까지인가. 그 위는 함께 돌아볼 일 화면이 맡는다.
 UNFINISHED_LIST_LIMIT = 6
-# 정리 대상 화면의 확정 대기 카드는 목록 화면이라 넉넉히 세운다.
+# 함께 돌아볼 일 화면의 확정 대기 카드는 목록 화면이라 넉넉히 세운다.
 WAITING_LIST_LIMIT = 100
 
 
 def unfinished_drafts(conn: sqlite3.Connection, limit: int = UNFINISHED_LIST_LIMIT) -> dict:
-    """**아직 확정하지 않은 정리 전부** — 날짜를 가리지 않는다 (TODO 101).
+    """**마무리하지 않은 정리 전부** — 날짜를 가리지 않는다 (TODO 101).
 
     `open_drafts` 와 다른 점은 *그 날짜*가 아니라 *모든 날짜*를 본다는 것이다.
     쓰다 만 초안은 정리일이 지나도 사라지지 않고 조용히 쌓인다. 배너(TODO 91)는
@@ -1058,28 +1058,28 @@ def _date(text: str) -> date_cls:
 
 
 def month_grid(conn: sqlite3.Connection, year: str | None) -> dict:
-    """과제 × 월 표의 재료 (TODO 77 · 79).
+    """일 × 월 표의 재료 (TODO 77 · 79).
 
-    **화면 모양은 서버가 모른다.** 과제 목록과 정리 목록만 주고, 열두 칸으로 나누는 일은
+    **화면 모양은 서버가 모른다.** 우리집일과 정리 목록만 주고, 열두 칸으로 나누는 일은
     화면이 한다. 그래야 "한 달에 두 건이면 어떻게 보일지" 를 고칠 때 서버를 안 건드린다.
 
-    **어떤 과제가 줄이 되는가 — 합집합이다.**
+    **어떤 일이 줄이 되는가 — 합집합이다.**
 
-        줄 = (그 해 번호의 과제) ∪ (그 해에 정리가 있었던 과제)
+        줄 = (그 해 번호의 일) ∪ (그 해에 정리가 있었던 일)
 
-    홈은 연도 기준을 둘 쓴다 (과제는 번호의 연도, 정리는 정리한 날의 연도).
-    이 표가 그 둘이 만나는 자리다. 지난해 번호인데 올해 정리한 과제를 빼면
+    홈은 연도 기준을 둘 쓴다 (일은 번호의 연도, 정리는 정리한 날의 연도).
+    이 표가 그 둘이 만나는 자리다. 지난해 번호인데 올해 정리한 일을 빼면
     **표의 합이 위쪽 "정리 횟수" 와 어긋나고**, 올해 번호인데 아직 한 번도 정리 안 한
-    과제를 빼면 **비어 있다는 사실이 사라진다.** 둘 다 보여야 한다.
+    일을 빼면 **비어 있다는 사실이 사라진다.** 둘 다 보여야 한다.
 
     확정된 정리만 담는다 — 초안은 아직 정리한 것이 아니다.
 
-    **정리가 필요 없다고 표시한 과제는 줄에서 뺀다** (TODO 80). 빈 줄로 세우면
-    "관리 공백" 처럼 읽히는데, 그 과제는 원래 정리하지 않기로 한 것이라 뜻이 어긋난다.
+    **정리가 필요 없다고 표시한 일은 줄에서 뺀다** (TODO 80). 빈 줄로 세우면
+    "관리 공백" 처럼 읽히는데, 그 일은 원래 정리하지 않기로 한 것이라 뜻이 어긋난다.
     화면이 몇 건을 뺐는지 밝힐 수 있게 `skipped` 로 함께 알려 준다.
 
-    **홈이 아니라 정리 이력 화면의 것이다** (TODO 79). 과제가 늘면 줄이 그만큼 늘어
-    홈의 "한눈에" 성격과 어긋난다 — 50명 가족이면 과제가 수백 건이다.
+    **홈이 아니라 정리 이력 화면의 것이다** (TODO 79). 일이 늘면 줄이 그만큼 늘어
+    홈의 "한눈에" 성격과 어긋난다 — 50명 가족이면 일이 수백 건이다.
     """
     if not year:
         return {"projects": [], "reports": [], "skipped": 0}
@@ -1100,7 +1100,7 @@ def month_grid(conn: sqlite3.Connection, year: str | None) -> dict:
     ]
 
     reported = {item["project_id"] for item in reports}
-    # 그 해에 수행한 과제 — 수행기간이 그 해와 겹치는 과제 (TODO 181, 홈 · 목록과 같은 기준)
+    # 그 해에 수행한 일 — 수행기간이 그 해와 겹치는 일 (TODO 181, 홈 · 목록과 같은 기준)
     from . import period as period_service
 
     clause, params = period_service.overlap(year)
@@ -1115,7 +1115,7 @@ def month_grid(conn: sqlite3.Connection, year: str | None) -> dict:
         f"SELECT COUNT(*) AS n FROM project p WHERE no_report = 1{clause}", params
     ).fetchone()["n"]
     known = {item["id"] for item in projects}
-    # 그 해에 수행하지 않은 것으로 보이는데 그 해에 정리한 과제(날짜를 고친 경우 등)도 줄에 넣는다.
+    # 그 해에 수행하지 않은 것으로 보이는데 그 해에 정리한 일(날짜를 고친 경우 등)도 줄에 넣는다.
     outside = [item for item in reported if item not in known]
     if outside:
         placeholders = ",".join("?" * len(outside))

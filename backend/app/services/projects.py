@@ -1,4 +1,4 @@
-"""과제 생성·수정. 파일을 먼저 쓰고 인덱스를 갱신한다."""
+"""일 생성·수정. 파일을 먼저 쓰고 인덱스를 갱신한다."""
 from __future__ import annotations
 
 import re
@@ -21,7 +21,7 @@ from ..names import split_people
 from . import settings as settings_service
 from . import trash as trash_service
 
-# 카드 제목이 "과제 개요"이므로 본문은 같은 제목을 반복하지 않는다.
+# 카드 제목이 "개요"이므로 본문은 같은 제목을 반복하지 않는다.
 # 각 항목이 무엇을 적는 자리인지 괄호로 안내하고, 사용자는 그 줄을 지우고 쓰면 된다.
 # 안내 문구는 인용문(>)으로 넣는다. 화면에서 흐리게 보여 실제 내용과 구분되고,
 # 사용자는 그 줄을 지우고 쓰면 된다.
@@ -43,16 +43,16 @@ INDEX_TEMPLATE = """## 왜 하나
 
 ## 메모
 
-> 연락처 · 참고 링크 · 관련 과제 번호
+> 연락처 · 참고 링크 · 관련 일 번호
 """
 
 # 예전 서식들 (TODO 136 에서 섹션 둘을 더하기 전). 그 서식 그대로인 개요도 **아직 작성 전**으로
-# 알아봐야 한다 — 서식을 바꿨다고 이미 만든 과제들이 갑자기 "작성됨" 이 되면 안 된다 (106-B).
+# 알아봐야 한다 — 서식을 바꿨다고 이미 만든 일들이 갑자기 "작성됨" 이 되면 안 된다 (106-B).
 LEGACY_INDEX_TEMPLATES = (
     # 가정용 TODO 6 — 기업용 판의 개요 서식(배경 · 목표 · 추진내용 …). 그대로인 개요는 아직 작성 전이다
     """## 배경
 
-> 왜 이 과제를 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
+> 왜 이 일을 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
 
 ## 목표
 
@@ -60,11 +60,11 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 추진내용
 
-> 과제 범위 · 적용 대상 · 단계별 추진계획 · 함께하는 곳 협의
+> 일 범위 · 적용 대상 · 단계별 추진계획 · 함께하는 곳 협의
 
 ## 산출물
 
-> 과제가 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
+> 일이 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
 
 ## 정성적 효과
 
@@ -82,11 +82,11 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 관련 링크
 
-> 참고할 사내 위키·공유 폴더 주소, 관련 과제 번호 등
+> 참고할 사내 위키·공유 폴더 주소, 관련 일 번호 등
 """,
     """## 배경
 
-> 왜 이 과제를 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
+> 왜 이 일을 하는지 — 문제 상황, 요청 배경 (이 줄을 지우고 작성하세요)
 
 ## 목표
 
@@ -94,7 +94,7 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 산출물
 
-> 과제가 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
+> 일이 끝났을 때 남기는 결과물 — 예: 평가 정리 글, 시제품, 측정 데이터, 특허 초안
 
 ## 정성적 효과
 
@@ -108,13 +108,13 @@ LEGACY_INDEX_TEMPLATES = (
 
 ## 관련 링크
 
-> 참고할 사내 위키·공유 폴더 주소, 관련 과제 번호 등
+> 참고할 사내 위키·공유 폴더 주소, 관련 일 번호 등
 """,
 )
 
 META_ORDER = [
     "id", "title", "status", "type",
-    # 과제 분류 넷 (TODO 136) — 속성 바로 뒤. 파일을 열었을 때 한 덩이로 읽힌다.
+    # 일의 분류 넷 (TODO 136) — 속성 바로 뒤. 파일을 열었을 때 한 덩이로 읽힌다.
     "nature", "category", "delivery", "cost_kind",
     "group", "tags", "owners",
     "start_date", "due_date", "due_date_original", "completed_at", "effect_expected", "effect_expected_original", "effect_verified",
@@ -122,14 +122,14 @@ META_ORDER = [
     "hold_reason", "review_on",
     # 금액 아닌 성과 한 줄 (TODO 237 A4)
     "outcome",
-    # 필요 역량 (TODO 292 D) — 과제 편성 도우미
+    # 필요 역량 (TODO 292 D) — 일 편성 도우미
     "need_skills",
     "no_report", "no_effect", "partners",
-    # 이 과제가 어느 접수에서 승격됐는가 (TODO 136). 직접 만든 과제는 비어 있다.
+    # 이 일이 어느 접수에서 승격됐는가 (TODO 136). 직접 만든 일은 비어 있다.
     "intake_id",
-    # 선행 과제 — 다년도 과제의 앞 단계 번호들 (TODO 172). 1단계면 비어 있다. 여럿일 수 있다.
+    # 앞선 일 — 다년도 일의 앞 단계 번호들 (TODO 172). 1단계면 비어 있다. 여럿일 수 있다.
     "predecessors",
-    # 가정용 TODO 20 — 되풀이 과제. 끝내면 다음 번 과제가 생긴다(repeat_from · repeat_next 는 도구가 적는다)
+    # 가정용 TODO 20 — 되풀이 일. 끝내면 다음 번 일이 생긴다(repeat_from · repeat_next 는 도구가 적는다)
     "repeat", "repeat_from", "repeat_next",
     "created_by", "created_at", "updated_at",
 ]
@@ -176,7 +176,7 @@ EFFECT_DECIMALS = 2
 def normalize_effect(value: object) -> float | None:
     """금액(만원)을 숫자로 맞춘다. 비우는 것은 정상이다.
 
-    쓴 돈은 과제가 끝나야 나오므로 진행 중에는 대부분 비어 있다.
+    쓴 돈은 일이 끝나야 나오므로 진행 중에는 대부분 비어 있다.
 
     **여기서 소수 둘째 자리로 자른다.** 파일이 진실의 원천이므로, 화면이 두 자리로
     보여 준다면 파일에도 두 자리만 있어야 한다. 그러지 않으면 API 로 넣은 `1.234` 가
@@ -195,7 +195,7 @@ def normalize_label(value: object) -> str | None:
     """분류 넷의 값 (TODO 136). 글자 그대로 두되 앞뒤·겹친 공백만 정리한다.
 
     **목록에 있는지는 따지지 않는다.** 목록은 설정에서 바뀌는데, 바뀔 때마다 예전 값을
-    가진 과제를 저장할 수 없게 되면 안 된다. 화면은 목록에서 고르게 하고, 파일은 무엇이든 받는다.
+    가진 일을 저장할 수 없게 되면 안 된다. 화면은 목록에서 고르게 하고, 파일은 무엇이든 받는다.
     """
     text = " ".join(str(value or "").split())
     return text[:40] or None
@@ -234,7 +234,7 @@ def normalize_tags(conn: sqlite3.Connection, value: object) -> list[str]:
 
 
 def same_title_ids(conn: sqlite3.Connection, title: str, exclude: str | None = None) -> list[str]:
-    """이름이 같은 과제의 번호들 (TODO 205 ㉞) — 막지는 않고 알린다. 대소문자 · 앞뒤 공백은 같은 것으로 본다."""
+    """이름이 같은 일의 번호들 (TODO 205 ㉞) — 막지는 않고 알린다. 대소문자 · 앞뒤 공백은 같은 것으로 본다."""
     wanted = " ".join(str(title or "").split()).casefold()
     if not wanted:
         return []
@@ -242,9 +242,9 @@ def same_title_ids(conn: sqlite3.Connection, title: str, exclude: str | None = N
 
 
 def same_title_projects(conn: sqlite3.Connection, title: str, exclude_id: str | None = None) -> list[dict]:
-    """이름이 같은 과제들 `[{"id", "title"}]` (TODO 214 D11) — 저장 **전에** 묻는 자리(제목 수정 · 승격 · 새 과제)가 함께 쓴다.
+    """이름이 같은 일들 `[{"id", "title"}]` (TODO 214 D11) — 저장 **전에** 묻는 자리(제목 수정 · 승격 · 새 일)이 함께 쓴다.
 
-    앞뒤 · 겹친 공백과 대소문자는 같은 것으로 본다. `exclude_id` 는 지금 고치는 그 과제.
+    앞뒤 · 겹친 공백과 대소문자는 같은 것으로 본다. `exclude_id` 는 지금 고치는 그 일.
     """
     wanted = " ".join(str(title or "").split()).casefold()
     if not wanted:
@@ -309,14 +309,14 @@ def now_iso() -> str:
 
 
 def project_year(start_date: str | None = None) -> int:
-    """과제 번호에 쓸 연도 — **착수년도**다 (TODO 95).
+    """일 번호에 쓸 연도 — **착수년도**다 (TODO 95).
 
-    지난해에 한 과제를 올해 뒤늦게 등록하는 일이 실제로 있다. 그때 번호가 `2026-…` 으로
-    붙으면 그 과제는 홈·대시보드·목록에서 전부 올해 것으로 세인다 — 연도를 가르는 기준이
-    **과제 번호 앞 네 자리**이기 때문이다 (DESIGN 5.8). 그래서 **등록한 날이 아니라
+    지난해에 한 일을 올해 뒤늦게 등록하는 일이 실제로 있다. 그때 번호가 `2026-…` 으로
+    붙으면 그 일은 홈·대시보드·목록에서 전부 올해 것으로 세인다 — 연도를 가르는 기준이
+    **일 번호 앞 네 자리**이기 때문이다 (DESIGN 5.8). 그래서 **등록한 날이 아니라
     시작일**을 본다.
 
-    시작일을 비워 두면 올해다 — 지금 착수하는 과제라고 보는 것이 가장 흔한 경우다.
+    시작일을 비워 두면 올해다 — 지금 착수하는 일이라고 보는 것이 가장 흔한 경우다.
     """
     text = (start_date or "").strip()
     if len(text) >= 4 and text[:4].isdigit():
@@ -328,16 +328,16 @@ def project_year(start_date: str | None = None) -> int:
 
 
 def next_project_id(year: int | None = None, code: str | None = None) -> str:
-    """다음 과제 번호.
+    """다음 일 번호.
 
     번호 앞 코드를 비워 두면 `2026-001`, `소재` 를 넣으면 `2026-소재-001` 이 된다.
     일련번호는 **코드별로 따로 센다** — 가족마다 자기 번호를 갖는 편이 자연스럽고,
-    코드가 다르면 번호가 같아도 과제 번호는 겹치지 않는다.
+    코드가 다르면 번호가 같아도 일 번호는 겹치지 않는다.
     연도는 **착수년도**다 (`project_year`) — 등록한 날이 아니다.
 
-    **이미 만든 과제의 번호는 바꾸지 않는다.** 번호는 식별자라 섞여도 되고,
+    **이미 만든 일의 번호는 바꾸지 않는다.** 번호는 식별자라 섞여도 되고,
     바꾸면 폴더명과 문서 안의 링크가 모두 흔들린다.
-    (시작일을 잘못 적어 연도가 어긋난 과제만은 사용자가 눌러서 옮긴다 — `renumber.year_*`)
+    (시작일을 잘못 적어 연도가 어긋난 일만은 사용자가 눌러서 옮긴다 — `renumber.year_*`)
     """
     settings = get_settings()
     settings.ensure_dirs()
@@ -346,7 +346,7 @@ def next_project_id(year: int | None = None, code: str | None = None) -> str:
         code = settings_service.project_code()
     prefix = f"{year}-{code}-" if code else f"{year}-"
 
-    # 번호는 한 번 쓰면 다시 쓰지 않는다 — 삭제 보관함에 간 과제의 번호도 센다 (TODO 146).
+    # 번호는 한 번 쓰면 다시 쓰지 않는다 — 삭제 보관함에 간 일의 번호도 센다 (TODO 146).
     names = [child.name for child in settings.projects_dir.iterdir() if child.is_dir()]
     names += list(trash_service.used_folder_names("projects"))
     return f"{prefix}{max_sequence(names, prefix) + 1:03d}"
@@ -382,7 +382,7 @@ def project_dir(conn: sqlite3.Connection, project_id: str) -> Path:
 
 
 def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: list[str] | None = None) -> str:
-    """과제를 만든다. `warnings` 를 주면 막지는 않고 알릴 것(선행 연도 · 예산)을 거기 담는다 (TODO 214)."""
+    """일을 만든다. `warnings` 를 주면 막지는 않고 알릴 것(선행 연도 · 예산)을 거기 담는다 (TODO 214)."""
     settings = get_settings()
     settings.ensure_dirs()
     title = rules.require_title(data.get("title"))
@@ -401,8 +401,8 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
     if "repeat" in data:
         data["repeat"] = normalize_repeat(data.get("repeat"))
     settle_rhythm(data, None)   # 가정용 TODO 26 — 성격 = 반복 주기(반복 간격은 성격에서)
-    # 선행 과제 (TODO 172) — 폴더를 만들기 전에 본다(거절하면 빈 폴더가 남지 않게).
-    # 새 과제는 아직 번호가 없으므로 고리가 생길 수 없다. 있는 과제인지만 본다.
+    # 앞선 일 (TODO 172) — 폴더를 만들기 전에 본다(거절하면 빈 폴더가 남지 않게).
+    # 새 일은 아직 번호가 없으므로 고리가 생길 수 없다. 있는 일인지만 본다.
     predecessors = check_predecessors(conn, None, data.get("predecessors"))
     # 날짜 · 기간 (TODO 205 ⑯) — 틀린 날짜는 400. 예전에는 받아 두고 **파일에 원문을 적어** 재색인마다 경고였다.
     start_date = rules.strict_day(data.get("start_date"), "start_date")
@@ -432,24 +432,24 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         "partners": normalize_partners(data.get("partners")),
         "start_date": start_date,
         "due_date": due_date,
-        # 완료 상태로 등록하면 완료일이 곧 등록일이다 — 지난 과제를 뒤늦게 넣을 때는
+        # 완료 상태로 등록하면 완료일이 곧 등록일이다 — 지난 일을 뒤늦게 넣을 때는
         # 폼에서 손으로 고친다 (TODO 104).
         "completed_at": completed_at,
         "effect_expected": effect_expected,
         "effect_verified": effect_verified,
         **({"outcome": outcome} if outcome else {}),
         **({"need_skills": need} if (need := clean_need_skills(data.get("need_skills"))) else {}),  # 292 D
-        # 과제 분류 넷 (TODO 136). 주로 스마트과제에서 쓴다 — 다른 과제는 비어 있어도 된다.
+        # 일의 분류 넷 (TODO 136). 주로 스마트과제에서 쓴다 — 다른 일은 비어 있어도 된다.
         **{key: normalize_label(data.get(key)) for key in CLASSIFICATION_KEYS},
-        # 접수에서 승격된 과제면 그 접수 번호 (TODO 136)
+        # 접수에서 승격된 일이면 그 접수 번호 (TODO 136)
         "intake_id": (str(data.get("intake_id") or "").strip() or None),
         "predecessors": predecessors,
         **({"repeat": repeat} if (repeat := normalize_repeat(data.get("repeat"))) else {}),  # 가정용 TODO 20
         **({"repeat_from": str(data["repeat_from"])} if data.get("repeat_from") else {}),
-        # 단순 현황 관리를 과제로 세운 경우가 있다. 그런 과제는 정리 대상 후보에서 뺀다
+        # 단순 현황 관리를 일로 세운 경우가 있다. 그런 일은 함께 돌아볼 일 후보에서 뺀다
         # — 매주 "이건 정리 안 해도 되는데" 를 눈으로 걸러 내지 않아도 되게 (TODO 80).
         "no_report": bool(data.get("no_report")),
-        # 금액으로 관리하지 않는 과제 (TODO 125)
+        # 금액으로 관리하지 않는 일 (TODO 125)
         "no_effect": no_effect,
         # 담당자(누가 하는가)와 다른, "누가 등록했는가". 소급이 안 되므로 지금부터 남긴다.
         # 로그인이 생기면 이 자리에 로그인 사용자가 들어온다.
@@ -483,7 +483,7 @@ def settle_completed_at(status: str, completed_at: str | None, start_date: str |
 
     * 완료가 아니면 **비운다** — 진행중일 때 받아 둔 옛 완료일이 나중에 완료로 바꿀 때 되살아났다.
     * 완료인데 비었으면 오늘 — 화면의 안내 "비워 두면 오늘" 과 같다(F10).
-    * 완료일은 시작일보다 앞설 수 없고, 오늘보다 뒤일 수 없다 — 미래 완료일 과제는 그 해까지 "진행중" 으로 셌다.
+    * 완료일은 시작일보다 앞설 수 없고, 오늘보다 뒤일 수 없다 — 미래 완료일 일은 그 해까지 "진행중" 으로 셌다.
     """
     if status != DONE_STATUS:
         return None
@@ -500,7 +500,7 @@ def effect_warnings(status: str, expected: float | None, verified: float | None,
     """금액 — 막지 않고 알린다 (TODO 214 D2 · D3). 합계에서 빠지는 값이 왜 빠지는지 저장할 때 보이게."""
     if no_effect:
         if expected or verified:
-            return ["예산 관리 안 함 과제라 적힌 금액은 합계에 들지 않습니다."]
+            return ["예산 관리를 안 하는 일이라 적힌 금액은 합계에 들지 않습니다."]
         return []
     out = []
     if verified and not expected:
@@ -509,7 +509,7 @@ def effect_warnings(status: str, expected: float | None, verified: float | None,
 
 
 def predecessor_year_warnings(conn: sqlite3.Connection, start_or_id: str | None, predecessors: Iterable[str]) -> list[str]:
-    """선행 과제가 이 과제보다 늦게 착수했으면 알린다 (TODO 214 D15) — 막지는 않는다(다년도 과제를 늦게 이은 경우도 있다)."""
+    """앞선 일가 이 일보다 늦게 착수했으면 알린다 (TODO 214 D15) — 막지는 않는다(다년도 일을 늦게 이은 경우도 있다)."""
     mine = str(start_or_id or "")[:4]
     if not mine.isdigit():
         return []
@@ -520,7 +520,7 @@ def predecessor_year_warnings(conn: sqlite3.Connection, start_or_id: str | None,
             continue
         theirs = str(row["start_date"] or row["id"])[:4]
         if theirs.isdigit() and theirs > mine:
-            out.append(f"선행 과제 {pred} 의 시작 연도({theirs})가 이 과제({mine})보다 늦습니다 — 순서를 확인하세요.")
+            out.append(f"앞선 일 {pred} 의 시작 연도({theirs})가 이 일({mine})보다 늦습니다 — 순서를 확인하세요.")
     return out
 
 
@@ -570,7 +570,7 @@ def _log_field_change(directory: Path, label: str, old: str, new: str, reason: s
 def _log_status_change(directory: Path, old: str, new: str, reason: str = "", review_on: str = "") -> None:
     """상태가 바뀔 때 진행일지에 한 줄 (TODO 105).
 
-    "이 과제 언제 보류됐지?" 에 답할 자리가 없었다. 기록은 사람이 쓴 진행일지와 같은
+    "이 일 언제 보류됐지?" 에 답할 자리가 없었다. 기록은 사람이 쓴 진행일지와 같은
     폴더에 같은 형식으로 남는다 — 별도 표를 두면 타임라인에서 안 보이고 검색도 안 된다.
     **실패해도 상태 변경 자체를 막지 않는다.** 이력을 남기려다 본 작업이 막히면 본말이
     뒤바뀐다.
@@ -615,13 +615,13 @@ def log_system_line(directory: Path, title: str, body: str) -> None:
 def check_predecessors(
     conn: sqlite3.Connection, project_id: str | None, value: object, keep: Iterable[str] = ()
 ) -> list[str]:
-    """선행 과제 번호들을 받는다 (TODO 172). 비우면 [].
+    """앞선 일 번호들을 받는다 (TODO 172). 비우면 [].
 
-    * 여럿일 수 있다 — 앞 단계의 과제 둘을 이어받는 과제가 있다.
-    * 있는 과제여야 한다 — 없는 번호를 적어 두면 위쪽 줄이 늘 "찾을 수 없음" 이 된다.
-    * 자기 자신이나 **자기의 후속 과제**를 선행으로 둘 수 없다 — 고리가 생기면 단계를 셀 수 없다.
+    * 여럿일 수 있다 — 앞 단계의 일 둘을 이어받는 일이 있다.
+    * 있는 일이어야 한다 — 없는 번호를 적어 두면 위쪽 줄이 늘 "찾을 수 없음" 이 된다.
+    * 자기 자신이나 **자기의 이어지는 일**를 선행으로 둘 수 없다 — 고리가 생기면 단계를 셀 수 없다.
     * `keep` — 파일에 **이미 적혀 있던** 번호는 따지지 않고 둔다 (TODO 214 D15). 선행이 보관함으로 가면
-      그 과제의 다른 칸을 저장할 때마다 400 이었다. 새로 넣는 번호만 검사한다.
+      그 일의 다른 칸을 저장할 때마다 400 이었다. 새로 넣는 번호만 검사한다.
     """
     if value is None or value == "":
         return []
@@ -637,11 +637,11 @@ def check_predecessors(
             out.append(text)
             continue
         if project_id is not None and text == project_id:
-            raise ValueError("자기 자신을 선행 과제로 둘 수 없습니다.")
+            raise ValueError("자기 자신을 앞선 일로 둘 수 없습니다.")
         if conn.execute("SELECT 1 FROM project WHERE id = ?", (text,)).fetchone() is None:
-            raise ValueError(f"선행 과제 {text} 를 찾을 수 없습니다.")
+            raise ValueError(f"앞선 일 {text} 를 찾을 수 없습니다.")
         if project_id is not None and project_id in _ancestors(conn, text):
-            raise ValueError(f"{text} 는 이 과제의 후속 과제라 선행 과제로 둘 수 없습니다.")
+            raise ValueError(f"{text} 는 이 일의 이어지는 일라 앞선 일로 둘 수 없습니다.")
         out.append(text)
     return out
 
@@ -659,7 +659,7 @@ def _successors_of(conn: sqlite3.Connection, project_id: str) -> list[str]:
 
 
 def _ancestors(conn: sqlite3.Connection, project_id: str) -> set[str]:
-    """이 과제의 앞 단계 전부(선행의 선행 …)."""
+    """이 일의 앞 단계 전부(선행의 선행 …)."""
     seen: set[str] = set()
     stack = _predecessors_of(conn, project_id)
     while stack:
@@ -672,15 +672,15 @@ def _ancestors(conn: sqlite3.Connection, project_id: str) -> set[str]:
 
 
 def assign_stages(nodes: Iterable[str], preds: dict[str, list[str]]) -> dict[str, int]:
-    """이어진 과제들의 단계 (TODO 172 · 178) — 과제 상세 · 단계 띠 · 로드맵이 **모두 이 함수 하나로** 센다.
+    """이어진 일들의 단계 (TODO 172 · 178) — 일 화면 · 단계 띠 · 로드맵이 **모두 이 함수 하나로** 센다.
 
     1. 앞에서부터 — 선행을 따라 가장 길게 거슬러 올라간 길이 + 1 (172 의 규칙).
-    2. **뒤로 당긴다** — 후속이 있는 과제는 가장 이른 후속의 바로 앞 단계까지 당겨 선다.
+    2. **뒤로 당긴다** — 후속이 있는 일은 가장 이른 후속의 바로 앞 단계까지 당겨 선다.
 
     2 가 없을 때(v11 사용자 확인): 1년차 A → 2년차 B → 3년차 D 에, 2년차에 **새로 시작해** D 로 합쳐지는 C 를 이으면
-    C 는 앞 과제가 없어 1단계가 됐다 — "1단계에 둘, 2단계에 하나". C 는 D 의 바로 앞 단계(2단계)가 맞다.
-    끝에서 멈춘 갈래(후속 없음)는 당기지 않는다 — 2단계에서 끝난 과제가 마지막 단계로 밀려가면 안 된다.
-    고리(손으로 고친 파일)와 찾을 수 없는 선행(보관함)에도 넘어지지 않는다 — 찾을 수 없는 과제는 앞이 없는 과제로 본다.
+    C 는 앞 일이 없어 1단계가 됐다 — "1단계에 둘, 2단계에 하나". C 는 D 의 바로 앞 단계(2단계)가 맞다.
+    끝에서 멈춘 갈래(후속 없음)는 당기지 않는다 — 2단계에서 끝난 일이 마지막 단계로 밀려가면 안 된다.
+    고리(손으로 고친 파일)와 찾을 수 없는 선행(보관함)에도 넘어지지 않는다 — 찾을 수 없는 일은 앞이 없는 일로 본다.
     """
     members = list(dict.fromkeys(nodes))
     inside = set(members)
@@ -720,10 +720,10 @@ def assign_stages(nodes: Iterable[str], preds: dict[str, list[str]]) -> dict[str
 
 
 def stage_map(conn: sqlite3.Connection) -> dict[str, int]:
-    """선행으로 이어진 과제마다 몇 단계인가 (TODO 175) — 과제명 뒤의 단계 띠가 쓴다.
+    """선행으로 이어진 일마다 몇 단계인가 (TODO 175) — 일 이름 뒤의 단계 띠가 쓴다.
 
-    이어진 과제가 없는 과제는 **빠진다**(띠를 붙이지 않는다). 규칙은 `assign_stages` 하나 — 과제 상세 · 로드맵과 같다.
-    표 한 번을 읽어 모두 센다: 과제목록처럼 여러 과제를 그릴 때 과제마다 따로 묻지 않게.
+    이어진 일이 없는 일은 **빠진다**(띠를 붙이지 않는다). 규칙은 `assign_stages` 하나 — 일 화면 · 로드맵과 같다.
+    표 한 번을 읽어 모두 센다: 우리집일처럼 여러 일을 그릴 때 일마다 따로 묻지 않게.
     """
     preds: dict[str, list[str]] = {}
     linked: set[str] = set()
@@ -733,7 +733,7 @@ def stage_map(conn: sqlite3.Connection) -> dict[str, int]:
     if not linked:
         return {}
     present = {row["id"] for row in conn.execute("SELECT id FROM project")}
-    # 찾을 수 없는 과제(보관함)는 앞이 없는 과제로 — 그 너머는 보지 않는다
+    # 찾을 수 없는 일(보관함)는 앞이 없는 일로 — 그 너머는 보지 않는다
     usable = {node: items for node, items in preds.items() if node in present}
     stages = assign_stages(sorted(linked), usable)
     return {node: value for node, value in stages.items() if node in present}
@@ -743,13 +743,13 @@ LINEAGE_LIMIT = 60  # 한 줄기에 이보다 많으면 무언가 잘못 이어�
 
 
 def lineage(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
-    """다년도 과제의 줄기 (TODO 172) — 선행 · 후속으로 이어진 과제 **전부**를 단계별로.
+    """다년도 일의 줄기 (TODO 172) — 선행 · 후속으로 이어진 일 **전부**를 단계별로.
 
-    한 단계에 과제가 여럿일 수 있고(1단계 둘을 이어받는 2단계), 선행도 여럿일 수 있다.
-    단계는 **선행을 따라 가장 길게 거슬러 올라간 길이 + 1** — 1단계 과제와 2단계 과제를 함께 이어받으면 3단계.
+    한 단계에 일이 여럿일 수 있고(1단계 둘을 이어받는 2단계), 선행도 여럿일 수 있다.
+    단계는 **선행을 따라 가장 길게 거슬러 올라간 길이 + 1** — 1단계 일과 2단계 일을 함께 이어받으면 3단계.
     선행이 보관함에 있거나 지워졌으면 그 자리에 `missing` 으로 남긴다 — 줄기가 끊겼다는 사실도 보여야 한다.
     """
-    # 이어진 과제를 모두 모은다(선행 · 후속 양쪽으로)
+    # 이어진 일을 모두 모은다(선행 · 후속 양쪽으로)
     nodes: dict[str, dict[str, Any]] = {}
     queue = [project_id]
     while queue and len(nodes) < LINEAGE_LIMIT:
@@ -759,7 +759,7 @@ def lineage(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
         row = conn.execute(
             "SELECT id, title, status, start_date, due_date, completed_at FROM project WHERE id = ?", (current,)
         ).fetchone()
-        # 기간의 끝 — 끝난 과제는 끝낸 날, 아니면 마감일 (과제 상세의 단계 칸이 연도를 적는다, TODO 176)
+        # 기간의 끝 — 끝난 일은 끝낸 날, 아니면 마감일 (일 화면의 단계 칸이 연도를 적는다, TODO 176)
         nodes[current] = (
             {
                 "id": row["id"], "title": row["title"], "status": row["status"], "start_date": row["start_date"],
@@ -769,13 +769,13 @@ def lineage(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
             if row else {"id": current, "title": None, "status": None, "start_date": None, "end_date": None, "missing": True}
         )
         if row is None:
-            continue  # 찾을 수 없는 과제 너머로는 가지 않는다
+            continue  # 찾을 수 없는 일 너머로는 가지 않는다
         queue.extend(_predecessors_of(conn, current))
         queue.extend(_successors_of(conn, current))
     if len(nodes) <= 1:
         return {"stage": None, "stages": [], "predecessors": [], "successors": []}
 
-    # 단계 — 과제 상세 · 단계 띠 · 로드맵이 같은 함수로 센다 (TODO 178). 찾을 수 없는 과제는 앞이 없는 과제로.
+    # 단계 — 일 화면 · 단계 띠 · 로드맵이 같은 함수로 센다 (TODO 178). 찾을 수 없는 일은 앞이 없는 일로.
     stage = assign_stages(
         nodes,
         {node: _predecessors_of(conn, node) for node, info in nodes.items() if not info["missing"]},
@@ -795,9 +795,9 @@ def lineage(conn: sqlite3.Connection, project_id: str) -> dict[str, Any]:
 
 
 def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> int:
-    """과제 번호가 바뀌었을 때 **다른 파일이 적어 둔 그 번호**를 고친다 (TODO 172).
+    """일 번호가 바뀌었을 때 **다른 파일이 적어 둔 그 번호**를 고친다 (TODO 172).
 
-    번호 일괄 변경 · 연도 맞추기가 과제 자신의 id 와 폴더만 바꿔, 후속 과제의 `predecessors` 와 접수의
+    번호 일괄 변경 · 연도 맞추기가 일 자신의 id 와 폴더만 바꿔, 이어지는 일의 `predecessors` 와 접수의
     `project_id` · `merged_into` · `demoted_from` 이 옛 번호를 가리킨 채 남았다(접수 링크는 136 부터 있던 틈).
     """
     if not mapping:
@@ -814,7 +814,7 @@ def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> i
         if isinstance(old, list) and any(str(item) in mapping for item in old):
             doc.meta["predecessors"] = [mapping.get(str(item), str(item)) for item in old]
             touched = True
-        # 가정용 TODO 26 — 반복 과제의 지난 번 · 다음 번 번호도 따라간다(번호를 바꾸면 고리가 끊겼다)
+        # 가정용 TODO 26 — 반복 일의 지난 번 · 다음 번 번호도 따라간다(번호를 바꾸면 고리가 끊겼다)
         for key in ("repeat_from", "repeat_next"):
             ref = str(doc.meta.get(key) or "")
             if ref in mapping:
@@ -828,7 +828,7 @@ def rewrite_project_refs(conn: sqlite3.Connection, mapping: dict[str, str]) -> i
 
 
 def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str, Any]) -> list[str]:
-    """과제를 고친다. 막지 않고 알릴 것(선행 연도 · 예산)을 돌려준다 (TODO 214)."""
+    """일을 고친다. 막지 않고 알릴 것(선행 연도 · 예산)을 돌려준다 (TODO 214)."""
     directory = project_dir(conn, project_id)
     index_md = directory / "index.md"
     known = conn.execute("SELECT file_mtime FROM project WHERE id = ?", (project_id,)).fetchone()
@@ -847,7 +847,7 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         if stored_type and stored_type not in settings_service.type_keys():
             updates.pop("type")
 
-    # 가정용 TODO 13 — 일지에 쓴 돈이 있으면 과제의 쓴 돈은 그 합(색인이 채움). 화면이 보낸 합을 파일에 적지 않는다 —
+    # 가정용 TODO 13 — 일지에 쓴 돈이 있으면 일의 쓴 돈은 그 합(색인이 채움). 화면이 보낸 합을 파일에 적지 않는다 —
     # 적으면 일지 쓴 돈을 모두 지웠을 때 손으로 적은 값 대신 옛 합으로 돌아간다
     spent = conn.execute("SELECT spent_entries FROM project WHERE id = ?", (project_id,)).fetchone()
     if spent and spent["spent_entries"]:
@@ -1030,20 +1030,20 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     # 가정용 TODO 24 — 되풀이를 새로 고르거나 이름을 바꾸면 지난 회차와 잇기 · 마감 12-31
     if meta.get("repeat") in REPEATS and (meta.get("repeat") != old_repeat or "title" in changes):
         apply_repeat_rules(conn, str(meta.get("id") or project_id), warnings)
-    # 가정용 TODO 20 — 되풀이 과제를 **완료로 바꾸면** 다음 번 과제를 예정으로 만든다(한 번만 — repeat_next 가 있으면 다시 만들지 않는다)
+    # 가정용 TODO 20 — 되풀이 일을 **완료로 바꾸면** 다음 번 일을 예정으로 만든다(한 번만 — repeat_next 가 있으면 다시 만들지 않는다)
     # 다음 번을 지웠으면(삭제 보관함) 다시 완료할 때 새로 만든다 — 가정용 TODO 26
     if new_status == DONE_STATUS and old_status != DONE_STATUS and meta.get("repeat") in REPEATS and not _alive(conn, meta.get("repeat_next")):
         next_id, next_due = _create_next_repeat(conn, directory, meta)
         when = f" · 마감 {next_due}" if next_due else ""
-        warnings.append(f"반복 과제라 다음 번 과제 {next_id}{when} 를 예정으로 만들었습니다.")
+        warnings.append(f"반복 일이라 다음 번 일 {next_id}{when} 를 예정으로 만들었습니다.")
     return warnings
 
 
 def _create_next_repeat(conn: sqlite3.Connection, directory: Path, meta: dict[str, Any]) -> tuple[str, str | None]:
-    """다음 번 과제 — 이름 · 속성 · 담당 · 예산 · 분류 · 태그 · 개요는 그대로, 날짜는 간격만큼 뒤로, 상태는 예정.
+    """다음 번 일 — 이름 · 속성 · 담당 · 예산 · 분류 · 태그 · 개요는 그대로, 날짜는 간격만큼 뒤로, 상태는 예정.
 
     마감일이 있으면 마감일(과 시작일)을 옮기고, 없으면 완료일 + 간격을 다음 마감으로 둔다.
-    지난 번 과제에는 `repeat_next`, 다음 번에는 `repeat_from` 을 적어 고리를 잇고, 지난 번 진행일지에 한 줄 남긴다.
+    지난 번 일에는 `repeat_next`, 다음 번에는 `repeat_from` 을 적어 고리를 잇고, 지난 번 진행일지에 한 줄 남긴다.
     """
     months, label = REPEATS[str(meta["repeat"])]
     start = _day_or_none(meta.get("start_date"))
@@ -1071,18 +1071,18 @@ def _create_next_repeat(conn: sqlite3.Connection, directory: Path, meta: dict[st
         "no_effect": _truthy(meta.get("no_effect")),
         "repeat": meta.get("repeat"),
         "repeat_from": meta.get("id"),
-        # 가정용 TODO 22 — 지난 번을 **선행 과제**로 잇는다: 과제 머리의 단계 흐름 · 로드맵에 해마다의 줄기로 선다
+        # 가정용 TODO 22 — 지난 번을 **앞선 일**로 잇는다: 일의 머리의 단계 흐름 · 로드맵에 해마다의 줄기로 선다
         "predecessors": [meta.get("id")],
         "body": body,
         **{key: meta.get(key) for key in CLASSIFICATION_KEYS},
     }
     next_id = create_project(conn, data)
-    # 지난 번 과제에 다음 번 번호를 적는다 — 다시 완료로 바꿔도 또 만들지 않게
+    # 지난 번 일에 다음 번 번호를 적는다 — 다시 완료로 바꿔도 또 만들지 않게
     index_md = directory / "index.md"
     doc = md.load(index_md)
     doc.meta["repeat_next"] = next_id
     md.save(index_md, md.MarkdownDoc(md.merge_meta(doc.meta, {}), doc.body))
-    log_system_line(directory, "다음 번 과제", f"{label} 과제라 다음 번 과제 {next_id} (마감 {next_due})를 예정으로 만들었습니다.")
+    log_system_line(directory, "다음 번 일", f"{label} 일이라 다음 번 일 {next_id} (마감 {next_due})를 예정으로 만들었습니다.")
     index_project(conn, directory)
     conn.commit()
     return next_id, next_due
@@ -1128,7 +1128,7 @@ def contribution_rev(row: dict[str, Any] | None) -> str:
 
 
 def done_summary(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | None:
-    """마친 과제 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 정리 · 담당 · 중간 결과 · 그 밖의 성과 · 실증 예산."""
+    """마친 일 (TODO 244 A4) — 기간(몇 달) · 일지 · 확정 정리 · 담당 · 중간 결과 · 그 밖의 성과 · 실증 예산."""
     row = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["status"] != DONE_STATUS:
         return None
@@ -1175,7 +1175,7 @@ def update_contribution(
     rows = contrib.materialize(doc.meta)
     found = next((row for row in rows if row["name"] == name), None)
     if found is None:
-        raise LookupError(f"{name} 님은 이 과제의 담당자가 아닙니다 — 담당자를 먼저 더해 주세요.")
+        raise LookupError(f"{name} 님은 이 일의 담당자가 아닙니다 — 담당자를 먼저 더해 주세요.")
     if member is not None:
         if member != name:
             raise NotYourRowError("자기 줄만 고칠 수 있습니다 — 다른 사람의 역할 · 돌아보기는 그 사람이나 관리자가 고칩니다.")
@@ -1221,18 +1221,18 @@ def _day_or_none(value: object) -> str | None:
 
 
 def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
-    """이 과제를 바탕으로 새 과제 — **미리 채울 값만** 돌려준다 (TODO 109 · 173).
+    """이 일을 바탕으로 새 일 — **미리 채울 값만** 돌려준다 (TODO 109 · 173).
 
-    해마다 도는 과제("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·함께하는 곳이
+    해마다 도는 일("2025년 수명평가 표준화" → "2026년 …")는 속성·그룹·담당자·함께하는 곳이
     같다. 지금까지는 처음부터 다시 쳤다. **가져오는 것**은 그 정보와 개요 본문이고,
-    **가져오지 않는 것**은 진행일지·정리·첨부·금액·날짜다 — 새 과제의 이력은 비어
-    있어야 하고, 예산과 기간은 새로 정할 일이다. 원래 과제를 **선행 과제**로 이어(172) 두 과제가
+    **가져오지 않는 것**은 진행일지·정리·첨부·금액·날짜다 — 새 일의 이력은 비어
+    있어야 하고, 예산과 기간은 새로 정할 일이다. 원래 일을 **앞선 일**로 이어(172) 두 일이
     한 줄기임이 파일과 상세 위쪽에 보이게 한다.
 
     여기서는 **만들지 않는다**(173). 처음(109)에는 누르는 순간 만들고 수정 칸을 열었는데, 그 칸의
-    [취소]가 만든 과제를 지우지 않아 "취소했는데 과제가 생겼다" — 게다가 번호는 다시 쓰지 않으므로(146)
-    취소할 때마다 그해 번호가 하나씩 비었다. 화면이 이 값으로 새 과제 칸을 채우고, [만들기]가
-    보통의 과제 만들기(`POST /api/projects`)를 부른다.
+    [취소]가 만든 일을 지우지 않아 "취소했는데 일이 생겼다" — 게다가 번호는 다시 쓰지 않으므로(146)
+    취소할 때마다 그해 번호가 하나씩 비었다. 화면이 이 값으로 새 일 칸을 채우고, [만들기]가
+    보통의 일 만들기(`POST /api/projects`)를 부른다.
     """
     row = conn.execute("SELECT * FROM project WHERE id = ?", (source_id,)).fetchone()
     if row is None:
@@ -1249,9 +1249,9 @@ def clone_draft(conn: sqlite3.Connection, source_id: str) -> dict[str, Any]:
         "partners": normalize_partners(meta.get("partners")),
         "no_report": bool(meta.get("no_report")),
         "no_effect": bool(meta.get("no_effect")),
-        # 같은 줄기의 과제라 분류도 같다 (TODO 136). 접수 번호는 넘기지 않는다.
+        # 같은 줄기의 일이라 분류도 같다 (TODO 136). 접수 번호는 넘기지 않는다.
         **{key: meta.get(key) for key in CLASSIFICATION_KEYS},
-        # 다음 단계 과제 — 원래 과제를 선행으로 잇는다 (TODO 172). 칸에서 뺄 수 있다.
+        # 다음 단계 일 — 원래 일을 선행으로 잇는다 (TODO 172). 칸에서 뺄 수 있다.
         "predecessors": [source_id],
         # 389 — 개요의 남은 할 일(`- [ ]`)은 빼고 가져온다. 앞 단계가 끝나면 "넘어온 할 일" 로 원본 그대로 이어 보인다 —
         # 복사본까지 있으면 같은 일이 두 번 보이고, 한쪽만 체크된다
@@ -1294,8 +1294,8 @@ def archive_project(conn: sqlite3.Connection, project_id: str) -> None:
 
 
 # 가정용 TODO 22 · 26 — [매년 반복으로 정리]: 해마다 새로 만들어 온 "계속 돌보는 일"(경조사 가계부 · 노후준비 · 차량관리)을
-# 반복 과제 줄기로 바꾼다. 이름 앞 연도("26년 " · "2026년 ")를 빼고, 성격 매년 반복, 마감이 비면 그 해 12-31,
-# 같은 이름끼리는 해 순서대로 선행 과제 · repeat_from/repeat_next 로 잇는다.
+# 반복 일 줄기로 바꾼다. 이름 앞 연도("26년 " · "2026년 ")를 빼고, 성격 매년 반복, 마감이 비면 그 해 12-31,
+# 같은 이름끼리는 해 순서대로 앞선 일 · repeat_from/repeat_next 로 잇는다.
 # 두 자리는 20~39 만 연도로 본다("10년 적금"은 그대로). 뒤쪽은 네 자리만("(2025)" · "2025년")
 _YEAR_HEAD = re.compile(r"^\s*(?:20\d{2}|[23]\d)\s*년도?\s*[-·:]?\s*")
 _YEAR_TAIL = re.compile(r"\s*(?:\(\s*20\d{2}\s*(?:년도?)?\s*\)|20\d{2}\s*년도?)\s*$")
@@ -1346,7 +1346,7 @@ def settle_rhythm(target: dict[str, Any], old: dict[str, Any] | None) -> None:
 
 
 def _alive(conn: sqlite3.Connection, project_id: Any) -> bool:
-    """가정용 TODO 26 — 그 번호의 과제가 아직 있는가(삭제 보관함으로 간 다음 번은 없는 것으로 본다)."""
+    """가정용 TODO 26 — 그 번호의 일이 아직 있는가(삭제 보관함으로 간 다음 번은 없는 것으로 본다)."""
     return bool(project_id) and conn.execute("SELECT 1 FROM project WHERE id = ?", (str(project_id),)).fetchone() is not None
 
 
@@ -1372,8 +1372,8 @@ def find_previous_round(conn: sqlite3.Connection, project_id: str, title: str, s
 
 
 def apply_repeat_rules(conn: sqlite3.Connection, project_id: str, warnings: list[str]) -> None:
-    """가정용 TODO 24 — 되풀이 과제를 저장할 때 함께 하는 정리(두 번 해도 그대로):
-    ① 매년 반복인데 마감이 비면 그 해 12-31 ② 같은 이름의 지난 회차가 있으면 선행 과제 · 지난 번/다음 번으로 잇기
+    """가정용 TODO 24 — 되풀이 일을 저장할 때 함께 하는 정리(두 번 해도 그대로):
+    ① 매년 반복인데 마감이 비면 그 해 12-31 ② 같은 이름의 지난 회차가 있으면 앞선 일 · 지난 번/다음 번으로 잇기
     ③ 이름에 연도 말이 있으면 빼기를 **권하기만**(사람이 쓴 이름은 말없이 바꾸지 않는다 — 빼기는 [해마다 되풀이로 정리] 에서)."""
     row = conn.execute("SELECT id, title, start_date, due_date, repeat FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None or row["repeat"] not in REPEATS:
@@ -1387,7 +1387,7 @@ def apply_repeat_rules(conn: sqlite3.Connection, project_id: str, warnings: list
         if year.isdigit():
             doc.meta["due_date"] = f"{year}-12-31"
             changed = True
-            warnings.append(f"매년 반복 과제의 마감이 비어 있어 {year}-12-31 로 적었습니다.")
+            warnings.append(f"매년 반복 일의 마감이 비어 있어 {year}-12-31 로 적었습니다.")
     previous = None if _alive(conn, doc.meta.get("repeat_from")) else find_previous_round(conn, project_id, row["title"], row["start_date"])
     if previous:
         preds = _as_ids(doc.meta.get("predecessors"))
@@ -1412,7 +1412,7 @@ def apply_repeat_rules(conn: sqlite3.Connection, project_id: str, warnings: list
 
 
 def repeat_tidy_plan(conn: sqlite3.Connection, ids: list[str]) -> list[dict[str, Any]]:
-    """고른 과제를 어떻게 바꿀지 — 저장하지 않는다. 같은 이름(연도 뺀)끼리 해 순서로, 고르지 않은 지난 회차도 찾는다."""
+    """고른 일을 어떻게 바꿀지 — 저장하지 않는다. 같은 이름(연도 뺀)끼리 해 순서로, 고르지 않은 지난 회차도 찾는다."""
     rows = []
     for project_id in ids:
         row = conn.execute(
@@ -1442,8 +1442,8 @@ def repeat_tidy_plan(conn: sqlite3.Connection, ids: list[str]) -> list[dict[str,
 
 
 def repeat_tidy(conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
-    """[매년 반복으로 정리] — 옛 과제를 한꺼번에. 과제마다 **보통의 저장 길**(이름 연도 빼기 + 되풀이)을 부르고,
-    잇기 · 마감 12-31 · 성격 매년 반복은 그 저장 길(apply_repeat_rules · settle_rhythm)이 한다 — 과제 정보에서 성격을 고른 것과 결과가 같다."""
+    """[매년 반복으로 정리] — 옛 일을 한꺼번에. 일마다 **보통의 저장 길**(이름 연도 빼기 + 되풀이)을 부르고,
+    잇기 · 마감 12-31 · 성격 매년 반복은 그 저장 길(apply_repeat_rules · settle_rhythm)이 한다 — 일의 정보에서 성격을 고른 것과 결과가 같다."""
     plan = repeat_tidy_plan(conn, ids)
     done: list[str] = []
     failed: list[dict[str, str]] = []
@@ -1457,10 +1457,10 @@ def repeat_tidy(conn: sqlite3.Connection, ids: list[str]) -> dict[str, Any]:
                 changes["nature"] = RHYTHM_OF_REPEAT[item["repeat"]]   # 가정용 TODO 26 — 성격이 반복을 정한다
             if changes:
                 update_project(conn, item["id"], changes)
-            apply_repeat_rules(conn, item["id"], [])   # 이미 되풀이였던 과제도(두 번 해도 그대로)
+            apply_repeat_rules(conn, item["id"], [])   # 이미 되풀이였던 일도(두 번 해도 그대로)
             done.append(item["id"])
         except KeyError:
-            failed.append({"id": item["id"], "error": "과제를 찾을 수 없습니다."})
+            failed.append({"id": item["id"], "error": "일을 찾을 수 없습니다."})
         except (ValueError, md.ExternalChangeError, paths.FileInUseError) as exc:
             failed.append({"id": item["id"], "error": str(exc)})
     return {"done": done, "failed": failed, "plan": plan}

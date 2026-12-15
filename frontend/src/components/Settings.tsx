@@ -41,8 +41,8 @@ import { useNotifyError } from "../notify";
 /** 설정 묶음 (TODO 249 ⑤) — "" = 기본. title 은 탭 아래 한 줄 설명이기도 하다 */
 type SettingsTab = "" | "class" | "report" | "forms" | "backup" | "check";
 const SETTINGS_TABS: { key: SettingsTab; label: string; title: string }[] = [
-  { key: "", label: "기본", title: "누가 쓰는가 · 과제를 무엇으로 가르는가 — 작성자 · 가족 구성원 · 과제 속성 · 번호 체계 · 금액" },
-  { key: "class", label: "분류", title: "과제의 성격 · 분류 · 하는 방법 · 돈 구분 목록 · 그룹 · 태그 이름 정리" },
+  { key: "", label: "기본", title: "누가 쓰는가 · 일을 무엇으로 가르는가 — 작성자 · 가족 구성원 · 일의 속성 · 번호 체계 · 금액" },
+  { key: "class", label: "분류", title: "일의 성격 · 분류 · 하는 방법 · 돈 구분 목록 · 그룹 · 태그 이름 정리" },
   { key: "report", label: "정리", title: "언제 정리하는가 · 무엇을 후보로 올리는가" },
   { key: "forms", label: "서식", title: "새 문서를 무엇으로 시작하는가 — 진행일지 · 정리 초안 · AI 프롬프트" },
   { key: "backup", label: "보관과 백업", title: "어디에 쌓이는가 · 잘못됐을 때 어디서 되찾는가" },
@@ -190,7 +190,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
   return (
     <section className="settings">
       {/* 온 곳으로 돌아간다 (TODO 127). **온 곳이 있을 때만** — 메뉴로 들어오면 그리지 않는다(128 의
-          규칙). 예전에는 늘 그려서, 온 곳이 없으면 기본값 "← 과제 목록" 이 섰다 (TODO 153). */}
+          규칙). 예전에는 늘 그려서, 온 곳이 없으면 기본값 "← 우리집일" 이 섰다 (TODO 153). */}
       {back && (
         <a className="back" href={backTarget(back).href}>
           ← {backTarget(back).label}
@@ -198,7 +198,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       )}
       <div className="page-head">
         <h1>설정</h1>
-        <p className="hint page-desc">작성자 · 가족 구성원 · 과제 속성과 분류 · 정리 요일 · 서식 · 보관과 백업 · 점검을 정합니다.</p>
+        <p className="hint page-desc">작성자 · 가족 구성원 · 일의 속성과 분류 · 정리 요일 · 서식 · 보관과 백업 · 점검을 정합니다.</p>
       </div>
       {loadError && <LoadError message={loadError} onRetry={load} />}
       {unreadable.length > 0 && (
@@ -295,16 +295,16 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           ) : undefined} />
           <ProjectTypeCard onSaved={onSaved} />
           <ProjectCodeCard onSaved={onSaved} />
-          {/* 금액 단위 확인 기준 (TODO 214 D4) — 과제 번호 곁에 */}
+          {/* 금액 단위 확인 기준 (TODO 214 D4) — 일 번호 곁에 */}
           <EffectConfirmCard meta={meta} onSaved={onSaved} />
         </div>
       )}
 
-      {/* 과제 분류 넷 (TODO 136) — 가정용 TODO 2: 접수 · 역량 사전 카드는 뺐다 */}
+      {/* 일의 분류 넷 (TODO 136) — 가정용 TODO 2: 접수 · 역량 사전 카드는 뺐다 */}
       {(tab === "class" || searching) && (
         <div className="settings-grid" data-group-label="분류">
           <ClassificationCard meta={meta} onSaved={onSaved} />
-          {/* 341 — 그룹 · 과제 태그 이름 바꾸기 · 합치기 */}
+          {/* 341 — 그룹 · 태그 이름 바꾸기 · 합치기 */}
           <LabelValuesCard onChanged={onSaved} />
         </div>
       )}
@@ -360,7 +360,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {isAdmin() && <BackupCard />}
           <VersionsCard />
           {isAdmin() && <RestoreCard />}
-          {/* 371 — 과제 하나만 되살리기 */}
+          {/* 371 — 일 하나만 되살리기 */}
           {isAdmin() && <RestoreProjectCard />}
           <TrashCard />
         </div>
@@ -415,7 +415,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
         {keepFailures.length > 0 && (
           <div className="warn-banner keep-failures" data-testid="keep-failures">
             <b>이전 버전을 남기지 못한 문서 {keepFailures.length}건</b> — 저장은 됐지만 되돌릴 보관본이 없습니다.
-            경로가 너무 길면(윈도우 260자) 생깁니다. 과제 폴더 이름을 줄이면 다음 저장부터 남습니다.
+            경로가 너무 길면(윈도우 260자) 생깁니다. 일 폴더 이름을 줄이면 다음 저장부터 남습니다.
             <ul>
               {keepFailures.slice(0, 5).map((item, index) => (
                 <li key={`${item.path}-${index}`}>

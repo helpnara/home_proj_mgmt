@@ -21,20 +21,20 @@ import { useUploadMeter } from "./RunningLine";
 
 import type { Project as ProjectRow } from "../types";
 
-/** 376 — 다시 읽을 몫. 과제 머리는 늘 함께 읽는다 */
+/** 376 — 다시 읽을 몫. 일의 머리는 늘 함께 읽는다 */
 type LoadPart = "project" | "entries" | "files" | "reports";
 
 export interface Props {
   projectId: string;
   meta: Meta;
   onMetaChange: () => void;
-  /** 정리 대상 화면에서 초안을 만들고 넘어온 경우 그 정리를 바로 연다. */
+  /** 함께 돌아볼 일 화면에서 초안을 만들고 넘어온 경우 그 정리를 바로 연다. */
   openReportId?: number;
   /** 검색 결과에서 넘어온 경우 그 진행일지로 이동해 잠깐 강조한다. */
   openEntryId?: number;
   /** 어느 화면에서 들어왔는지 (nav.ts). 뒤로 가기가 그리로 돌아간다. */
   back?: string | null;
-  /** 과제 복제 직후처럼 정보 수정 칸을 열어 둔 채 들어온다 (TODO 109). */
+  /** 일 복제 직후처럼 정보 수정 칸을 열어 둔 채 들어온다 (TODO 109). */
   edit?: boolean;
   /** 홈의 "작성 중이던 글" 에서 왔다 — 그 편집기를 열어 둔다 (TODO 170): entry-new · entry-<번호> · overview */
   openDraft?: string | null;
@@ -43,7 +43,7 @@ export interface Props {
 }
 
 /**
- * 381 — 과제 상세의 상태 · 불러오기 · 저장 동작(예전 ProjectDetail 본체의 앞부분). 화면 조각들은 `DetailView` 하나를 받아 쓴다.
+ * 381 — 일 화면의 상태 · 불러오기 · 저장 동작(예전 ProjectDetail 본체의 앞부분). 화면 조각들은 `DetailView` 하나를 받아 쓴다.
  * 동작은 그대로 — 코드만 옮겼다.
  */
 export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed }: Props) {
@@ -58,7 +58,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     api.editDiff(diffQuery(projectId, changed)).then((diff) => live && setChange(diff)).catch(() => live && setChange(null));
     return () => { live = false; };
   }, [projectId, changed]);
-  // 구성원 PC 에서 연 **담당 과제** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 대표만 하는 단추([data-owner-only])와
+  // 구성원 PC 에서 연 **맡은 일** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 대표만 하는 단추([data-owner-only])와
   // 정리 · 첨부 칸(.readonly-zone)은 그대로 숨긴다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.py)
   const memberEdit = isMember() && project !== null && canEditProject(project.id);
   useEffect(() => {
@@ -74,7 +74,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [editingProject, setEditingProject] = useState(Boolean(edit));
   // 완료로 바꾼 직후 회고 양식을 열 사람 (TODO 237 A3) — 담당인 "나" 일 때만
   const [retroFor, setRetroFor] = useState<string | null>(null);
-  // 방금 완료로 바꿨다 — 마친 과제 띠를 강조 (TODO 244 A4)
+  // 방금 완료로 바꿨다 — 마친 일 띠를 강조 (TODO 244 A4)
   const [justCompleted, setJustCompleted] = useState(false);
   const [editingOverview, setEditingOverview] = useState(false);
   const [showOverviewVersions, setShowOverviewVersions] = useState(false);
@@ -104,7 +104,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   // 편집을 닫으면 배치가 다시 2단으로 돌아가므로, 고치던 기록 자리로 되돌려 놓는다.
   const lastEditedEntry = useRef<number | null>(null);
-  // [이 과제로 새 과제] 의 미리 채운 값 (TODO 173) — 있으면 새 과제 칸이 열려 있다. 아직 아무것도 만들지 않았다.
+  // [이 일로 새 일] 의 미리 채운 값 (TODO 173) — 있으면 새 일 칸이 열려 있다. 아직 아무것도 만들지 않았다.
   const [cloneDraft, setCloneDraft] = useState<Partial<Project> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<{ items: Attachment[]; total_bytes: number; orphan_count: number }>(
@@ -150,7 +150,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
       window.removeEventListener("afterprint", restore);
     };
   }, []);
-  // 345 — 이 과제의 남은 할 일(개요 · 일지의 ☐). 일지 · 개요가 바뀌면 다시 센다
+  // 345 — 이 일의 남은 할 일(개요 · 일지의 ☐). 일지 · 개요가 바뀌면 다시 센다
   const [openTasks, setOpenTasks] = useState<OpenTask[]>([]);
   const [showTasks, setShowTasks] = useState(false);
   const [entryFind, setEntryFind] = useState("");
@@ -158,8 +158,8 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const [onlyUnreported, setOnlyUnreported] = useState(false);
   const [highlightEntryId, setHighlightEntryId] = useState<number | null>(null);
 
-  // 376 (E1) — 무엇이 바뀌었는지 알면 그것만 다시 읽는다. 예전에는 일지 하나를 고쳐도 과제 · 일지 전부(본문 포함) · 첨부 · 정리
-  // 넷을 통째로 다시 받았다. 과제 머리(건수 · 날짜)는 늘 함께 — 가볍고, 다른 셋의 결과가 거기 모인다. 모르면 넷 다.
+  // 376 (E1) — 무엇이 바뀌었는지 알면 그것만 다시 읽는다. 예전에는 일지 하나를 고쳐도 일 · 일지 전부(본문 포함) · 첨부 · 정리
+  // 넷을 통째로 다시 받았다. 일의 머리(건수 · 날짜)는 늘 함께 — 가볍고, 다른 셋의 결과가 거기 모인다. 모르면 넷 다.
   const load = useCallback((parts: LoadPart[] = ["project", "entries", "files", "reports"]) =>
     Promise.all([
       api.getProject(projectId),
@@ -190,7 +190,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     const next = projectLink(projectId, extra);
     if (decodeURIComponent(window.location.hash) !== decodeURIComponent(next)) window.history.replaceState(window.history.state, "", next);
   }, [openReport, projectId]);
-  // 홈 "회고를 적을 과제" 에서 왔으면(`?retro=me`) 내 줄의 양식을 열어 둔다 (TODO 237) — 과제마다 한 번
+  // 홈 "회고를 적을 일" 에서 왔으면(`?retro=me`) 내 줄의 양식을 열어 둔다 (TODO 237) — 일마다 한 번
   const retroOpened = useRef<string | null>(null);
   useEffect(() => {
     if (!project || retroOpened.current === project.id) return;
@@ -204,14 +204,14 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     if (project) setPageTitle(`${project.id} ${project.title}`);
   }, [project]);
 
-  // 과제 개요 편집 — 떠날 때 묻고, 쓰던 글은 임시 보관한다 (TODO 162)
+  // 개요 편집 — 떠날 때 묻고, 쓰던 글은 임시 보관한다 (TODO 162)
   const overviewKey = `overview:${projectId}`;
   const overviewOriginal = project?.body ?? "";
   const overviewDirty = editingOverview && overviewDraft !== overviewOriginal;
   // 편집 중에 올린 첨부가 있어도 묻는다. 떠날 때는 지우지 않는다 — 임시 보관이 그 첨부를 가리킨다 (TODO 213 의 남는 것)
   useUnsaved(overviewKey, overviewDirty || (editingOverview && !overviewLedger.empty));
   useDraftKeeper(editingOverview ? overviewKey : null, overviewDraft, overviewDraft === overviewOriginal);
-  // 317 — 이 과제의 글을 지금 다른 창에서 고치는 사람(15초마다)
+  // 317 — 이 일의 글을 지금 다른 창에서 고치는 사람(15초마다)
   const editingNow = usePresenceList();
   // 318 — 부드러운 잠금: 다른 사람이 먼저 고치는 중이면 [수정]이 읽기 모드 안내를 띄운다
   const editGate = useEditGate();
@@ -234,7 +234,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     setEditingOverview(true);
   }
 
-  // 홈의 "작성 중이던 글" 에서 왔으면 그 편집기를 연다 — 과제를 처음 읽었을 때 한 번만
+  // 홈의 "작성 중이던 글" 에서 왔으면 그 편집기를 연다 — 일을 처음 읽었을 때 한 번만
   const draftOpened = useRef<string | null>(null);
   useEffect(() => {
     if (!project || !openDraft || draftOpened.current === `${projectId}:${openDraft}`) return;
@@ -270,8 +270,8 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     setEditingOverview(false);
     load();
   }
-  // 다른 과제로 옮겨 오면 같은 부품이 그대로 쓰이므로 첫 상태만으로는 안 열린다 (TODO 109).
-  // 앞 과제에서 열어 둔 판(새 과제 칸 · 접수로 되돌리기)은 닫는다 — 다른 과제의 것이다 (TODO 173).
+  // 다른 일로 옮겨 오면 같은 부품이 그대로 쓰이므로 첫 상태만으로는 안 열린다 (TODO 109).
+  // 앞 일에서 열어 둔 판(새 일 칸 · 접수로 되돌리기)은 닫는다 — 다른 일의 것이다 (TODO 173).
   useEffect(() => {
     if (edit) setEditingProject(true);
     setCloneDraft(null);
@@ -391,14 +391,14 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
 
 export type DetailState = ReturnType<typeof useProjectDetail>;
 
-/** 381 — 불러온 뒤에 셈하는 값(과제가 있을 때만). 예전 본체의 return 바로 앞 */
+/** 381 — 불러온 뒤에 셈하는 값(일이 있을 때만). 예전 본체의 return 바로 앞 */
 export function deriveView(d: DetailState, project: ProjectRow) {
   const {
     entries, editingOverview, creatingEntry, draftEntryId, editingEntryId, files, openReport, reports, expandedIds, expandAll, entryFind, onlyUnreported,
   } = d;
 
   const due = dueLabel(project.due_date, project.status);
-  // 개요(index.md)는 과제 폴더 바로 아래에 있어 첨부 링크가 assets/… 이고,
+  // 개요(index.md)는 일 폴더 바로 아래에 있어 첨부 링크가 assets/… 이고,
   // 진행일지는 logs/ 안에 있어 ../assets/… 이다. 기준 경로가 서로 다르다.
   // renderEntry 는 아래에 선언된 함수라 project 가 null 이 아님을 스스로 알지 못한다.
   // 여기서 좁혀진 값을 붙잡아 넘긴다.
@@ -422,7 +422,7 @@ export function deriveView(d: DetailState, project: ProjectRow) {
     ? Math.max(0, -(daysUntil(project.last_reported_at) ?? 0))
     : null;
   const kept = entries.filter((entry) => entry.id !== draftEntryId);
-  // 이 과제 안에서만 찾는다. 접힌 기록은 화면에 글자 자체가 없어 브라우저 찾기로도
+  // 이 일 안에서만 찾는다. 접힌 기록은 화면에 글자 자체가 없어 브라우저 찾기로도
   // 안 걸리기 때문이다 (TODO 68). 걸린 기록은 아래에서 자동으로 펼친다.
   const needle = entryFind.trim().toLowerCase();
   const matches = (entry: Entry) =>

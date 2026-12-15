@@ -6,12 +6,12 @@ import IconTitle from "./IconTitle";
 import InlineRetry from "./InlineRetry";
 
 type Kind = "group" | "tag";
-const LABELS: Record<Kind, string> = { group: "그룹", tag: "과제 태그" };
+const LABELS: Record<Kind, string> = { group: "그룹", tag: "태그" };
 
 /**
- * 그룹 · 과제 태그 정리 (TODO 341 — 전수 검토 D4). 자유 입력이라 표기가 흔들리면("MES" / "MES 고도화") 홈 표 · 거르기가
- * 두 줄로 갈라졌다. 분류 넷의 값 정리(275)처럼 쓰는 과제 수를 보이고 [이름 바꾸기] 는 쓰는 과제 파일을 함께 고친다 —
- * 새 이름을 이미 쓰는 과제가 있으면 합치기.
+ * 그룹 · 태그 정리 (TODO 341 — 전수 검토 D4). 자유 입력이라 표기가 흔들리면("MES" / "MES 고도화") 홈 표 · 거르기가
+ * 두 줄로 갈라졌다. 분류 넷의 값 정리(275)처럼 쓰는 일의 수를 보이고 [이름 바꾸기] 는 쓰는 일 파일을 함께 고친다 —
+ * 새 이름을 이미 쓰는 일이 있으면 합치기.
  */
 export default function LabelValuesCard({ onChanged }: { onChanged: () => void }) {
   const [usage, setUsage] = useState<Record<Kind, { value: string; projects: number }[]> | null>(null);
@@ -35,11 +35,11 @@ export default function LabelValuesCard({ onChanged }: { onChanged: () => void }
     const row = rows.find((r) => r.value === old);
     const merging = existing.has(next);
     if (!window.confirm(`${LABELS[kind]} ‘${old}’ 을(를) ‘${next}’ ${merging ? "(으)로 합칩니다(이미 쓰는 이름)" : "(으)로 바꿉니다"}.\n`
-      + `쓰는 과제 ${row?.projects ?? 0}건의 값도 함께 바뀝니다. 진행할까요?`)) return;
+      + `쓰는 일 ${row?.projects ?? 0}건의 값도 함께 바뀝니다. 진행할까요?`)) return;
     setBusy(true);
     try {
       const done = await api.renameLabel(kind, old, next);
-      setMessage({ ok: true, text: `${done.merged ? "합쳤습니다" : "바꿨습니다"} — 과제 ${done.projects}건을 고쳤습니다.` });
+      setMessage({ ok: true, text: `${done.merged ? "합쳤습니다" : "바꿨습니다"} — 일 ${done.projects}건을 고쳤습니다.` });
       setEditing(null);
       setTo("");
       await load();
@@ -53,10 +53,10 @@ export default function LabelValuesCard({ onChanged }: { onChanged: () => void }
 
   return (
     <div className="card" data-testid="label-values">
-      <IconTitle icon={Tags}>그룹 · 과제 태그 정리</IconTitle>
+      <IconTitle icon={Tags}>그룹 · 태그 정리</IconTitle>
       <CardIntro id="label-values">
         그룹과 태그는 직접 적는 값이라 표기가 조금만 달라도 홈 표 · 거르기에서 <b>두 줄로 갈라집니다</b>. 이름을 바꾸면
-        그 값을 쓰는 과제도 함께 바뀌고, 이미 쓰는 이름으로 바꾸면 <b>합쳐집니다</b>. (태그의 대소문자 · 띄어쓰기 차이는 이미 한 태그로 봅니다)
+        그 값을 쓰는 일도 함께 바뀌고, 이미 쓰는 이름으로 바꾸면 <b>합쳐집니다</b>. (태그의 대소문자 · 띄어쓰기 차이는 이미 한 태그로 봅니다)
       </CardIntro>
       <div className="dict-axes" role="group" aria-label="정리할 칸">
         {(Object.keys(LABELS) as Kind[]).map((key) => (
@@ -73,7 +73,7 @@ export default function LabelValuesCard({ onChanged }: { onChanged: () => void }
           <li key={row.value} className="dict-item" data-label-value={row.value}>
             <div className="dict-line static">
               <span className="dict-name">{row.value}</span>
-              <span className="dict-aliases muted">과제 {row.projects}</span>
+              <span className="dict-aliases muted">일 {row.projects}</span>
               {editing === row.value ? (
                 <span className="class-rename">
                   <input aria-label={`${row.value} 새 이름`} list={`label-items-${kind}`} value={to} autoFocus maxLength={40}

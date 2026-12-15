@@ -32,28 +32,28 @@ class ProjectCreate(BaseModel):
     partners: list[PartnerIn] = Field(default_factory=list)
     start_date: str | None = None
     due_date: str | None = None
-    # 완료일 (TODO 104). 완료 상태로 만들면 오늘이 기본, 지난 과제면 손으로 적는다.
+    # 완료일 (TODO 104). 완료 상태로 만들면 오늘이 기본, 지난 일이면 손으로 적는다.
     completed_at: str | None = None
-    # 과제 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다.
+    # 일 예산 (만원). 예산은 착수 시, 쓴 돈은 끝난 뒤 채운다.
     effect_expected: float | None = None
     effect_verified: float | None = None
     # 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼
     outcome: str | None = None
     need_skills: list[str] | str | None = None  # 필요 역량 (TODO 292 D)
-    # 별도 정리가 필요 없는 과제 (단순 현황 관리). 정리 대상 후보에서만 빠진다.
+    # 별도 정리가 필요 없는 일 (단순 현황 관리). 함께 돌아볼 일 후보에서만 빠진다.
     no_report: bool = False
-    # 금액으로 관리하지 않는 과제 (TODO 125)
+    # 금액으로 관리하지 않는 일 (TODO 125)
     no_effect: bool = False
     # 비우면 설정의 작성자를 쓴다 (로그인이 생기면 로그인 사용자).
     created_by: str | None = None
     tags: list[str] = Field(default_factory=list)
     body: str | None = None
-    # 과제 분류 넷 (TODO 136) — 성격 · 분류 · 수행 방식 · 비용구분
+    # 일의 분류 넷 (TODO 136) — 성격 · 분류 · 수행 방식 · 비용구분
     nature: str | None = None
     category: str | None = None
     delivery: str | None = None
     cost_kind: str | None = None
-    # 선행 과제 번호들 — 다년도 과제의 앞 단계, 여럿일 수 있다 (TODO 172)
+    # 앞선 일 번호들 — 다년도 일의 앞 단계, 여럿일 수 있다 (TODO 172)
     predecessors: list[str] = Field(default_factory=list)
     # 가정용 TODO 20 · 26 — 반복 간격(3m · 6m · 1y, 옛 1m · 2y 도 받음). 성격이 정하므로 화면은 보내지 않는다 — 옛 요청용
     repeat: str | None = None
@@ -81,14 +81,14 @@ class ProjectUpdate(BaseModel):
     category: str | None = None
     delivery: str | None = None
     cost_kind: str | None = None
-    # 선행 과제들 (TODO 172). [] 을 보내면 모두 끊는다.
+    # 앞선 일들 (TODO 172). [] 을 보내면 모두 끊는다.
     predecessors: list[str] | None = None
     repeat: str | None = None  # 가정용 TODO 20 · 26 — 옛 요청용("" 이면 반복을 끈다). 화면은 성격을 보낸다
     # 화면이 **연 때의** 최근 수정 시각 (TODO 233 R7). 그 뒤 누가 먼저 고쳤으면 409 — 나중 저장이 말없이 이기지 않게.
     # 보내지 않으면(시험 · 옛 화면) 따지지 않는다
     base_updated_at: str | None = None
     # 325 — 개요를 연 때의 **본문** 지문(`body_rev`). 보내면 시각 대신 이것으로 본다 — 같은 창에서 일지를 쓰거나
-    # 담당과 역할을 저장해도(과제의 수정 시각이 바뀐다) 개요 글 자체가 그대로면 부딪힌 것이 아니다
+    # 담당과 역할을 저장해도(일의 수정 시각이 바뀐다) 개요 글 자체가 그대로면 부딪힌 것이 아니다
     base_body_rev: str | None = None
     # 346 — 마감일 · 예산을 바꾼 까닭(선택). 파일에 남기지 않고 진행일지 한 줄에만
     change_reason: str | None = None
@@ -134,7 +134,7 @@ class EntryUpdate(BaseModel):
 
 # 화면에 보이는 칸 이름. 400 문구와 422 처리기(main.py)가 함께 쓴다.
 FIELD_LABELS: dict[str, str] = {
-    "title": "과제명",
+    "title": "일 이름",
     "status": "상태",
     "type": "속성",
     "group": "그룹",
@@ -156,7 +156,7 @@ FIELD_LABELS: dict[str, str] = {
     "no_effect": "예산 관리 안 함",
     "tags": "태그",
     "body": "본문",
-    "predecessors": "선행 과제",
+    "predecessors": "앞선 일",
     "date": "날짜",
     "entry_title": "진행일지 제목",
     "report_date": "정리일",
@@ -178,8 +178,8 @@ FIELD_LABELS: dict[str, str] = {
     "summary": "한 줄 요약",
     "followups": "하기로 한 것",
     "report_weekday": "정리 요일",
-    "project_types": "과제 속성",
-    "types": "과제 속성",
+    "project_types": "일의 속성",
+    "types": "일의 속성",
     "key": "열쇠",
     "label": "이름",
     "backup_dir": "백업 폴더",
@@ -276,7 +276,7 @@ def clean_text(value: object) -> str:
     return str(value if value is not None else "").strip()
 
 
-def require_title(value: object, message: str = "과제명을 입력하세요.") -> str:
+def require_title(value: object, message: str = "일 이름을 입력하세요.") -> str:
     """제목은 비울 수 없다 — 생성과 수정이 같은 규칙 (TODO 205 ⑱). 공백뿐인 것도 빈 것이다."""
     title = clean_text(value)
     if not title:
@@ -285,7 +285,7 @@ def require_title(value: object, message: str = "과제명을 입력하세요.")
 
 
 # ── 길이 · 한 줄 (TODO 214 D14) ─────────────────────────────────────────────
-# 과제명은 제한이 없고 접수는 200자에서 말없이 잘랐다 — 화면마다 달랐다. 같은 상한을 둔다.
+# 일 이름은 제한이 없고 접수는 200자에서 말없이 잘랐다 — 화면마다 달랐다. 같은 상한을 둔다.
 # 이미 있는 긴 값은 **그 칸을 고칠 때만** 따진다(다른 칸을 저장하다 막히지 않게) — 부르는 쪽이 정한다.
 TITLE_MAX = 100
 GROUP_MAX = 40
@@ -439,7 +439,7 @@ class ContributionUpdate(BaseModel):
     milestones: list[dict[str, Any]] | None = None
     base_updated_at: str | None = None
     # 325 — 양식을 연 때의 **그 사람 줄** 지문(`rev`). 보내면 시각 대신 이것으로 본다 — 완료로 바꾸거나 일지를 써서
-    # 과제의 수정 시각이 바뀌어도 그 줄이 그대로면 부딪힌 것이 아니다
+    # 일의 수정 시각이 바뀌어도 그 줄이 그대로면 부딪힌 것이 아니다
     base_rev: str | None = None
 
     def changes(self) -> dict[str, Any]:

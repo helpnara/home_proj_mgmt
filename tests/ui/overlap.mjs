@@ -3,7 +3,7 @@
  * 글자 겹침 · 부품 겹침 · 잘린 글자 · 카드 밖으로 나간 글자 · 가로 스크롤을 센다.
  *
  * 보이는 부분만 본다(overflow 로 잘린 조상 · 접힌 설명은 뺀다). 창 · 펼침 메뉴 · 고정 머리줄처럼 위에 뜨는 겹은 일부러 덮으므로
- * 같은 겹끼리만 비교한다. 긴 과제 이름 · 긴 사람 이름을 넣은 가상 데이터로 돈다.
+ * 같은 겹끼리만 비교한다. 긴 일 이름 · 긴 사람 이름을 넣은 가상 데이터로 돈다.
  *
  * 실행:  node tests/ui/overlap.mjs [결과 폴더]     → 결과 폴더/audit.json, 화면에 갈래별 건수 ({} 이면 깨끗)
  * 화면 시험(screens.mjs)과 따로 둔다 — 한 번에 144 화면을 훑어 느리고, 디자인을 크게 바꾼 뒤에 돌리는 것이다.
@@ -33,7 +33,7 @@ const types = ["rnd", "smart", "improve", "rnd"];
 const ids = [];
 for (let i = 0; i < 22; i++) {
   const long = i % 5 === 0 ? " — 고온 고압 환경에서 장시간 운전 시 발생하는 열피로 균열 원인 분석과 개선안 도출" : "";
-  const r = await call("POST", "/api/projects", { title: `과제 ${i + 1}${long}`, status: st[i % st.length], type: types[i % 4],
+  const r = await call("POST", "/api/projects", { title: `일 ${i + 1}${long}`, status: st[i % st.length], type: types[i % 4],
     owners: i % 6 === 0 ? [names[i % 8], names[(i + 3) % 8]] : [names[i % 8]], start_date: `2026-0${1 + (i % 8)}-01`, due_date: `2026-${String(2 + (i % 11)).padStart(2, "0")}-15`,
     effect_expected: i % 3 ? 2.5 : null, group: i % 4 ? "본부장 지시" : "주간 회의체", tags: i % 2 ? ["자동화", "품질"] : [] });
   if (r && r.id) ids.push(r.id);
@@ -49,7 +49,7 @@ const routes = [
   ["home", "#/"], ["home-status", "#/?tab=status"],
   ["projects", "#/projects"], ["board", "#/projects?view=board"], ["detail", `#/projects/${ids[0]}`], ["detail-long", `#/projects/${ids[5]}`],
   ["report-editor", `#/projects/${ids[0]}?report=${draft2?.id}`], ["roadmap", "#/roadmap"], ["reports", "#/reports"], ["history", "#/history"],
-  ["search", `#/search?q=${encodeURIComponent("과제")}`], ["help", "#/help"],
+  ["search", `#/search?q=${encodeURIComponent("일")}`], ["help", "#/help"],
   ...["", "class", "report", "forms", "backup", "check"].map((t) => [`settings-${t || "basic"}`, `#/settings${t ? `?tab=${t}` : ""}`]),
 ];
 const AUDIT = () => {
@@ -126,8 +126,8 @@ const AUDIT = () => {
 };
 // 열고 닫는 것까지 — 폼 · 창 · 메뉴를 연 상태 (route, 누를 단추 이름)
 const actions = [
-  ["projects+과제 추가", "#/projects", "과제 추가"], ["detail+기록 추가", `#/projects/${ids[0]}`, "기록 추가"], ["detail+개요 수정", `#/projects/${ids[0]}`, "수정"],
-  ["detail+내보내기", `#/projects/${ids[0]}`, "내보내기"], ["detail+과제 정보 수정", `#/projects/${ids[0]}`, "과제 정보 수정"],
+  ["projects+새 일 추가", "#/projects", "새 일 추가"], ["detail+기록 추가", `#/projects/${ids[0]}`, "기록 추가"], ["detail+개요 수정", `#/projects/${ids[0]}`, "수정"],
+  ["detail+내보내기", `#/projects/${ids[0]}`, "내보내기"], ["detail+정보 수정", `#/projects/${ids[0]}`, "정보 수정"],
   ["settings+사람 추가", "#/settings", "사람 추가"], ["home+나머지", "#/", "나머지"],
 ];
 const browser = await chromium.launch();

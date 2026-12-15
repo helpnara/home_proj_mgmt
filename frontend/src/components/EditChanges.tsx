@@ -1,13 +1,13 @@
 import type { EditDiff, EditDiffLine, EditItem } from "../types";
 
 /**
- * 구성원이 고친 곳 (TODO 305) — 홈 "구성원이 고친 것" 의 줄 → 과제 화면에서 바뀐 곳 표시.
+ * 구성원이 고친 곳 (TODO 305) — 홈 "구성원이 고친 것" 의 줄 → 일 화면에서 바뀐 곳 표시.
  *
  * * 비교 — 그 줄의 첫 수정 직전 보관본 ↔ 지금(서버 `/api/edits/diff`). 더한 줄 초록 · 고친 줄 노랑(고치기 전은 취소선) · 지운 줄 취소선.
- * * 본 것(C) — 이 브라우저에 줄의 열쇠(사람 · 과제 · 일지 · 무엇 · 마지막 시각)를 적어 둔다. 그 뒤 또 고치면 마지막 시각이 바뀌어 다시 "안 봄".
+ * * 본 것(C) — 이 브라우저에 줄의 열쇠(사람 · 일 · 일지 · 무엇 · 마지막 시각)를 적어 둔다. 그 뒤 또 고치면 마지막 시각이 바뀌어 다시 "안 봄".
  */
 
-/** 과제 화면 주소에 싣는 값 — App 이 읽어 ProjectDetail 의 `changed` 로 넘긴다 */
+/** 일 화면 주소에 싣는 값 — App 이 읽어 ProjectDetail 의 `changed` 로 넘긴다 */
 export function changeLinkParams(item: EditItem): Record<string, string | number | undefined> {
   return {
     chg: item.name,

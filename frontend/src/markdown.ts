@@ -24,7 +24,7 @@ const renderLink =
 renderer.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   const href = tokens[idx].attrGet("href");
   if (href) tokens[idx].attrSet("href", resolveHref(href, env?.base));
-  // 앱 안 주소(`#/projects/…` — `>>` 과제 연결, 321)는 같은 창에서, 바깥 주소 · 첨부는 새 창에서
+  // 앱 안 주소(`#/projects/…` — `>>` 일 연결, 321)는 같은 창에서, 바깥 주소 · 첨부는 새 창에서
   if (!(href ?? "").startsWith("#")) {
     tokens[idx].attrSet("target", "_blank");
     tokens[idx].attrSet("rel", "noreferrer");

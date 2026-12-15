@@ -20,10 +20,10 @@ MIN_FTS_LENGTH = 3
 # 종류마다 따로 상한을 둔다.
 #
 # 예전에는 셋을 합쳐 60개였다. 그래서 흔한 낱말로 찾으면 진행일지가 자리를 다 먹고
-# **제목이 딱 맞는 과제가 밀려날 수** 있었다. 종류를 나누면 그런 일이 없다.
+# **제목이 딱 맞는 일이 밀려날 수** 있었다. 종류를 나누면 그런 일이 없다.
 KIND_LIMITS = {"project": 30, "entry": 40, "report": 30}
 ATTACHMENT_LIMIT = 20
-# 접수 (TODO 144). 건수가 과제보다 훨씬 적어 LIKE 로 충분하다 — FTS 색인에 넣지 않는다.
+# 접수 (TODO 144). 건수가 일보다 훨씬 적어 LIKE 로 충분하다 — FTS 색인에 넣지 않는다.
 
 
 def _fts_query(text: str) -> str:
@@ -96,7 +96,7 @@ def _refs_for(
 # 여러 낱말 = 모두 들어간 것 · "따옴표" = 한 구절 · -낱말 = 빼기 · 칸:값 = 칸 지정
 FIELD_NAMES = {"담당": "owner", "담당자": "owner", "사람": "owner", "태그": "tag", "상태": "status",
                "연도": "year", "해": "year", "종류": "kind"}
-KIND_WORDS = {"과제": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "정리": "reports", "주간정리": "reports", "정리이력": "reports", "첨부": "attachments",
+KIND_WORDS = {"일": "projects", "과제": "projects", "우리집일": "projects", "일지": "entries", "진행일지": "entries", "보고": "reports", "정리": "reports", "주간정리": "reports", "정리이력": "reports", "첨부": "attachments",
               "회고": "contributions", "돌아보기": "contributions", "역할": "contributions", "담당과역할": "contributions"}
 GROUPS = ("projects", "entries", "reports", "attachments", "contributions")
 _TOKEN = re.compile(r'(-?)(?:([^\s"]+?)[:：])?"([^"]*)"|(\S+)')
@@ -275,7 +275,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
     """통합 검색. 종류마다 상한이 따로 있고, **잘렸으면 잘렸다고 알린다.**
 
     254 1차 — 여러 낱말은 **모두 들어간 것**, "구절", -빼기, 칸 지정(담당: · 태그: · 상태: · 연도: · 종류:).
-    과제는 관련도 순(제목 > 담당 · 태그 > 본문, 같으면 최근) — `sort="recent"` 면 최근 순.
+    일은 관련도 순(제목 > 담당 · 태그 > 본문, 같으면 최근) — `sort="recent"` 면 최근 순.
     `limit` 은 목록 거르기(`project_ids_matching`)처럼 더 많이 필요할 때만 준다.
     """
     query = (query or "").strip()
@@ -312,7 +312,7 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
             ids.sort(key=lambda pid: -_score(facts[pid], words, groups))   # 같은 점수 안에서는 최근 순이 남는다(안정 정렬)
         truncated["projects"] = len(ids) > caps["project"]
         ids = ids[: caps["project"]]
-        stages = stage_map(conn) if ids else {}  # 과제명 뒤 단계 띠 (TODO 175)
+        stages = stage_map(conn) if ids else {}  # 일 이름 뒤 단계 띠 (TODO 175)
         for pid in ids:
             row = conn.execute("SELECT id, title, status, grp, body, updated_at FROM project WHERE id = ?", (pid,)).fetchone()
             projects.append({
@@ -407,7 +407,7 @@ def _contributions(conn, words, excludes, fields, facts, cap, groups=None) -> tu
 
 
 def project_ids_matching(conn: sqlite3.Connection, query: str) -> list[str]:
-    """검색어에 걸리는 과제 id 목록 (본문·진행일지·정리·첨부 파일명 모두 대상)."""
+    """검색어에 걸리는 일 id 목록 (본문·진행일지·정리·첨부 파일명 모두 대상)."""
     result = search(conn, query, limit=500)
     ids = {item["id"] for item in result["projects"]}
     ids.update(item["project_id"] for item in result["entries"])

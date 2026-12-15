@@ -46,7 +46,7 @@ interface Props {
   /** 이 문서의 vault 기준 경로. 있으면 [이전 버전]을 열 수 있다 (TODO 37-1). */
   docPath?: string;
   /**
-   * 바깥(과제 상세의 정리 목록)이 이 편집기를 닫기 전에 물어볼 길 (TODO 211 ④ · 213 ⑥) — 다른 정리를 누르거나
+   * 바깥(일 화면의 정리 목록)이 이 편집기를 닫기 전에 물어볼 길 (TODO 211 ④ · 213 ⑥) — 다른 정리를 누르거나
    * 새 초안을 만들 때. 받은 함수는 [닫기] 와 같이 묻고(버리면 이번에 올린 첨부를 지우고) 닫아도 되는지 돌려준다.
    */
   registerCloseGuard?: (guard: (() => Promise<boolean>) | null) => void;
@@ -96,7 +96,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   // 정리일 검사 (TODO 214 D5 · U10) — 바꾼 날짜만 본다(예전 정리의 날짜는 그대로 둔다). 비우면 원래 날짜로 남는다
   const todayDay = today();
   const dateError = editable && reportDate && reportDate !== report.report_date ? reportDateProblem(reportDate) : null;
-  // 확정은 정리일이 오늘보다 1주 넘게 뒤면 막는다 — 미래 날짜로 확정하면 그 과제가 정리 대상에서 영영 빠졌다
+  // 확정은 정리일이 오늘보다 1주 넘게 뒤면 막는다 — 미래 날짜로 확정하면 그 일이 함께 돌아볼 일에서 영영 빠졌다
   const effectiveDate = reportDate || report.report_date;
   const freezeLimit = addDays(todayDay, REPORT_FREEZE_AHEAD_DAYS);
   const freezeBlocked =
@@ -823,7 +823,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               {/* 확정이 꺼진 까닭은 단추 줄에 (TODO 214 U2) */}
               {(freezeBlocked || dateError) && <span className="form-warn freeze-why">{freezeBlocked ?? dateError}</span>}
               {/* 초안을 잘못 만들었을 때 만든 자리에서 바로 지운다. 지금까지는 편집기를 닫고
-                  과제 상세의 정리 이력 목록까지 가야 했다. 확정된 정리에는 두지 않는다 —
+                  일 화면의 정리 이력 목록까지 가야 했다. 확정된 정리에는 두지 않는다 —
                   그 문서는 "언제 무엇을 정리했는가"라는 기록이라, 확정을 먼저 풀어야 한다. */}
               <button
                 className="ghost danger"

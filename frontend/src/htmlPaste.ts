@@ -110,7 +110,7 @@ export function htmlToMarkdown(html: string, { canAttach = true }: { canAttach?:
     } catch {
       return placeholder(alt, "그림 주소를 읽지 못했습니다.", inCell);
     }
-    // 이 앱의 그림(같은 PC) — 가져와 다시 첨부한다. 다른 과제의 그림이어도 이 문서의 첨부가 된다
+    // 이 앱의 그림(같은 PC) — 가져와 다시 첨부한다. 다른 일의 그림이어도 이 문서의 첨부가 된다
     if (url.origin === window.location.origin) return job(alt, () => fetchFile(url.href, alt), "이 PC 의 그림을 가져오지 못했습니다.", inCell);
     if (/^https?:$/.test(url.protocol)) {
       return placeholder(alt, `바깥 주소(${url.hostname})의 그림이라 가져오지 않았습니다.`, inCell);

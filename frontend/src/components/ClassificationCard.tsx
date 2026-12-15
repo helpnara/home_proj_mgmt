@@ -15,8 +15,8 @@ const CLASS_MAX_ITEMS = 20;
 const CLASS_MAX_LEN = 30;
 
 /**
- * 과제 분류 넷의 목록 (TODO 136 · 275).
- * 가정용 TODO 2 — 원래 *과제 분류 · 접수* 카드(IntakeSettingsCard)였다. 접수 서식 · 묵힘 기준 · 사전점검을 빼고 분류만 남겼다.
+ * 일의 분류 넷의 목록 (TODO 136 · 275).
+ * 가정용 TODO 2 — 원래 *일의 분류 · 접수* 카드(IntakeSettingsCard)였다. 접수 서식 · 묵힘 기준 · 사전점검을 빼고 분류만 남겼다.
  */
 export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSaved: () => void }) {
   const [lists, setLists] = useState<Record<ClassificationKey, string>>(() => ({
@@ -68,16 +68,16 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
 
   async function save() {
     if (!canSave) return;
-    // 275 — 쓰는 값을 목록에서 빼면(이름만 고친 경우 포함) 기존 과제에는 옛 값이 남는다 — 먼저 묻는다
+    // 275 — 쓰는 값을 목록에서 빼면(이름만 고친 경우 포함) 기존 일에는 옛 값이 남는다 — 먼저 묻는다
     try {
       const { usage } = await api.classificationUsage();
       const dropped = meta.classifications.flatMap((info) => {
         const now = [...(lists[info.key] ?? "").split("\n").map((line) => line.trim()).filter(Boolean),
           ...(info.key === "nature" ? RHYTHMS : [])];   // 가정용 TODO 26 — 고정 넷은 늘 목록에
         return (usage[info.key] ?? []).filter((row) => row.listed && !now.includes(row.value) && row.projects > 0)
-          .map((row) => `${info.label} ‘${row.value}’ (과제 ${row.projects})`);
+          .map((row) => `${info.label} ‘${row.value}’ (일 ${row.projects})`);
       });
-      if (dropped.length && !window.confirm(`쓰는 값을 목록에서 뺍니다:\n${dropped.join("\n")}\n\n기존 과제에는 옛 값이 그대로 남습니다(목록에 없음). `
+      if (dropped.length && !window.confirm(`쓰는 값을 목록에서 뺍니다:\n${dropped.join("\n")}\n\n기존 일에는 옛 값이 그대로 남습니다(목록에 없음). `
         + "이름을 바꾸려는 것이면 [취소]하고 아래 [값 정리]의 [이름 바꾸기]를 쓰세요. 그대로 저장할까요?")) return;
     } catch {
       /* 쓰는 수를 못 읽어도 저장은 막지 않는다 */
@@ -99,13 +99,13 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
 
   return (
     <div className="card wide intake-settings" onKeyDown={enterToSave(() => void save(), canSave)}>
-      <IconTitle icon={Inbox}>과제 분류</IconTitle>
+      <IconTitle icon={Inbox}>일의 분류</IconTitle>
       <CardIntro id="intake">
-        과제의 <b>성격 · 분류 · 하는 방법 · 돈 구분</b> 목록입니다. <b>한 줄에 하나</b>씩, 목록마다{" "}
+        일의 <b>성격 · 분류 · 하는 방법 · 돈 구분</b> 목록입니다. <b>한 줄에 하나</b>씩, 목록마다{" "}
         <b>
           {CLASS_MAX_LEN}자 {CLASS_MAX_ITEMS}개까지
         </b>{" "}
-        적습니다. 목록에서 뺀 값도 이미 적힌 과제에서는 지워지지 않습니다.
+        적습니다. 목록에서 뺀 값도 이미 적힌 일에서는 지워지지 않습니다.
       </CardIntro>
       <div className="class-lists">
         {meta.classifications.map((info) => (
@@ -131,7 +131,7 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
           </label>
         ))}
       </div>
-      {/* 275 — 값마다 쓰는 수 · 이름 바꾸기(쓰는 과제도 함께) */}
+      {/* 275 — 값마다 쓰는 수 · 이름 바꾸기(쓰는 일도 함께) */}
       <ClassValuesPanel meta={meta} onChanged={onSaved} />
       {notice && <p className="hint notice">{notice}</p>}
       <div className="form-actions">

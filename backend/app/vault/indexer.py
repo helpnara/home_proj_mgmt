@@ -28,14 +28,14 @@ class IndexProblem(NamedTuple):
 
 
 # 마지막으로 온 vault 를 훑었을 때의 문제 (TODO 164). 켤 때의 검은 창과 [다시 읽기] 에서만 보이면
-# 사용자는 모른다 — 홈·과제목록이 늘 보이는 자리에 띄운다(api/meta 의 `problems`).
+# 사용자는 모른다 — 홈·우리집일이 늘 보이는 자리에 띄운다(api/meta 의 `problems`).
 LAST_PROBLEMS: list[IndexProblem] = []
 
 
 def _as_date(meta: dict, key: str, rel_path: str, problems: list[IndexProblem] | None) -> str | None:
     """날짜 칸. 읽을 수 없는 값이면 **그 값만** 비우고 알린다 (TODO 164).
 
-    전에는 `2026-02-30` 하나로 파일 전체를 못 읽어 과제가 목록 · 홈 · 주간 정리에서 통째로 사라졌다.
+    전에는 `2026-02-30` 하나로 파일 전체를 못 읽어 일이 목록 · 홈 · 주간 정리에서 통째로 사라졌다.
     파일은 그대로 둔다 — 사람이 고치면 다음 [다시 읽기] 에서 돌아온다.
     """
     value = meta.get(key)
@@ -173,7 +173,7 @@ def _day_or_mtime(
 
 
 def _day_or_none_meta(value: Any) -> str | None:
-    """346 · 347 — 날짜 칸(YYYY-MM-DD). 모양이 다르면 비운다(그 값만, 과제는 그대로)."""
+    """346 · 347 — 날짜 칸(YYYY-MM-DD). 모양이 다르면 비운다(그 값만, 일은 그대로)."""
     text = _as_str(value)
     if not text:
         return None
@@ -239,7 +239,7 @@ def _sync_contributions(conn: sqlite3.Connection, project_id: str, meta: dict) -
 
 
 def _sync_predecessors(conn: sqlite3.Connection, project_id: str, predecessors: list[str]) -> None:
-    """선행 과제 (TODO 172) — 여럿일 수 있다. 자기 자신은 건너뛴다(손으로 고친 파일)."""
+    """앞선 일 (TODO 172) — 여럿일 수 있다. 자기 자신은 건너뛴다(손으로 고친 파일)."""
     conn.execute("DELETE FROM project_predecessor WHERE project_id = ?", (project_id,))
     for predecessor in predecessors:
         if predecessor and predecessor != project_id:
@@ -357,7 +357,7 @@ def _index_entries(
 
 
 def project_id_from_dir_name(dir_name: str) -> str:
-    """폴더명에서 과제 id 를 얻는다. 두 형태를 모두 읽는다.
+    """폴더명에서 일 id 를 얻는다. 두 형태를 모두 읽는다.
 
         2026-001-제목        →  2026-001
         2026-소재-001-제목    →  2026-소재-001
@@ -395,7 +395,7 @@ def refresh_problems(prefix: str, found: list[IndexProblem]) -> None:
 def index_project(
     conn: sqlite3.Connection, project_dir: Path, problems: list[IndexProblem] | None = None
 ) -> str | None:
-    """과제 폴더 하나를 인덱싱한다. 반환값은 과제 id."""
+    """일 폴더 하나를 인덱싱한다. 반환값은 일 id."""
     if problems is None:
         local: list[IndexProblem] = []
         result = index_project(conn, project_dir, local)
@@ -409,11 +409,11 @@ def index_project(
 
     doc = _load_doc(index_md, project_dir.parent.parent, problems)
     if doc is None:
-        # 개요 문서를 못 읽으면 이 과제는 이번 회차에 건드리지 않는다.
+        # 개요 문서를 못 읽으면 이 일은 이번 회차에 건드리지 않는다.
         return project_id_from_dir_name(project_dir.name)
     rel_index = index_md.relative_to(project_dir.parent.parent).as_posix()
-    # TODO 198 — 머리 정보(front matter)가 없거나 못 읽은 index.md 는 **빈 과제로 색인하지 않는다.**
-    # 전에는 제목 = 폴더명 · 담당 · 날짜 · 예산이 모두 빈 과제로 조용히 올라가, 상태 하나만 바꿔도
+    # TODO 198 — 머리 정보(front matter)가 없거나 못 읽은 index.md 는 **빈 일로 색인하지 않는다.**
+    # 전에는 제목 = 폴더명 · 담당 · 날짜 · 예산이 모두 빈 일로 조용히 올라가, 상태 하나만 바꿔도
     # 저장이 원래 front matter 를 본문 글자로 밀어냈다. 알리고, 직전에 색인한 내용은 그대로 둔다.
     if not doc.meta:
         problems.append(IndexProblem(
@@ -437,7 +437,7 @@ def index_project(
         problems.append(IndexProblem(
             rel_index,
             f"index.md 의 번호(id: {project_id})가 폴더 이름({project_dir.name})과 다릅니다 — 파일의 id 를 되돌리거나 "
-            "폴더 이름을 번호에 맞춰 주세요(설정 → 과제 번호 체계)",
+            "폴더 이름을 번호에 맞춰 주세요(설정 → 번호 체계)",
         ))
     # owners(복수)가 우선이고, 예전 문서의 owner(단수)도 그대로 읽는다.
     owners = _as_list(doc.meta.get("owners")) or _as_list(doc.meta.get("owner"))
@@ -457,7 +457,7 @@ def index_project(
     if project_type and project_type not in settings_service.type_keys():
         problems.append(IndexProblem(
             rel_index,
-            f"속성 값({project_type})이 설정의 과제 속성 목록에 없어 '미지정'으로 보입니다 — "
+            f"속성 값({project_type})이 설정의 일의 속성 목록에 없어 '미지정'으로 보입니다 — "
             "설정에 되돌리거나 파일을 고친 뒤 [다시 읽기]",
         ))
         project_type = None
@@ -563,9 +563,9 @@ def index_project(
 
 
 def _apply_entry_spent(conn: sqlite3.Connection, project_id: str) -> None:
-    """가정용 TODO 13 — 일지에 쓴 돈이 하나라도 있으면 과제의 쓴 돈 = 일지 쓴 돈의 합.
+    """가정용 TODO 13 — 일지에 쓴 돈이 하나라도 있으면 일의 쓴 돈 = 일지 쓴 돈의 합.
 
-    과제 파일의 값(손으로 적은 쓴 돈)은 고치지 않고 `effect_verified_file` 에 남긴다 — 일지 쓴 돈을 모두 지우면
+    일 파일의 값(손으로 적은 쓴 돈)은 고치지 않고 `effect_verified_file` 에 남긴다 — 일지 쓴 돈을 모두 지우면
     그 값으로 돌아간다. 홈 · 목록 · 내보내기 · 연도별 합은 모두 `effect_verified` 를 보므로 따로 고칠 곳이 없다.
     """
     row = conn.execute(
@@ -598,7 +598,7 @@ def _index_reports(
             seen.append(path.relative_to(project_dir).as_posix())
             continue
         rel_path = path.relative_to(project_dir).as_posix()
-        # 문제의 경로는 **데이터 폴더 기준**이어야 저장할 때 `refresh_problems` 가 지운다 — 과제 폴더 기준이라
+        # 문제의 경로는 **데이터 폴더 기준**이어야 저장할 때 `refresh_problems` 가 지운다 — 일 폴더 기준이라
         # 저장할 때마다 같은 문제가 하나씩 늘었다 (TODO 214 F4). 날짜는 머리 정보 → 폴더 이름 → 파일 수정일 (F7).
         report_date = _day_or_mtime(
             doc.meta, "report_date", path, path.parent.name, path.relative_to(project_dir.parent.parent).as_posix(), problems
@@ -747,14 +747,14 @@ def _sha256_of(path: Path) -> str:
 
 
 def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
-    """검색 색인을 이 과제 몫만 다시 만든다.
+    """검색 색인을 이 일 몫만 다시 만든다.
 
     색인에 넣는 것은 **사람이 검색창에 칠 만한 것 전부**다 (TODO 53).
-    예전에는 과제와 진행일지의 제목·본문만 넣어서, "전사 주요업무 정리" 로 찾으면
+    예전에는 일과 진행일지의 제목·본문만 넣어서, "전사 주요업무 정리" 로 찾으면
     아무것도 안 나왔다 — 정리 문서가 아예 색인 대상이 아니었기 때문이다.
 
-    태그·담당자는 과제의 본문 뒤에 덧붙인다. 따로 갈래를 만들 만큼 긴 글이 아니고,
-    "권경락" 으로 찾으면 그 사람이 맡은 과제가 나오는 것이 자연스럽다.
+    태그·담당자는 일의 본문 뒤에 덧붙인다. 따로 갈래를 만들 만큼 긴 글이 아니고,
+    "권경락" 으로 찾으면 그 사람이 맡은 일이 나오는 것이 자연스럽다.
     """
     conn.execute("DELETE FROM search_fts WHERE project_id = ?", (project_id,))
     project = conn.execute("SELECT title, body FROM project WHERE id = ?", (project_id,)).fetchone()
@@ -767,7 +767,7 @@ def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
             " WHERE pt.project_id = ?", (project_id,)
         )]
         # 함께하는 곳과 그 담당자 (TODO 92). "설비기술팀" 이나 "김철수" 로 찾으면
-        # 함께 일하는 과제가 나와야 한다 — 담당자로 찾는 것과 같은 이치다.
+        # 함께 일하는 일이 나와야 한다 — 담당자로 찾는 것과 같은 이치다.
         for row in conn.execute(
             "SELECT team, person FROM project_partner WHERE project_id = ?", (project_id,)
         ):
@@ -807,11 +807,11 @@ def _as_number(value: Any) -> float | None:
 
 
 def predecessor_problems(conn: sqlite3.Connection, project_ids: list[str] | None = None) -> list[IndexProblem]:
-    """선행 과제 번호가 없는 과제를 가리키거나 고리를 이루면 알린다 (TODO 214 D18).
+    """앞선 일 번호가 없는 일을 가리키거나 고리를 이루면 알린다 (TODO 214 D18).
 
-    화면 · API 로는 둘 다 만들 수 없다 — 손으로 고친 파일이거나, 선행 과제가 보관함으로 갔다. 파일은 그대로 둔다
-    (선행이 보관함에서 돌아오면 다시 이어진다). 다른 과제를 다 읽은 뒤에 따져야 하므로 [다시 읽기]는 끝에서 한 번,
-    저장은 그 과제 하나만 따진다.
+    화면 · API 로는 둘 다 만들 수 없다 — 손으로 고친 파일이거나, 앞선 일가 보관함으로 갔다. 파일은 그대로 둔다
+    (선행이 보관함에서 돌아오면 다시 이어진다). 다른 일을 다 읽은 뒤에 따져야 하므로 [다시 읽기]는 끝에서 한 번,
+    저장은 그 일 하나만 따진다.
     """
     preds: dict[str, list[str]] = {}
     for row in conn.execute("SELECT project_id, predecessor_id FROM project_predecessor ORDER BY project_id, predecessor_id"):
@@ -825,8 +825,8 @@ def predecessor_problems(conn: sqlite3.Connection, project_ids: list[str] | None
         for pred in preds[project_id]:
             if pred not in present:
                 out.append(IndexProblem(
-                    rel, f"선행 과제 {pred} 를 찾을 수 없습니다 — 삭제 보관함에 있거나 번호가 바뀌었습니다. "
-                    "되살리거나 선행 과제 칸에서 빼 주세요"))
+                    rel, f"앞선 일 {pred} 를 찾을 수 없습니다 — 삭제 보관함에 있거나 번호가 바뀌었습니다. "
+                    "되살리거나 앞선 일 칸에서 빼 주세요"))
         # 고리 — 선행을 따라가다 자기에게 돌아오는가
         seen: set[str] = set()
         stack = list(preds[project_id])
@@ -834,8 +834,8 @@ def predecessor_problems(conn: sqlite3.Connection, project_ids: list[str] | None
             current = stack.pop()
             if current == project_id:
                 out.append(IndexProblem(
-                    rel, "선행 과제가 고리를 이룹니다(따라가면 이 과제로 돌아옵니다) — 단계를 셀 수 없습니다. "
-                    "고리의 한 곳에서 선행 과제를 빼 주세요"))
+                    rel, "앞선 일가 고리를 이룹니다(따라가면 이 일로 돌아옵니다) — 단계를 셀 수 없습니다. "
+                    "고리의 한 곳에서 앞선 일를 빼 주세요"))
                 break
             if current in seen:
                 continue
@@ -860,7 +860,7 @@ def _tool_names(names: list[str]) -> list[str]:
 def reindex_all(conn: sqlite3.Connection, progress=None) -> tuple[int, list[IndexProblem]]:
     """vault 전체 재인덱싱. DB를 지운 뒤에도 이것만 돌리면 복구된다.
 
-    `progress(done, total, 0, 0)` — 과제 폴더마다(TODO 268 되살리기 진행 표시). 멈추지는 않는다.
+    `progress(done, total, 0, 0)` — 일 폴더마다(TODO 268 되살리기 진행 표시). 멈추지는 않는다.
 
     파일 하나가 깨져 있어도 나머지는 정상적으로 인덱싱하고, 문제 파일 목록을 함께 돌려준다.
     """
@@ -879,17 +879,17 @@ def reindex_all(conn: sqlite3.Connection, progress=None) -> tuple[int, list[Inde
         if progress is not None:
             progress(position, len(project_dirs), 0, 0)
         else:
-            running.report(position, len(project_dirs), phase="과제 읽기")   # 화면이 보는 진행(TODO 268) — 감싼 일이 없으면 하지 않는다
+            running.report(position, len(project_dirs), phase="일 읽기")   # 화면이 보는 진행(TODO 268) — 감싼 일이 없으면 하지 않는다
         if not project_dir.is_dir() or project_dir.name.startswith("."):
             continue
         if not (project_dir / "index.md").exists():
             # TODO 203 — index.md 가 없는 폴더는 목록에 안 보인다. 예전엔 말없이 넘어가서, 옛 폴더로 되살아난 기록 ·
-            # 거절된 과제가 남긴 빈 폴더가 "어디에도 없는" 채로 쌓였다. 알린다.
+            # 거절된 일이 남긴 빈 폴더가 "어디에도 없는" 채로 쌓였다. 알린다.
             has_files = any(path.is_file() for path in project_dir.rglob("*"))
             problems.append(IndexProblem(
                 f"projects/{project_dir.name}",
-                "index.md 가 없는 과제 폴더라 목록에 보이지 않습니다 — "
-                + ("안의 파일을 맞는 과제 폴더로 옮기거나, 과제 폴더가 아니면 데이터 폴더 밖으로 옮겨 주세요."
+                "index.md 가 없는 일 폴더라 목록에 보이지 않습니다 — "
+                + ("안의 파일을 맞는 일 폴더로 옮기거나, 일 폴더가 아니면 데이터 폴더 밖으로 옮겨 주세요."
                    if has_files else "비어 있는 폴더이니 지워도 됩니다."),
             ))
             continue
@@ -908,8 +908,8 @@ def reindex_all(conn: sqlite3.Connection, progress=None) -> tuple[int, list[Inde
             if project_id in seen:
                 problems.append(IndexProblem(
                     f"projects/{project_dir.name}",
-                    f"같은 번호 {project_id} 의 과제 폴더가 둘입니다({seen[project_id]}). 목록에는 하나만 "
-                    "보입니다 — 한쪽의 번호를 바꿔 주세요(설정 → 과제 번호 체계).",
+                    f"같은 번호 {project_id} 의 일 폴더가 둘입니다({seen[project_id]}). 목록에는 하나만 "
+                    "보입니다 — 한쪽의 번호를 바꿔 주세요(설정 → 번호 체계).",
                 ))
             seen[project_id] = project_dir.name
             found.append(project_id)
@@ -919,7 +919,7 @@ def reindex_all(conn: sqlite3.Connection, progress=None) -> tuple[int, list[Inde
         conn.execute(f"DELETE FROM project WHERE id NOT IN ({placeholders})", tuple(found))
     else:
         conn.execute("DELETE FROM project")
-    # 선행 과제 — 모든 과제를 읽은 뒤에 따진다 (TODO 214 D18)
+    # 앞선 일 — 모든 일을 읽은 뒤에 따진다 (TODO 214 D18)
     problems.extend(predecessor_problems(conn))
 
     # 가정용 TODO 2 — 역량 이력 · 면담 · 경험 · 접수는 뺐다. 그 파일(people/ · intakes/)은 데이터 폴더에 그대로 두고 읽지 않는다

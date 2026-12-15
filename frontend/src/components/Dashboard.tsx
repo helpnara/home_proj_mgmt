@@ -15,7 +15,7 @@ const OWNER_CHIPS = 8;
  * 배너에 초안 **이름**을 세우는 것은 몇 건까지인가 (TODO 91).
  *
  * 실제 운영은 주 2~3건이라 평소에는 늘 이름이 보인다. 그 위는 배너가 두세 줄로
- * 자라기 시작하므로 목록 화면(정리 대상)에 맡긴다.
+ * 자라기 시작하므로 목록 화면(함께 돌아볼 일)에 맡긴다.
  */
 const DRAFT_CHIPS = 3;
 
@@ -34,10 +34,10 @@ interface Filters {
  * | 상태 | 어디로 |
  * |---|---|
  * | 초안 1건 | **그 초안 편집기로 직행** |
- * | 초안 2~3건 | 과제명을 칩으로 세우고, 각 칩이 그 초안으로 |
- * | 초안 4건 이상 | 정리 대상 화면 — 맨 위에 확정 대기 목록이 있다 |
+ * | 초안 2~3건 | 일 이름을 칩으로 세우고, 각 칩이 그 초안으로 |
+ * | 초안 4건 이상 | 함께 돌아볼 일 화면 — 맨 위에 확정 대기 목록이 있다 |
  * | 오늘 정리를 마침 | 정리 이력(그날) |
- * | 초안 0건 | 정리 대상 후보 — 거기서 이번 주 묶음을 고른다 |
+ * | 초안 0건 | 함께 돌아볼 일 후보 — 거기서 이번 주 묶음을 고른다 |
  */
 function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminder"]> }) {
   // 개수는 reminder.drafts 가 맞고, 목록은 앞의 몇 건만 온다 — 이름을 세울 때만 쓴다.
@@ -91,7 +91,7 @@ function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminde
 }
 
 interface Props {
-  /** 값이 바뀌면 다시 읽는다 (과제를 추가했거나 다시 읽기를 눌렀을 때). */
+  /** 값이 바뀌면 다시 읽는다 (일을 추가했거나 다시 읽기를 눌렀을 때). */
   refreshKey: number;
   filters: Filters;
   onFilter: (key: "status" | "type" | "owner" | "due" | "year", value: string) => void;
@@ -152,7 +152,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
   const toggle = (key: "status" | "type" | "owner" | "due", value: string) =>
     onFilter(key, filters[key] === value ? "" : value);
 
-  // 한 과제에 담당자가 여러 명일 수 있어 담당 칩의 합은 전체보다 클 수 있다.
+  // 한 일에 담당자가 여러 명일 수 있어 담당 칩의 합은 전체보다 클 수 있다.
   // 상태·속성 줄은 합이 딱 맞으므로, 다를 때만 그 사실을 밝혀 둔다.
   const ownerSum = data.owners.reduce((sum, item) => sum + item.count, 0);
   const shownOwners = allOwners ? data.owners : data.owners.slice(0, OWNER_CHIPS);
@@ -178,9 +178,9 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
               </>
             ) : (
               <>
-                <b>내일({reminder.report_date}) 정리</b>입니다. 오늘 정리 대상을 고르세요.
+                <b>내일({reminder.report_date}) 정리</b>입니다. 오늘 함께 돌아볼 일을 고르세요.
                 {reminder.pending > 0
-                  ? ` 정리할 진행이 쌓인 과제 ${reminder.pending}건.`
+                  ? ` 정리할 진행이 쌓인 일 ${reminder.pending}건.`
                   : " 아직 새로 쌓인 진행일지가 없습니다."}
               </>
             )}
@@ -201,8 +201,8 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           </button>
         </div>
       )}
-      {/* "작년에 시작해 아직 하고 있는 과제 N건이 빠져 있다" 는 안내(TODO 67)는 뺐다 — 연도가 수행기간이 되어(181)
-          그 과제들이 그 해에 보인다. */}
+      {/* "작년에 시작해 아직 하고 있는 일 N건이 빠져 있다" 는 안내(TODO 67)는 뺐다 — 연도가 수행기간이 되어(181)
+          그 일들이 그 해에 보인다. */}
 
       <div className="dash-row">
         <button
@@ -214,7 +214,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           }}
           title={open ? "대시보드 접기" : "대시보드 펼치기"}
         >
-          {open ? "▾" : "▸"} 과제 {data.total}건
+          {open ? "▾" : "▸"} 일 {data.total}건
         </button>
 
         {open && (
@@ -237,7 +237,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
                   className={`dash-mini warn${filters.due === String(data.due_soon_days) ? " on" : ""}`}
                   onClick={() => toggle("due", String(data.due_soon_days))}
                 >
-                  마감 임박 {data.due_soon}
+                  곧 다가오는 일 {data.due_soon}
                 </button>
               )}
               {data.overdue > 0 && (
@@ -245,7 +245,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
                   className={`dash-mini danger${filters.due === "overdue" ? " on" : ""}`}
                   onClick={() => toggle("due", "overdue")}
                 >
-                  기한 초과 {data.overdue}
+                  날짜가 지난 일 {data.overdue}
                 </button>
               )}
             </div>
@@ -301,14 +301,14 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           )}
 
           {data.candidates.length > 0 && (
-            /* 목록 자체는 [정리 대상] 화면에 있다. 같은 자료를 두 곳에 세우면
+            /* 목록 자체는 [함께 돌아볼 일] 화면에 있다. 같은 자료를 두 곳에 세우면
                한쪽만 고쳐져 어긋나기 쉽다. 여기서는 길만 열어 둔다 (TODO 52). */
             <div className="dash-row dash-candidates">
               <span className="dash-label">{data.report_date} 정리</span>
               <a className="dash-mini go" href="#/reports">
                 {/* 세는 수와 누른 뒤 나오는 수가 같아야 한다 (DESIGN 5.8, TODO 82).
                     화면에 세운 상위 몇 건의 길이가 아니라 **전체 후보 수**를 적는다. */}
-                정리 대상 {data.candidate_total ?? data.candidates.length}건 보기 →
+                함께 돌아볼 일 {data.candidate_total ?? data.candidates.length}건 보기 →
               </a>
             </div>
           )}

@@ -5,7 +5,7 @@ import { usePresenceBeat } from "./presence";
 /**
  * 저장하지 않은 편집 (TODO 162).
  *
- * 과제 개요 · 정리 초안 · 접수 요청 내용 · 검토기록 · 새 과제 · 새 접수를 쓰다가 메뉴를 누르거나
+ * 개요 · 정리 초안 · 접수 요청 내용 · 검토기록 · 새 일 · 새 접수를 쓰다가 메뉴를 누르거나
  * 새로고침하면 **경고 없이 사라졌다.** 편집기마다 "지금 저장 안 한 것이 있다" 를 여기에 알리고,
  * 떠날 때(App 의 주소 바뀜 · 창 닫기) 한 번 묻는다.
  */
@@ -231,7 +231,7 @@ export function useDraftKeeper(key: string | null, content: unknown, isOriginal:
 
 /**
  * 162 때 브라우저 안에 남은 글을 데이터 폴더로 옮긴다(한 번). 열쇠 모양이 바뀌었다 —
- * 진행일지는 `md-mgmt:draft:new-<과제>` · `md-mgmt:draft:<번호>` → `entry:…`.
+ * 진행일지는 `md-mgmt:draft:new-<일>` · `md-mgmt:draft:<번호>` → `entry:…`.
  */
 export async function migrateBrowserDrafts(): Promise<void> {
   if (document.body.classList.contains("readonly")) return; // 읽기 전용 공유 — 서버에 올릴 수 없다 (191)
@@ -272,7 +272,7 @@ export async function migrateBrowserDrafts(): Promise<void> {
 }
 
 /**
- * 입력 양식(새 과제 · 새 접수 · 역량 기록 …)용 — 처음 모양과 지금 모양을 견준다.
+ * 입력 양식(새 일 · 새 접수 · 역량 기록 …)용 — 처음 모양과 지금 모양을 견준다.
  * 보내는 중(`busy`)에는 빼 둔다: 저장이 끝나 다른 화면으로 옮겨 갈 때 "떠날까요?" 가 뜨면 안 된다.
  */
 export function useFormUnsaved(key: string, current: unknown, busy: boolean): void {

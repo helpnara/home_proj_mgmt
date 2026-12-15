@@ -1,20 +1,20 @@
-"""진행일지를 다른 과제로 옮기기 · 다음 단계로 이어 쓰기 (TODO 390).
+"""진행일지를 다른 일로 옮기기 · 다음 단계로 이어 쓰기 (TODO 390).
 
-사용자(2026-12-02): *"시점의 차이로 인해 이미 다음 단계 과제가 생성이 된 상황이고 마무리 단계를 진행하고 있다면 현재 작업하고 있는
-글을 다음 단계 과제로 넘겨야 하는 상황도 있을텐데"* → 권하는 대로(아무 과제로나 · 같은 줄기를 위에 · 정리된 일지는 이어 쓰기만).
+사용자(2026-12-02): *"시점의 차이로 인해 이미 다음 단계 일이 생성이 된 상황이고 마무리 단계를 진행하고 있다면 현재 작업하고 있는
+글을 다음 단계 일로 넘겨야 하는 상황도 있을텐데"* → 권하는 대로(아무 일로나 · 같은 줄기를 위에 · 정리된 일지는 이어 쓰기만).
 
-옮기기(`move`) — 일지 파일을 옮겨 갈 과제의 `logs/` 로. 함께 가는 것:
+옮기기(`move`) — 일지 파일을 옮겨 갈 일의 `logs/` 로. 함께 가는 것:
 * 그 일지의 첨부 — 이 일지만 쓰는 것은 **옮기고**, 다른 글도 링크하는 것은 **복사**한다(옮기면 그쪽 링크가 끊긴다).
-  같은 이름이 이미 있으면 새 이름으로 두고 본문 링크를 고친다. 링크 모양(`../assets/…`)은 과제 안 자리가 같아 그대로 산다.
+  같은 이름이 이미 있으면 새 이름으로 두고 본문 링크를 고친다. 링크 모양(`../assets/…`)은 일 안 자리가 같아 그대로 산다.
 * 대표 메모 · 답(본문 안) · 남은 할 일(본문 안) · 이전 버전(`versions.follow`).
-* 앞 과제에는 흔적 한 줄 — 개요 머리 정보 `moved_entries`(날짜 · 제목 · 옮겨 간 과제 · 옮긴 날). 과제 상세 진행일지 위에 보인다.
-  되돌리기(같은 끝점으로 원래 과제에)면 그 흔적을 지운다.
-* 일지 머리에 `moved_from`(어느 과제에서 · 언제).
+* 앞 일에는 흔적 한 줄 — 개요 머리 정보 `moved_entries`(날짜 · 제목 · 옮겨 간 일 · 옮긴 날). 일 화면 진행일지 위에 보인다.
+  되돌리기(같은 끝점으로 원래 일에)면 그 흔적을 지운다.
+* 일지 머리에 `moved_from`(어느 일에서 · 언제).
 
 막는 것 — **확정 정리에 들어간 일지**는 옮기지 않는다(앞 단계 정리 이력과 근거가 어긋난다) → 이어 쓰기를 권한다(409).
 
-이어 쓰기(`continue`) — 원문은 그대로 두고, 옮겨 갈 과제에 새 일지(오늘 날짜): 맨 위 "← 원래 과제 · 날짜 · 제목 에서 이어짐" 링크 +
-원문 본문(첨부 링크는 원래 과제의 파일을 가리키게 바꾼다 — 파일은 복사하지 않는다).
+이어 쓰기(`continue`) — 원문은 그대로 두고, 옮겨 갈 일에 새 일지(오늘 날짜): 맨 위 "← 원래 일 · 날짜 · 제목 에서 이어짐" 링크 +
+원문 본문(첨부 링크는 원래 일의 파일을 가리키게 바꾼다 — 파일은 복사하지 않는다).
 """
 from __future__ import annotations
 
@@ -64,13 +64,13 @@ def move_entry(conn: sqlite3.Connection, entry_id: int, target_id: str) -> dict[
     row, path = entry_path(conn, entry_id)
     source_id = row["project_id"]
     if target_id == source_id:
-        raise ValueError("지금 과제와 같은 과제입니다.")
+        raise ValueError("지금 일과 같은 일입니다.")
     target = _project(conn, target_id)
     reported = _reported(conn, entry_id)
     if reported:
         raise ReportedEntryError(
-            f"{reported} 정리에 들어간 일지라 옮기지 않습니다 — 앞 과제의 정리이력과 근거가 어긋납니다. "
-            "[다음 단계로 이어 쓰기]로 새 과제에 이어 쓰세요.")
+            f"{reported} 정리에 들어간 일지라 옮기지 않습니다 — 앞 일의 정리이력과 근거가 어긋납니다. "
+            "[다음 단계로 이어 쓰기]로 새 일에 이어 쓰세요.")
     source_dir = project_dir(conn, source_id)
     target_dir = project_dir(conn, target_id)
     require_project_folder(target_dir)
@@ -139,8 +139,8 @@ def move_entry(conn: sqlite3.Connection, entry_id: int, target_id: str) -> dict[
 
 
 def _trace(source_dir: Path, target_dir: Path, source_id: str, target_id: str, row: sqlite3.Row, add: bool) -> None:
-    """앞 과제(source) 개요 머리에 흔적 한 줄. 되돌림(옮겨 간 과제 → 원래 과제)이면 원래 과제의 흔적을 지운다."""
-    # 옮겨 가는 과제(target)에 이 일지의 흔적이 있으면(되돌리기) 지운다
+    """앞선 일(source) 개요 머리에 흔적 한 줄. 되돌림(옮겨 간 일 → 원래 일)이면 원래 일의 흔적을 지운다."""
+    # 옮겨 가는 일(target)에 이 일지의 흔적이 있으면(되돌리기) 지운다
     back = target_dir / "index.md"
     doc = md.load(back)
     trail = list(doc.meta.get("moved_entries") or [])
@@ -163,14 +163,14 @@ def _trace(source_dir: Path, target_dir: Path, source_id: str, target_id: str, r
 
 
 def continue_entry(conn: sqlite3.Connection, entry_id: int, target_id: str, author: str | None = None) -> dict[str, Any]:
-    """원문은 두고, 옮겨 갈 과제에 이어 쓰는 새 일지(오늘)."""
+    """원문은 두고, 옮겨 갈 일에 이어 쓰는 새 일지(오늘)."""
     from .attachments import _REF_PATTERN, resolve_link
     from .entries import create_entry, entry_path
 
     row, path = entry_path(conn, entry_id)
     source_id = row["project_id"]
     if target_id == source_id:
-        raise ValueError("지금 과제와 같은 과제입니다.")
+        raise ValueError("지금 일과 같은 일입니다.")
     target = _project(conn, target_id)
     source_dir = project_dir(conn, source_id)
     doc = md.load(path)
@@ -192,7 +192,7 @@ def continue_entry(conn: sqlite3.Connection, entry_id: int, target_id: str, auth
 
 
 def moved_trail(conn: sqlite3.Connection, project_id: str) -> list[dict[str, Any]]:
-    """과제 상세 진행일지 위의 "옮긴 일지" 흔적."""
+    """일 화면 진행일지 위의 "옮긴 일지" 흔적."""
     try:
         doc = md.load(project_dir(conn, project_id) / "index.md")
     except (OSError, KeyError, ValueError):
@@ -207,7 +207,7 @@ def moved_trail(conn: sqlite3.Connection, project_id: str) -> list[dict[str, Any
 
 
 def lineage_first(conn: sqlite3.Connection, project_id: str) -> list[dict[str, Any]]:
-    """옮겨 갈 과제 고르기 — 같은 줄기(뒤 단계 · 앞 단계)를 위에, 그다음 끝나지 않은 과제."""
+    """옮겨 갈 일 고르기 — 같은 줄기(뒤 단계 · 앞 단계)를 위에, 그다음 끝나지 않은 일."""
     from ..config import FINISHED_STATUSES
 
     after = [r["project_id"] for r in conn.execute(

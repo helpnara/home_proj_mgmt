@@ -1,4 +1,4 @@
-"""지금 고치는 중 (TODO 317) — 편집기가 15초마다 알리고, 과제 화면이 모아 본다."""
+"""지금 고치는 중 (TODO 317) — 편집기가 15초마다 알리고, 일 화면이 모아 본다."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Query, Request

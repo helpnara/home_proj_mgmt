@@ -8,10 +8,10 @@ import { changeCounts } from "./NameDialog";
 type Target = { id: string; title: string; status: string; role: string };
 
 /**
- * 담당 넘기기 창 (TODO 352 D2) — 과제마다 받을 사람을 따로 고르고, 인수인계 메모를 남긴다.
+ * 담당 넘기기 창 (TODO 352 D2) — 일마다 받을 사람을 따로 고르고, 인수인계 메모를 남긴다.
  *
- * "모두 같은 사람에게" 를 고르면 아래 칸이 한꺼번에 바뀐다. 칸을 비우면 그 과제는 넘기지 않는다.
- * 메모는 넘긴 과제마다 진행일지 `(담당) A → B` 줄에 함께 남는다.
+ * "모두 같은 사람에게" 를 고르면 아래 칸이 한꺼번에 바뀐다. 칸을 비우면 그 일은 넘기지 않는다.
+ * 메모는 넘긴 일마다 진행일지 `(담당) A → B` 줄에 함께 남는다.
  */
 export default function HandoverDialog({
   from,
@@ -60,7 +60,7 @@ export default function HandoverDialog({
     try {
       const result = await api.handover(from, all, false, { assignments: picked, memo });
       const names = [...new Set(Object.values(picked).filter(Boolean))].join(", ");
-      setDone([`"${from}" 의 과제 ${count}건을 ${names} 에게 넘겼습니다.`, `바꾼 것 — ${changeCounts(result)}`]);
+      setDone([`"${from}" 의 일 ${count}건을 ${names} 에게 넘겼습니다.`, `바꾼 것 — ${changeCounts(result)}`]);
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -74,7 +74,7 @@ export default function HandoverDialog({
     <Modal label={title} onClose={onClose} busy={busy} className="name-dialog handover-dialog" testId="handover-dialog">
         <h2>{title}</h2>
         <div className="hint name-dialog-message">
-          과제마다 받을 사람을 고를 수 있습니다. 칸을 비워 두면 그 과제는 넘기지 않습니다. 끝난 과제는 그대로 둡니다 — 그때 그 사람이 한
+          일마다 받을 사람을 고를 수 있습니다. 칸을 비워 두면 그 일은 넘기지 않습니다. 끝난 일은 그대로 둡니다 — 그때 그 사람이 한
           것은 사실이기 때문입니다. 구성원 목록에서 이름이 사라지지는 않습니다.
         </div>
         {done ? (
@@ -84,11 +84,11 @@ export default function HandoverDialog({
             ))}
           </div>
         ) : loadError ? (
-          <InlineRetry what="넘길 과제" message={loadError} onRetry={load} />
+          <InlineRetry what="넘길 일" message={loadError} onRetry={load} />
         ) : !targets ? (
-          <p className="hint">과제를 읽는 중…</p>
+          <p className="hint">일을 읽는 중…</p>
         ) : targets.length === 0 ? (
-          <p className="hint">넘길 끝나지 않은 과제가 없습니다.</p>
+          <p className="hint">넘길 끝나지 않은 일이 없습니다.</p>
         ) : (
           <>
             <label className="stack-label">
@@ -124,7 +124,7 @@ export default function HandoverDialog({
               ))}
             </ul>
             <label className="stack-label">
-              넘겨주는 메모 (선택 — 넘긴 과제마다 진행일지에 남습니다)
+              넘겨주는 메모 (선택 — 넘긴 일마다 진행일지에 남습니다)
               <textarea value={memo} maxLength={500} rows={3} onChange={(event) => setMemo(event.target.value)} />
             </label>
           </>

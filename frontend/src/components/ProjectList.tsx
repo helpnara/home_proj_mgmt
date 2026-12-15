@@ -25,11 +25,11 @@ import StageBand from "./StageBand";
 interface Props {
   meta: Meta;
   onMetaChange: () => void;
-  /** 주소에 실려 온 거른 조건. 과제를 정리 돌아왔을 때 그대로 살아난다. */
+  /** 주소에 실려 온 거른 조건. 일을 정리 돌아왔을 때 그대로 살아난다. */
   query: string;
 }
 
-/** 해가 바뀌면 지난해 과제가 계속 섞인다. 첫 화면은 **올해**만 보여 준다 (TODO 67). */
+/** 해가 바뀌면 지난해 일이 계속 섞인다. 첫 화면은 **올해**만 보여 준다 (TODO 67). */
 const THIS_YEAR = String(new Date().getFullYear());
 
 const DEFAULT_FILTERS = {
@@ -38,17 +38,17 @@ const DEFAULT_FILTERS = {
   // 홈에서만 거는 조건 — 상자는 없고 주소로만 온다. 완료일의 연도(TODO 104)와
   // "완료했는데 쓴 돈을 안 적은 것"(TODO 106-C).
   done_year: "", verified: "",
-  // 그 해에 새로 착수한 과제만 — 번호의 연도 (TODO 181). 홈의 "신규 착수" 가 이리로 온다.
+  // 그 해에 새로 착수한 일만 — 번호의 연도 (TODO 181). 홈의 "신규 착수" 가 이리로 온다.
   new: "",
-  // 떠난 담당자가 남아 있는 끝나지 않은 과제 (TODO 122). 홈이 이리로 데려온다.
+  // 떠난 담당자가 남아 있는 끝나지 않은 일 (TODO 122). 홈이 이리로 데려온다.
   owner_left: "",
-  // 금액이 적힌 과제 (TODO 124) · 예산 관리 안 함 (TODO 125)
+  // 금액이 적힌 일 (TODO 124) · 예산 관리 안 함 (TODO 125)
   effect: "", no_effect: "",
-  // 과제 분류 넷 (TODO 136) · 접수에서 승격된 과제만/직접 만든 과제만
+  // 일의 분류 넷 (TODO 136) · 접수에서 승격된 일만/직접 만든 일만
   nature: "", category: "", delivery: "", cost_kind: "", from_intake: "",
-  // 339 — 과제 번호 · 이름 찾기(본문은 보지 않는다 — 내용 찾기는 위의 전체 검색)
+  // 339 — 번호 · 이름 찾기(본문은 보지 않는다 — 내용 찾기는 위의 전체 검색)
   find: "",
-  // 454 — 팀원 PC 의 [내 과제만](화면에서 거른다 — 서버로 보내지 않는다)
+  // 454 — 팀원 PC 의 [내 일만](화면에서 거른다 — 서버로 보내지 않는다)
   mine: "",
   // 어디서 왔는지 (TODO 127). 거르는 조건이 아니라 **돌아갈 곳**이다 — 서버로 보내지 않고,
   // 조건을 바꿔도 주소에 남아 있어야 한다(그래야 거르다가도 홈으로 돌아간다).
@@ -58,13 +58,13 @@ const DEFAULT_FILTERS = {
 /**
  * 고를 수 있는 연도 (TODO 96).
  *
- * 예전에는 *올해부터 5년 전까지* 를 그냥 세웠다. 그래서 **과제가 한 건도 없는 해**가
- * 목록에 서고, 골라 보면 0건이었다 — 홈과 구성원 역량은 이미 "과제가 있는 해" 만 세우고
+ * 예전에는 *올해부터 5년 전까지* 를 그냥 세웠다. 그래서 **일이 한 건도 없는 해**가
+ * 목록에 서고, 골라 보면 0건이었다 — 홈과 구성원 역량은 이미 "일이 있는 해" 만 세우고
  * 있었으니 화면마다 말이 달랐다.
  *
  * 세우는 것은 셋을 합친 것이다.
- * - 과제가 실제로 있는 해 (`meta.years` — 과제의 수행기간이 걸친 해 전부, TODO 181)
- * - **올해** — 아직 올해 과제가 없어도 "올해만 보기" 는 뜻이 통해야 하고, 그것이 기본값이다
+ * - 일이 실제로 있는 해 (`meta.years` — 일의 수행기간이 걸친 해 전부, TODO 181)
+ * - **올해** — 아직 올해 일이 없어도 "올해만 보기" 는 뜻이 통해야 하고, 그것이 기본값이다
  * - 지금 주소가 가리키는 해 — 즐겨찾기해 둔 `?year=2019` 가 빈칸으로 보이면 안 된다
  */
 function yearOptions(available: string[] | undefined, selected: string): string[] {
@@ -91,7 +91,7 @@ function toQuery(filters: typeof DEFAULT_FILTERS): Record<string, string> {
 
 /** 열 머리글 → 서버가 아는 정렬 이름. 여기 없는 열은 눌러도 아무 일이 없다. */
 const COLUMN_SORTS: Record<string, { key: string; first?: "asc" | "desc" }> = {
-  과제: { key: "title" },
+  일: { key: "title" },
   상태: { key: "status" },
   속성: { key: "type" },
   성격: { key: "nature" },
@@ -106,7 +106,7 @@ const COLUMN_SORTS: Record<string, { key: string; first?: "asc" | "desc" }> = {
   "마지막 정리": { key: "reported" },
 };
 
-/** 316 — 과제목록은 100줄씩 그린다(1000개면 85 화면이 됐다) */
+/** 316 — 우리집일은 100줄씩 그린다(1000개면 85 화면이 됐다) */
 const PAGE_ROWS = 100;
 
 /** 예산 칸의 합계 — 줄과 같은 `예산 → 쓴 돈` 모양. 둘 다 0 이면 `-` 하나 (TODO 157 · 158) */
@@ -124,23 +124,23 @@ function readFilters(params: URLSearchParams): typeof DEFAULT_FILTERS {
 }
 
 export default function ProjectList({ meta, onMetaChange, query }: Props) {
-  // 처음에는 null — 받기 전에 "과제가 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
+  // 처음에는 null — 받기 전에 "일이 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
   const [projects, setProjects] = useState<Project[] | null>(null);
-  // 조건은 주소에서 시작한다. 처음 열 때든, 과제를 정리 돌아왔을 때든 같은 길이다.
+  // 조건은 주소에서 시작한다. 처음 열 때든, 일을 정리 돌아왔을 때든 같은 길이다.
   const [filters, setFilters] = useState(() => readFilters(new URLSearchParams(query)));
-  // 가정용 TODO 22 — 되풀이 과제의 끝난 지난 회차(다음 번이 이미 있음)는 기본으로 숨긴다. 상태 · 완료일로 거를 때는 숨기지 않는다(홈 숫자와 맞게)
+  // 가정용 TODO 22 — 되풀이 일의 끝난 지난 회차(다음 번이 이미 있음)는 기본으로 숨긴다. 상태 · 완료일로 거를 때는 숨기지 않는다(홈 숫자와 맞게)
   const [allRounds, setAllRounds] = useState(false);
   const showClasses =
     (!!meta.classified_type && filters.type === meta.classified_type) || meta.classifications.some((info) => Boolean(filters[info.key]));
   const [view, setView] = useState<"table" | "board">(
     () => (storageGet("md-mgmt:view") === "board" ? "board" : "table"), // 막힌 PC 에서도 넘어지지 않게 (TODO 212)
   );
-  // 홈의 [첫 과제 만들기]가 `#/projects?new=1` 로 보낸다 (TODO 84).
+  // 홈의 [첫 일 만들기]가 `#/projects?new=1` 로 보낸다 (TODO 84).
   // 조건이 아니라 한 번 쓰고 마는 신호라 filters 에 넣지 않는다 — 주소에도 남기지 않는다.
   const [creating, setCreating] = useState(() => new URLSearchParams(query).get("new") === "1");
   const [error, setError] = useState<string | null>(null);
   const [reindexing, setReindexing] = useState(false);
-  // 과제가 늘거나 다시 읽었을 때 대시보드도 같이 갱신한다.
+  // 일이 늘거나 다시 읽었을 때 대시보드도 같이 갱신한다.
   const [refreshKey, setRefreshKey] = useState(0);
 
   // 조건을 빨리 바꾸면 앞 요청이 늦게 올 수 있다 — 마지막 요청만 받는다 (TODO 210 ①)
@@ -159,8 +159,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   }, [filters, latest]);
 
   useEffect(load, [load]);
-  // 과제를 열었다 [← 과제 목록] 으로 오면 보던 자리로 (TODO 210 ③)
-  // 316 — 많으면 100줄씩. 합계 · [표 복사]는 걸러진 전체 그대로. 과제를 열었다 돌아오면 펼친 만큼 그대로(창마다)
+  // 일을 열었다 [← 우리집일] 으로 오면 보던 자리로 (TODO 210 ③)
+  // 316 — 많으면 100줄씩. 합계 · [표 복사]는 걸러진 전체 그대로. 일을 열었다 돌아오면 펼친 만큼 그대로(창마다)
   const shownKey = () => `md-mgmt:list-shown:${window.location.hash}`;
   const [shown, setShown] = useState(() => Number(storageGet(shownKey(), "session")) || PAGE_ROWS);
   const firstFilters = useRef(true);
@@ -214,7 +214,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
     : null;
   const onSort = (next: SortState) =>
     setFilters((prev) => ({ ...prev, sort: next.key, order: next.order }));
-  // 한 줄 칸은 `nowrap`, 과제·담당자·태그는 좁혀 두 줄까지 접힌다 (TODO 160). 칸 모양은 이름표로 준다.
+  // 한 줄 칸은 `nowrap`, 일·담당자·태그는 좁혀 두 줄까지 접힌다 (TODO 160). 칸 모양은 이름표로 준다.
   const header = (label: string, className?: string) => {
     const column = COLUMN_SORTS[label];
     return { sortKey: column?.key, first: column?.first, current: sortState, onSort, className };
@@ -224,7 +224,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   const roundsHideable = !filters.status && !filters.done_year;
   const pastRounds = roundsHideable ? (projects ?? []).filter((p) => p.repeat_next && p.status === "done") : [];
   const allRows = allRounds ? projects ?? [] : (projects ?? []).filter((p) => !pastRounds.includes(p));
-  // 가정용 TODO 28 (기업용 454) — 내 과제(담당 · 참여) 수는 늘 보이고, [내 과제만]을 누를 때만 좁힌다
+  // 가정용 TODO 28 (기업용 454) — 내 일(담당 · 참여) 수는 늘 보이고, [내 일만]을 누를 때만 좁힌다
   const mineCount = allRows.filter((project) => isMine(project.id)).length;
   const rows = filters.mine ? allRows.filter((project) => isMine(project.id)) : allRows;
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
@@ -243,11 +243,11 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
       {/* 메뉴마다 같은 머리 — 제목 한 줄 + 설명 한 줄 (TODO 147) */}
       <div className="page-head with-action">
         <div>
-          <h1>과제목록</h1>
-          <p className="hint page-desc">과제를 상태·속성·그룹·담당자·연도로 거르고 정렬합니다. 줄을 누르면 과제 상세로 갑니다.</p>
+          <h1>우리집일</h1>
+          <p className="hint page-desc">일을 상태·속성·그룹·담당자·연도로 거르고 정렬합니다. 줄을 누르면 일 화면로 갑니다.</p>
         </div>
         {/* 화면의 주 단추는 머리줄 오른쪽 (TODO 308) */}
-        <button onClick={() => setCreating(true)}>과제 추가</button>
+        <button onClick={() => setCreating(true)}>새 일 추가</button>
       </div>
       <Dashboard
         refreshKey={refreshKey}
@@ -261,8 +261,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           <input
             type="search"
             className="list-find"
-            placeholder="과제 번호 · 이름"
-            aria-label="과제 번호 · 이름으로 찾기"
+            placeholder="번호 · 이름"
+            aria-label="번호 · 이름으로 찾기"
             value={findText}
             onChange={(event) => setFindText(event.target.value)}
             data-testid="list-find"
@@ -287,7 +287,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           <select value={filters.group} onChange={(event) => setFilter("group", event.target.value)}>
             <option value="">그룹 전체</option>
             {/* 홈의 그룹별 표가 [미지정] 줄을 세우고 이리로 이어 준다 — 상자도 그 말을
-                할 수 있어야 한다. 안 적은 과제가 하나도 없으면 세우지 않는다 (TODO 96). */}
+                할 수 있어야 한다. 안 적은 일이 하나도 없으면 세우지 않는다 (TODO 96). */}
             {meta.groups_none && <option value="none">미지정</option>}
             {meta.groups.map((group) => (
               <option key={group} value={group}>
@@ -297,7 +297,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </select>
           <select value={filters.tag} onChange={(event) => setFilter("tag", event.target.value)}>
             <option value="">태그 전체</option>
-            {/* 진행일지에만 붙은 태그로 과제를 거르면 늘 0건이다 (TODO 96) */}
+            {/* 진행일지에만 붙은 태그로 일을 거르면 늘 0건이다 (TODO 96) */}
             {(meta.project_tags ?? meta.tags).map((tag) => (
               <option key={tag} value={tag}>
                 {tag}
@@ -339,7 +339,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               )}
             </select>
           )}
-          {/* 과제 분류 넷 (TODO 136). 목록은 설정에서 온다. 넷은 스마트과제의 칸이라
+          {/* 일의 분류 넷 (TODO 136). 목록은 설정에서 온다. 넷은 스마트과제의 칸이라
               **속성에서 스마트과제를 골랐거나 분류 조건이 이미 걸려 있을 때만** 세운다 —
               늘 세우면 거르기 줄이 두 줄로 넘어가고, 다른 속성을 볼 때는 쓸 일이 없다. */}
           {showClasses && meta.classifications.map((info) => (
@@ -363,7 +363,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             </select>
           ))}
           {/* 첫 화면이 늘 전체면 해가 갈수록 쓸모가 떨어진다. 기본은 올해다.
-              세우는 해는 **과제가 실제로 있는 해**뿐이다 (TODO 96). */}
+              세우는 해는 **일이 실제로 있는 해**뿐이다 (TODO 96). */}
           <select value={filters.year} onChange={(event) => setFilter("year", event.target.value)} aria-label="연도">
             <option value={ALL_YEARS}>연도 전체</option>
             {yearOptions(meta.years, filters.year).map((year) => (
@@ -372,20 +372,20 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               </option>
             ))}
           </select>
-          {/* 연도는 그 해에 수행한 과제 전부(다년도 과제는 해마다). 그중 그 해에 시작한 것만 (TODO 181) */}
+          {/* 연도는 그 해에 수행한 일 전부(다년도 일은 해마다). 그중 그 해에 시작한 것만 (TODO 181) */}
           {filters.year !== ALL_YEARS && (
-            <label className="roadmap-check list-new-check" title="과제 번호의 연도가 이 해인 과제 — 그 해에 새로 시작한 과제">
+            <label className="roadmap-check list-new-check" title="일 번호의 연도가 이 해인 일 — 그 해에 새로 시작한 일">
               <input
                 type="checkbox"
                 checked={filters.new === "1"}
                 onChange={(event) => setFilter("new", event.target.checked ? "1" : "")}
               />
-              새로 시작한 과제만
+              새로 시작한 일만
             </label>
           )}
           <select value={filters.due} onChange={(event) => setFilter("due", event.target.value)}>
             <option value="">마감 전체</option>
-            <option value="overdue">기한 초과</option>
+            <option value="overdue">날짜가 지난 일</option>
             <option value="7">7일 이내</option>
             <option value="14">14일 이내</option>
             <option value="30">30일 이내</option>
@@ -428,7 +428,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </div>
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "과제", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
+            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
             rows={() =>
               rows.map((project) => [
                 project.id,
@@ -470,12 +470,12 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </button>
         </div>
       </div>
-      {/* 첨부가 많으면 몇 분 — 과제 폴더 n / N 을 보인다 (TODO 268) */}
+      {/* 첨부가 많으면 몇 분 — 일 폴더 n / N 을 보인다 (TODO 268) */}
       <RunningLine active={reindexing} runKey="reindex" label="다시 읽기" />
 
       {creating && (
         <div className="card">
-          <h2>새 과제</h2>
+          <h2>새 일</h2>
           <ProjectForm
             meta={meta}
             onMetaChange={onMetaChange}
@@ -503,13 +503,13 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       {projects === null && !error && <p className="muted loading-line list-loading" role="status">불러오는 중…</p>}
 
-      {/* 가정용 TODO 22 — 되풀이 과제의 지난 회차 */}
+      {/* 가정용 TODO 22 — 되풀이 일의 지난 회차 */}
       {projects !== null && pastRounds.length > 0 && (
         <p className="hint past-rounds" data-testid="past-rounds">
           {allRounds ? (
-            <>반복 과제의 지난 회차 {pastRounds.length}건도 보는 중 </>
+            <>반복 일의 지난 회차 {pastRounds.length}건도 보는 중 </>
           ) : (
-            <>반복 과제의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 과제 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
+            <>반복 일의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 일의 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
           )}
           <button type="button" className="link-button" onClick={() => setAllRounds((now) => !now)}>
             {allRounds ? "지난 회차 숨기기" : "지난 회차 보기"}
@@ -532,7 +532,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           <tr>
             {canBulk && (
               <th className="col-pick">
-                <input type="checkbox" aria-label="보이는 과제 모두 고르기" data-testid="pick-all"
+                <input type="checkbox" aria-label="보이는 일 모두 고르기" data-testid="pick-all"
                   checked={visibleIds.length > 0 && visibleIds.every((id) => picked.has(id))}
                   onChange={(event) => setPicked((prev) => {
                     const next = new Set(prev);
@@ -541,7 +541,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                   })} />
               </th>
             )}
-            <SortHeader {...header("과제", "col-title fill-col")}>과제</SortHeader>
+            <SortHeader {...header("일", "col-title fill-col")}>일</SortHeader>
             <SortHeader {...header("상태", "one-line")}>상태</SortHeader>
             <SortHeader {...header("속성", "one-line")}>속성</SortHeader>
             {/* 스마트과제는 성격이 중요하다 — 속성 바로 옆 (TODO 159) */}
@@ -594,9 +594,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                 <td className="one-line">
                   {/* 속성이 없으면 표의 빈 값 `-` (158) — 딱지 부품의 `—` 는 표 밖의 규칙이다 (TODO 169) */}
                   {project.type ? <TypeBadge type={project.type} meta={meta} /> : <span className="muted">{DASH}</span>}
-                  {/* 금액으로 재지 않는 과제 (TODO 125) */}
+                  {/* 금액으로 재지 않는 일 (TODO 125) */}
                   {project.no_effect && (
-                    <span className="tag" title="예산 관리 안 함 과제">
+                    <span className="tag" title="예산 관리를 안 하는 일">
                       예산 관리 안 함
                     </span>
                   )}
@@ -633,7 +633,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                     : <span className="muted">{DASH}</span>}
                 </td>
                 <td className="one-line">
-                  {/* 끝난 과제는 남은 날짜 없이 마감일만 보여 준다. 남은 날과 날짜는 한 줄에 나란히 (TODO 160) */}
+                  {/* 끝난 일은 남은 날짜 없이 마감일만 보여 준다. 남은 날과 날짜는 한 줄에 나란히 (TODO 160) */}
                   {due && <span className={`due due-${due.tone}`}>{due.text}</span>}
                   <span className="due-date">{project.due_date ? project.due_date.slice(0, 10) : DASH}</span>
                 </td>
@@ -643,7 +643,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                     const expected = project.effect_expected;
                     const verified = project.effect_verified;
                     if (expected == null && verified == null) return <span className="muted">{DASH}</span>;
-                    // 연도를 골랐는데 예산을 다른 해(끝나는 해)에 세는 과제 — 흐리게, 합계에서 뺀다 (TODO 181)
+                    // 연도를 골랐는데 예산을 다른 해(끝나는 해)에 세는 일 — 흐리게, 합계에서 뺀다 (TODO 181)
                     const elsewhere =
                       filters.year !== ALL_YEARS && project.effect_year && project.effect_year !== filters.year;
                     const text =
@@ -682,14 +682,14 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           {rows.length === 0 && (
             <tr>
               <td colSpan={(reportedSort ? 12 : 11) + (canBulk ? 1 : 0)} className="empty">
-                {/* 331 — 거른 탓이면 그렇다고 말하고 그 자리에서 풀게 한다(예전: "과제가 없습니다"로 과제가 없는 줄 알았다) */}
+                {/* 331 — 거른 탓이면 그렇다고 말하고 그 자리에서 풀게 한다(예전: "일이 없습니다"로 일이 없는 줄 알았다) */}
                 {narrowed ? (
                   <>
-                    조건에 맞는 과제가 없습니다.{" "}
+                    조건에 맞는 일이 없습니다.{" "}
                     <button type="button" className="ghost small" onClick={clearFilters}>조건 지우기</button>
                   </>
                 ) : (
-                  "과제가 없습니다. [과제 추가]로 시작하세요."
+                  "일이 없습니다. [새 일 추가]로 시작하세요."
                 )}
               </td>
             </tr>
@@ -707,7 +707,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             </tr>
           )}
         </tbody>
-        {/* 지금 걸러진 과제만 더한다 (TODO 157). 예산은 예산·쓴 돈을 **따로** 더한다 — 합치지 않는다 */}
+        {/* 지금 걸러진 일만 더한다 (TODO 157). 예산은 예산·쓴 돈을 **따로** 더한다 — 합치지 않는다 */}
         {rows.length > 0 && (
           <TotalRow
             label={`합계 (${rows.length}건)`}
@@ -749,12 +749,12 @@ function lastReportCell(project: Project) {
   if (project.last_reported_at) {
     return <span title={`D+${days}`}>{project.last_reported_at.slice(0, 10)} · {sinceText(days)}</span>;
   }
-  return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>미정리{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
+  return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>아직 정리 전{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
 }
 
 /**
- * 353 — 고른 과제를 한꺼번에: 상태 · 그룹 · 태그 더하기/빼기 · 정리 불필요 · 삭제 보관함. 과제마다 보통의 저장 길로
- * (상태를 바꾸면 과제마다 진행일지에 줄이 남는다). 실패한 과제는 이유와 함께 알림에.
+ * 353 — 고른 일을 한꺼번에: 상태 · 그룹 · 태그 더하기/빼기 · 정리 불필요 · 삭제 보관함. 일마다 보통의 저장 길로
+ * (상태를 바꾸면 일마다 진행일지에 줄이 남는다). 실패한 일은 이유와 함께 알림에.
  */
 function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; onDone: () => void; onClear: () => void }) {
   const [action, setAction] = useState<"status" | "group" | "add_tags" | "remove_tags" | "no_report" | "archive" | "repeat_tidy">("status");
@@ -775,12 +775,12 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         if (item.previous) parts.push(`지난 번 ${item.previous}`);
         return `· ${item.id} ${parts.join(" · ")}`;
       });
-      if (!window.confirm(`매년 반복 과제로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 성격을 매년 반복으로 바꾸며(이미 반기별 · 분기별 반복이면 그대로), 같은 이름의 지난 회차와 해 순서로 이어 단계 흐름에 섭니다(고르지 않은 지난 회차도 찾습니다). 마감은 비어 있을 때만 그 해 12-31 로 적습니다. 과제 정보에서 성격을 고르고 저장한 것과 결과가 같습니다.`)) return;
+      if (!window.confirm(`매년 반복 일로 정리할까요?\n\n${lines.join("\n")}\n\n이름 앞뒤 연도를 빼고, 성격을 매년 반복으로 바꾸며(이미 반기별 · 분기별 반복이면 그대로), 같은 이름의 지난 회차와 해 순서로 이어 단계 흐름에 섭니다(고르지 않은 지난 회차도 찾습니다). 마감은 비어 있을 때만 그 해 12-31 로 적습니다. 일의 정보에서 성격을 고르고 저장한 것과 결과가 같습니다.`)) return;
       const result = await api.repeatTidy(ids, false);
       if (result.failed.length) {
         notifyError(`${result.done.length}개는 정리했고 ${result.failed.length}개는 못 했습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
       } else {
-        notifyInfo(`${result.done.length}개를 매년 반복 과제로 정리했습니다.`);
+        notifyInfo(`${result.done.length}개를 매년 반복 일로 정리했습니다.`);
       }
       onDone();
     } catch (err) {
@@ -800,7 +800,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
     if (action === "remove_tags") payload.remove_tags = tags;
     if (action === "no_report") payload.no_report = value !== "off";
     if (action === "archive") {
-      if (!window.confirm(`고른 과제 ${ids.length}개를 삭제 보관함으로 옮길까요? 보관함에서 하나씩 되돌릴 수 있습니다.`)) return;
+      if (!window.confirm(`고른 일 ${ids.length}개를 삭제 보관함으로 옮길까요? 보관함에서 하나씩 되돌릴 수 있습니다.`)) return;
       payload.archive = true;
     }
     setBusy(true);
@@ -820,7 +820,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
   }
 
   return (
-    <div className="bulk-bar" data-testid="bulk-bar" role="group" aria-label="고른 과제 한꺼번에">
+    <div className="bulk-bar" data-testid="bulk-bar" role="group" aria-label="고른 일 한꺼번에">
       <b>{ids.length}개 고름</b>
       <select value={action} aria-label="한꺼번에 할 일" onChange={(event) => { setAction(event.target.value as typeof action); setValue(""); }}>
         <option value="status">상태 바꾸기</option>
@@ -843,7 +843,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       )}
       {action === "no_report" && (
         <select value={value || "on"} aria-label="정리 불필요" onChange={(event) => setValue(event.target.value)}>
-          <option value="on">켜기(정리 대상에서 뺌)</option>
+          <option value="on">켜기(함께 돌아볼 일에서 뺌)</option>
           <option value="off">끄기</option>
         </select>
       )}
@@ -853,8 +853,8 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
         {busy ? "바꾸는 중…" : "적용"}
       </button>
       <button className="ghost small" onClick={onClear}>고름 풀기</button>
-      {action === "status" && <span className="hint">상태를 바꾸면 과제마다 진행일지에 한 줄이 남습니다</span>}
-      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 성격 매년 반복으로 · 지난 회차와 잇습니다(적용 전에 미리 보여 줍니다). 새 과제는 과제 정보에서 성격만 고르면 됩니다</span>}
+      {action === "status" && <span className="hint">상태를 바꾸면 일마다 진행일지에 한 줄이 남습니다</span>}
+      {action === "repeat_tidy" && <span className="hint" data-testid="repeat-tidy-hint">이름의 "26년 " 같은 연도를 빼고 성격 매년 반복으로 · 지난 회차와 잇습니다(적용 전에 미리 보여 줍니다). 새 일은 일의 정보에서 성격만 고르면 됩니다</span>}
     </div>
   );
 }

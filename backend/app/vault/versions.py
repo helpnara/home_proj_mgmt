@@ -179,7 +179,7 @@ def _body_of(text: str) -> str:
 def list_for(rel_path: str) -> list[dict[str, Any]]:
     """한 문서의 이전 버전. **새 것부터.**
 
-    `body_changed` — 그 버전 **다음 저장이 본문을 바꿨는가**. 과제명·상태만 바꾼 저장도 문서를 다시
+    `body_changed` — 그 버전 **다음 저장이 본문을 바꿨는가**. 일 이름·상태만 바꾼 저장도 문서를 다시
     쓰므로 한 벌이 남는데, 되돌리기는 본문만 가져오므로(152) 그런 버전은 되돌려도 달라지는 것이 없다.
     화면은 그것을 *정보만 바뀐 저장* 으로 접는다.
     """
@@ -240,9 +240,9 @@ def restore(conn, rel_path: str, stamp: str) -> dict[str, Any]:
     if not target.is_file():
         raise VersionError("되돌릴 원본 문서가 없습니다. 문서가 지워졌거나 옮겨졌습니다.")
 
-    # **본문만** 되돌린다 (TODO 152). 문서 하나에 본문과 정보(front matter — 과제명·상태·담당·기간·
-    # 접수 번호 …)가 함께 들어 있어, 통째로 덮으면 *개요 글* 을 되돌리려다 과제명·상태까지 그때로 돌아갔다
-    # (폴더 이름은 새 이름 그대로 남아 어긋났다). 정보는 [과제 정보 수정]·판정으로만 바뀐다.
+    # **본문만** 되돌린다 (TODO 152). 문서 하나에 본문과 정보(front matter — 일 이름·상태·담당·기간·
+    # 접수 번호 …)가 함께 들어 있어, 통째로 덮으면 *개요 글* 을 되돌리려다 일 이름·상태까지 그때로 돌아갔다
+    # (폴더 이름은 새 이름 그대로 남아 어긋났다). 정보는 [정보 수정]·판정으로만 바뀐다.
     # 저장은 md.save 로 — 지금 내용이 먼저 버전으로 남는다(되돌린 것도 다시 되돌릴 수 있다).
     from . import markdown as md
 
@@ -253,7 +253,7 @@ def restore(conn, rel_path: str, stamp: str) -> dict[str, Any]:
         meta["updated_at"] = clock.now().isoformat(timespec="seconds")
     md.save(target, md.MarkdownDoc(meta, old.body))
 
-    # 과제 폴더 안이면 그 과제만, 아니면 통째로 다시 읽는다.
+    # 일 폴더 안이면 그 일만, 아니면 통째로 다시 읽는다.
     parts = rel_path.split("/")
     if len(parts) >= 2 and parts[0] == "projects":
         index_project(conn, settings.projects_dir / parts[1])
@@ -302,11 +302,11 @@ def forget(rel_path: str) -> int:
 
 
 def move_folder(old_rel: str, new_rel: str) -> bool:
-    """과제 폴더 이름이 바뀌면 보관본도 따라 옮긴다 (TODO 95).
+    """일 폴더 이름이 바뀌면 보관본도 따라 옮긴다 (TODO 95).
 
     보관본은 **경로를 열쇠로 쓴다**. 그래서 폴더 이름만 바뀌어도 그때까지 쌓인 이전
     버전이 통째로 미아가 된다 — 남아 있지만 어느 문서 것인지 화면이 찾지 못한다.
-    번호를 옮기는 길이 생겼으니(과제 번호의 연도 고치기) 여기서 함께 옮긴다.
+    번호를 옮기는 길이 생겼으니(일 번호의 연도 고치기) 여기서 함께 옮긴다.
 
     **실패해도 본 작업을 막지 않는다** — 안전망 때문에 번호 옮기기가 멈추면
     본말이 뒤바뀐다 (`keep` 과 같은 원칙).
@@ -331,7 +331,7 @@ def move_folder(old_rel: str, new_rel: str) -> bool:
 def follow(source: Path, target: Path) -> bool:
     """이름이 바뀌어 옮긴 문서·폴더의 보관본을 따라 옮긴다 (TODO 142).
 
-    보관본은 **경로를 열쇠로 쓴다** (`move_folder` 참고). 과제명·진행일지 제목·정리일·접수명을
+    보관본은 **경로를 열쇠로 쓴다** (`move_folder` 참고). 일 이름·진행일지 제목·정리일·접수명을
     고치면 폴더나 파일 이름이 따라 바뀌는데(4.1), 그때 보관본을 두고 오면 [이전 버전]이 0건이 된다.
     이름을 바꾸는 자리마다 옮긴 **직후에** 부른다. 폴더든 파일이든 같다 — 파일의 보관본도
     `.versions/<그 파일 경로>/` 라는 폴더다.

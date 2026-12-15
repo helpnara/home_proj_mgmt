@@ -7,17 +7,17 @@
 
 | 무엇 | 기준 | 왜 |
 |---|---|---|
-| 과제 수 · 상태 | **수행기간이 그 해와 겹치는 과제**(TODO 181, `period`) — 다년도 과제는 해마다 하나씩 | 대시보드·목록과 같은 기준이어야 수가 어긋나지 않는다 (DESIGN 5.8) |
+| 일의 수 · 상태 | **수행기간이 그 해와 겹치는 일**(TODO 181, `period`) — 다년도 일은 해마다 하나씩 | 대시보드·목록과 같은 기준이어야 수가 어긋나지 않는다 (DESIGN 5.8) |
 | 금액 | **끝나는 해**(완료년도, 아니면 마감년도) — 기대 · 실증을 같은 해에 | 해마다 겹쳐 세지 않게. 계획 대비 실적을 그 해에 맞춰 본다 (181) |
-| 신규 | **과제 번호 앞 네 자리**(착수년도) | 그 해에 새로 시작한 과제 (181) |
+| 신규 | **일 번호 앞 네 자리**(착수년도) | 그 해에 새로 시작한 일 (181) |
 | 정리 횟수 | **정리일(`report_date`)의 연도** | "올해 몇 번 정리했나"는 정리한 날로 세는 것이 자연스럽다 |
 
 둘을 억지로 하나로 맞추면 어느 한쪽이 이상해진다. 대신 **화면이 이 사실을 글자로 밝힌다.**
 
 **정리 횟수는 확정된 정리만 센다.** 초안은 아직 정리한 것이 아니다.
 
-**담당자별 수의 합은 가족 합계보다 클 수 있다.** 한 과제에 담당자가 여럿이면 양쪽에 잡힌다.
-금액에서 특히 위험해서(사람별로 더하면 가족 합계를 넘는다) 가족 합계는 **과제 기준**으로
+**담당자별 수의 합은 가족 합계보다 클 수 있다.** 한 일에 담당자가 여럿이면 양쪽에 잡힌다.
+금액에서 특히 위험해서(사람별로 더하면 가족 합계를 넘는다) 가족 합계는 **일 기준**으로
 따로 내고, 화면은 사람별 표에 "담당 중복 포함" 이라고 적는다.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ from . import period as period_service
 from . import reports as reports_service
 from . import settings as settings_service
 
-# "오래 방치된 과제" 로 보여 줄 수. 셋을 넘으면 목록이지 요약이 아니다.
+# "오래 방치된 일" 로 보여 줄 수. 셋을 넘으면 목록이지 요약이 아니다.
 STALE_LIMIT = 3
 
 _DONE = "done"
@@ -60,7 +60,7 @@ def _full(counts: dict[str, int] | None) -> dict[str, int]:
 
 
 def _year_clause(year: str | None, alias: str = "p") -> tuple[str, list]:
-    """과제 연도 조건 — 수행기간이 그 해와 겹치는 과제 (TODO 181, `period` 하나가 정한다)."""
+    """일 연도 조건 — 수행기간이 그 해와 겹치는 일 (TODO 181, `period` 하나가 정한다)."""
     return period_service.overlap(year, alias)
 
 
@@ -70,7 +70,7 @@ def years(conn: sqlite3.Connection) -> list[str]:
 
 
 def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None) -> dict:
-    # 그 해의 과제 · 그 해의 상태 · 그 해에 세는 금액 (TODO 181)
+    # 그 해의 일 · 그 해의 상태 · 그 해에 세는 금액 (TODO 181)
     source, params = period_service.scope(year)
     row = conn.execute(
         "SELECT COUNT(*) AS total,"
@@ -81,20 +81,20 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         "       COALESCE(SUM(y_ev), 0) AS effect_verified,"
         "       SUM(CASE WHEN COALESCE(y_ee, 0) > 0 THEN 1 ELSE 0 END) AS ee_n,"
         "       SUM(CASE WHEN COALESCE(y_ev, 0) > 0 THEN 1 ELSE 0 END) AS ev_n,"
-        # 실증 합계 가운데 진행중 과제의 중간 결산 (TODO 217) — 완료 결산과 섞여도 얼마가 중간 값인지 읽히게
+        # 실증 합계 가운데 진행 중인 일의 중간 결산 (TODO 217) — 완료 결산과 섞여도 얼마가 중간 값인지 읽히게
         f"       COALESCE(SUM(CASE WHEN y_status <> '{_DONE}' THEN y_ev END), 0) AS ev_interim,"
         f"       SUM(CASE WHEN y_status <> '{_DONE}' AND COALESCE(y_ev, 0) > 0 THEN 1 ELSE 0 END) AS ev_interim_n,"
-        # 완료했는데 쓴 돈을 안 적은 과제 (TODO 106-C). 홈이 세어 두어야 연말에 빈칸을 만난다.
-        # **예산 관리 안 함은 뺀다** (TODO 125) — 금액으로 재지 않는 과제가 여기 계속
+        # 완료했는데 쓴 돈을 안 적은 일 (TODO 106-C). 홈이 세어 두어야 연말에 빈칸을 만난다.
+        # **예산 관리 안 함은 뺀다** (TODO 125) — 금액으로 재지 않는 일이 여기 계속
         # 남으면 숫자가 줄지 않고, 줄지 않는 경고는 곧 안 보게 된다.
         f"       SUM(CASE WHEN y_status = '{_DONE}' AND no_effect = 0"
         "             AND COALESCE(effect_verified, 0) <= 0 THEN 1 ELSE 0 END) AS done_unverified,"
-        # 금액으로 관리하는 과제 수 — 분모를 "전체" 라고 적으면 비대상까지 센 것처럼 읽힌다.
+        # 금액으로 관리하는 일의 수 — 분모를 "전체" 라고 적으면 비대상까지 센 것처럼 읽힌다.
         "       SUM(CASE WHEN no_effect = 0 THEN 1 ELSE 0 END) AS managed_n"
         f" FROM {source}",
         params,
     ).fetchone()
-    # 346 — 기한 준수율: 그 해에 끝낸 과제 중 마감이 있던 것, 그중 **처음 마감일**까지 끝낸 것(마감을 미뤘어도 처음 것으로)
+    # 346 — 기한 준수율: 그 해에 끝낸 일 중 마감이 있던 것, 그중 **처음 마감일**까지 끝낸 것(마감을 미뤘어도 처음 것으로)
     year_clause = " AND SUBSTR(completed_at, 1, 4) = ?" if year else ""
     due_row = conn.execute(
         "SELECT COUNT(*) AS n, SUM(CASE WHEN completed_at <= COALESCE(due_date_original, due_date) THEN 1 ELSE 0 END) AS ok,"
@@ -108,24 +108,24 @@ def _team(conn: sqlite3.Connection, year: str | None, period: str | None = None)
         "total": row["total"] or 0,
         "done": row["done"] or 0,
         "in_progress": row["in_progress"] or 0,
-        # 그 해에 새로 착수한 과제 — 번호의 연도 (TODO 181). 연도를 고르지 않으면 0.
+        # 그 해에 새로 착수한 일 — 번호의 연도 (TODO 181). 연도를 고르지 않으면 0.
         "new": row["new_count"] or 0,
         "effect_expected": round(row["effect_expected"] or 0, 2),
         "effect_verified": round(row["effect_verified"] or 0, 2),
         # 금액에는 **분모를 함께 보낸다** (TODO 86). 기대와 실증을 화살표로 잇기만 하면
-        # "42.9 중 10.5 달성 = 24%" 로 읽히는데, 실증은 끝난 과제에서만 나오므로 그 비율은
+        # "42.9 중 10.5 달성 = 24%" 로 읽히는데, 실증은 끝난 일에서만 나오므로 그 비율은
         # 성립하지 않는다. 몇 건에서 나온 값인지 밝히면 오해가 생기지 않는다.
         "effect_expected_projects": row["ee_n"] or 0,
         "effect_verified_projects": row["ev_n"] or 0,
-        # 그중 진행중(그 해의 상태) 과제의 중간 결산 — 금액과 건수 (TODO 217)
+        # 그중 진행중(그 해의 상태) 일의 중간 결산 — 금액과 건수 (TODO 217)
         "effect_verified_interim": round(row["ev_interim"] or 0, 2),
         "effect_verified_interim_projects": row["ev_interim_n"] or 0,
         "done_unverified": row["done_unverified"] or 0,
-        # 금액으로 관리하는 과제 수 (TODO 125). total 과 같으면 비대상이 없다는 뜻이다.
+        # 금액으로 관리하는 일의 수 (TODO 125). total 과 같으면 비대상이 없다는 뜻이다.
         "effect_managed": row["managed_n"] or 0,
         "reports": _report_count(conn, year, period=period),
         # 완료일 기준 (TODO 104). 위의 done 은 **번호의 연도**로 세어, 지난해 시작해 올해
-        # 끝낸 과제가 올해 성과에 잡히지 않는다. 어느 쪽이 "성과" 인지는 사용자가 정할
+        # 끝낸 일이 올해 성과에 잡히지 않는다. 어느 쪽이 "성과" 인지는 사용자가 정할
         # 일이라 둘을 나란히 준다. 연도가 없으면(전체) 완료일이 적힌 것 전부.
         "done_in_year": _done_in_year(conn, year, period),
     }
@@ -143,7 +143,7 @@ def _done_in_year(conn: sqlite3.Connection, year: str | None, period: str | None
 # ── 기간 (TODO 110) ────────────────────────────────────────────────────────
 #
 # 분기 실적·상반기 정리는 연도로 안 된다. 다만 **자를 수 있는 것만 자른다** — 정리 횟수
-# (정리일)·끝낸 과제(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 과제 수·금액은
+# (정리일)·끝낸 일(완료일)·역량 이력(활동일)처럼 날짜가 있는 수치다. 일의 수·금액은
 # 번호의 연도에 매여 있어 분기로 나눌 수 없고, 화면이 그 사실을 적는다.
 
 PERIODS = {
@@ -241,7 +241,7 @@ def _members(conn: sqlite3.Connection, year: str | None, period: str | None = No
 def _spent_by_month(conn: sqlite3.Connection, year: str | None) -> dict[str, Any]:
     """가정용 TODO 18 — 달별 쓴 돈. **진행일지에 적은 쓴 돈**만 센다(일지의 날짜가 속한 달).
 
-    과제에 손으로만 적은 쓴 돈은 언제 쓴 돈인지 모르므로 이 표에 들지 않는다. 예산 관리 안 함 과제도 뺀다.
+    일에 손으로만 적은 쓴 돈은 언제 쓴 돈인지 모르므로 이 표에 들지 않는다. 예산 관리를 안 하는 일도 뺀다.
     해를 고르면 그 해의 1 ~ 12월(빈 달도 0 으로), 전체면 일지가 있는 달만. 속성별 · 돈 구분별은 그 달의 순액(쓴 돈 − 들어온 돈).
     """
     clause, params = ("AND substr(e.date, 1, 4) = ?", [year]) if year else ("", [])
@@ -290,7 +290,7 @@ def _spent_by_month(conn: sqlite3.Connection, year: str | None) -> dict[str, Any
 
 
 def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """속성별 과제 수와 금액. 상부 정리에서 자주 요구되는 절단면이다."""
+    """속성별 일의 수와 금액. 상부 정리에서 자주 요구되는 절단면이다."""
     source, params = period_service.scope(year)
     rows = {
         (row["type"] or ""): row
@@ -335,9 +335,9 @@ def _types(conn: sqlite3.Connection, year: str | None) -> list[dict]:
 
 
 def _groups(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """그룹별 과제 수와 금액 (TODO 90).
+    """그룹별 일의 수와 금액 (TODO 90).
 
-    속성(R&D·투자…)은 과제의 *성격*이고 그룹(차세대전지·소재…)은 *주제*다.
+    속성(R&D·투자…)은 일의 *성격*이고 그룹(차세대전지·소재…)은 *주제*다.
     목록에는 그룹 필터가 있는데 홈에만 이 축이 없어서, "올해 차세대전지 쪽이 어땠나"를
     볼 자리가 없었다. 표 모양은 속성별과 같게 둔다 — 같은 화면에서 같은 것을
     다르게 세지 않기 위해서다.
@@ -382,10 +382,10 @@ def _groups(conn: sqlite3.Connection, year: str | None) -> list[dict]:
 
 
 def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list[dict]:
-    """과제 분류(성격·분류)별 과제 수와 금액 (TODO 136). 속성별 표와 같은 모양이다.
+    """일의 분류(성격·분류)별 일의 수와 금액 (TODO 136). 속성별 표와 같은 모양이다.
 
     **세는 곳과 거르는 곳이 같아야 한다** (DESIGN 5.8). 값이 있는 줄은 속성과 무관하게 그 값을
-    가진 과제 전부를 세고, *미지정* 줄은 **분류를 쓰는 속성(스마트과제)인데 비어 있는 것**만 센다 —
+    가진 일 전부를 세고, *미지정* 줄은 **분류를 쓰는 속성(스마트과제)인데 비어 있는 것**만 센다 —
     기획보고·유지보수가 미지정에 쌓이면 그 줄은 늘 가장 크고 아무 뜻이 없다.
     그래서 줄마다 목록으로 이어 줄 거르기 조건(`filter`)을 함께 보낸다.
     """
@@ -394,7 +394,7 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
     source, params = period_service.scope(year)
     value = f"COALESCE(NULLIF(TRIM(p.{column}), ''), '')"
     classified = settings_service.classified_type()
-    # 가정용 TODO 12 — 스마트과제 속성이 없으면 분류 칸은 모든 과제의 칸: 미지정도 모든 과제에서 센다
+    # 가정용 TODO 12 — 스마트일의 속성이 없으면 분류 칸은 모든 일의 칸: 미지정도 모든 일에서 센다
     scope = f"(p.type = ? OR {value} <> '')" if classified else "1 = 1"
     extra = (classified,) if classified else ()
     rows = {
@@ -439,7 +439,7 @@ def _classified(conn: sqlite3.Connection, year: str | None, column: str) -> list
 
 
 def _effect_by_cost(conn: sqlite3.Connection, year: str | None) -> list[dict]:
-    """예산을 비용구분(고정비·변동비·혼합)으로 나눠 본다 (TODO 136). 적힌 과제만."""
+    """예산을 비용구분(고정비·변동비·혼합)으로 나눠 본다 (TODO 136). 적힌 일만."""
     source, params = period_service.scope(year)
     rows = conn.execute(
         "SELECT TRIM(cost_kind) AS k, COUNT(*) AS n,"
@@ -461,10 +461,10 @@ def _effect_by_cost(conn: sqlite3.Connection, year: str | None) -> list[dict]:
 
 
 def _compare(conn: sqlite3.Connection) -> list[dict]:
-    """과제가 있는 **모든 해**를 나란히 — 지난해 · 올해 · 내년 이후 (TODO 228). 한 해만 보면 흐름을 알 수 없다.
+    """일이 있는 **모든 해**를 나란히 — 지난해 · 올해 · 내년 이후 (TODO 228). 한 해만 보면 흐름을 알 수 없다.
 
-    처음(181)에는 아직 오지 않은 해를 세우지 않고 최근 다섯 해만 보였다 — "내년에는 과제가 얼마나 있지" 를 홈에서 알 수 없었다.
-    미래 해의 수도 연도 규칙(181, `period`) 그대로 **그 해에 수행기간이 걸친 과제**다 — 이어지는 다년도 과제와 그 해에 시작할 과제.
+    처음(181)에는 아직 오지 않은 해를 세우지 않고 최근 다섯 해만 보였다 — "내년에는 일이 얼마나 있지" 를 홈에서 알 수 없었다.
+    미래 해의 수도 연도 규칙(181, `period`) 그대로 **그 해에 수행기간이 걸친 일**다 — 이어지는 다년도 일과 그 해에 시작할 일.
     목록을 그 해로 거르면 같은 수가 나온다. `when` 은 화면의 색(과거 회색 · 올해 파랑 · 미래 초록).
     """
     this_year = str(clock.today().year)
@@ -476,11 +476,11 @@ def _compare(conn: sqlite3.Connection) -> list[dict]:
 
 
 def _classified_outside(conn: sqlite3.Connection, year: str | None) -> dict[str, int]:
-    """스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229) — 성격별 · 분류별 합이 스마트과제 수보다 큰 까닭."""
+    """스마트과제가 아닌데 성격 · 분류가 적힌 일의 수 (TODO 229) — 성격별 · 분류별 합이 스마트과제 수보다 큰 까닭."""
     source, params = period_service.scope(year)
     out: dict[str, int] = {}
     if not settings_service.classified_type():
-        return {"nature": 0, "category": 0}   # 가정용 TODO 12 — 모든 과제가 분류 칸을 가지면 '밖' 이 없다
+        return {"nature": 0, "category": 0}   # 가정용 TODO 12 — 모든 일이 분류 칸을 가지면 '밖' 이 없다
     for column in ("nature", "category"):
         row = conn.execute(
             f"SELECT COUNT(*) AS n FROM {source} WHERE COALESCE(p.type, '') <> ? AND COALESCE(NULLIF(TRIM(p.{column}), ''), '') <> ''",
@@ -492,7 +492,7 @@ def _classified_outside(conn: sqlite3.Connection, year: str | None) -> dict[str,
 
 def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict], int]:
     cycle = settings_service.report_cycle_days()
-    """오래 방치된 과제와 **자르기 전 수**. 정리 대상과 겹쳐 보이지만 뜻이 다르다 —
+    """오래 방치된 일과 **자르기 전 수**. 함께 돌아볼 일과 겹쳐 보이지만 뜻이 다르다 —
     저쪽은 *이번 주에 할 일*, 이쪽은 *이미 새어 나간 것*.
 
     앞의 몇 건만 세우되 전체 수를 함께 준다 (TODO 103-B). 세 건만 세워 놓고 잘렸다고
@@ -507,7 +507,7 @@ def _stale(candidates: list[dict], limit: int = STALE_LIMIT) -> tuple[list[dict]
     return items[:limit], len(items)
 
 
-# 홈에 세우는 '다음 할 일' 줄 수. 그 위는 과제 상세가 맡는다.
+# 홈에 세우는 '다음 할 일' 줄 수. 그 위는 일 화면가 맡는다.
 PLAN_LIMIT = 6
 
 
@@ -525,7 +525,7 @@ BUDGET_ALERT = 0.8
 
 
 def _budget_alerts(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
-    """가정용 TODO 13 — 끝나지 않은 과제 가운데 쓴 돈이 예산의 80% 를 넘은 것. 많이 쓴 비율 먼저."""
+    """가정용 TODO 13 — 끝나지 않은 일 가운데 쓴 돈이 예산의 80% 를 넘은 것. 많이 쓴 비율 먼저."""
     unfinished = ",".join("?" for _ in FINISHED_STATUSES)
     rows = conn.execute(
         "SELECT id, title, effect_expected, effect_verified, effect_verified * 1.0 / effect_expected AS ratio FROM project"
@@ -542,10 +542,10 @@ UPCOMING_DAYS = 30
 
 
 def _upcoming(conn: sqlite3.Connection, limit: int = 20) -> dict[str, Any]:
-    """가정용 TODO 20 — 앞으로 30일 안에 **마감**인 끝나지 않은 과제와 **시작**하는 예정 과제. 날짜가 가까운 것 먼저.
+    """가정용 TODO 20 — 앞으로 30일 안에 **마감**인 끝나지 않은 일과 **시작**하는 예정 일. 날짜가 가까운 것 먼저.
 
-    반복 과제가 만든 다음 번 과제(예정)가 여기서 미리 보인다 — "다음 달 보험 갱신". 연도를 따르지 않는다.
-    오늘 마감도 든다(지난 것은 [기한 초과] 에). 한 과제가 마감과 시작 둘 다 걸리면 마감 한 줄만.
+    반복 일이 만든 다음 번 일(예정)가 여기서 미리 보인다 — "다음 달 보험 갱신". 연도를 따르지 않는다.
+    오늘 마감도 든다(지난 것은 [날짜가 지난 일] 에). 한 일이 마감과 시작 둘 다 걸리면 마감 한 줄만.
     """
     unfinished = ",".join("?" for _ in FINISHED_STATUSES)
     window = f"BETWEEN app_today() AND DATE(app_today(), '+{UPCOMING_DAYS} day')"
@@ -567,7 +567,7 @@ def _upcoming(conn: sqlite3.Connection, limit: int = 20) -> dict[str, Any]:
 
 
 def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
-    """347 — 보류 중이고 재검토일이 오늘이거나 지난 과제. 오래 지난 것 먼저."""
+    """347 — 보류 중이고 재검토일이 오늘이거나 지난 일. 오래 지난 것 먼저."""
     rows = conn.execute(
         "SELECT id, title, review_on, hold_reason FROM project"
         " WHERE status = 'on_hold' AND review_on IS NOT NULL AND review_on <= app_today()"
@@ -578,9 +578,9 @@ def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
 
 
 def _owner_gaps(conn: sqlite3.Connection) -> tuple[list[dict], int]:
-    """떠난 담당자가 그대로 남아 있는 **끝나지 않은** 과제 (TODO 122).
+    """떠난 담당자가 그대로 남아 있는 **끝나지 않은** 일 (TODO 122).
 
-    연도를 따르지 않는다 — 지난해 과제라도 아직 안 끝났으면 오늘 정해야 할 일이다
+    연도를 따르지 않는다 — 지난해 일이라도 아직 안 끝났으면 오늘 정해야 할 일이다
     (쓰다 만 정리와 같은 규칙, TODO 101).
     """
     left = {person["name"]: person for person in settings_service.left_people()}
@@ -606,17 +606,17 @@ def _owner_gaps(conn: sqlite3.Connection) -> tuple[list[dict], int]:
         }
         for row in rows
     ]
-    # 한 과제에 떠난 사람이 둘이면 줄이 둘이 된다. 건수는 **과제 수**로 센다.
+    # 한 일에 떠난 사람이 둘이면 줄이 둘이 된다. 건수는 **일의 수**로 센다.
     total = len({item["id"] for item in items})
     return items[:OWNER_GAP_LIMIT], total
 
 
 def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
-    """마지막 진행일지에 계획을 적어 둔 **진행 중인** 과제 (TODO 112). 최근 기록 순."""
+    """마지막 진행일지에 계획을 적어 둔 **진행 중인** 일 (TODO 112). 최근 기록 순."""
     from .entries import PLAN_LOOKBACK, latest_plan_from_rows
 
     active = {key for key, _, candidate in STATUSES if candidate}
-    # 과제마다 최근 기록을 따로 묻지 않는다 (TODO 190) — 과제별 최근 N건을 창 함수 한 문장으로 모아 같은 규칙으로 고른다.
+    # 일마다 최근 기록을 따로 묻지 않는다 (TODO 190) — 일마다 최근 N건을 창 함수 한 문장으로 모아 같은 규칙으로 고른다.
     recent: dict[str, list[sqlite3.Row]] = {}
     for row in conn.execute(
         "SELECT project_id, id, date, title, body FROM ("
@@ -637,7 +637,7 @@ def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
                 "project_title": project["title"],
                 "entry_id": plan["entry_id"],
                 "date": plan["date"],
-                # 첫 줄만 — 홈은 훑는 자리다. 전부는 과제 상세에서.
+                # 첫 줄만 — 홈은 훑는 자리다. 전부는 일 화면에서.
                 "text": plan["text"].splitlines()[0],
             })
     found.sort(key=lambda item: item["date"], reverse=True)
@@ -691,7 +691,7 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             "overdue": overdue,
             "stale": stale,
             "stale_total": stale_total,
-            # 아직 확정하지 않은 정리 — 날짜를 가리지 않는다.
+            # 마무리하지 않은 정리 — 날짜를 가리지 않는다.
             # 건수는 자르기 전 수고, 목록은 앞의 몇 건이다 (TODO 82 와 같은 규칙).
             "drafts": drafts["total"],
             "drafts_overdue": drafts["overdue"],
@@ -699,18 +699,18 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
             # 마지막 진행일지에 적어 둔 계획 (TODO 112). 표시만 한다.
             "plans": plans,
             "plans_total": plans_total,
-            # 떠난 담당자가 남아 있는 끝나지 않은 과제 (TODO 122). 건수는 **과제 수**다.
+            # 떠난 담당자가 남아 있는 끝나지 않은 일 (TODO 122). 건수는 **일의 수**다.
             "owner_gaps": owner_gaps,
             "owner_gaps_total": owner_gaps_total,
             # 334 — 답하지 않은 지시사항(정리 이력에서 거르기를 켜야만 보이던 것)
             "feedback_open": reports_service.open_feedback_list(conn),
-            # 345 — 일지 속 남은 할 일(끝나지 않은 과제)
+            # 345 — 일지 속 남은 할 일(끝나지 않은 일)
             "open_tasks": _open_tasks(conn),
-            # 347 — 재검토일이 지난 보류 과제
+            # 347 — 재검토일이 지난 보류 일
             "hold_review": _hold_review(conn),
-            # 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 과제
+            # 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 일
             "budget_alerts": _budget_alerts(conn),
-            # 가정용 TODO 20 — 30일 안에 마감 · 시작하는 과제
+            # 가정용 TODO 20 — 30일 안에 마감 · 시작하는 일
             "upcoming": _upcoming(conn),
             # 365 — 답하지 않은 구성원의 완료 · 보류 요청
             "member_requests": _member_requests(conn),
@@ -722,10 +722,10 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
         # 가정용 TODO 18 — 달별 쓴 돈(진행일지의 쓴 돈)
         "spent_by_month": _spent_by_month(conn, year),
         "groups": _groups(conn, year),
-        # 과제 분류 넷 중 표로 세우는 둘 · 예산의 비용구분 (TODO 136)
+        # 일의 분류 넷 중 표로 세우는 둘 · 예산의 비용구분 (TODO 136)
         "natures": _classified(conn, year, "nature"),
         "categories": _classified(conn, year, "category"),
-        # 스마트과제가 아닌데 성격 · 분류가 적힌 과제 수 (TODO 229)
+        # 스마트과제가 아닌데 성격 · 분류가 적힌 일의 수 (TODO 229)
         "classified_outside": _classified_outside(conn, year),
         "effect_by_cost": _effect_by_cost(conn, year),
     }

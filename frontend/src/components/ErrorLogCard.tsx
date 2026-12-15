@@ -15,7 +15,7 @@ import IconTitle from "./IconTitle";
  * 기록은 `vault/.logs/error-YYYY-MM.log` 에 쌓인다. 그 파일을 탐색기로 찾아 열지 않고
  * 여기서 바로 정리, [복사] 한 번으로 통째로 전달할 수 있게 한다.
  *
- * 남는 것은 **동작과 오류 종류뿐**이고 과제 내용은 담기지 않는다 — 그래야 이 내용을
+ * 남는 것은 **동작과 오류 종류뿐**이고 일 내용은 담기지 않는다 — 그래야 이 내용을
  * 그대로 붙여 넣어 원인을 물어볼 수 있다.
  */
 export default function ErrorLogCard() {
@@ -97,7 +97,7 @@ export default function ErrorLogCard() {
 
       <CardIntro id="error-log">
         저장·삭제 같은 동작이 실패하면 여기에 남습니다. 남는 것은 <b>동작과 오류 종류뿐</b>이고
-        과제 내용은 담기지 않으므로, [복사]해서 그대로 전달하셔도 됩니다. {keepMonths}개월이
+        일 내용은 담기지 않으므로, [복사]해서 그대로 전달하셔도 됩니다. {keepMonths}개월이
         지난 기록은 자동으로 지워집니다.
       </CardIntro>
 

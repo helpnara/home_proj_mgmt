@@ -82,7 +82,7 @@ export default function BackupDownloadCard() {
     <div className="card backup-download" data-testid="backup-download">
       <IconTitle icon={Download}>전체 백업</IconTitle>
       <CardIntro id="full-backup">
-        모든 과제의 문서와 첨부를 zip 하나로 내려받습니다. 검색 색인처럼 다시 만들 수 있는 것은 빼고 원본만 담습니다.
+        모든 일의 문서와 첨부를 zip 하나로 내려받습니다. 검색 색인처럼 다시 만들 수 있는 것은 빼고 원본만 담습니다.
         누르면 서버가 먼저 zip 을 만들고(진행이 보입니다), 다 만들면 저절로 내려받습니다.
       </CardIntro>
       {estimate && (
