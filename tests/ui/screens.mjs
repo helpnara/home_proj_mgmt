@@ -651,7 +651,9 @@ async function main() {
 
   await check("정리 이력에서 연 정리는 정리 이력으로 돌아간다", async () => {
     await go("#/history");
-    await page.locator(".history-list a").first().click();
+    // 가정용 TODO 30 (기업용 462) — 줄을 누르면 그 자리에서 펼치고, 과제로는 [과제로 가기 →]
+    await page.locator(".history-list .report-peek-row").first().click();
+    await page.locator(".report-peek-body a.history-go").first().click();
     await page.waitForTimeout(900);
     equal((await backLabel()).trim(), "← 정리이력", "뒤로 가기 문구");
     await page.locator(".back").first().click();
@@ -684,7 +686,8 @@ async function main() {
     expect(page.url().includes("audience="), `조건이 주소에 없습니다: ${page.url()}`);
 
     // 정리를 열었다가 뒤로 가기 — 조건이 살아 있어야 한다
-    await page.locator(".history-list a").first().click();
+    await page.locator(".history-list .report-peek-row").first().click();   // 가정용 TODO 30 — 펼친 뒤 [과제로 가기 →]
+    await page.locator(".report-peek-body a.history-go").first().click();
     await page.waitForTimeout(900);
     await page.locator(".back").first().click();
     await page.waitForTimeout(900);
@@ -832,7 +835,8 @@ async function main() {
 
   await check("정리를 지정해 열면 그 자리로 데려간다 (맨 위로 덮어쓰지 않는다)", async () => {
     await go("#/history");
-    await page.locator(".history-list a").first().click();
+    await page.locator(".history-list .report-peek-row").first().click();   // 가정용 TODO 30 — 펼친 뒤 [과제로 가기 →]
+    await page.locator(".report-peek-body a.history-go").first().click();
     await page.waitForTimeout(1200);
     expect(await page.locator(".report-editor").count() > 0, "정리가 열리지 않았습니다");
     // 문서 자리로 데려가는 동작이 살아 있어야 한다 — 맨 위로 올려 버리면 안 된다.
