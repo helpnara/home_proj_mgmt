@@ -664,7 +664,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       onClick={() => setEditFold((now) => { const next = new Set(now); if (next.has(foldKey)) next.delete(foldKey); else next.add(foldKey); return next; })}>
                       {folded ? "▸" : "▾"} <b>{person.name}</b>
                     </button>
-                    {person.leader && <span className="tag leader-tag" title="구성원 목록의 관리자 — 서버 PC 가 아닌 곳에서 고친 것">관리자</span>}
+                    {person.leader && <span className="tag leader-tag" title="구성원 목록의 대표 — 다른 PC 에서 로그인해 고친 것">대표</span>}
                     <span className="muted">{seenPart ? "확인한 것" : "새로"} {total}줄 · {person.targets.length === 1 ? person.targets[0].title : `과제 ${person.targets.length}개`} · 마지막 {person.last.slice(5, 16).replace("T", " ")}</span>
                     {!seenPart && keys.length > 0 && (
                       <button type="button" className="ghost small" data-testid="edits-seen-person" onClick={() => markSeen(keys)}>이 사람 모두 확인</button>
@@ -1595,7 +1595,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       )}
       <div role="tabpanel" className={tab === "status" ? "home-panel home-panel-status" : "home-panel home-panel-todo"}>
         {/* 구성원 PC 의 [할 일] 은 내 할 일 (TODO 242) — 대표 PC 는 지금처럼 가족 중심 */}
-        {tab === "status" ? status : isMember() ? <MyWorkCard meta={meta} /> : todo}
+        {/* 가정용 TODO 31 — 이름으로 로그인한 가족(관리자 · 구성원)은 내 할 일(내 진행 과제 · 답할 메모 · 남긴 한 줄)을 위에, 가족 할 일을 아래에.
+            예전에는 기업용 팀원(member)에게만 내 할 일이 떠, 가족 로그인은 답할 메모를 볼 곳이 없었다 */}
+        {tab === "status" ? status : isMember() ? <MyWorkCard meta={meta} /> : (
+          <>
+            {getMe().login && getMe().role !== "viewer" && <MyWorkCard meta={meta} />}
+            {todo}
+          </>
+        )}
       </div>
     </section>
   );

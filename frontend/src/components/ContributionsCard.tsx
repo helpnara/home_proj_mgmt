@@ -37,7 +37,9 @@ type RetroKey = (typeof RETRO)[number]["key"];
 /** 지금의 나 — 구성원 PC 면 그 사람, 서버 PC 면 구성원 목록의 대표 */
 export function myName(meta: Meta): string {
   const me = getMe();
-  if (me.role === "member") return me.name;
+  // 가정용 TODO 31 — 이름으로 로그인했으면 그 사람이 나다. 예전에는 기업용 팀원(member)만 그렇게 보고,
+  // 로그인한 구성원 · 관리자는 모두 "대표"로 쳐서 엄마가 연 [담당과 역할]의 내 줄 · 돌아보기 양식이 대표 줄을 가리켰다
+  if (me.name && (me.login || me.role === "member")) return me.name;
   if (isManager(me)) return meta.leader || "";
   return "";
 }

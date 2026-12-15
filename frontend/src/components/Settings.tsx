@@ -336,7 +336,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
             <div className="card admin-only-note" data-admin-note>
               <IconTitle icon={Server}>서버 운영은 서버 PC 에서</IconTitle>
               <p className="hint">
-                지금은 <b>대표 PC</b> 로 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 대표 지정과 대표 PC 주소</b>는
+                지금은 <b>다른 PC 에서 관리자로 로그인</b>해 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 대표 지정</b>은
                 서버를 맡은 쪽(서버 PC 에서 연 화면 — 관리자)이 합니다. 전체 백업 내려받기 · 이전 버전 · 삭제 보관함은 여기서도 됩니다.
               </p>
             </div>
@@ -391,9 +391,9 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               주소 · 시각 · 끝점만 남습니다.
             </>
           ) : !isAdmin() ? (
-            <>대표 PC 로 접속 중입니다 — 공유 주소 · 오늘 접속 수는 서버 PC 의 이 자리에 보입니다.</>
+            <>다른 PC 에서 로그인해 접속 중입니다 — 공유 주소 · 오늘 접속 수는 서버 PC 의 이 자리에 보입니다.</>
           ) : (
-            <>구성원에게 읽기 전용으로 보여 주려면 <code>run.bat --share</code> 로 켜세요 (도움말 → "구성원에게 보여 주려면?").</>
+            <>가족이 다른 PC · 휴대폰에서 로그인해 함께 쓰려면 <code>run.bat --share</code> 로 켜세요 (도움말 → "다른 PC · 휴대폰에서 가족이 쓰려면?").</>
           )}
         </p>
         {/* 첨부 전체 용량 · 이전 버전 보관 실패 (TODO 204 · 206 ㉕) — 서버가 알려 줄 때만 선다 */}

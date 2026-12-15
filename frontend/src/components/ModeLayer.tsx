@@ -113,7 +113,7 @@ export default function ModeLayer() {
   }
   return (
     <div className="mode-band" role="status" data-testid="mode-band">
-      <b>체험 모드</b> — 연습용 가상 자료입니다(구성원 5명 · 과제 20건, 모두 지어낸 것). 마음껏 고치고 지워 보세요. 자동 백업 · 구성원 PC 접속은 꺼져 있습니다.
+      <b>체험 모드</b> — 연습용 가상 자료입니다(구성원 5명 · 과제 20건, 모두 지어낸 것). 마음껏 고치고 지워 보세요. 자동 백업 · 다른 PC 에서의 접속(로그인)은 꺼져 있습니다.
       <span className="mode-band-actions">
         <a href="#/help">사용법 보기</a>
         <button type="button" className="ghost small" onClick={() => window.confirm("체험 자료를 처음 상태로 되돌릴까요? 체험에서 고친 것은 모두 사라집니다.") && go({ mode: "demo", reset: true })}>처음 자료로 되돌리기</button>

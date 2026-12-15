@@ -45,7 +45,9 @@ class User:
     @property
     def key(self) -> str:
         """답 나눠 쓰기(readcache) · 로그의 열쇠 — 구성원은 사람마다 다른 답(자기 면담)을 받는다."""
-        return f"member:{self.name}" if self.role == MEMBER else self.role
+        # 가정용 TODO 31 — 이름으로 로그인한 가족도 사람마다(정리이력 [내 과제만] · 고친 것처럼 사람마다 다른 답이 있다).
+        # 예전에는 기업용 팀원만 사람별이라, 엄마의 [내 과제만] 답이 5초 안에 연 아이에게 그대로 갈 수 있었다
+        return f"{self.role}:{self.name}" if self.name and self.role in (MEMBER, LEADER, FAMILY, VIEWER) else self.role
 
     @property
     def manages(self) -> bool:

@@ -78,11 +78,12 @@ def _lines(since: datetime) -> list[dict[str, Any]]:
     return out
 
 
-def recent(conn: sqlite3.Connection, days: int = 7, role: str | None = "member") -> list[dict[str, Any]]:
+def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] | None = "member") -> list[dict[str, Any]]:
     """최근 며칠의 쓰기 — 새 것부터, 과제 이름을 붙여. 같은 사람 · 과제 · 무엇이 이어지면 한 줄로 묶어 횟수를 센다."""
     since = clock.now() - timedelta(days=days)
     # 파일은 오래된 것부터 쌓인다 — 뒤집은 뒤 시각으로 정렬하면 같은 초에 남은 것도 나중 것이 먼저 선다
-    items = [item for item in reversed(_lines(since)) if role is None or item.get("role") == role]
+    roles = (role,) if isinstance(role, str) else role   # 가정용 TODO 31 — 역할 여럿(구성원 · 관리자)
+    items = [item for item in reversed(_lines(since)) if roles is None or item.get("role") in roles]
     items.sort(key=lambda item: item.get("at", ""), reverse=True)
     titles: dict[str, str | None] = {}
     grouped: list[dict[str, Any]] = []

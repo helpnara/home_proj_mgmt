@@ -255,9 +255,11 @@ def test_leader_pc_has_team_rights_but_not_server_admin(team):
     # 관리자는 그대로 모두
     assert owner.put("/api/settings", json={"backup_keep": 9}).status_code == 200
 
-    # 팀장이 고친 것은 홈 "팀원이 고친 것" 에 섞이지 않는다 — 작성자는 팀장 이름
+    # 가정용 TODO 31 — 이름으로 로그인한 관리자가 고친 것도 다른 사람 홈의 "구성원이 고친 것" 에 든다(가족은 관리자도 자기 일을 한다).
+    # 고친 사람 자신의 홈에는 들지 않는다. 작성자는 그 사람 이름
     leader.post(f"/api/projects/{team['theirs']}/entries", json={"title": "팀장 PC 에서"})
-    assert all(item["name"] != "가팀원" for item in owner.get("/api/edits/recent").json()["items"])
+    assert any(item["name"] == "가팀원" for item in owner.get("/api/edits/recent").json()["items"])
+    assert all(item["name"] != "가팀원" for item in leader.get("/api/edits/recent").json()["items"])
     entries = owner.get(f"/api/projects/{team['theirs']}/entries").json()
     assert any(item.get("author") == "가팀원" for item in (entries["items"] if isinstance(entries, dict) else entries))
 

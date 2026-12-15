@@ -103,7 +103,7 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
       {(work.memos_open?.length ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답할 메모 {work.memos_open!.length}건</b> — 대표가 일지에 남긴 질문입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
+            <b>답할 메모 {work.memos_open!.length}건</b> — 가족이 내 과제 일지에 남긴 메모(질문)입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
           </p>
           <ul className="home-stale my-memos" data-testid="my-memos">
             {work.memos_open!.map((item) => (

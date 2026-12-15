@@ -6071,7 +6071,9 @@ async function main() {
     await input.click();
     await page.waitForTimeout(300);
     const shown = await page.locator(".combo-list li").count();
-    expect(shown >= field.opts, `고른 뒤 목록 ${shown} / ${field.opts}`);
+    // 태그처럼 고른 값을 목록에서 빼는 칸이 있다 — 연 그 순간의 목록 수와 견준다(고른 값 하나만 보이던 예전과 다름을 본다)
+    const now = await page.evaluate((id) => new Set([...(document.getElementById(id)?.querySelectorAll("option") ?? [])].map((o) => o.value).filter(Boolean)).size, field.id);
+    expect(shown >= 2 && shown >= now, `고른 뒤 목록 ${shown} / 지금 목록 ${now}`);
     await page.keyboard.press("Escape");
     await form.getByRole("button", { name: "취소" }).click();
   });

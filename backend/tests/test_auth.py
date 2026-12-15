@@ -232,3 +232,44 @@ def test_report_history_mine_filter(home):
     assert {item["project_id"] for item in mine["items"]} == {home["project"]}
     # 서버 PC 는 mine 을 듣지 않는다(전체)
     assert server.get("/api/reports?with_total=1&mine=1").json()["total"] == 2
+
+
+def test_family_member_writes_show_on_admin_home(home):
+    """가정용 TODO 31 — 엄마(구성원)가 다른 PC 에서 쓴 일지가 아빠(관리자) 홈의 "구성원이 고친 것" 에 뜬다(v119 사용자 확인: 안 떴다)."""
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    assert _login(kid, "아이", "kid-1234").status_code == 200
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    made = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "아이가 쓴 일지"})
+    assert made.status_code in (200, 201), made.text
+    # 서버 PC(관리자) · 엄마(관리자 로그인) 홈에 — 아이(구성원)가 쓴 줄
+    for viewer in (server, mom):
+        items = viewer.get("/api/edits/recent").json()["items"]
+        assert any(item["name"] == "아이" and item["action"].startswith("진행일지") for item in items), items
+    # 쓴 사람 자신의 홈에는 자기 줄이 없다
+    assert all(item["name"] != "아이" for item in kid.get("/api/edits/recent").json()["items"])
+
+
+def test_named_logins_do_not_share_cached_answers(home):
+    """가정용 TODO 31 — 답 나눠 쓰기(5초)의 열쇠가 사람마다. 엄마의 [내 과제만] 답이 곧바로 연 아이에게 가지 않는다."""
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    kid_project = server.post("/api/projects", json={"title": "아이 일", "owners": ["아이"], "status": "in_progress"}).json()["id"]
+    for pid in (home["project"], kid_project):
+        draft = server.post(f"/api/projects/{pid}/reports/draft", json={"report_date": "2026-11-03", "audience": "가족회의"}).json()
+        server.post(f"/api/reports/{draft['id']}/freeze")
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    assert _login(kid, "아이", "kid-1234").status_code == 200
+    mine_mom = mom.get("/api/reports?with_total=1&mine=1").json()
+    mine_kid = kid.get("/api/reports?with_total=1&mine=1").json()   # 같은 주소 · 5초 안
+    assert {i["project_id"] for i in mine_mom["items"]} == {home["project"]}
+    assert {i["project_id"] for i in mine_kid["items"]} == {kid_project}
+
+
+def test_my_work_lists_memos_from_others_only(home):
+    """가정용 TODO 31 — 내 과제 일지에 **다른 가족이** 남긴 메모만 "답할 메모"(내가 남긴 것은 빼고). 구성원 로그인도 내 할 일을 받는다."""
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    assert _login(kid, "아이", "kid-1234").status_code == 200
+    entry = mom.post(f"/api/projects/{home['project']}/entries", json={"title": "견적 받음", "body": "## 내용\n\n둘 받음\n"}).json()
+    assert kid.post(f"/api/entries/{entry['id']}/memo", json={"text": "얼마였어요?"}).status_code in (200, 201)
+    work = mom.get("/api/projects/my-work").json()
+    assert work["name"] == "엄마" and [m["memo"] for m in work["memos_open"]] == ["얼마였어요?"]
