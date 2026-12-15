@@ -288,6 +288,8 @@ export default function App() {
       api.meta()
         .then((loaded) => setMeta((now) => (now && JSON.stringify(now) === JSON.stringify(loaded) ? now : loaded)))
         .catch(() => undefined);
+      // 가정용 TODO 30 (기업용 463) — 이름으로 로그인한 화면의 "내 과제 · 참여 과제"도 다시 받는다(그사이 맡거나 넘겨준 과제)
+      api.me().then((who) => { if (who) setMe(who); }).catch(() => undefined);
     };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);

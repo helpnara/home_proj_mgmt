@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { MutableRefObject } from "react";
 import { api } from "../api";
 import { projectLink } from "../nav";
@@ -32,6 +32,12 @@ export default function SearchPreview({ term, active, onClose, keys }: {
   const [total, setTotal] = useState(0);
   const [pick, setPick] = useState(-1);
   useEffect(() => setPick(-1), [items]);
+  // 460 — ↑↓ 로 고른 줄이 늘 보이게 목록을 따라 굴린다(높이 360 안에서 넘치는 줄 · 맨 끝 "전체 결과 보기"가 안 보인 채 골라졌다)
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pick < 0) return;
+    boxRef.current?.querySelector(".picked")?.scrollIntoView({ block: "nearest" });
+  }, [pick]);
   const allHref = `#/search?q=${encodeURIComponent(term.trim())}`;
   const shown = active && items ? items : null;
   useEffect(() => {
@@ -76,7 +82,7 @@ export default function SearchPreview({ term, active, onClose, keys }: {
 
   if (!active || !items) return null;
   return (
-    <div className="search-preview" role="listbox" aria-label="검색 미리보기" data-testid="search-preview"
+    <div ref={boxRef} className="search-preview" role="listbox" aria-label="검색 미리보기" data-testid="search-preview"
       onMouseDown={(event) => event.preventDefault() /* 칸의 포커스를 지킨다 — 누르면 그곳으로 */}>
       {items.length === 0 ? (
         <p className="muted">일치하는 것이 없습니다 — 띄어쓰기 없이 · 초성(ㄱㄴ)으로도 찾습니다.</p>

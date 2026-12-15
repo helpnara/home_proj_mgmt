@@ -1,3 +1,4 @@
+import ReportPeek from "./ReportPeek";
 import TitleIcon from "./TitleIcon";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useState, useMemo } from "react";
@@ -261,24 +262,25 @@ export default function ReportHistory({ meta, query }: Props) {
       <ol className="history-list">
         {items?.map((item) => (
           <li key={item.id} className={[item.frozen ? "frozen" : "draft", mineClass(item.project_id)].filter(Boolean).join(" ")}>
-            {/* 정리 문서를 바로 열어 준다 — 찾는 이유가 대개 "그때 뭐라고 썼더라" 이기 때문 */}
-            <a href={projectLink(item.project_id, { report: item.id })}>
-              <span className="history-date">{item.report_date}</span>
-              <span className="history-main">
-                <span className="history-project">
-                  <span className="project-id">{item.project_id}</span> {item.project_title}
-                  <MineTag id={item.project_id} />
+            {/* 가정용 TODO 30 (기업용 462) — 누르면 그 자리에서 펼쳐 본문 · 받은 부탁을 읽는다. 여럿을 함께 펼쳐 견줄 수 있고, 과제로는 [과제로 가기] */}
+            <ReportPeek reportId={item.id} rowClassName="history-row" goHref={projectLink(item.project_id, { report: item.id })}
+              summary={<>
+                <span className="history-date">{item.report_date}</span>
+                <span className="history-main">
+                  <span className="history-project">
+                    <span className="project-id">{item.project_id}</span> {item.project_title}
+                    <MineTag id={item.project_id} />
+                  </span>
+                  <span className="history-excerpt">{item.excerpt || "(본문 없음)"}</span>
                 </span>
-                <span className="history-excerpt">{item.excerpt || "(본문 없음)"}</span>
-              </span>
-              <span className="history-side">
-                {item.audience && <span className="history-audience">{item.audience}</span>}
-                {item.feedback_open && <span className="tag feedback-tag">부탁 답 안 함</span>}
-                <span className="muted">
-                  {item.frozen ? "확정" : "작성 중"} · 진행일지 {item.entry_count}건
+                <span className="history-side">
+                  {item.audience && <span className="history-audience">{item.audience}</span>}
+                  {item.feedback_open && <span className="tag feedback-tag">부탁 답 안 함</span>}
+                  <span className="muted">
+                    {item.frozen ? "확정" : "작성 중"} · 진행일지 {item.entry_count}건
+                  </span>
                 </span>
-              </span>
-            </a>
+              </>} />
           </li>
         ))}
       </ol>

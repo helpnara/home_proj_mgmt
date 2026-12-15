@@ -283,7 +283,8 @@ export const api = {
       "/api/settings/defaults",
     ),
   /** 이 정리를 AI 에게 넘길 글. **서버가 AI 를 부르지는 않는다** (TODO 71). */
-  aiPrompt: (reportId: number) => request<{ text: string }>(`/api/reports/${reportId}/ai-prompt`),
+  // 가정용 TODO 30 (기업용 462) — past: 이 과제의 지난 확정 정리 몇 건을 함께(최근 것부터)
+  aiPrompt: (reportId: number, past = 3) => request<{ text: string }>(`/api/reports/${reportId}/ai-prompt?past=${past}`),
   people: () => request<{ people: Person[]; unregistered: { name: string; used: number }[] }>("/api/people"),
   // 오늘 바깥에서 접속한 주소 (TODO 233)
   peopleVisitors: () => request<{ items: Visitor[] }>("/api/people/visitors"),

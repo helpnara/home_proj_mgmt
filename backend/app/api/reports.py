@@ -57,6 +57,9 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
     }
     if with_body:
         data["body"] = row["body"]
+        # 462 — 보고이력에서 펼쳐 볼 때 본문 속 그림 · 첨부 경로(과제 폴더)
+        found = conn.execute("SELECT dir_name FROM project WHERE id = ?", (row["project_id"],)).fetchone()
+        data["project_dir"] = found["dir_name"] if found else None
     return data
 
 
@@ -261,15 +264,15 @@ def upload_report_attachment(
 
 
 @router.get("/api/reports/{report_id}/ai-prompt")
-def ai_prompt(report_id: RowId, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """이 정리를 AI 에게 넘길 글 한 덩이. **여기서 AI 를 부르지는 않는다** (TODO 71).
+def ai_prompt(report_id: RowId, past: int = Query(3, ge=0, le=10), conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """이 정리를 AI 에게 넘길 글 한 덩이. **여기서 AI 를 부르지는 않는다** (TODO 71). past — 지난 확정 정리 몇 건(가정용 TODO 30).
 
     만들어 주기만 하고, 어디에 붙여넣을지는 사람이 정한다.
     """
     from ..services import ai_prompt as prompt_svc
 
     try:
-        return {"text": prompt_svc.build(conn, report_id)}
+        return {"text": prompt_svc.build(conn, report_id, past), "past": past}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="정리를 찾을 수 없습니다.") from exc
 

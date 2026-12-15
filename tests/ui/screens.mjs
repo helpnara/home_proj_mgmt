@@ -6041,6 +6041,58 @@ async function main() {
     }
   });
 
+  console.log("\n[가정용 30] 기업용 455 ~ 467 — 고르기 입력 · 정리이력 펼쳐 읽기 · [가+] 컨트롤 높이");
+  await check("자동완성 칸에 값을 고른 뒤에도 ▾ 로 목록 전체가 보임 (기업용 459)", async () => {
+    await go("#/projects");
+    await page.getByRole("button", { name: "과제 추가" }).first().click();
+    const form = page.locator(".project-form");
+    await form.waitFor({ timeout: 8000 });
+    const field = await page.evaluate(() => {
+      const inputs = [...document.querySelectorAll(".project-form input[list], .project-form input[data-combo-list]")];
+      for (const el of inputs) {
+        const id = el.getAttribute("list") || el.getAttribute("data-combo-list");
+        const opts = id ? document.getElementById(id)?.querySelectorAll("option").length ?? 0 : 0;
+        if (opts >= 2) { el.setAttribute("data-test-combo", "1"); return { id, opts }; }
+      }
+      return null;
+    });
+    expect(field, "목록이 둘 이상인 자동완성 칸");
+    const input = form.locator("[data-test-combo]");
+    const first = await page.evaluate((id) => document.getElementById(id).querySelector("option").value, field.id);
+    await input.click();
+    await input.fill(first);
+    await page.keyboard.press("Tab");
+    await input.click();
+    await page.waitForTimeout(300);
+    const shown = await page.locator(".combo-list li").count();
+    expect(shown >= field.opts, `고른 뒤 목록 ${shown} / ${field.opts}`);
+    await page.keyboard.press("Escape");
+    await form.getByRole("button", { name: "취소" }).click();
+  });
+
+  await check("정리이력 줄을 누르면 그 자리에서 펼쳐 읽고 [닫기] · [과제로 가기] (기업용 462)", async () => {
+    await go("#/history");
+    const row = page.locator(".report-peek-row").first();
+    await row.waitFor({ timeout: 8000 });
+    await row.click();
+    await page.locator(".report-peek-body").first().waitFor({ timeout: 8000 });
+    expect(await page.locator(".report-peek-body a.history-go").count() > 0, "과제로 가기");
+    await page.locator(".report-peek-body").first().getByRole("button", { name: "닫기" }).click();
+    await page.waitForTimeout(300);
+    equal(await page.locator(".report-peek-body").count(), 0, "닫힘");
+  });
+
+  await check("[가+] 를 켜면 고르기 상자 · 단추도 36 → 40 (기업용 456)", async () => {
+    await go("#/projects");
+    const select = page.locator(".filters select").first();
+    await select.waitFor({ timeout: 8000 });
+    equal(Math.round((await select.boundingBox()).height), 36, "보통");
+    await page.locator("[data-testid=font-toggle]").click();
+    await page.waitForTimeout(300);
+    equal(Math.round((await select.boundingBox()).height), 40, "글자 크게");
+    await page.locator("[data-testid=font-toggle]").click();
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

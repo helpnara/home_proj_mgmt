@@ -96,3 +96,20 @@ def test_family_prompt_asks_for_clean_markdown():
     assert "- **결과**\n  - 000\n  - 000" in form
     for mark in ("○", "■", "\n—", "①"):
         assert mark not in form, mark
+
+
+def test_prompt_carries_past_frozen_reports(client):
+    """가정용 TODO 30 (기업용 462) — 같은 과제의 지난 **확정** 정리를 최근 것부터 past 건, 받은 부탁과 함께."""
+    project = _project(client, "보일러 교체")
+    old = _report(client, project["id"], date="2026-08-01", audience="가족회의")
+    client.patch(f"/api/reports/{old['id']}", json={"body": "## 지난 정리\n\n견적 둘 받음\n"})
+    client.post(f"/api/reports/{old['id']}/freeze")
+    draft_old = _report(client, project["id"], date="2026-08-15", audience="가족회의")   # 확정 안 함 → 빠짐
+    now = _report(client, project["id"], date="2026-09-08", audience="가족회의")
+    text = client.get(f"/api/reports/{now['id']}/ai-prompt").json()["text"]
+    assert "--- 지난 정리(최근 것부터)" in text and "### 2026-08-01 · 가족회의" in text and "견적 둘 받음" in text
+    assert "2026-08-15" not in text
+    none = client.get(f"/api/reports/{now['id']}/ai-prompt?past=0").json()["text"]
+    assert "지난 정리" not in none
+    assert client.get(f"/api/reports/{now['id']}/ai-prompt?past=11").status_code == 422
+    assert draft_old["id"]

@@ -484,6 +484,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           담당자 (여러 명은 쉼표로)
           <input
             list="owner-options"
+            data-combo="multi"
             value={form.owners}
             onChange={(event) => update("owners", event.target.value)}
             placeholder="예: 김민호, 이수진"
@@ -558,6 +559,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                 />
                 <input
                   list="partner-person-options"
+                  data-combo="multi"
                   value={row.people}
                   onChange={(event) => setPartner(index, "people", event.target.value)}
                   placeholder="담당자 (여러 명은 쉼표로)"

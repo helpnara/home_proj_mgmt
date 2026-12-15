@@ -247,6 +247,8 @@ export interface Report {
   feedback?: string | null;
   /** 지시에 답한 날. 비어 있으면 아직 답하지 않은 지시다. */
   feedback_done?: string | null;
+  /** 462 — 과제 폴더(본문 속 그림 · 첨부 경로) */
+  project_dir?: string | null;
 }
 
 export interface ReportCandidate {

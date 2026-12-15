@@ -296,7 +296,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 64px; }
 .form-row { display: flex; gap: 12px; margin-top: 10px; }
 .form-row label { flex: 1; }
 .form-row label.grow { flex: 2; }
-.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* 464 — 단추 옆 글자(파일명 · 글자 수 · 안내)도 단추와 같은 세로 가운데. 전에는 글자 칸이 단추 높이로 늘어나 글자가 위에 붙었다 */
+.form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; }
 .form-error { color: var(--danger); }
 .project-form { margin-top: 8px; }
 .hint { color: var(--muted); font-size: var(--fs-xs); }
@@ -877,7 +878,7 @@ html:has(:is(.app-header, .bulk-bar, .exp-actionbar) :focus) { scroll-padding-to
   color: var(--text);
 }
 .history-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.history-list a {
+.history-list .history-row {
   display: flex;
   gap: 12px;
   align-items: baseline;
@@ -890,9 +891,9 @@ html:has(:is(.app-header, .bulk-bar, .exp-actionbar) :focus) { scroll-padding-to
   text-decoration: none;
 }
 /* 확정된 보고와 작성 중인 초안은 성격이 다르다. 왼쪽 띠로 구분한다. */
-.history-list li.frozen a { border-left-color: var(--accent); }
-.history-list li.draft a { border-left-color: var(--warn); }
-.history-list a:hover { background: var(--accent-soft); }
+.history-list li.frozen .history-row { border-left-color: var(--accent); }
+.history-list li.draft .history-row { border-left-color: var(--warn); }
+.history-list .history-row:hover { background: var(--accent-soft); }
 .history-date { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
 .history-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .history-project { font-weight: 500; }
@@ -2933,8 +2934,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .dict-tools { display: flex; gap: 8px; align-items: center; }
 .dict-search { flex: 1; min-width: 0; }
 .dict-axes { display: flex; flex-wrap: wrap; gap: 6px; }
-.dict-axes .chip { padding: 2px 10px; min-height: 26px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
-.dict-axes .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.dict-axes .chip { padding: 2px 10px; min-height: var(--control-h-sm); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
 .dict-axes .chip b { color: var(--muted); font-weight: 500; margin-left: 2px; }
 .dict-list { list-style: none; margin: 0; padding: 2px; max-height: 380px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .dict-item + .dict-item { border-top: 1px solid var(--border); }
@@ -3025,9 +3025,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .cleanup-progress b { color: var(--accent); }
 .cleanup-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 8px; }
 .cleanup-tools .dict-search { max-width: 260px; }
-.cleanup-tools .chip, .cleanup-actions .chip { padding: 3px 10px; min-height: 28px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); font-weight: 500; color: var(--text); }
-.cleanup-tools .chip.on, .cleanup-actions .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--accent-soft); }
-.cleanup-actions .chip.on.danger { border-color: var(--danger); color: var(--danger); background: var(--danger-50); }
+.cleanup-tools .chip, .cleanup-actions .chip { padding: 3px 10px; min-height: var(--control-h-sm); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); font-weight: 500; color: var(--text); }
 .cleanup-actions .ai-chip { border-style: dashed; border-color: var(--ai-300, var(--accent)); }
 .cleanup-bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
 .cleanup-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); max-height: 560px; overflow-y: auto; }
@@ -3907,7 +3905,6 @@ input.task-box:disabled { cursor: default; }
 .ts-map-head h3 { margin: 0; font-size: var(--fs-md); }
 .ts-map-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .ts-map-chips .chip { padding: 1px 9px; min-height: 24px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); color: var(--muted); }
-.ts-map-chips .chip.on { background: var(--neutral-800); border-color: var(--neutral-800); color: var(--neutral-0); }
 .ts-map-plot { position: relative; width: 100%; }
 .ts-map-plot svg { display: block; }
 .ts-map-now { fill: var(--primary-50); }
@@ -3962,8 +3959,7 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 /* 407 — 역량 사전: 중분류가 빈 역량 알림 · 줄 딱지 · 제안 칩 */
 .dict-nogroup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warning-500); background: var(--warning-50); border-radius: var(--radius); font-size: var(--fs-sm); }
 .dict-nogroup-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.dict-nogroup-actions .chip { padding: 2px 10px; min-height: 26px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
-.dict-nogroup-actions .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.dict-nogroup-actions .chip { padding: 2px 10px; min-height: var(--control-h-sm); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
 .dict-nogroup-tag { flex: none; padding: 0 6px; border-radius: var(--radius-control); background: var(--warning-100); color: var(--warning-700); font-size: var(--fs-xs); }
 .dict-group-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: var(--fs-xs); }
 .dict-group-suggest .chip { padding: 2px 10px; min-height: 26px; border: 1px dashed var(--accent); border-radius: var(--radius-pill); background: var(--card); color: var(--accent); }
@@ -3982,8 +3978,7 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
 .skill-tag-browser-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .skill-tag-browser-head .ghost { margin-left: auto; }
 .skill-tag-axes, .skill-tag-chips, .skill-tag-close { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; }
-.skill-tag-browser .chip { padding: 2px 10px; min-height: 26px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
-.skill-tag-browser .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.skill-tag-browser .chip { padding: 2px 10px; min-height: var(--control-h-sm); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-xs); }
 .skill-tag-group { margin: 2px 0; }
 .skill-tag-group-head { font-size: var(--fs-sm); font-weight: 600; }
 /* 410 — 경험 상세 단추 줄: 화면 위에 붙어 내려가도 보인다. [저장] · [확정하기] | [지우기] */
@@ -4065,7 +4060,9 @@ svg .ts-st-gone, svg .ts-st-idle { fill: var(--neutral-500); }
  * 제목 · 링크 · 표 머리 · 딱지 · 거르기 칩 · 목록 줄을 한 모양으로. 색은 모두 토큰. */
 /* 링크 — 브라우저 기본 파랑 · 보라(방문)가 설명 줄 곳곳에 남아 있었다 */
 a { color: var(--accent-strong); }
-a:visited { color: var(--accent-strong); }
+/* 460 — 가 본 링크 규칙은 세기 0 으로. a:visited(0,1,1)가 "주변 글자색을 그대로"(.plain-link 등 0,1,0)를 이겨
+   보고대상 · 목록의 과제 이름이 **열어 본 것만 파랗게** 바뀌었다. 이제 링크마다 정한 색이 늘 이기고, 열어 봤든 아니든 같은 색 */
+:where(a:visited) { color: var(--accent-strong); }
 /* 화면 제목 — 목록 화면(28 보통)과 상세 화면(24 굵게)이 달랐다 → 모두 24 굵게 */
 main h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.01em; }
 /* 카드 · 묶음 제목 — 기본값(21px · 16.38px)이 섞여 있었다 → 16 굵게 */
@@ -4245,3 +4242,87 @@ label:has(> input[type=checkbox], > input[type=radio]):not(.task-item):not(:has(
 label:is(.check-label, .checkbox, .auto-save):has(> input[type=checkbox]),
 :is(.filters, .toolbar, .card-tools, .card-head, .month-card-head, .entry-actions, .form-actions, .history-filters) label:has(> input[type=checkbox], > input[type=radio]) {
   display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+
+/* 가정용 TODO 30 (기업용 459) — 고르기 입력(combo.ts): 자동완성 목록이 붙은 칸은 오른쪽에 ▾ — 누르면 글이 있어도 목록 전체 */
+input[list], input[data-combo-list] {
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.combo-list {
+  position: fixed; z-index: 30; margin: 0; padding: 4px 0; list-style: none;
+  max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-md, var(--shadow-4)); font-size: var(--fs-sm);
+}
+.combo-list li { padding: 6px 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.combo-list li:hover, .combo-list li.active { background: var(--primary-50); color: var(--primary-600); }
+.combo-list li.current { font-weight: 600; }
+.combo-list li.current::after { content: " ✓"; color: var(--primary-500); }
+/* 가정용 TODO 30 (기업용 461) — 크롬이 자동완성 칸에 마우스를 올리면 자기 화살표를 하나 더 그렸다(우리 ▾ 와 둘). 날짜 칸의 달력 단추는 list 가 없어 그대로 */
+input[list]::-webkit-calendar-picker-indicator, input[data-combo-list]::-webkit-calendar-picker-indicator { display: none !important; }
+
+/* 가정용 TODO 30 (기업용 462) — 정리 펼쳐 보기(ReportPeek): 줄은 단추지만 모양은 전의 목록 줄 그대로(왼쪽 정렬 · 흰 바탕 · 왼쪽 색 띠) */
+.report-peek-row { width: 100%; height: auto; min-height: 0; text-align: left; font: inherit; font-weight: 400; color: inherit; cursor: pointer; }
+.history-list .history-row { align-items: baseline; }
+.report-peek-caret { flex: none; align-self: center; margin-left: 4px; color: var(--muted); font-size: var(--fs-xs); }
+.report-peek.open > .report-peek-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--accent-soft); }
+.report-peek-body { padding: 12px 16px; border: 1px solid var(--border); border-top: 0; border-left: 3px solid var(--accent);
+  border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); }
+.history-list li.draft .report-peek-body { border-left-color: var(--warn); }
+.report-peek-body .markdown { max-height: 420px; overflow: auto; }
+.report-peek-feedback { margin: 10px 0 0; padding: 8px 10px; border-radius: var(--radius); background: var(--warning-50); font-size: var(--fs-sm); }
+.report-peek-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+/* 466 — 팀장 홈 "팀원이 고친 것": 사람 → 과제 두 단 · 종류 칩 · 확인한 것 접기 */
+.edit-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; }
+.home-edits.edit-people > li.edit-person { display: block; padding: 6px 0; }
+.edit-person-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.edit-target { margin: 4px 0 2px 18px; padding-left: 10px; border-left: 2px solid var(--border); }
+.edit-target-head { font-size: var(--fs-sm); }
+.edit-lines { list-style: none; margin: 2px 0 0; padding: 0; }
+.edit-lines > li.edit-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0; border-top: 0; font-size: var(--fs-sm); }
+.edit-lines > li.edit-line .edit-preview { flex-basis: 100%; }
+.edit-seen-toggle { margin-top: 6px; }
+
+/* 467 — 누르는 칩(button.chip)은 화면 어디서나 같은 두 모양: 안 눌림 = 흰 바탕 · 테두리, 눌림 = 채움(파랑) · 흰 글자 · ✓.
+   전에는 화면마다 달라(옅은 파랑 글자 · 검정 채움 · 표시 없음) 지금 무엇으로 걸렀는지 알기 어려웠다. 지우기 칩은 빨강 채움 */
+button.chip { border: 1px solid var(--border-strong); background: var(--surface); color: var(--neutral-800); font-weight: 500; }
+button.chip:hover { border-color: var(--accent); filter: none; }
+button.chip:is(.on, [aria-pressed="true"], [aria-selected="true"]) { background: var(--accent); border-color: var(--accent); color: var(--neutral-0); font-weight: 600; }
+button.chip:is(.on, [aria-pressed="true"], [aria-selected="true"])::before { content: "✓ "; }
+button.chip.on.danger { background: var(--danger); border-color: var(--danger); color: var(--neutral-0); }
+button.chip:is(.on, [aria-pressed="true"], [aria-selected="true"]) :is(b, .muted) { color: inherit; }
+.edit-kind-note { font-size: var(--fs-xs); color: var(--muted); }
+
+/* 468 — 과제접수 목록: 칸마다 정해 둔 폭(table-layout: fixed). 짧은 칸은 한 줄, 과제명만 남는 폭을 가진다.
+   이름 · 소속 · 분류 · 검토 담당은 한 줄 말줄임(마우스를 올리면 전체). 머리글도 한 줄 */
+.intake-table.fixed-cols { table-layout: fixed; width: 100%; }
+.intake-table.fixed-cols col.col-pick { width: 36px; }
+.intake-table.fixed-cols :is(th, td).pick-col { padding-left: 0; padding-right: 0; text-overflow: clip; }
+.intake-table.fixed-cols col.col-intake-id { width: 112px; }
+.intake-table.fixed-cols col.col-title { width: auto; }
+.intake-table.fixed-cols col.col-leader { width: 124px; }
+.intake-table.fixed-cols col.col-reviewers { width: 116px; }
+.intake-table.fixed-cols col.col-class { width: 168px; }
+.intake-table.fixed-cols col.col-priority { width: 76px; }
+.intake-table.fixed-cols col.col-precheck { width: 90px; }
+.intake-table.fixed-cols col.col-status { width: 72px; }
+.intake-table.fixed-cols col.col-received { width: 98px; }
+.intake-table.fixed-cols col.col-age { width: 70px; }
+.intake-table.fixed-cols col.col-logs { width: 52px; }
+.intake-table.fixed-cols col.col-effect { width: 92px; }
+.intake-table.fixed-cols > thead > tr > th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.intake-table.fixed-cols > tbody > tr > td:not(.fill-col), .intake-table.fixed-cols > tfoot > tr > :is(td, th) { white-space: nowrap; }
+.intake-table.fixed-cols td.clip { overflow: hidden; text-overflow: ellipsis; }
+.intake-table.fixed-cols td.fill-col { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 1279px) {
+  .intake-table.fixed-cols :is(col, th, td).c-class, .intake-table.fixed-cols :is(col, th, td).c-effect { display: none; }
+}
+.intake-table.fixed-cols .nowrap { white-space: nowrap; }
+/* 가정용 TODO 30 (기업용 456) — [가+] 글자 크게면 컨트롤도 함께 한 단계(36 → 40 · 28 → 32) — 글자가 커져도 칸 안에 넉넉히 */
+html.font-large { --control-h: 40px; --control-h-sm: 32px; }
+/* 가정용 TODO 30 — 고르기 상자 · 한 줄 입력 칸도 높이를 토큰에서(지금까지는 안쪽 여백으로 36 이 되었다) — [가+] 에 함께 40 */
+:is(select:not([multiple]):not([size]), input:is(:not([type]), [type=text], [type=search], [type=date], [type=number], [type=email], [type=password], [type=url], [type=tel], [type=month], [type=time])) {
+  box-sizing: border-box; height: var(--control-h); min-height: var(--control-h); }

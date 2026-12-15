@@ -121,9 +121,13 @@ DEFAULT_PREFIX = """========================================
 DEFAULT_SUFFIX = ""
 
 SEPARATOR = "--- 진행 내용 ---"
+# 가정용 TODO 30 (기업용 462) — 이 과제의 지난 확정 정리(최근 것부터). 흐름 · 말투를 잇고, 같은 말을 되풀이하지 않고, 받은 부탁에 답하게
+PAST_SEPARATOR = "--- 지난 정리(최근 것부터) — 흐름을 잇고 같은 말을 되풀이하지 말 것, 받은 부탁이 있으면 답하는 문장을 넣을 것 ---"
+PAST_DEFAULT = 3
+PAST_MAX = 10
 
 
-def build(conn: sqlite3.Connection, report_id: int) -> str:
+def build(conn: sqlite3.Connection, report_id: int, past: int = PAST_DEFAULT) -> str:
     """정리 문서 하나를 AI 에게 넘길 글 한 덩이로 만든다.
 
     본문은 **마크다운 그대로** 넣는다. 평문으로 눌러 담으면 표와 목록의 구조가
@@ -169,9 +173,34 @@ def build(conn: sqlite3.Connection, report_id: int) -> str:
         settings_service.ai_prompt_prefix(),
         "\n".join(facts),
         f"{SEPARATOR}\n{body}" if body else f"{SEPARATOR}\n(진행 내용이 비어 있습니다)",
+        _past_reports(conn, row, past),   # 가정용 TODO 30 (기업용 462) — 지난 확정 정리
         settings_service.ai_prompt_suffix(),
     ]
     return "\n\n".join(part for part in (p.strip() for p in parts) if part) + "\n"
 
 
-__all__ = ["build", "DEFAULT_PREFIX", "DEFAULT_SUFFIX", "SEPARATOR"]
+def _past_reports(conn: sqlite3.Connection, row, past: int) -> str:
+    """가정용 TODO 30 (기업용 462) — 같은 과제의 지난 **확정** 정리, 이 보고일 이전(같은 날이면 먼저 만든 것)부터 최근 순으로 `past` 건."""
+    if past <= 0:
+        return ""
+    rows = conn.execute(
+        "SELECT report_date, audience, body, feedback, feedback_done FROM report"
+        " WHERE project_id = ? AND id <> ? AND frozen_at IS NOT NULL"
+        "   AND (report_date < ? OR (report_date = ? AND id < ?))"
+        " ORDER BY report_date DESC, id DESC LIMIT ?",
+        (row["project_id"], row["id"], row["report_date"], row["report_date"], row["id"], min(past, PAST_MAX)),
+    ).fetchall()
+    if not rows:
+        return ""
+    blocks = []
+    for item in rows:
+        head = f"### {item['report_date']}" + (f" · {item['audience']}" if item["audience"] else "")
+        text = (item["body"] or "").strip() or "(본문 없음)"
+        feedback = ""
+        if item["feedback"] and str(item["feedback"]).strip():
+            feedback = f"\n받은 부탁: {str(item['feedback']).strip()}" + (" (답함)" if item["feedback_done"] else " (아직 답하지 않음)")
+        blocks.append(f"{head}\n{text}{feedback}")
+    return f"{PAST_SEPARATOR}\n\n" + "\n\n".join(blocks)
+
+
+__all__ = ["build", "DEFAULT_PREFIX", "DEFAULT_SUFFIX", "PAST_DEFAULT", "SEPARATOR"]
