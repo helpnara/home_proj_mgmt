@@ -102,7 +102,7 @@ def upload_to_project(
     """개요에 직접 붙이는 첨부.
 
     예산 산출 근거(엑셀·PPT)처럼 특정 진행일지가 아니라 **일 자체에 딸린 자료**를 위한 것이다.
-    진행일지·정리 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/일` 아래에 모은다.
+    진행일지·정리 첨부와 같은 폴더 체계를 쓰되, 날짜가 아니라 `assets/과제` 아래에 모은다.
     """
     dir_name = _dir_name(conn, project_id)  # 없는 일이면 여기서 404
     try:
@@ -111,7 +111,7 @@ def upload_to_project(
             project_id=project_id,
             filename=file.filename or "attachment",
             source=file.file,
-            bucket_rel="assets/일",
+            bucket_rel="assets/과제",
             doc_dir=svc.PROJECT_DOC_DIR,
             content_type=file.content_type,
         )

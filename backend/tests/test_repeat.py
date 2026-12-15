@@ -24,7 +24,7 @@ def test_finishing_a_repeat_project_makes_the_next_one_once(client):
     assert first["repeat"] == "1y"
     response = client.patch(f"/api/projects/{first['id']}", json={"status": "done", "completed_at": "2026-01-20"})
     assert response.status_code == 200, response.text
-    assert any("다음 번 과제" in warning for warning in response.json()["warnings"])
+    assert any("다음 번 일" in warning for warning in response.json()["warnings"])
 
     old = client.get(f"/api/projects/{first['id']}").json()
     next_id = old["repeat_next"]
@@ -89,7 +89,7 @@ def test_year_review_markdown(client):
     assert response.status_code == 200
     assert "attachment" in response.headers["content-disposition"]
     text = response.text
-    for piece in ("# 2026년 우리 가족 돌아보기", "## 한눈에", "**끝낸 과제** 1건", "## 끝낸 과제", "욕실 수리 ↻",
+    for piece in ("# 2026년 우리 가족 돌아보기", "## 한눈에", "**끝낸 일** 1건", "## 끝낸 일", "욕실 수리 ↻",
                   "## 달별 쓴 돈", "| 2월 | 40 |", "## 2027년에 다시 할 일 (반복)", "마감 2027-03-31"):
         assert piece in text, piece
     assert client.get("/api/year-review/20x6").status_code == 422
@@ -225,7 +225,7 @@ def test_old_files_are_read_and_saved_in_new_words(client):
     assert meta["nature"] == "매년 반복" and meta["repeat"] == "1y"
     # 옛 파일의 반복 과제를 완료하면 다음 번이 생긴다(파일에 repeat 가 없던 것도)
     done = client.patch(f"/api/projects/{made['옛5']}", json={"status": "done", "completed_at": "2026-01-20"}).json()
-    assert any("다음 번 과제" in w for w in done["warnings"])
+    assert any("다음 번 일" in w for w in done["warnings"])
 
 
 def test_choosing_repeat_links_previous_round_and_fills_year_end(client):
@@ -286,7 +286,7 @@ def test_links_survive_renumber_and_deleted_next_is_made_again(client):
     assert client.get(f"/api/projects/{first['id']}").json()["repeat_next"] is None
     client.patch(f"/api/projects/{first['id']}", json={"status": "in_progress"})
     response = client.patch(f"/api/projects/{first['id']}", json={"status": "done", "completed_at": "2026-01-21"})
-    assert any("다음 번 과제" in w for w in response.json()["warnings"])
+    assert any("다음 번 일" in w for w in response.json()["warnings"])
     again = client.get(f"/api/projects/{first['id']}").json()["repeat_next"]
     assert again and again != next_id
 

@@ -244,7 +244,7 @@ export default function MonthGrid({ year, from = "", to = "", marks = null, mark
             </div>
             <p className="hint">
               <b>확정된 정리만</b> 셉니다 — 초안은 아직 정리한 것이 아닙니다. 칸을 누르면 그 일의
-              그 정리가 열립니다. 줄은 <b>{year}년 번호의 일</b>과 <b>{year}년에 정리가 있었던 일</b>를
+              그 정리가 열립니다. 줄은 <b>{year}년 번호의 일</b>과 <b>{year}년에 정리가 있었던 일</b>을
               합친 것이라, 지난해 번호 일이라도 그해 정리했다면 함께 섭니다.
               한 줄이 통째로 비어 있으면 <b>그해 한 번도 정리하지 않은 일</b>입니다.
               {marking && (

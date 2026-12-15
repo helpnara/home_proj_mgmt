@@ -40,7 +40,7 @@ def test_reindex_endpoint_reports_projects(client):
     client.post("/api/projects", json={"title": "나"})
     assert client.post("/api/reindex").status_code == 200
     tasks = client.get("/api/running", params={"key": "reindex"}).json()["tasks"]
-    assert tasks and tasks[-1]["state"] == "done" and tasks[-1]["total"] >= 2 and tasks[-1]["phase"] == "과제 읽기"
+    assert tasks and tasks[-1]["state"] == "done" and tasks[-1]["total"] >= 2 and tasks[-1]["phase"] == "일 읽기"
 
 
 def test_project_export_zip_streams_from_disk_and_cleans_up(client):

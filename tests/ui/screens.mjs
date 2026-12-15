@@ -408,7 +408,7 @@ async function main() {
     expect(await page.locator(".diff-del").count() > 0, "삭제된 줄이 없습니다");
   });
 
-  await check("홈의 수를 누르면 그 조건의 우리집일으로 이어진다", async () => {
+  await check("홈의 수를 누르면 그 조건의 우리집일로 이어진다", async () => {
     // DESIGN 5.8 의 약속 — 이어지지 않는 수는 홈에 두지 않는다.
     await go("#/?tab=status");
     const stat = page.locator(".home-team .home-stat").first();
@@ -639,14 +639,14 @@ async function main() {
   /** 상세 화면의 뒤로 가기 문구. */
   const backLabel = () => page.locator(".back").first().innerText();
 
-  await check("함께 돌아볼 일에서 연 일은 함께 돌아볼 일으로 돌아간다", async () => {
+  await check("함께 돌아볼 일에서 연 일은 함께 돌아볼 일로 돌아간다", async () => {
     await go("#/reports");
     await page.locator(".grid tbody tr .plain-link").first().click();
     await page.waitForTimeout(700);
     equal((await backLabel()).trim(), "← 주간정리", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `함께 돌아볼 일으로 안 갔습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `함께 돌아볼 일로 안 갔습니다: ${page.url()}`);
   });
 
   await check("정리 이력에서 연 정리는 정리 이력으로 돌아간다", async () => {
@@ -671,7 +671,7 @@ async function main() {
     expect(page.url().includes("q=") && page.url().includes("search"), `검색 결과로 안 갔습니다: ${page.url()}`);
   });
 
-  await check("우리집일에서 연 일은 지금까지처럼 우리집일으로 돌아간다", async () => {
+  await check("우리집일에서 연 일은 지금까지처럼 우리집일로 돌아간다", async () => {
     await go("#/projects");
     await page.locator(".grid tbody tr").first().click();
     await page.waitForTimeout(700);
@@ -731,7 +731,7 @@ async function main() {
     equal((await backLabel()).trim(), "← 주간정리", "정리를 연 뒤 뒤로 가기");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `함께 돌아볼 일으로 안 갔습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `함께 돌아볼 일로 안 갔습니다: ${page.url()}`);
   });
 
   console.log("\n[2-3] 이번에 넣은 것 (TODO 50·51·54·55)");
@@ -964,10 +964,10 @@ async function main() {
     await go("#/projects");
     equal(await page.locator(".dash-list").count(), 0, "대시보드에 남은 함께 돌아볼 일 목록");
     const link = page.locator(".dash-mini.go");
-    expect(await link.count() > 0, "함께 돌아볼 일으로 가는 길이 없습니다");
+    expect(await link.count() > 0, "함께 돌아볼 일로 가는 길이 없습니다");
     await link.click();
     await page.waitForTimeout(700);
-    expect(page.url().includes("#/reports"), `함께 돌아볼 일으로 가지 않았습니다: ${page.url()}`);
+    expect(page.url().includes("#/reports"), `함께 돌아볼 일로 가지 않았습니다: ${page.url()}`);
   });
 
   console.log("\n[2-5] 안전망과 안내 (TODO 37-1·62·63)");
@@ -1086,9 +1086,9 @@ async function main() {
     const text = await page.locator("main").innerText();
     expect(text.includes("찾을 수 없습니다"), `안내가 없습니다: ${text.slice(0, 150)}`);
     expect(text.includes("번호가 바뀌었거나"), "번호 변경 안내가 없습니다");
-    await page.getByRole("link", { name: "우리집일으로" }).click();
+    await page.getByRole("link", { name: "우리집일로" }).click();
     await page.waitForTimeout(700);
-    expect(await page.locator(".grid").count() > 0, "우리집일으로 가지 않았습니다");
+    expect(await page.locator(".grid").count() > 0, "우리집일로 가지 않았습니다");
   });
 
   console.log("\n[2-6] 정리 마커 (TODO 35)");
@@ -1284,7 +1284,7 @@ async function main() {
 
   await check("이번에 새로 생긴 안내 글자도 읽힌다", async () => {
     await go("#/projects");
-    // 대시보드에서 함께 돌아볼 일으로 가는 길 — 연한 파랑 위의 파란 글씨라 위험한 조합이다.
+    // 대시보드에서 함께 돌아볼 일로 가는 길 — 연한 파랑 위의 파란 글씨라 위험한 조합이다.
     if (await page.locator(".dash-mini.go").count()) {
       const value = await contrastOf(".dash-mini.go");
       expect(value >= AA, `[함께 돌아볼 일 보기] ${value} < ${AA}`);
@@ -1483,7 +1483,7 @@ async function main() {
     });
   });
 
-  await check("초안이 없으면 함께 돌아볼 일으로 보내고 무엇을 할지 알려 준다", async () => {
+  await check("초안이 없으면 함께 돌아볼 일로 보내고 무엇을 할지 알려 준다", async () => {
     await clearDrafts();
     await go("#/projects");
     const link = page.locator(".report-reminder .reminder-go");

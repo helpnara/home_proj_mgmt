@@ -208,7 +208,7 @@ def test_entry_outside_the_project_period_is_kept_with_a_warning(client):
     project = make(client, status="done", start_date="2026-03-01", due_date="2026-06-30", completed_at="2026-06-30")
     early = client.post(f"/api/projects/{project['id']}/entries", json={"date": "2025-01-01", "title": "준비"})
     assert early.status_code == 201
-    assert early.json()["warnings"] == ["과제 기간(2026-03-01~2026-06-30) 밖의 날짜입니다."]
+    assert early.json()["warnings"] == ["이 일의 기간(2026-03-01~2026-06-30) 밖의 날짜입니다."]
     inside = client.post(f"/api/projects/{project['id']}/entries", json={"date": "2026-04-01", "title": "안"}).json()
     assert inside["warnings"] == []
     moved = client.patch(f"/api/entries/{inside['id']}", json={"date": "2026-08-01"}).json()
@@ -268,7 +268,7 @@ def test_title_check_finds_the_same_name_before_saving(client):
     assert client.get("/api/projects/title-check", params={"title": "수명 평가", "exclude": first["id"]}).json() == {"same": []}
     assert client.get("/api/projects/title-check", params={"title": ""}).json() == {"same": []}
     renamed = client.patch(f"/api/projects/{second['id']}", json={"title": "수명 평가"}).json()
-    assert renamed["warnings"] == [f"같은 이름의 과제가 이미 있습니다: {first['id']}"]
+    assert renamed["warnings"] == [f"같은 이름의 일이 이미 있습니다: {first['id']}"]
     untouched = client.patch(f"/api/projects/{second['id']}", json={"group": "소재"}).json()
     assert untouched["warnings"] == []
 
@@ -311,9 +311,9 @@ def test_titles_groups_and_bodies_have_limits(client):
         response = client.post("/api/projects", json={"title": "x", **payload})
         assert response.status_code == 400 and word in response.json()["detail"], response.text
 
-    refused({"title": "가" * 101}, "과제명")
-    refused({"title": "줄\n바꿈"}, "과제명")
-    refused({"title": "제어\x07문자"}, "과제명")
+    refused({"title": "가" * 101}, "일 이름")
+    refused({"title": "줄\n바꿈"}, "일 이름")
+    refused({"title": "제어\x07문자"}, "일 이름")
     refused({"group": "그" * 41}, "그룹")
     refused({"group": "a\nb"}, "그룹")
     refused({"body": "a\x00b"}, "본문")

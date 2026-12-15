@@ -70,7 +70,7 @@ def test_member_writes_entries_only_on_own_project_and_is_the_author(team):
     assert made.status_code == 201, made.text
     assert made.json()["author"] == "가팀원"  # 화면이 보낸 작성자가 아니라 그 사람
     other = member.post(f"/api/projects/{team['theirs']}/entries", json={"title": "남의 과제"})
-    assert other.status_code == 403 and "담당 과제만" in other.json()["detail"]
+    assert other.status_code == 403 and "담당 일만" in other.json()["detail"]
     assert viewer.post(f"/api/projects/{team['mine']}/entries", json={"title": "읽기"}).status_code == 403
     # 고치기 · 지우기는 본인이 쓴 것만
     entry_id = made.json()["id"]

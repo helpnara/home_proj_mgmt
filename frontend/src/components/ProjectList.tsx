@@ -244,7 +244,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
       <div className="page-head with-action">
         <div>
           <h1>우리집일</h1>
-          <p className="hint page-desc">일을 상태·속성·그룹·담당자·연도로 거르고 정렬합니다. 줄을 누르면 일 화면로 갑니다.</p>
+          <p className="hint page-desc">일을 상태·속성·그룹·담당자·연도로 거르고 정렬합니다. 줄을 누르면 일 화면으로 갑니다.</p>
         </div>
         {/* 화면의 주 단추는 머리줄 오른쪽 (TODO 308) */}
         <button onClick={() => setCreating(true)}>새 일 추가</button>

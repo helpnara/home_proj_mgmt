@@ -157,7 +157,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("이어지는 일", titled(_successors_of(conn, project["id"])) or None),
         ("접수", project["intake_id"]),
         ("등록", created),
-        ("정리", "별도 함께 돌아볼 일 아님" if project["no_report"] else None),
+        ("정리", "따로 정리하지 않는 일" if project["no_report"] else None),
     ]
     cell = lambda text: str(text).replace("|", "\\|").replace("\n", " ")  # noqa: E731
     lines = ["## 일의 정보", "", "| 항목 | 내용 |", "|---|---|"]
@@ -273,7 +273,7 @@ def merged_markdown(
             first_line = next((line for line in summary if line.strip() and not line.startswith("#")), "")
             files = _report_files(conn, report["id"])
             note = f" · 정리 자료: {', '.join(files)}" if files else ""
-            audience = f" · 함께 돌아볼 일: {report['audience']}" if report["audience"] else ""
+            audience = f" · 받는 사람: {report['audience']}" if report["audience"] else ""
             header += [
                 f"- **{report['report_date']}** {_report_label(report)} ({state}{audience}) — "
                 f"{first_line.lstrip('- ').strip()}{note}"

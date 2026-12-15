@@ -404,7 +404,7 @@ export default function ReportCandidates({ meta, query }: Props) {
             {grouped && !mineOnly && (index === 0 || isMine(visible[index - 1].id) !== isMine(item.id)) && (
               <tr className="candidate-group-row" data-testid={isMine(item.id) ? "group-mine" : "group-team"}>
                 <td colSpan={readonly ? 7 : 8}>
-                  {isMine(item.id) ? <>내 함께 돌아볼 일 <b>{mineCount}</b></> : <>가족 전체 <b>{ordered.length - mineCount}</b></>}
+                  {isMine(item.id) ? <>내가 돌아볼 일 <b>{mineCount}</b></> : <>가족 전체 <b>{ordered.length - mineCount}</b></>}
                 </td>
               </tr>
             )}

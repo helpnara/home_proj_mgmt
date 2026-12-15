@@ -108,7 +108,7 @@ def test_blank_project_title_on_update_is_400_and_folder_stays(client, vault_dir
     made = _project(client, "이름 그대로")
     response = client.patch(f"/api/projects/{made['id']}", json={"title": blank})
     assert response.status_code == 400
-    assert response.json()["detail"] == "과제명을 입력하세요."
+    assert response.json()["detail"] == "일 이름을 입력하세요."
     assert _project_dirs(vault_dir) == [f"{made['id']}-이름-그대로"]
     assert client.get(f"/api/projects/{made['id']}").json()["title"] == "이름 그대로"
 
@@ -270,7 +270,7 @@ def test_same_title_project_warns_but_is_created(client):
     assert first["warnings"] == []
     second = client.post("/api/projects", json={"title": " 중복 과제 "})
     assert second.status_code == 201
-    assert second.json()["warnings"] == [f"같은 이름의 과제가 이미 있습니다: {first['id']}"]
+    assert second.json()["warnings"] == [f"같은 이름의 일이 이미 있습니다: {first['id']}"]
     assert second.json()["id"] != first["id"]
 
 
@@ -287,8 +287,8 @@ def test_422_messages_are_korean_and_name_the_field(client):
 
     cases = [
         ({"title": "x", "owners": "홍길동"}, "담당자: 목록으로 보내야 합니다"),
-        ({"owners": []}, "과제명: 꼭 필요한 칸입니다"),
-        ({"title": 1}, "과제명: 글자로 적어 주세요"),
+        ({"owners": []}, "일 이름: 꼭 필요한 칸입니다"),
+        ({"title": 1}, "일 이름: 글자로 적어 주세요"),
         ({"title": "x", "owners": [1]}, "담당자: 글자로 적어 주세요"),
     ]
     for payload, expected in cases:

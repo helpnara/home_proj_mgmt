@@ -61,7 +61,7 @@ export default function ProjectDetail(props: Props) {
               </button>
             )}
             <a className="button-like primary-link" href="#/projects">
-              우리집일으로
+              우리집일로
             </a>
           </div>
         </div>
@@ -73,7 +73,7 @@ export default function ProjectDetail(props: Props) {
   const { editingSide } = v;
   return (
     <section className="project-detail">
-      {/* 온 곳이 주소에 실려 있으면 그리로, 없으면 지금까지처럼 우리집일으로. */}
+      {/* 온 곳이 주소에 실려 있으면 그리로, 없으면 지금까지처럼 우리집일로. */}
       <a className="back" href={backTarget(back).href}>
         ← {backTarget(back).label}
       </a>

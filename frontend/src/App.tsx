@@ -369,7 +369,7 @@ export default function App() {
             event.preventDefault();
             setPreviewOpen(false);
             const query = term.trim();
-            // 검색어를 비우고 누르면 검색을 그만두는 것이므로 우리집일으로 돌려보낸다.
+            // 검색어를 비우고 누르면 검색을 그만두는 것이므로 우리집일로 돌려보낸다.
             window.location.hash = query ? `#/search?q=${encodeURIComponent(query)}` : "#/projects";
           }}
         >

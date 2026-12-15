@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * 화면 이동 — 어디서 왔는지와 무엇을 걸러 놨는지를 **주소가 기억한다.**
  *
- * 일 화면로 들어오는 길은 다섯이다 (메인·함께 돌아볼 일·정리 이력·검색·우리집일).
+ * 일 화면으로 들어오는 길은 다섯이다 (메인·함께 돌아볼 일·정리 이력·검색·우리집일).
  * 그런데 나가는 길은 "우리집일" 하나뿐이라, 정리 이력에서 일을 열어 본 뒤에는
  * 메뉴를 다시 눌러 돌아가야 했다.
  *
@@ -42,7 +42,7 @@ const LABELS: Record<string, string> = {
 
 /**
  * 이 도구 안의 화면 주소 앞부분 (TODO 293). 이름표가 없는 화면에서 왔어도 이 안이면 **그 주소 그대로** 돌아간다 —
- * 예전에는 모르는 화면이면 모두 우리집일으로 보내, "들어갔다 돌아오면 다른 곳" 이 됐다.
+ * 예전에는 모르는 화면이면 모두 우리집일로 보내, "들어갔다 돌아오면 다른 곳" 이 됐다.
  */
 const KNOWN_SCREENS = ["projects", "roadmap", "reports", "history", "settings", "help", "search"];
 
@@ -76,7 +76,7 @@ export function queryOf(location: string): URLSearchParams {
 }
 
 /**
- * 일 화면로 가는 주소. 지금 화면을 `back` 에 실어 보낸다.
+ * 일 화면으로 가는 주소. 지금 화면을 `back` 에 실어 보낸다.
  *
  * 이미 상세 화면에 있을 때(정리 문서 열기 등)는 **그 화면의 back 을 그대로 물려준다.**
  * 그러지 않으면 상세 → 상세로 이어질 때 되돌아갈 곳이 상세 자신이 되어 제자리를 맴돈다.
@@ -122,14 +122,14 @@ export function screenLink(
   return `#/${screen}${text ? `?${text}` : ""}`;
 }
 
-/** 우리집일으로 가는 주소 — 가장 많이 쓰는 길이라 이름을 따로 둔다. */
+/** 우리집일로 가는 주소 — 가장 많이 쓰는 길이라 이름을 따로 둔다. */
 export function listLink(params: Record<string, string | number | undefined> = {}): string {
   return screenLink("projects", params);
 }
 
 /** 뒤로 가기가 가리킬 곳과 거기에 쓸 문구. */
 export function backTarget(back: string | null | undefined): { href: string; label: string } {
-  // 어디서 왔는지 모르면 우리집일으로 보낸다. 홈이 아니라 목록인 이유는,
+  // 어디서 왔는지 모르면 우리집일로 보낸다. 홈이 아니라 목록인 이유는,
   // 일 화면를 여는 길이 대부분 목록이기 때문이다.
   if (!back) return { href: "#/projects", label: "우리집일" };
   const path = back.split("?")[0].replace(/\/$/, "");
@@ -142,7 +142,7 @@ export function backTarget(back: string | null | undefined): { href: string; lab
   if (path.startsWith("projects/")) return { href: `#/${back}`, label: "일" };
   const label = LABELS[path];
   if (label === undefined) {
-    // 이 도구 안의 주소면 그대로 돌아간다 (TODO 293). 정말 모르는 주소(손으로 고친 것)만 우리집일으로.
+    // 이 도구 안의 주소면 그대로 돌아간다 (TODO 293). 정말 모르는 주소(손으로 고친 것)만 우리집일로.
     if (KNOWN_SCREENS.some((prefix) => path === prefix.replace(/\/$/, "") || path.startsWith(prefix))) return { href: `#/${back}`, label: "이전 화면" };
     return { href: "#/projects", label: "우리집일" };
   }

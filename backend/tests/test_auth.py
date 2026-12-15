@@ -288,7 +288,7 @@ def test_family_news_carries_entry_titles_and_new_projects(home):
     assert [(e["title"], e["spent"]) for e in added["entries"]] == [("축의금 정리", 15.0)]
     edited = next(item for item in items if item["action"] == "진행일지 수정")
     assert edited["entries"][0]["id"] == made["id"]
-    assert any(item["action"] == "과제 추가" and item["project_id"] == new_project and item["name"] == "아이" for item in items)
+    assert any(item["action"] == "새 일 추가" and item["project_id"] == new_project and item["name"] == "아이" for item in items)
     # 서버 PC 가 만든 과제는 소식에 들지 않는다
     mine = server.post("/api/projects", json={"title": "서버 PC 에서 만든 과제"}).json()["id"]
     assert all(item["project_id"] != mine for item in server.get("/api/edits/recent").json()["items"])

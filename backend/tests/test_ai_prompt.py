@@ -92,7 +92,7 @@ def test_family_prompt_asks_for_clean_markdown():
     from app.services.ai_prompt import DEFAULT_PREFIX
 
     form = DEFAULT_PREFIX[DEFAULT_PREFIX.index("[쓰는 꼴"):]
-    assert "# 이번 주 한 일" in form and "## 과제 이름" in form
+    assert "# 이번 주 한 일" in form and "## 일 이름" in form
     assert "- **결과**\n  - 000\n  - 000" in form
     for mark in ("○", "■", "\n—", "①"):
         assert mark not in form, mark

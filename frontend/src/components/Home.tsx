@@ -571,7 +571,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           const by = (item: EditItem) => (many ? ` (${item.name})` : "");
           const out: { key: string; text: ReactNode; item: EditItem }[] = [];
           const fresh = new Set<number>();
-          for (const item of group.items) if (item.action === "새 일 추가") out.push({ key: `p${item.at}`, text: <><b>새 일</b>로 만듦{by(item)}</>, item });
+          for (const item of group.items) if (item.action === "새 일 추가" || item.action === "과제 추가") out.push({ key: `p${item.at}`, text: <><b>새 일</b>로 만듦{by(item)}</>, item });
           for (const item of group.items) {
             if (item.action !== "진행일지 추가") continue;
             const entries = item.entries ?? [];
@@ -600,7 +600,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           once("개요 수정", "개요 고침");
           once("역할 · 회고 수정", "돌아보기 적음");
           once("진행일지 삭제", "일지 지움");
-          const known = new Set(["새 일 추가", "진행일지 추가", "진행일지 수정", "첨부 올리기", "개요 수정", "역할 · 회고 수정", "진행일지 삭제"]);
+          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "첨부 올리기", "개요 수정", "역할 · 회고 수정", "진행일지 삭제"]);
           for (const action of new Set(group.items.filter((item) => !known.has(item.action)).map((item) => item.action))) once(action, action);
           return out;
         };
@@ -864,7 +864,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {/* 가정용 TODO 13 — 예산을 거의 다 쓴 일(80% 넘음, 끝나지 않은 것) */}
       {(week.budget_alerts?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
-          <p className="hint"><b>예산을 거의 다 쓴 일 {week.budget_alerts!.total}건</b> 쓴 돈이 예산의 80% 를 넘은 진행 중 일입니다. 더 쓸 일이 남았는지 보세요.</p>
+          <p className="hint"><b>예산을 거의 다 쓴 일 {week.budget_alerts!.total}건</b> 쓴 돈이 예산의 80% 를 넘은 진행 중인 일입니다. 더 쓸 일이 남았는지 보세요.</p>
           <ul className="home-stale home-budget-alerts" data-testid="home-budget-alerts">
             {week.budget_alerts!.items.map((item) => (
               <li key={item.id}>
@@ -1145,7 +1145,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               }
             >
               — 내년 이후는 <b>그 해에 수행기간이 걸친 일</b>(이어지는 다년도 일 · 그 해에 시작할 일)입니다.
-              누르면 그 해 우리집일으로 갑니다.
+              누르면 그 해 우리집일로 갑니다.
             </Explain>
           </div>
         )}
