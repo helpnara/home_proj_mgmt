@@ -6088,6 +6088,25 @@ async function main() {
     equal(await page.locator(".report-peek-body").count(), 0, "닫힘");
   });
 
+  await check("AI 요약 프롬프트 머리 — 제목 · 지난 정리 [고르기] · 안내 · [복사] 가 한 줄 · 같은 가운데 (사용자 사진 2026-12-15)", async () => {
+    const p = await api.post("/api/projects", { title: "프롬프트 머리 시험", status: "in_progress" });
+    const d = await api.post(`/api/projects/${p.id}/reports/draft`, { report_date: "2026-12-20", audience: "가족회의" });
+    try {
+      await go(`#/projects/${p.id}?report=${d.id}`);
+      await page.getByRole("button", { name: /AI 요약 프롬프트/ }).first().click();
+      const head = page.locator(".ai-prompt-head");
+      await head.waitFor({ timeout: 8000 });
+      const cs = await page.evaluate(() => [...document.querySelector(".ai-prompt-head").children].map((el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+      expect(Math.max(...cs) - Math.min(...cs) <= 2, `가운데: ${cs}`);
+      const label = page.locator(".ai-prompt-level");
+      const lb = await label.boundingBox();
+      equal(Math.round(lb.height), 36, "지난 정리 이름표가 한 줄(고르기 높이)");
+    } finally {
+      await go("#/");
+      await api.patch(`/api/projects/${p.id}`, { status: "dropped" });
+    }
+  });
+
   await check("[가+] 를 켜면 고르기 상자 · 단추도 36 → 40 (기업용 456)", async () => {
     await go("#/projects");
     const select = page.locator(".filters select").first();

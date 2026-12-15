@@ -4326,3 +4326,7 @@ html.font-large { --control-h: 40px; --control-h-sm: 32px; }
 /* 가정용 TODO 30 — 고르기 상자 · 한 줄 입력 칸도 높이를 토큰에서(지금까지는 안쪽 여백으로 36 이 되었다) — [가+] 에 함께 40 */
 :is(select:not([multiple]):not([size]), input:is(:not([type]), [type=text], [type=search], [type=date], [type=number], [type=email], [type=password], [type=url], [type=tel], [type=month], [type=time])) {
   box-sizing: border-box; height: var(--control-h); min-height: var(--control-h); }
+/* 가정용 TODO 30 보완 — AI 요약 프롬프트 머리의 "지난 정리" 는 한 줄(이름표 · 고르기 나란히, 머리 줄 가운데에).
+   이름표 기본은 "글 위 · 칸 아래"라 머리 줄이 위아래로 어긋났다(사용자 사진, 2026-12-15) */
+label.inline-label { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+label.inline-label > select { width: auto; }
