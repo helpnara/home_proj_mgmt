@@ -5064,6 +5064,8 @@ async function main() {
       await band.getByRole("button", { name: "표시 끄기" }).click();
       equal(await page.locator("[data-testid=edit-inline-overview]").count(), 0, "표시 끄기");
       await go("#/");
+      // 가정용 TODO 30 (기업용 466) — 본 줄은 "확인한 것" 으로 접힌다 — 펼치면 흐린 줄
+      await page.locator("[data-testid=edits-seen-toggle]").click();
       await page.locator("[data-testid=edit-line]").first().waitFor({ timeout: 8000 });
       expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 '확인함'(흐림)");
     } finally {
