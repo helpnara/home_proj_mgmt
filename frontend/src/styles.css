@@ -4331,23 +4331,25 @@ html.font-large { --control-h: 40px; --control-h-sm: 32px; }
 label.inline-label { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
 label.inline-label > select { width: auto; }
 
-/* 가정용 TODO 32 — 구성원이 고친 것: 사람 · 과제마다 한 줄(이름 | 과제 · 무엇 | 때 | 글 링크). 큰 단추 · 세 단 묶음을 걷음 */
-.edit-rows { list-style: none; margin: 6px 0 0; padding: 0; }
-.edit-rows > .edit-row { display: grid; grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 12px; row-gap: 4px;
-  padding: 6px 2px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
-.edit-rows > .edit-row:first-child { border-top: 0; }
-.edit-rows > .edit-row.edit-row-break { border-top-color: var(--border-strong); }
-.edit-row .edit-who { white-space: nowrap; display: inline-flex; gap: 6px; align-items: baseline; }
-.edit-row .edit-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.edit-row .edit-what > a { font-weight: 600; }
-.edit-row .edit-summary { font-size: var(--fs-xs); margin-left: 6px; }
-.edit-row .due { font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; font-weight: 400; }
-.edit-row .edit-acts { display: inline-flex; gap: 12px; white-space: nowrap; font-size: var(--fs-xs); }
-.edit-row .edit-acts .link-button { text-decoration: none; }
-.edit-row .edit-acts .link-button:hover { text-decoration: underline; }
-.edit-row > .edit-preview, .edit-row > .edit-lines { grid-column: 2 / -1; }
-.edit-row > .edit-lines { list-style: none; margin: 0; padding: 4px 0 2px 10px; border-left: 2px solid var(--border); }
-.edit-row .edit-detail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 2px 0; font-size: var(--fs-xs); }
-.edit-row .edit-detail .edit-preview { flex-basis: 100%; }
-.edit-row.edit-seen { opacity: 0.7; }
-@media (max-width: 700px) { .edit-rows > .edit-row { grid-template-columns: minmax(0, 1fr) auto; } .edit-row .edit-who:empty { display: none; } }
+/* 가정용 TODO 32 — 가족이 한 일(메일함처럼): 날짜 묶음 · 한 줄 = ● | 누가 어디에 무엇을(문장) | 시각 | 미리보기 */
+.edit-feed { list-style: none; margin: 4px 0 0; padding: 0; }
+.edit-feed > .edit-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 10px; row-gap: 4px;
+  padding: 7px 2px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text); }
+.edit-feed > .edit-row.new-day { border-top: 0; padding-top: 4px; }
+.edit-feed .edit-day { grid-column: 1 / -1; margin-top: 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted-strong); }
+.edit-feed > .edit-row:first-child .edit-day { margin-top: 2px; }
+.edit-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary-500); vertical-align: middle; }
+.edit-feed .edit-what { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.edit-feed .edit-what > a { font-weight: 600; }
+.edit-feed .edit-josa { color: var(--muted-strong); }
+.edit-feed .edit-row.unread .edit-name, .edit-feed .edit-row.unread .edit-summary { font-weight: 600; }
+.edit-feed .edit-row.edit-seen { opacity: 1; }
+.edit-feed .edit-row.edit-seen .edit-what, .edit-feed .edit-row.edit-seen .edit-what > a { color: var(--muted-strong); font-weight: 400; }
+.edit-feed .edit-row.edit-seen .edit-name { font-weight: 500; }
+.edit-feed .due { font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; font-weight: 400; }
+.edit-feed .edit-acts { white-space: nowrap; font-size: var(--fs-xs); min-width: 4.5em; text-align: right; }
+.edit-feed .edit-acts .link-button { text-decoration: none; }
+.edit-feed .edit-acts .link-button:hover { text-decoration: underline; }
+.edit-feed .edit-row > .edit-lines { grid-column: 2 / -1; list-style: none; margin: 0; padding: 4px 0 2px 10px; border-left: 2px solid var(--border); }
+.edit-feed .edit-detail { padding: 2px 0; font-size: var(--fs-xs); }
+@media (max-width: 700px) { .edit-feed > .edit-row { grid-template-columns: 14px minmax(0, 1fr) auto; } .edit-feed .edit-acts { grid-column: 2 / -1; text-align: left; } }

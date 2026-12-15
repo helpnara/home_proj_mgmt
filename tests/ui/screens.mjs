@@ -5047,7 +5047,10 @@ async function main() {
       await page.reload();
       const line = page.locator("[data-testid=edit-line]").first();
       await line.waitFor({ timeout: 8000 });
-      await line.getByRole("button", { name: /바뀐 곳/ }).click();
+      // 가정용 TODO 32 — "가족이 한 일": 문장 한 줄 · 안 읽은 줄은 ● · 줄 끝 [미리보기]
+      expect((await line.innerText()).includes("가팀원") && (await line.innerText()).includes("개요를 고쳤어요"), `문장: ${await line.innerText()}`);
+      equal(await line.locator(".edit-dot").count(), 1, "안 읽음 표시");
+      await line.getByRole("button", { name: /미리보기/ }).click();
       const preview = page.locator("[data-testid=edit-preview]");
       await preview.waitFor({ timeout: 8000 });
       await page.waitForFunction(() => !document.querySelector("[data-testid=edit-preview]")?.textContent?.includes("불러오는 중"), null, { timeout: 8000 });
@@ -5064,10 +5067,10 @@ async function main() {
       await band.getByRole("button", { name: "표시 끄기" }).click();
       equal(await page.locator("[data-testid=edit-inline-overview]").count(), 0, "표시 끄기");
       await go("#/");
-      // 가정용 TODO 30 (기업용 466) — 본 줄은 "확인한 것" 으로 접힌다 — 펼치면 흐린 줄
-      await page.locator("[data-testid=edits-seen-toggle]").click();
+      // 가정용 TODO 32 — 열어 본 줄은 그 자리에 흐리게 남고 ● 가 사라진다(접지 않는다)
       await page.locator("[data-testid=edit-line]").first().waitFor({ timeout: 8000 });
-      expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 '확인함'(흐림)");
+      expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 읽음(흐림)");
+      equal(await page.locator("[data-testid=edit-line]").first().locator(".edit-dot").count(), 0, "읽은 줄에는 ● 없음");
     } finally {
       await page.unroute("**/api/edits/recent");
       await page.unroute("**/api/edits/diff**");

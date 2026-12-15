@@ -9,7 +9,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditDiff, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, useLatest } from "../util";
+import { budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -379,7 +379,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const [editSeen, setEditSeen] = useState<Set<string>>(() => loadSeen());
   // 466 — 종류 칩 · 확인한 것 펼침 · 사람 접기
   const [editKindOn, setEditKindOn] = useState<string | null>(null);
-  const [editShowSeen, setEditShowSeen] = useState(false);
   const [editFold, setEditFold] = useState<Set<string>>(() => new Set());
   const markSeen = (keys: string[]) => setEditSeen((now) => {
     const next = new Set(now);
@@ -570,17 +569,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       <h3 className="wk-col-title">곳 · 사람</h3>
 
 
-      {/* 구성원이 고친 것 — 최근 7일 (TODO 233 ⑥). 가정용 TODO 32 — 산만해 다시 짬: **사람 · 과제마다 한 줄**(무엇을 몇 번 · 마지막 때),
-          큰 단추 대신 글 링크([바뀐 곳] · [자세히] · [확인]). 여러 번 고친 과제만 [자세히]로 줄마다 펼친다. 본 것은 "확인한 것" 으로 접힘 */}
+      {/* 가족이 한 일 — 최근 7일 (TODO 233 ⑥ "구성원이 고친 것"). 가정용 TODO 32 — 사용자 눈으로 다시 짬(메일함처럼):
+          날짜 묶음(오늘 · 어제 · …) 아래 **한 줄 = 누가 · 어느 과제에 · 무엇을 했나(문장)** · 시각. 안 읽은 줄은 ● + 굵게, 열어 보면 저절로 읽음(흐리게).
+          [확인] · [자세히] 단추와 "확인한 것" 접기는 없앰 — 줄 끝 [미리보기 ▾] 하나만 */}
       {teamEdits.length > 0 && (() => {
         const isSeen = (item: EditItem) => Boolean(item.key && editSeen.has(item.key));
         const unseenAll = teamEdits.filter((item) => !isSeen(item));
         const kinds = EDIT_KINDS.filter((kind) => teamEdits.some((item) => editKind(item) === kind));
         const showKinds = kinds.length > 1 && (unseenAll.length > 12 || editKindOn !== null);   // 많을 때만 종류로 거르기
         const shown = teamEdits.filter((item) => !editKindOn || editKind(item) === editKindOn);
-        const fresh = shown.filter((item) => !isSeen(item));
-        const seenItems = shown.filter(isSeen);
-        const when = (at: string) => at.slice(5, 16).replace("T", " ");
         const canDiffOf = (item: EditItem) => Boolean(item.project_id) && item.action !== "진행일지 삭제" && item.action !== "업무 이력 파일 내보내기";
         const preview = (item: EditItem) => {
           const open = editOpen[item.key ?? `${item.name}|${item.at}`];
@@ -608,100 +605,53 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             </div>
           );
         };
-        const diffLink = (item: EditItem) => canDiffOf(item) && (
-          <button type="button" className="link-button" aria-expanded={Boolean(editOpen[item.key ?? `${item.name}|${item.at}`])} onClick={() => toggleEditPreview(item)}>
-            바뀐 곳 {editOpen[item.key ?? `${item.name}|${item.at}`] ? "▴" : "▾"}
-          </button>
-        );
-        // [자세히] 안의 한 줄 — 때 · 무엇 · [바뀐 곳]
-        const detailLine = (item: EditItem, index: number) => (
-          <li key={`${item.at}-${index}`} className="edit-detail">
-            <span className="due">{when(item.at)}</span>
-            {item.project_id ? (
-              <a href={projectLink(item.project_id, changeLinkParams(item))} onClick={() => item.key && markSeen([item.key])} className="edit-action">
-                {item.action}{item.count > 1 ? ` ${item.count}번` : ""}
-              </a>
-            ) : <span className="edit-action">{item.action}{item.count > 1 ? ` ${item.count}번` : ""}</span>}
-            {diffLink(item)}
-            {preview(item)}
-          </li>
-        );
-        // 사람 · 과제마다 한 줄. 새 것부터 왔으므로 먼저 만난 사람 · 과제가 위
-        type Row = { key: string; name: string; leader: boolean; title: string; items: EditItem[] };
-        const rowsOf = (items: EditItem[]) => {
-          const rows: Row[] = [];
-          for (const item of items) {
-            const key = `${item.name}|${item.project_id ?? "etc"}`;
-            let row = rows.find((r) => r.key === key);
-            if (!row) { row = { key, name: item.name, leader: Boolean(item.leader), title: item.project_id ? item.project_title ?? item.project_id : "그 밖", items: [] }; rows.push(row); }
-            row.items.push(item);
-          }
-          // 같은 사람의 줄을 붙여 세운다(처음 나온 순서 그대로)
-          const order = [...new Set(rows.map((r) => r.name))];
-          return order.flatMap((name) => rows.filter((r) => r.name === name));
-        };
-        const summary = (items: EditItem[]) => {
+        // 시스템 말("진행일지 수정 3") 대신 사람 말로 — "일지 1건을 쓰고 · 3번 고치고 · 파일 2개를 올렸어요"
+        const sentence = (items: EditItem[]) => {
           const counts = new Map<string, number>();
           items.forEach((item) => counts.set(item.action, (counts.get(item.action) ?? 0) + item.count));
-          return [...counts].map(([action, n]) => `${action}${n > 1 ? ` ${n}` : ""}`).join(" · ");
+          const say = (action: string, n: number): [string, string] =>   // [이어 말할 때, 끝맺을 때]
+            action === "진행일지 추가" ? [`일지 ${n}건을 쓰고`, `일지 ${n}건을 썼어요`]
+            : action === "진행일지 수정" ? [n > 1 ? `일지를 ${n}번 고치고` : "일지를 고치고", n > 1 ? `일지를 ${n}번 고쳤어요` : "일지를 고쳤어요"]
+            : action === "진행일지 삭제" ? ["일지를 지우고", "일지를 지웠어요"]
+            : action === "첨부 올리기" ? [`파일 ${n}개를 올리고`, `파일 ${n}개를 올렸어요`]
+            : action === "개요 수정" ? ["개요를 고치고", "개요를 고쳤어요"]
+            : action === "역할 · 회고 수정" ? ["돌아보기를 적고", "돌아보기를 적었어요"]
+            : [`${action}${n > 1 ? ` ${n}번` : ""},`, `${action}${n > 1 ? ` ${n}번` : ""}`];
+          const parts = [...counts];
+          return parts.map(([action, n], index) => say(action, n)[index === parts.length - 1 ? 1 : 0]).join(" · ");
         };
-        const renderRows = (items: EditItem[], seenPart: boolean) => {
-          const rows = rowsOf(items);
-          return (
-            <ul className="home-edits edit-rows">
-              {rows.map((row, index) => {
-                const first = row.items[0];
-                const single = row.items.length === 1;
-                const keys = row.items.map((i) => i.key ?? "").filter(Boolean);
-                const foldKey = `${seenPart ? "s" : "n"}:${row.key}`;
-                const detail = editFold.has(foldKey);
-                const firstOfPerson = index === 0 || rows[index - 1].name !== row.name;
-                return (
-                  <li key={foldKey} className={`edit-row${seenPart ? " edit-seen" : ""}${firstOfPerson && index > 0 ? " edit-row-break" : ""}`}
-                    data-testid={single ? "edit-line" : "edit-target"}>
-                    <span className="edit-who">
-                      {firstOfPerson && <b>{row.name}</b>}
-                      {firstOfPerson && row.leader && <span className="tag leader-tag" title="구성원 목록의 대표 — 다른 PC 에서 로그인해 고친 것">대표</span>}
-                    </span>
-                    <span className="edit-what">
-                      {first.project_id ? (
-                        <a href={projectLink(first.project_id, changeLinkParams(first))} onClick={() => keys.length && markSeen(keys)}
-                          title="바뀐 곳이 표시된 채 열립니다">{row.title}</a>
-                      ) : <span>{row.title}</span>}
-                      <span className="muted edit-summary"> {single ? `${first.action}${first.count > 1 ? ` ${first.count}번` : ""}` : summary(row.items)}</span>
-                    </span>
-                    <span className="due">{when(first.at)}</span>
-                    <span className="edit-acts">
-                      {single ? diffLink(first) : (
-                        <button type="button" className="link-button" aria-expanded={detail} data-testid="edit-detail-toggle"
-                          onClick={() => setEditFold((now) => { const next = new Set(now); if (next.has(foldKey)) next.delete(foldKey); else next.add(foldKey); return next; })}>
-                          자세히 {detail ? "▴" : "▾"}
-                        </button>
-                      )}
-                      {seenPart ? <span className="muted edit-seen-tag">확인함</span> : keys.length > 0 && (
-                        <button type="button" className="link-button" data-testid="edit-seen-row" onClick={() => markSeen(keys)}
-                          title="본 것으로 표시 — 아래 '확인한 것' 으로 접힙니다">확인</button>
-                      )}
-                    </span>
-                    {single && preview(first)}
-                    {!single && detail && <ul className="edit-lines">{row.items.map(detailLine)}</ul>}
-                  </li>
-                );
-              })}
-            </ul>
-          );
+        // 날짜 → 사람 · 과제마다 한 줄. 새 것부터 왔으므로 먼저 만난 것이 위
+        type Row = { key: string; day: string; name: string; leader: boolean; title: string; items: EditItem[] };
+        const rows: Row[] = [];
+        for (const item of shown) {
+          const day = item.at.slice(0, 10);
+          const key = `${day}|${item.name}|${item.project_id ?? "etc"}`;
+          let row = rows.find((r) => r.key === key);
+          if (!row) { row = { key, day, name: item.name, leader: Boolean(item.leader), title: item.project_id ? item.project_title ?? item.project_id : "그 밖", items: [] }; rows.push(row); }
+          row.items.push(item);
+        }
+        const today = todayIso();
+        const dayLabel = (day: string) => {
+          const diff = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86400000);
+          if (diff === 0) return "오늘";
+          if (diff === 1) return "어제";
+          const date = new Date(`${day}T00:00:00Z`);
+          return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${"일월화수목금토"[date.getUTCDay()]})`;
         };
+        const unreadRows = rows.filter((row) => row.items.some((item) => !isSeen(item))).length;
+        const visible = lines("edits", rows);
         return (
           <section className="wk-box wk-info" data-tone={"info"}>
             <p className="hint">
-              <b>구성원이 고친 것{fresh.length > 0 ? ` — 새로 ${rowsOf(fresh).length}건` : ""}</b> 최근 7일 동안 다른 가족이 고친 과제입니다. 과제를 누르면 바뀐 곳이 표시된 채 열립니다.
-              {fresh.length > 0 && (
+              <b>가족이 한 일{unreadRows > 0 ? ` — 새 소식 ${unreadRows}건` : ""}</b> 최근 7일 동안 다른 가족이 과제에 적거나 고친 것입니다.
+              {" "}<span className="edit-dot" aria-hidden="true" /> 는 아직 안 본 것 — 줄을 누르면 바뀐 곳이 표시된 채 열립니다.
+              {unreadRows > 0 && (
                 <> <button type="button" className="link-button" data-testid="edits-seen-all"
-                  onClick={() => markSeen(fresh.map((item) => item.key ?? "").filter(Boolean))}>모두 확인</button></>
+                  onClick={() => markSeen(teamEdits.map((item) => item.key ?? "").filter(Boolean))}>모두 읽음</button></>
               )}
             </p>
             {showKinds && (
-              <div className="edit-kinds" role="group" aria-label="고친 것 종류">
+              <div className="edit-kinds" role="group" aria-label="종류">
                 {kinds.map((kind) => {
                   const n = teamEdits.filter((item) => editKind(item) === kind && !isSeen(item)).length;
                   return (
@@ -718,16 +668,56 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 )}
               </div>
             )}
-            {fresh.length > 0 ? renderRows(fresh, false) : <p className="muted">새로 고친 것이 없습니다 — 모두 확인했습니다.</p>}
-            {seenItems.length > 0 && (
-              <>
-                <button type="button" className="link-button edit-seen-toggle" aria-expanded={editShowSeen} data-testid="edits-seen-toggle"
-                  onClick={() => setEditShowSeen((v) => !v)}>
-                  {editShowSeen ? "▾" : "▸"} 확인한 것 {rowsOf(seenItems).length}건
-                </button>
-                {editShowSeen && renderRows(seenItems, true)}
-              </>
-            )}
+            <ul className="home-edits edit-feed">
+              {visible.map((row, index) => {
+                const first = row.items[0];
+                const keys = row.items.map((i) => i.key ?? "").filter(Boolean);
+                const unread = row.items.some((item) => !isSeen(item));
+                const opened = editFold.has(row.key);
+                const canPreview = row.items.some(canDiffOf);
+                const newDay = index === 0 || visible[index - 1].day !== row.day;
+                const toggle = () => {
+                  setEditFold((now) => { const next = new Set(now); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; });
+                  if (!opened) row.items.filter(canDiffOf).forEach((item) => { if (!editOpen[item.key ?? `${item.name}|${item.at}`]) toggleEditPreview(item); });
+                };
+                return (
+                  <li key={row.key} className={`edit-row${unread ? " unread" : " edit-seen"}${newDay ? " new-day" : ""}`} data-testid="edit-line">
+                    {newDay && <div className="edit-day">{dayLabel(row.day)}</div>}
+                    <span className="edit-dot-cell">{unread && <span className="edit-dot" role="img" aria-label="안 읽음" />}</span>
+                    <span className="edit-what">
+                      <b className="edit-name">{row.name}</b>
+                      {row.leader && <span className="tag leader-tag" title="구성원 목록의 대표">대표</span>}
+                      <span className="edit-josa"> 님이 </span>
+                      {first.project_id ? (
+                        <a href={projectLink(first.project_id, changeLinkParams(first))} onClick={() => keys.length && markSeen(keys)}
+                          title="바뀐 곳이 표시된 채 열립니다">{row.title}</a>
+                      ) : <span>{row.title}</span>}
+                      <span className="edit-josa">에 </span>
+                      <span className="edit-summary">{sentence(row.items)}</span>
+                    </span>
+                    <span className="due">{first.at.slice(11, 16)}</span>
+                    <span className="edit-acts">
+                      {canPreview && (
+                        <button type="button" className="link-button" aria-expanded={opened} data-testid="edit-preview-toggle" onClick={toggle}>
+                          미리보기 {opened ? "▴" : "▾"}
+                        </button>
+                      )}
+                    </span>
+                    {opened && (
+                      <ul className="edit-lines">
+                        {row.items.filter(canDiffOf).map((item, i) => (
+                          <li key={`${item.at}-${i}`} className="edit-detail">
+                            {row.items.length > 1 && <span className="muted">{item.at.slice(11, 16)} {item.action}{item.count > 1 ? ` ${item.count}번` : ""}</span>}
+                            {preview(item)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {more("edits", rows.length)}
           </section>
         );
       })()}
