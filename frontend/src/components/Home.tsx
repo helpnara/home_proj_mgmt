@@ -545,8 +545,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
 
 
       {/* 우리 가족 최근 소식 — 최근 7일 (TODO 233 ⑥ "구성원이 고친 것"). 가정용 TODO 32 — 셋째 안(사용자가 고름: **일마다 묶기**):
-          소식은 "무슨 조작을 몇 번" 이 아니라 **"어느 일에 무슨 내용이 올라왔나"**. 일마다 한 묶음(● 일 이름 … 때 · 누가),
-          그 아래 올라온 것 — 새 일지 「제목」 · 쓴 돈, 고친 일지, 개요, 돌아보기, 파일, 새 일. 단추 없음 — 누르면 그 일이 바뀐 곳이 표시된 채 열리고 읽음 */}
+          소식은 "무슨 조작을 몇 번" 이 아니라 **"어느 일에 무슨 내용이 올라왔나"**. 일마다 한 묶음(● 일 이름 … 때),
+          그 아래 **사람마다**(가정용 TODO 34) 올라온 것 — 새 일지 「제목」 · 쓴 돈, 고친 일지, 개요, 돌아보기, 파일, 새 일. 단추 없음 — 누르면 그 일이 바뀐 곳이 표시된 채 열리고 읽음 */}
       {teamEdits.length > 0 && (() => {
         const isSeen = (item: EditItem) => Boolean(item.key && editSeen.has(item.key));
         type Group = { id: string; title: string; items: EditItem[] };
@@ -566,20 +566,20 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         };
         const money = (spent: number | null | undefined) => (spent ? ` · ${spent < 0 ? `들어온 돈 ${formatMoney(-spent)}` : formatMoney(spent)}만원` : "");
         // 한 일에 올라온 것 — 같은 일지를 쓰고 고친 것은 "새 일지" 한 줄로, 여러 번 고친 것도 한 줄로
-        const newsOf = (group: Group) => {
-          const many = new Set(group.items.map((item) => item.name)).size > 1;
-          const by = (item: EditItem) => (many ? ` (${item.name})` : "");
+        // 가정용 TODO 34 — **일 → 사람 → 내용**: 한 일 안에서 사람마다 따로 모은다(누가 무엇을 했는지가 먼저 읽히게)
+        const newsOf = (items: EditItem[]) => {
+          const group = { items };
           const out: { key: string; text: ReactNode; item: EditItem }[] = [];
           const fresh = new Set<number>();
-          for (const item of group.items) if (item.action === "새 일 추가" || item.action === "과제 추가") out.push({ key: `p${item.at}`, text: <><b>새 일</b>로 만듦{by(item)}</>, item });
+          for (const item of group.items) if (item.action === "새 일 추가" || item.action === "과제 추가") out.push({ key: `p${item.at}`, text: <><b>새 일</b>로 만듦</>, item });
           for (const item of group.items) {
             if (item.action !== "진행일지 추가") continue;
             const entries = item.entries ?? [];
-            if (!entries.length) out.push({ key: `a${item.at}`, text: <>새 일지 {item.count}건{by(item)}</>, item });
+            if (!entries.length) out.push({ key: `a${item.at}`, text: <>새 일지 {item.count}건</>, item });
             for (const entry of entries) {
               if (fresh.has(entry.id)) continue;
               fresh.add(entry.id);
-              out.push({ key: `e${entry.id}`, text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}{by(item)}</>, item: { ...item, entry_id: entry.id } });
+              out.push({ key: `e${entry.id}`, text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}</>, item: { ...item, entry_id: entry.id } });
             }
           }
           const edited = new Set<number>();
@@ -589,13 +589,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             const id = entry?.id ?? item.entry_id ?? -1;
             if (fresh.has(id) || edited.has(id)) continue;
             edited.add(id);
-            out.push({ key: `m${id}${item.at}`, text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침{by(item)}</>, item });
+            out.push({ key: `m${id}${item.at}`, text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침</>, item });
           }
           const files = group.items.filter((item) => item.action === "첨부 올리기");
-          if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림{many ? ` (${[...new Set(files.map((f) => f.name))].join(", ")})` : ""}</>, item: files[0] });
+          if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림</>, item: files[0] });
           const once = (action: string, label: string) => {
             const found = group.items.filter((item) => item.action === action);
-            if (found.length) out.push({ key: action, text: <>{label}{many ? ` (${[...new Set(found.map((f) => f.name))].join(", ")})` : ""}</>, item: found[0] });
+            if (found.length) out.push({ key: action, text: <>{label}</>, item: found[0] });
           };
           once("개요 수정", "개요 고침");
           once("역할 · 회고 수정", "돌아보기 적음");
@@ -629,17 +629,22 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       {first.project_id
                         ? <a className="news-title" href={projectLink(first.project_id, changeLinkParams(first))} onClick={read}>{group.title}</a>
                         : <span className="news-title">{group.title}</span>}
-                      <span className="news-meta">{whenLabel(first.at)} · {people.join(", ")}</span>
+                      <span className="news-meta">{whenLabel(first.at)}</span>
                     </div>
-                    <ul className="news-lines">
-                      {newsOf(group).map((news) => (
-                        <li key={news.key}>
-                          {news.item.project_id
-                            ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
-                            : news.text}
-                        </li>
-                      ))}
-                    </ul>
+                    {people.map((name) => (
+                      <div key={name} className="news-person" data-testid="news-person">
+                        <span className="news-who">{name}</span>
+                        <ul className="news-lines">
+                          {newsOf(group.items.filter((item) => item.name === name)).map((news) => (
+                            <li key={news.key}>
+                              {news.item.project_id
+                                ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
+                                : news.text}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </li>
                 );
               })}

@@ -4339,7 +4339,11 @@ label.inline-label > select { width: auto; }
 .news-head { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; }
 .news-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; }
 .news-meta { font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; }
-.news-lines { list-style: none; margin: 3px 0 0; padding: 0 0 0 22px; font-size: var(--fs-sm); color: var(--text); }
+/* 가정용 TODO 34 — 일 → 사람 → 내용: 이름 칸(왼쪽) · 그 사람이 한 것(오른쪽) */
+.news-person { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); column-gap: 10px; align-items: baseline; margin: 3px 0 0; padding-left: 22px; }
+.news-who { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-group.edit-seen .news-who { font-weight: 400; }
+.news-lines { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); color: var(--text); min-width: 0; }
 .news-lines > li { padding: 1px 0; overflow-wrap: anywhere; }
 .news-lines a.plain-link { color: inherit; text-decoration: none; }
 .news-lines a.plain-link:hover { text-decoration: underline; }
