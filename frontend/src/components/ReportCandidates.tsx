@@ -259,7 +259,7 @@ export default function ReportCandidates({ meta, query }: Props) {
         <div className="toolbar-actions sort-reset">
           {/* 이번 주 함께 돌아볼 일 표를 회의 안건으로 (TODO 108) */}
           <CopyTableButton
-            headers={["번호", "일", "상태", "담당자", "마지막 정리", "받는 사람", "경과일", "미정리 기록", "최근 기록"]}
+            headers={["번호", "일", "상태", "담당자", "마지막 정리", "받는 사람", "경과일", "정리 전 기록", "최근 기록"]}
             rows={() =>
               items.map((item) => [
                 item.id,
@@ -328,7 +328,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           <p className="hint">
             {/* 날짜를 가리지 않는다 (TODO 103-A) — 지난주에 쓰다 만 것도 여기 선다. */}
             오래된 것부터 서며 날짜를 가리지 않습니다. 정리를 마치고 <b>[정리 확정]</b>을 누르면
-            그 시점 문서가 그대로 굳고, 그 일의 미정리 분량이 0으로 돌아갑니다.
+            그 시점 문서가 그대로 굳고, 그 일의 정리 전 기록이 0건으로 돌아갑니다.
           </p>
         </div>
       )}
@@ -392,7 +392,7 @@ export default function ReportCandidates({ meta, query }: Props) {
               정리 경과
             </SortHeader>
             <SortHeader sortKey="unreported" current={sortState} onSort={onSort} first="desc">
-              미정리
+              정리 전
             </SortHeader>
             <th></th>
           </tr>

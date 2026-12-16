@@ -75,7 +75,14 @@ function loadPlaywright() {
 const results = [];
 let current = "";
 
+// 가정용 TODO 35 S7 — 묶음을 골라 돌린다: `UI_ONLY="가정용 24,쓴 돈" node tests/ui/screens.mjs`.
+// 쉼표로 나눈 말이 **묶음 제목**([20] …)이나 **시험 이름**에 들어 있으면 돌리고 나머지는 건너뛴다(고친 곳을 빨리 다시 볼 때만 —
+// 앞 묶음이 만든 자료에 기대는 시험은 혼자서는 실패할 수 있고, 빌드 전에는 늘 전체를 돌린다).
+const ONLY = (process.env.UI_ONLY || "").split(",").map((word) => word.trim()).filter(Boolean);
+let section = "", skipped = 0;
+{ const log = console.log; console.log = (...args) => { if (typeof args[0] === "string" && args[0].startsWith("\n[")) section = args[0]; log(...args); }; }
 async function check(name, fn) {
+  if (ONLY.length && !ONLY.some((word) => section.includes(word) || name.includes(word))) { skipped += 1; return; }
   current = name;
   try {
     await fn();
@@ -1342,7 +1349,7 @@ async function main() {
       body: getComputedStyle(document.body).backgroundColor,
       card: getComputedStyle(document.querySelector(".card")).backgroundColor,
     }));
-    equal(look.body, "rgb(246, 246, 246)", "바탕은 연회색 (251 — 예시 영상)");
+    equal(look.body, "rgb(247, 245, 241)", "바탕은 따뜻한 연회색 (가정용 TODO 35 D3)");
     equal(look.card, "rgb(255, 255, 255)", "카드는 흰색 + 테두리");
   });
 
@@ -1372,16 +1379,7 @@ async function main() {
   });
 
 
-  await check("긴 vault 경로가 머리글을 무너뜨리지 않는다", async () => {
-    await go("#/");
-    const before = await page.evaluate(() => document.querySelector(".app-header").offsetHeight);
-    await page.evaluate(() => {
-      document.querySelector(".vault-path").textContent =
-        "\\\\사내서버\\연구소\\소재개발팀\\권경락\\문서\\느린나이테\\vault\\2026";
-    });
-    const after = await page.evaluate(() => document.querySelector(".app-header").offsetHeight);
-    equal(after, before, "경로가 길어지자 머리글이 줄바꿈됐다");
-  });
+  // 가정용 TODO 35 D5 — 맨 위 띠에서 데이터 폴더 경로를 뺐다(긴 경로 시험도 함께 뺌)
 
   await check("홈이 금액의 분모를 함께 적는다", async () => {
     // 화살표만 있으면 "예산 대비 비율" 로 읽힌다 (TODO 86).
@@ -3503,7 +3501,7 @@ async function main() {
 
 
 
-  console.log("\n[37] 단추 색은 목적별로 — 파랑 만들기 · 보라 정리 · 갈색 확정 · 빨강 삭제 · 연한 선택 (TODO 189)");
+  console.log("\n[37] 단추 색은 목적별로 — 밤색 만들기 · 자두색 정리 · 솔잎색 확정 · 빨강 삭제 · 연한 선택 (TODO 189 · 가정용 35)");
 
   const bgOf = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
   const readable = async (locator, label) => {
@@ -3512,27 +3510,27 @@ async function main() {
     expect(value >= AA, `${label} 글자 대비 ${value} < ${AA}`);
   };
 
-  await check("정리는 어느 화면에서나 보라, 확정은 갈색, 그 자리의 저장은 흰 단추 (189)", async () => {
+  await check("정리는 어느 화면에서나 자두색, 확정은 솔잎색, 그 자리의 저장은 흰 단추 (189)", async () => {
     await go(`#/projects/${seeded.projectA}`);
     const make = page.getByRole("button", { name: "정리 초안 만들기", exact: true }).first();
-    equal(await bgOf(make), "rgb(70, 41, 186)", "일 화면의 [정리 초안 만들기] 는 보라");
+    equal(await bgOf(make), "rgb(110, 63, 115)", "일 화면의 [정리 초안 만들기] 는 자두색");
     await readable(make, "[정리 초안 만들기]");
     await go("#/reports");
     const row = page.locator("button.report.ghost", { hasText: "정리 초안" }).first();
     equal(await row.count(), 1, "주간 정리 줄의 [정리 초안] 도 정리 갈래");
-    equal(await bgOf(row), "rgb(246, 243, 254)", "줄마다는 연보라");
+    equal(await bgOf(row), "rgb(248, 243, 248)", "줄마다는 연한 자두색");
     await readable(row, "줄의 [정리 초안]");
     // 앞선 시험이 씨앗의 초안을 확정했을 수 있다 — 새 초안을 하나 만들어 연다
     const fresh = await api.post(`/api/projects/${seeded.projectB}/reports/draft`, { report_date: null, audience: null });
     await go(`#/projects/${seeded.projectB}?report=${fresh.id}`);
     const freeze = page.getByRole("button", { name: "정리 확정", exact: true }).first();
-    equal(await bgOf(freeze), "rgb(111, 67, 30)", "[정리 확정] 은 갈색");
+    equal(await bgOf(freeze), "rgb(47, 93, 70)", "[정리 확정] 은 솔잎색");
     await readable(freeze, "[정리 확정]");
     // 이름이 꼭 [저장] 인 단추만 — "받는 사람만 저장"(확정 정리 · 바꾼 것 없으면 꺼져 회색)까지 잡으면 색이 엇갈린다
     const save = page.locator(".report-editor").getByRole("button", { name: "저장", exact: true }).first();
     // 바꾼 것이 없으면 [저장] 은 꺼져 회색 — 켜져 있으면 흰 단추. 어느 쪽이든 정리 갈래(보라)가 아니다
     if (await save.count()) {
-      const wanted = (await save.isDisabled()) ? "rgb(231, 231, 231)" : "rgb(255, 255, 255)";
+      const wanted = (await save.isDisabled()) ? "rgb(232, 228, 221)" : "rgb(255, 255, 255)";
       equal(await bgOf(save), wanted, "정리 편집기의 [저장] 은 흰 단추(꺼지면 회색) 그대로");
     }
   });
@@ -6130,7 +6128,7 @@ async function main() {
   await rm(`${vault}-backup`, { recursive: true, force: true });
 
   const failed = results.filter((item) => !item.ok);
-  console.log(`\n${results.length - failed.length}건 통과, ${failed.length}건 실패`);
+  console.log(`\n${results.length - failed.length}건 통과, ${failed.length}건 실패${skipped ? ` (골라 돌림 — ${skipped}건 건너뜀)` : ""}`);
   if (failed.length > 0) {
     for (const item of failed) console.log(`  ✗ ${item.name}\n      ${item.reason}`);
     process.exit(1);

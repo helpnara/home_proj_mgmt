@@ -541,7 +541,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
       {scheduleSide && <div className="home-week-col">
       {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
-      <h3 className="wk-col-title">곳 · 사람</h3>
+      <h3 className="wk-col-title">가족이 한 일</h3>
 
 
       {/* 우리 가족 최근 소식 — 최근 7일 (TODO 233 ⑥ "구성원이 고친 것"). 가정용 TODO 32 — 셋째 안(사용자가 고름: **일마다 묶기**):
@@ -656,7 +656,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>}
       {/* 가정용 TODO 22 — 한 단뿐이면(고친 것이 없음) 넓은 화면에서 상자를 두 단으로 흘려 채운다(오른쪽이 비어 보였다) */}
       {reportSide && <div className={scheduleSide ? "home-week-col" : "home-week-col flow"}>
-      <h3 className="wk-col-title">정리 · 일</h3>
+      <h3 className="wk-col-title">살펴볼 것</h3>
       {/* 회고를 적을 일 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
       {retroDue.length > 0 && (
         <section className="wk-box wk-info" data-tone={"info"}>
@@ -712,7 +712,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
             <b>마무리하지 않은 정리</b> 확정해야 정리이력에 남고, 그 진행일지가
-            미정리에서 빠집니다.
+            "정리 전"에서 빠집니다.
             {week.drafts_overdue > 0 && (
               <>
                 {" "}그중 <b className="warn-text">{week.drafts_overdue}건</b>은 정리일이
@@ -1455,7 +1455,10 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {/* 제목은 **탭 이름 그대로**, 무엇을 보는 화면인지는 설명 줄에 (TODO 153) */}
         <div>
           <h1>홈</h1>
-          <p className="hint page-desc">우리 집 한 해 — 그 해 우리 가족이 무엇을 했는지 봅니다. 숫자를 누르면 그 조건의 목록으로 갑니다.</p>
+          {/* 가정용 TODO 35 D7 — 설명은 탭마다(전에는 [할 일]에서도 [가족 현황]의 설명이 보였다) */}
+          <p className="hint page-desc">{tab === "status"
+            ? "우리 집 한 해 — 그 해 우리 가족이 무엇을 했는지 봅니다. 숫자를 누르면 그 조건의 목록으로 갑니다."
+            : "오늘 살펴볼 것을 모았습니다. 숫자를 누르면 그 조건의 목록으로 갑니다."}</p>
         </div>
         <label className="home-year">
           기준 연도

@@ -43,10 +43,32 @@ def record(name: str, role: str, action: str, project_id: str | None, entry_id: 
         try:
             path = _file(now)
             path.parent.mkdir(parents=True, exist_ok=True)
+            fresh = not path.exists()
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(line + "\n")
+            if fresh:  # 달이 바뀌어 새 파일을 연 때에만 — 날마다 훑지 않는다
+                _prune(now)
         except OSError:
             pass  # 기록에 실패해도 쓰기를 막지 않는다
+
+
+# 가정용 TODO 35 S4 — 고친 기록은 **열두 달**만 둔다(이번 달 + 지난 12달). 읽는 쪽은 홈의 소식(7일) · 409 의 "누가"(방금)뿐이라
+# 그보다 오래된 달은 쓰이지 않으면서 해마다 쌓이기만 했다. 진행일지 · 이전 버전 보관본은 건드리지 않는다.
+KEEP_MONTHS = 12
+
+
+def _prune(now: datetime) -> None:
+    """보관 기간이 지난 달의 `edits-YYYY-MM.jsonl` 을 지운다. 이름이 그 꼴이 아닌 파일은 손대지 않는다."""
+    cutoff = now.year * 12 + now.month - KEEP_MONTHS
+    for path in get_settings().logs_dir.glob("edits-*.jsonl"):
+        try:
+            year, month = (int(part) for part in path.stem.removeprefix("edits-").split("-"))
+        except ValueError:
+            continue
+        if not 1 <= month <= 12:
+            continue
+        if year * 12 + month < cutoff:
+            path.unlink(missing_ok=True)
 
 
 def _months_between(start: datetime, end: datetime) -> list[str]:

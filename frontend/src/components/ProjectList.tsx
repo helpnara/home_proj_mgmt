@@ -428,7 +428,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           </div>
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "미정리"]}
+            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "정리 전"]}
             rows={() =>
               rows.map((project) => [
                 project.id,

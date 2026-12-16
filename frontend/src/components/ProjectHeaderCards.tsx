@@ -37,16 +37,6 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <div className="meta-line">
               <StatusBadge status={project.status} meta={meta} />
               {project.type && <TypeBadge type={project.type} meta={meta} />}
-              {/* 일의 분류 넷 (TODO 136). 누르면 같은 분류의 일만 걸러 본다. */}
-              {meta.classifications.map((info) => {
-                const value = project[info.key];
-                return value ? (
-                  <a key={info.key} className="chip class-chip" href={listLink({ [info.key]: value, year: "all" })}
-                     title={`${info.label} — 같은 ${info.label}의 일 보기`}>
-                    <span className="class-chip-label">{info.label}</span> {value}
-                  </a>
-                ) : null;
-              })}
               {project.group && <span className="chip">{project.group}</span>}
               {project.tags.map((tag) => (
                 <span key={tag} className="tag">
@@ -88,24 +78,39 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
             {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
-            {/* 가정용 TODO 20 · 26 — 반복(성격) · 지난 번 · 다음 번 일 */}
-            {(project.repeat || project.repeat_from || project.repeat_next) && (
-              <div className="meta-line repeat-line" data-testid="repeat-line">
-                <span>{repeatLabel(project.repeat) || "반복 없음"}</span>
-                {project.repeat_from && (
-                  <span>
-                    <span className="muted"> · 지난 번 </span>
-                    <a href={projectLink(project.repeat_from)}>{project.repeat_from}</a>
-                  </span>
-                )}
-                {project.repeat_next && (
-                  <span>
-                    <span className="muted"> · 다음 번 </span>
-                    <a href={projectLink(project.repeat_next)}>{project.repeat_next}</a>
-                  </span>
-                )}
-              </div>
-            )}
+            {/* 가정용 TODO 35 U3 — 분류 넷(성격 · 분류 · 하는 방법 · 돈 구분)과 지난 번 · 다음 번을 **한 줄 요약**으로.
+                전에는 회색 덩이 넷이 상태 딱지 곁에 서고, 성격("반기별 반복")이 아래 줄에 한 번 더 나왔다.
+                값을 누르면 같은 분류의 일만 걸러 본다 (TODO 136). */}
+            {(() => {
+              const facts = meta.classifications.filter((info) => project[info.key]);
+              const hasNature = facts.some((info) => info.key === "nature");
+              const repeatText = !hasNature && project.repeat ? repeatLabel(project.repeat) : "";
+              if (!facts.length && !repeatText && !project.repeat_from && !project.repeat_next) return null;
+              return (
+                <div className="meta-line facts-line" data-testid="repeat-line">
+                  {facts.map((info) => (
+                    <span key={info.key} className="fact">
+                      <span className="fact-label">{info.label}</span>{" "}
+                      <a href={listLink({ [info.key]: project[info.key] as string, year: "all" })}
+                         title={`같은 ${info.label}의 일 보기`}>{project[info.key]}</a>
+                    </span>
+                  ))}
+                  {repeatText && <span className="fact"><span className="fact-label">성격</span> {repeatText}</span>}
+                  {project.repeat_from && (
+                    <span className="fact">
+                      <span className="fact-label">지난 번</span>{" "}
+                      <a href={projectLink(project.repeat_from)}>{project.repeat_from}</a>
+                    </span>
+                  )}
+                  {project.repeat_next && (
+                    <span className="fact">
+                      <span className="fact-label">다음 번</span>{" "}
+                      <a href={projectLink(project.repeat_next)}>{project.repeat_next}</a>
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
             {/* 다년도 일의 줄기 (TODO 172) — 이어진 일을 단계별로. 한 단계에 여럿일 수 있다 */}
             {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 일만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
@@ -341,7 +346,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-entries")} title="진행일지로 내려가기">{project.entry_count}건</button></dd>
           </div>
           <div>
-            <dt>미정리</dt>
+            <dt>정리 전</dt>
             <dd className={(project.unreported_entries ?? 0) > 0 ? "accent" : undefined}>
               {(project.unreported_entries ?? 0) > 0 ? (
                 <button

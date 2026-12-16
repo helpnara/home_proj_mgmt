@@ -329,7 +329,7 @@ export default function App() {
     <div className="app">
       <header className="app-header" ref={headerRef}>
         <a className="brand" href="#/">
-          <img className="brand-mark" src="/favicon.svg" alt="" width="22" height="22" />
+          <img className="brand-mark" src="/favicon.svg" alt="" width="26" height="26" />
           느린 가족
         </a>
         {/* 373 (C15) — 좁은 창(1100px 아래)에서는 메뉴를 [메뉴 ▾] 하나로 접는다. 넓으면 이 단추는 숨는다 */}
@@ -383,7 +383,8 @@ export default function App() {
               if (event.key === "Escape") setPreviewOpen(false);
               else if (previewKeys.current?.(event)) event.stopPropagation(); // 358 — ↑↓ · 고른 줄의 Enter
             }}
-            placeholder="검색 ( / ) — 낱말 여럿 · 담당:이름 · 태그: · 상태: · 연도:"
+            placeholder="찾기 ( / )"
+            title="낱말 여럿 · 담당:이름 · 태그: · 상태: · 연도: — 자세한 쓰는 법은 도움말 › 검색"
             aria-label="검색"
             ref={searchRef}
           />
@@ -402,12 +403,7 @@ export default function App() {
             공유 중 <code>{meta.share.url}</code> · 오늘 {meta.share.visitors}명
           </span>
         )}
-        {/* 길면 잘린다 — 마우스를 올리면 전체 경로가 보인다 (TODO 88). 바깥에는 경로를 주지 않는다 (191). */}
-        {meta.vault && (
-          <span className="vault-path" title={`데이터 위치: ${meta.vault}`}>
-            {meta.vault}
-          </span>
-        )}
+        {/* 가정용 TODO 35 D5 — 데이터 폴더 경로는 맨 위 띠에서 뺐다(설정 › 보관과 백업 › 데이터 위치에 있다) */}
         {/* 누구로 열었나 (TODO 247) — 대표 PC 는 "대표 · 주소", 공유를 켠 서버 PC 는 "관리자" */}
         {/* 가정용 TODO 5 — 로그인한 사람: 역할 · 이름 · [로그아웃] */}
         {meInfo.login && (

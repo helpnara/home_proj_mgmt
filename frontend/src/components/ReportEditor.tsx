@@ -860,7 +860,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 disabled={busy || Boolean(freezeBlocked) || Boolean(dateError)}
                 title={freezeBlocked ?? dateError ?? undefined}
                 onClick={async () => {
-                  if (!window.confirm("정리를 확정하면 이 문서는 읽기 전용이 되고, 미정리 분량이 초기화됩니다.")) return;
+                  if (!window.confirm("정리를 확정하면 이 문서는 읽기 전용이 되고, 정리 전 기록 수가 0으로 돌아갑니다.")) return;
                   setBusy(true);
                   try {
                     if (dirty || !ledger.empty) await save();

@@ -1,31 +1,40 @@
+/* 가정용 TODO 35 D1 — 글꼴을 프로그램에 싣는다(인터넷 없이). 이름만 적혀 있어 윈도우에서는 맑은 고딕으로 보였다.
+   Pretendard (SIL OFL 1.1 — fonts/Pretendard-LICENSE.txt). 굵기 100~900 한 파일 */
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/PretendardVariable.woff2") format("woff2-variations"), url("./fonts/PretendardVariable.woff2") format("woff2");
+}
 :root {
   /* ── 디자인 값 (TODO 250) — Nuvemshop *Nimbus* 디자인 시스템(MIT)의 토큰을 따른다 ──────────────
      색은 여기서만 정한다. 아래 규칙들은 var(--…) 로만 색을 쓴다(검사: 이 블록 밖에 #색이 없어야 한다 — mask 의 #000 만 예외).
      Nimbus 값 그대로: primary(파랑) · success · warning · danger 의 interactive · surface · text, neutral 단계.
      이 앱이 더한 것: 단계 사이의 연한 칸(…-100 · -150 · -200), AI 보라(보고 단추 · 189), 갈색 confirm(확정 · 착수 — Nimbus 에 없다),
      구분 색(sky · teal · cyan · lime · indigo — 상태 · 속성 딱지처럼 서로 달라 보여야 하는 것). */
-  /* 회색 */
+  /* 회색 — 가정용 TODO 35 D3: 따뜻한 회색(종이 빛) */
   --neutral-0: #FFFFFF;
-  --neutral-50: #FAFAFA;
-  --neutral-100: #F6F6F6;
-  --neutral-150: #EEEEEE;
-  --neutral-200: #E7E7E7;
-  --neutral-300: #D1D1D1;
-  --neutral-400: #B0B0B0;
-  --neutral-500: #888888;
-  --neutral-600: #6D6D6D;
-  --neutral-700: #5D5D5D;
-  --neutral-800: #3A3A3A;
-  --neutral-900: #0A0A0A;
-  /* 파랑 — 만들기 · 저장 · 고른 것 */
-  --primary-50: #EEF5FF;
-  --primary-100: #DCEAFE;
-  --primary-200: #C2DAFD;
-  --primary-300: #96C1FC;
-  --primary-500: #0059D5;
-  --primary-600: #00429F;
-  --primary-700: #00347D;
-  --primary-800: #00255A;
+  --neutral-50: #FBFAF8;
+  --neutral-100: #F7F5F1;
+  --neutral-150: #EFECE6;
+  --neutral-200: #E8E4DD;
+  --neutral-300: #D3CEC5;
+  --neutral-400: #B3ADA3;
+  --neutral-500: #8A847B;
+  --neutral-600: #6F6A62;
+  --neutral-700: #5E5952;
+  --neutral-800: #3B3833;
+  --neutral-900: #1C1A17;
+  /* 밤색(가정용 TODO 35 D3 — 사용자: 강조색은 따뜻한 색으로. 로고의 나무색과 한 벌) — 만들기 · 저장 · 고른 것 · 링크 */
+  --primary-50: #FAF3EC;
+  --primary-100: #F3E3D3;
+  --primary-200: #E7CDB4;
+  --primary-300: #D6AC89;
+  --primary-500: #8C4A2B;
+  --primary-600: #6F3A20;
+  --primary-700: #562C18;
+  --primary-800: #3D1F10;
   /* 초록 */
   --success-50: #F0FDF8;
   --success-100: #DEFEF2;
@@ -55,25 +64,25 @@
   --danger-700: #740002;
   --danger-800: #530001;
   /* 보라 — 보고 · AI (Nimbus AI generative) */
-  --ai-50: #F6F3FE;
-  --ai-100: #E2DCFA;
-  --ai-200: #C9BEF5;
-  --ai-300: #A795EE;
-  --ai-500: #4629BA;
-  --ai-600: #3A2399;
-  --ai-700: #1F1254;
+  --ai-50: #F8F3F8;
+  --ai-100: #EBDDEC;
+  --ai-200: #D9C1DB;
+  --ai-300: #BC98BF;
+  --ai-500: #6E3F73;
+  --ai-600: #5A335E;
+  --ai-700: #3A203D;
   /* 갈색 — 되돌리기 어려운 결정 (이 앱) */
-  --confirm-500: #6F431E;
-  --confirm-600: #5B4A33;
+  --confirm-500: #2F5D46;
+  --confirm-600: #264B39;
   /* 구분 색 — 딱지 · 상태가 서로 갈려 보여야 하는 곳 (값은 그대로 두었다) */
   --sky-100: #e0f2fe;
   --sky-800: #075985;
   --cyan-50: #ecfeff;
   --cyan-700: #0e7490;
   --cyan-200: #a5f3fc;
-  --indigo-50: #eef2ff;
-  --indigo-500: #4338ca;
-  --indigo-100: #c7d2fe;
+  --indigo-50: #EFF2F7;
+  --indigo-500: #3F5488;
+  --indigo-100: #D5DCEA;
   --teal-50: #f0fdfa;
   --teal-800: #0f766e;
   --teal-200: #99f6e4;
@@ -83,10 +92,10 @@
   --lime-50: #f7fee7;
   --lime-800: #4d7c0f;
   --lime-200: #d9f99d;
-  --indigo-700: #3730a3;
-  --indigo-100a: #e0e7ff;
-  --indigo-200: #a5b4fc;
-  --indigo-500a: #4f46e5;
+  --indigo-700: #2F3F69;
+  --indigo-100a: #E1E6F0;
+  --indigo-200: #B4C0D8;
+  --indigo-500a: #4A629B;
 
   /* 쓰임 이름 — 규칙은 되도록 이쪽을 쓴다 */
   --bg: var(--neutral-100);        /* 화면 바탕 — 연회색 (TODO 251: 예시 영상의 Nimbus 화면은 연회색 바탕 위 흰 카드) */
@@ -121,16 +130,16 @@
   --shadow-4: 0 12px 16px 0 var(--neutral-300), 0 0 1px 0 var(--neutral-500);
   --shadow-5: 0 24px 32px 0 var(--neutral-300), 0 0 1px 0 var(--neutral-500);
   /* 글자 — Nimbus caption 12 · body 14 · 16 · 20 · 24 · 28 */
-  --fs-xs: 12px;
-  --fs-sm: 14px;
-  --fs-md: 16px;
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 17px;
   --fs-lg: 20px;
   --fs-xl: 24px;
   --fs-2xl: 28px;
   color-scheme: light;
   /* 375 접속 현황 — 역할(정체) 세 가지만 계열 색(순서 고정, 데이터 시각화 검증기 통과: 색약 ΔE 12.6 · 일반 28.1).
      주황 · 청록은 흰 바탕 대비 3:1 아래 → 범례 · 이름표 · 표를 늘 함께. 크기(열지도)는 파랑 한 색 농담 */
-  --ax-leader: #257de0;
+  --ax-leader: #4A629B;
   --ax-member: #f47230;
   --ax-viewer: #00b894;
   --ax-seq-0: var(--neutral-100);
@@ -138,7 +147,7 @@
   --ax-seq-2: var(--primary-100);
   --ax-seq-3: var(--primary-200);
   --ax-seq-4: var(--primary-300);
-  --ax-seq-5: #3d8ef0;
+  --ax-seq-5: #B07045;
   --ax-seq-6: var(--primary-500);
 }
 /* 굵기 — Nimbus 는 400 · 500 · 600 까지 (TODO 250). 굵은 글(b · strong · th)도 600 */
@@ -171,7 +180,7 @@ button.ghost { background: var(--surface); color: var(--text); border-color: var
 button.ghost.danger { color: var(--danger); border-color: var(--danger-200); }
 button.ghost.danger:hover:not(:disabled) { background: var(--danger-50); filter: none; }
 /* 단추 색은 목적별로 (TODO 189) — 채운 색은 "누르면 일이 일어나는 대표 기능"에만.
-   파랑(기본) = 만들기 · 저장 · 보라 = 보고 · 갈색 = 확정 · 착수(되돌리기 어려운 결정) · 빨강 = 삭제 · 빼기.
+   밤색(기본) = 만들기 · 저장 · 자두색 = 정리 · 솔잎색 = 확정 · 착수(되돌리기 어려운 결정) · 빨강 = 삭제 · 빼기.
    그 밖은 흰 단추(ghost). 같은 기능은 어느 화면에서 만나도 같은 색이다. */
 button.report { background: var(--ai-500); border-color: var(--ai-500); color: var(--neutral-0); }
 button.report.ghost { background: var(--ai-50); border-color: var(--ai-200); color: var(--ai-600); font-weight: 600; }
@@ -205,7 +214,7 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs)
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-md); color: var(--text); text-decoration: none; }
 /* 나이테 표시 — 줄 높이에 끌려다니지 않게 크기를 못 박는다 */
-.brand-mark { flex: none; width: 22px; height: 22px; border-radius: var(--radius-control); }
+.brand-mark { flex: none; width: 26px; height: 26px; border-radius: var(--radius-control); }
 /* 공유 폴더·OneDrive 경로는 길다. 막아 두지 않으면 이 한 줄이 머리글 전체를 밀어내
    메뉴가 글자 중간에서 줄바꿈되고 검색창이 찌그러진다 (TODO 88). */
 .vault-path {
@@ -267,7 +276,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 64px; }
 .grid tfoot .total-note { margin-left: 4px; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
 .grid tfoot tr:hover { background: none; }
 
-.project-id { display: block; font-size: var(--fs-xs); color: var(--muted); font-family: ui-monospace, monospace; }
+.project-id { display: block; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .project-title { font-weight: 600; }
 
 .status { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); background: var(--neutral-150); color: var(--neutral-800); white-space: nowrap; }
@@ -335,7 +344,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 64px; }
 .entry { border-left: 3px solid var(--accent); }
 .entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .entry-head h3 { display: inline; margin-right: 8px; font-size: var(--fs-md); }
-.entry-date { display: block; font-size: var(--fs-xs); color: var(--muted); font-family: ui-monospace, monospace; }
+.entry-date { display: block; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .entry-actions { display: flex; gap: 6px; }
 .entry-editor { border-left: 3px solid var(--warn); }
 
@@ -417,7 +426,7 @@ button { white-space: nowrap; }
 
 /* ── 보고 ─────────────────────────────────────────── */
 .nav { display: flex; gap: 4px; }
-.nav a { padding: 6px 12px; border-radius: var(--radius); color: var(--muted); text-decoration: none; font-size: var(--fs-xs); }
+.nav a { padding: 6px 12px; border-radius: var(--radius); color: var(--neutral-800); text-decoration: none; font-size: var(--fs-sm); }
 .nav a:hover { background: var(--accent-soft); color: var(--accent); }
 .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
@@ -428,7 +437,7 @@ button { white-space: nowrap; }
 .report-list li.draft { border-left: 3px solid var(--warn); }
 .report-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; background: none; border: none; color: var(--text); text-align: left; padding: 6px 8px; }
 .report-open:hover { background: var(--accent-soft); border-radius: var(--radius-control); }
-.report-date { flex: 0 0 auto; font-family: ui-monospace, monospace; font-size: var(--fs-xs); color: var(--muted); }
+.report-date { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--muted); }
 .report-title { font-weight: 600; }
 .frozen-tag { margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--neutral-200); color: var(--neutral-800); font-size: var(--fs-xs); }
 .draft-tag { flex: 0 0 auto; margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--warning-150); color: var(--warning-700); font-size: var(--fs-xs); }
@@ -497,8 +506,9 @@ button { white-space: nowrap; }
 .type-maintenance { background: var(--neutral-150); color: var(--neutral-800); border-color: var(--neutral-300); }
 /* 설정에서 **더한** 속성이 받는 색 (TODO 100). 열쇠로 고르므로 순서를 바꿔도 색은 그대로다.
    위의 여섯(청록·남색·주황·보라·초록·무채)과 겹치지 않는 다섯을 둔다. 모두 AA 통과. */
-.type-c0 { background: var(--danger-50); color: var(--danger-600); border-color: var(--danger-200); }
-.type-c1 { background: var(--warning-100); color: var(--warning-700); border-color: var(--warning-300); }
+/* 가정용 TODO 35 D3 — 빨강 · 주황은 경고(중단 · 급함 · 늦음 · 지우기)에만 쓴다. 속성 딱지는 밤색 · 연두로 */
+.type-c0 { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-200); }
+.type-c1 { background: var(--indigo-50); color: var(--indigo-700); border-color: var(--indigo-200); }
 .type-c2 { background: var(--teal-50); color: var(--teal-800); border-color: var(--teal-200); }
 .type-c3 { background: var(--sky-50); color: var(--sky-700); border-color: var(--sky-100a); }
 .type-c4 { background: var(--lime-50); color: var(--lime-800); border-color: var(--lime-200); }
@@ -1254,7 +1264,7 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 .activity-list li { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--neutral-0); }
 .activity-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .activity-head .grow { flex: 1 1 auto; }
-.activity-date { font-family: ui-monospace, monospace; font-size: var(--fs-xs); color: var(--muted); }
+.activity-date { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--muted); }
 .activity-title { font-size: var(--fs-sm); }
 .activity-person { padding: 1px 8px; border-radius: var(--radius-pill); background: var(--neutral-150); color: var(--neutral-800); font-size: var(--fs-xs); }
 .activity-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; font-size: var(--fs-xs); color: var(--muted); }
@@ -1458,7 +1468,7 @@ a.partner-person:hover { background: var(--accent-soft); color: var(--accent); }
 
 /* 저장하면 붙을 과제 번호 — 적어 두기보다 번호를 그대로 보여 준다 (TODO 95) */
 .next-id-hint { margin: -2px 0 10px; }
-.next-id { font-family: ui-monospace, monospace; color: var(--accent-strong); }
+.next-id { font-variant-numeric: tabular-nums; color: var(--accent-strong); }
 
 /* ── 설정 화면 묶음 (TODO 98) ────────────────────────────────
    카드가 열넷이 되자 한 칸에 죽 늘어놓은 화면에서는 무엇이 어디 있는지 눈으로 찾아야
@@ -1817,7 +1827,7 @@ a.class-chip:hover { background: var(--neutral-200); }
 .merge-list li.hint { padding: 8px 10px; }
 .merge-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: none; border: 0; border-radius: 0; color: var(--text); text-align: left; cursor: pointer; }
 .merge-option:hover { background: var(--accent-soft); filter: none; }
-.merge-option-id { font-family: ui-monospace, monospace; font-size: var(--fs-xs); color: var(--muted); min-width: 92px; }
+.merge-option-id { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--muted); min-width: 92px; }
 .merge-option-title { flex: 1; font-weight: 600; }
 .merge-chosen { display: flex; align-items: center; gap: 8px; margin: 0; }
 
@@ -2109,7 +2119,7 @@ a.stage-flow-item[href]:hover { border-color: var(--accent); }
 .stage-flow-item.here .stage-flow-title { font-weight: 600; }
 
 /* 로드맵 다듬기 (TODO 177) — 이름은 막대에, 이름 칸은 단계 · 번호 · 상태 점만 */
-.rm-name { flex: 0 0 auto; font-family: ui-monospace, monospace; font-size: var(--fs-xs); color: var(--muted-strong); }
+.rm-name { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--muted-strong); }
 .rm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; border: 1px solid rgba(0, 0, 0, 0.08); }
 .rm-label .rm-mark { margin-left: auto; }
 .rm-bar-label.outside {
@@ -2130,7 +2140,7 @@ a.stage-flow-item[href]:hover { border-color: var(--accent); }
 .rm-links marker path { fill: var(--neutral-700); }
 .rm-preds {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--fs-xs); color: var(--muted); font-family: ui-monospace, monospace;
+  font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 .rm-hover-hint { color: var(--muted); }
 
@@ -2599,7 +2609,7 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
 /* 누구로 열었나 (TODO 247) — 머리의 작은 딱지 */
 .role-chip { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .role-chip.role-leader { background: var(--primary-100); color: var(--primary-700); border: 1px solid var(--primary-200); }
-.role-chip.role-admin { background: var(--warning-150); color: var(--confirm-600); border: 1px solid var(--warning-200); }
+.role-chip.role-admin { background: var(--warning-150); color: var(--primary-700); border: 1px solid var(--warning-200); }
 .admin-only-note h2 { font-size: var(--fs-md); }
 
 /* ── 홈 정돈 (TODO 249) — 카드마다 높이가 달라 산만했다 ───────────────────── */
@@ -3628,7 +3638,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .md-picks-head { position: sticky; top: -6px; z-index: 1; background: var(--surface); font-size: var(--fs-xs); padding: 4px 4px 4px; margin-top: -6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .md-pick { text-align: left; border: 0; background: transparent; padding: 4px 6px; border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .md-pick.on, .md-pick:hover { background: var(--primary-50); filter: none; }
-.md-pick .project-id { display: inline; font-family: var(--font-mono, monospace); font-size: var(--fs-xs); color: var(--muted-strong); margin-right: 4px; }
+.md-pick .project-id { display: inline; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); color: var(--muted-strong); margin-right: 4px; }
 /* 할 일 줄 — 어느 화면이든(.markdown · .markdown-body), 긴 글의 둘째 줄도 글 시작에 맞춰 들여씀 */
 li.task-item { list-style: none; position: relative; margin-left: -1.4em; padding-left: 1.4em; }
 li.task-item.done { color: var(--muted-strong); }
@@ -4129,7 +4139,7 @@ h3 > .title-icon { width: 28px; height: 28px; margin-right: 8px; }
 
 
 /* ── 442 글자 크게 — 토큰만 한 단계(배치는 그대로). 머리 띠 [가+] 로 켜고 이 PC 에 기억 ───────────────── */
-html.font-large { --fs-xs: 13.5px; --fs-sm: 15.5px; --fs-md: 17px; --fs-lg: 21px; --fs-xl: 26px; --fs-2xl: 30px; }
+html.font-large { --fs-xs: 14.5px; --fs-sm: 16.5px; --fs-md: 18.5px; --fs-lg: 22px; --fs-xl: 26px; --fs-2xl: 30px; }
 .font-toggle { min-width: 38px; padding: 0 8px; font-weight: 700; }
 .font-toggle.on { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-500); }
 
@@ -4350,3 +4360,42 @@ label.inline-label > select { width: auto; }
 .news-lines b { font-weight: 600; }
 .news-group.edit-seen { opacity: 1; }
 .news-group.edit-seen .news-title, .news-group.edit-seen .news-lines, .news-group.edit-seen .news-lines b { color: var(--muted-strong); font-weight: 400; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 35 "첫인상" — 덜어내기
+   D4 지우기 단추는 평소에는 조용히(빨간 글씨만), 올렸을 때만 붉게. 줄 · 카드마다 붉은 단추가 서 있어 화면이 온통 경고였다.
+      일지 카드의 단추 다섯은 테두리 없는 글 단추로 — 올리면 단추 모양이 선다(누르는 법은 그대로).
+   ═════════════════════════════════════════════════════════════════════════════ */
+button.ghost.danger { background: var(--surface); border-color: var(--border-strong); color: var(--danger-600); }
+button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border-color: var(--danger-500); color: var(--danger-800); }
+.entry-actions { gap: 2px; }
+.entry-actions button.ghost { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 8px; }
+.entry-actions button.ghost:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); color: var(--text); }
+.entry-actions button.ghost.danger:hover:not(:disabled) { border-color: var(--danger-500); background: var(--danger-100); color: var(--danger-800); }
+/* D7 — 홈 숫자 칸: 0건은 점선 테두리 · 큰 숫자 대신 조용히(있는 것만 눈에 들어오게) */
+.home-stat.zero-stat { border-style: solid; border-color: var(--border); background: transparent; }
+.home-stat.zero-stat strong { font-size: var(--fs-md); font-weight: 500; color: var(--neutral-500); }
+/* D7 — 홈 두 단(가정용 TODO 22)이 상자 2 ~ 3개일 때 안 서던 버그: 상자가 inline-block(= 줄)이라 "한 단에 최소 두 줄"(orphans · widows 기본 2)에
+   걸려 나뉘지 않았다(4개부터만 두 단). 한 줄씩도 나뉘게 */
+.home-week-col.flow { orphans: 1; widows: 1; }
+
+/* 가정용 TODO 35 U3 — 일 화면 머리의 한 줄 요약(성격 · 분류 · 하는 방법 · 돈 구분 · 지난 번 · 다음 번).
+   딱지 줄(상태 · 속성 · 태그)과 겨루지 않게 덩이 없이 글로만, 사이는 가운뎃점. */
+.facts-line { gap: 0; font-size: var(--fs-xs); color: var(--text); align-items: baseline; }
+.facts-line .fact { white-space: nowrap; }
+.facts-line .fact:not(:last-child)::after { content: "·"; margin: 0 8px; color: var(--neutral-400); }  /* 뒤에 붙인다 — 줄이 넘어가도 점이 줄 머리에 서지 않게 */
+.facts-line .fact-label { color: var(--muted); }
+.facts-line a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+.facts-line a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* 가정용 TODO 35 U10 — 휴대폰 폭(≤720px)에서 화면이 옆으로 밀리지 않게. 휴대폰 화면을 제대로 만들기 전의 **넘침 막기**만:
+   일 화면 머리의 단추 줄 · 진행일지 단추 줄은 다음 줄로 넘기고, 설정 탭 · 주간정리 표는 그 안에서만 옆으로 넘긴다. */
+@media (max-width: 720px) {
+  .detail-head { flex-direction: column; }
+  .detail-actions { flex-wrap: wrap; }
+  .entry-head { flex-wrap: wrap; }
+  .entry-actions { flex-wrap: wrap; }
+  .view-tabs { overflow-x: auto; overflow-y: hidden; }
+  .view-tab { flex: none; white-space: nowrap; }
+  table.report-candidates-table { display: block; overflow-x: auto; }
+}
