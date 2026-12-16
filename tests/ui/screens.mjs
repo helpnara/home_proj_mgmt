@@ -33,6 +33,11 @@ const BASE = `http://127.0.0.1:${PORT}`;
 // 해가 갈수록 규칙 밖으로 밀려 멀쩡한 시험이 깨진다. 서버(MD_MGMT_TODAY) · 브라우저 · 이 파일의 `Date` 가
 // 모두 같은 날을 오늘로 본다. 시각은 그날 09:00 에서 실제로 흐른 만큼 흐른다 — 기다림 · 타이머는 그대로.
 const FIXED_TODAY = process.env.UI_TODAY || "2026-10-20";
+/** 화면에 보이는 날짜 꼴 — "10월 20일", 올해(시험 시계의 해)가 아니면 "2027년 1월 15일" (가정용 TODO 35 U8). */
+function kdate(iso) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${y === Number(FIXED_TODAY.slice(0, 4)) ? "" : `${y}년 `}${m}월 ${d}일`;
+}
 const RealDate = Date;
 const CLOCK_SHIFT = new RealDate(`${FIXED_TODAY}T09:00:00`).getTime() - RealDate.now();
 function shiftClock(shift) {
@@ -1887,7 +1892,7 @@ async function main() {
    */
   async function openPicker() {
     const card = page.locator(".card").filter({ hasText: "자동 백업" }).first();
-    await card.getByRole("button", { name: "폴더 고르기" }).click();
+    await card.getByRole("button", { name: "폴더 고르기" }).first().click();
     await page.waitForSelector(".folder-picker");
     const up = page.locator(".folder-picker .folder-head button");
     // 임시 vault 경로의 깊이는 실행마다 다르다. 열둘로는 모자란 날이 있어 넉넉히 올라간다
@@ -1915,7 +1920,7 @@ async function main() {
     expect(!(await pick.isDisabled()), `쓸 수 있는 폴더인데 고를 수 없습니다: ${at}`);
     await pick.click();
     await page.waitForTimeout(600);
-    equal((await card.locator(".input-with-button input").inputValue()).trim(), at, "칸에 들어간 값");
+    equal((await card.locator(".input-with-button input").first().inputValue()).trim(), at, "칸에 들어간 값");
     // 고른 것만으로는 아직 아무 일도 일어나지 않는다는 것을 말해 준다.
     expect((await card.innerText()).includes("[저장]"), "저장하라는 안내가 없습니다");
   });
@@ -3022,7 +3027,11 @@ async function main() {
     const expected = rows.reduce((n, p) => n + (p.effect_expected ?? 0), 0);
     if (expected) expect(foot.includes((Math.round(expected * 10) / 10).toFixed(1)), `예산 합계 ${expected}: ${foot}`);
     // 더할 수 없는 칸은 `-`
-    expect((await page.locator(".project-table tfoot td.total-none").count()) >= 7, "더할 수 없는 칸이 - 로");
+    // 값이 없는 칸은 숨는다(가정용 TODO 35 U2) — 상태 · 속성 둘은 늘 서고, 합계 줄의 칸 수는 머리와 같다
+    expect((await page.locator(".project-table tfoot td.total-none").count()) >= 3, "더할 수 없는 칸이 - 로");
+    const heads = await page.locator(".project-table thead th").count();
+    const feet = await page.locator(".project-table tfoot tr").evaluate((tr) => [...tr.children].reduce((n, c) => n + (c.colSpan || 1), 0));
+    equal(feet, heads, "합계 줄의 칸 수가 머리와 같다");
   });
 
   await check("[표 복사] 에는 합계 줄이 들어가지 않는다 (157)", async () => {
@@ -3715,7 +3724,7 @@ async function main() {
       equal(await page.locator(".report-editor").count(), 0, "닫힌다");
       expect(!page.url().includes("report="), `닫았는데 주소에 report 가 남았다: ${page.url()}`);
       // 다시 열고 고친 뒤 [닫기] → [취소] 하면 그대로, 다른 정리를 눌러도 묻는다
-      await page.locator(".report-open").filter({ hasText: first.report_date }).click();
+      await page.locator(".report-open").filter({ hasText: kdate(first.report_date) }).click();
       await page.waitForTimeout(800);
       expect(page.url().includes(`report=${first.id}`), `열었는데 주소에 report 가 없다: ${page.url()}`);
       await page.locator(".report-editor textarea").first().click();
@@ -3726,7 +3735,7 @@ async function main() {
       expect(asked.message?.includes("저장하지 않은 정리를 버릴까요?"), `묻는 말: ${asked.message}`);
       equal(await page.locator(".report-editor").count(), 1, "[취소] 했는데 닫혔다");
       asked = askNext(false);
-      await page.locator(".report-open").filter({ hasText: second.report_date }).click();
+      await page.locator(".report-open").filter({ hasText: kdate(second.report_date) }).click();
       await page.waitForTimeout(600);
       expect(asked.message?.includes("버릴까요?"), `다른 정리를 누를 때 묻는다: ${asked.message}`);
       expect((await page.locator(".report-editor textarea").first().inputValue()).includes("고친 글"), "[취소] 했는데 고친 글이 사라졌다");
@@ -4345,15 +4354,15 @@ async function main() {
         const card = page.locator("[data-contributions]");
         equal(await card.locator(".contrib-row").count(), 2, "줄 수");
         const text = await card.locator(`[data-person="${leader.name}"]`).innerText();
-        expect(text.includes("2026-03-02 ~ 지금") && text.includes("시작일부터") && text.includes("돌아보기 비어 있음"), `대표 줄: ${text}`);
+        expect(text.includes(`${kdate("2026-03-02")} ~ 지금`) && text.includes("시작일부터") && text.includes("돌아보기 비어 있음"), `대표 줄: ${text}`);
         equal(await card.locator(`[data-person="${leader.name}"] .leader-tag`).count(), 1, "대표 딱지");
       });
       await check("담당자를 바꾸면 기간이 따라 적힌다 — 빠진 사람은 '예전 담당' · 오늘까지 (237 A2)", async () => {
         await api.patch(`/api/projects/${made.id}`, { owners: [leader.name, "이수진"] });
         await page.reload(); await page.waitForTimeout(900);
         const former = await page.locator('[data-person="김현우"]').innerText();
-        expect(former.includes("예전 담당") && former.includes(`~ ${FIXED_TODAY}`), `빠진 사람: ${former}`);
-        expect((await page.locator('[data-person="이수진"]').innerText()).includes(`${FIXED_TODAY} ~ 지금`), "든 사람은 오늘부터");
+        expect(former.includes("예전 담당") && former.includes(`~ ${kdate(FIXED_TODAY)}`), `빠진 사람: ${former}`);
+        expect((await page.locator('[data-person="이수진"]').innerText()).includes(`${kdate(FIXED_TODAY)} ~ 지금`), "든 사람은 오늘부터");
       });
       await check("[정보 수정]에서 그 밖의 결과 한 줄 · 완료로 바꾸면 내 줄의 회고 양식이 열린다 (237 A3 · A4)", async () => {
         await page.getByRole("button", { name: "정보 수정" }).click();
@@ -5421,7 +5430,7 @@ async function main() {
       const entries = await api.get(`/api/projects/${made.id}/entries`);
       const moved = entries.find((e) => e.title === "(마감) 2026-06-30 → 2026-09-30");
       expect(moved && moved.body.includes("설비 납기 지연"), `마감 흔적: ${entries.map((e) => e.title)}`);
-      expect((await page.locator(".meta-line").allInnerTexts()).some((t) => t.includes("처음 마감 2026-06-30")), "처음 마감 표시");
+      expect((await page.locator(".meta-line").allInnerTexts()).some((t) => t.includes(`처음 마감 ${kdate("2026-06-30")}`)), "처음 마감 표시");
       // 347 — 보류로 바꾸면 사유 · 재검토일 칸, 홈에 재검토일 지난 보류
       await page.getByRole("button", { name: "정보 수정" }).click();
       await form.locator("select").first().selectOption("on_hold");
@@ -5705,7 +5714,7 @@ async function main() {
         await page.waitForTimeout(1000);
       }
       const after = (await api.get(`/api/projects/${made.id}/entries`)).find((e) => e.id === top.id);
-      expect(/작성 \/ \d{4}-\d{2}-\d{2} \d{2}:\d{2} 수정$/.test(await stamp()), `수정 일시: ${await stamp()} (API ${after?.created_at} / ${after?.updated_at})`);
+      expect(/작성 \/ (\d{4}년 )?\d{1,2}월 \d{1,2}일 \d{2}:\d{2} 수정$/.test(await stamp()), `수정 일시: ${await stamp()} (API ${after?.created_at} / ${after?.updated_at})`);
     } finally {
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
     }
