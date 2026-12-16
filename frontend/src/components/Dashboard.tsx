@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Dashboard as DashboardData, OpenDraft } from "../types";
 import { projectLink } from "../nav";
-import { todayIso, useLatest } from "../util";
+import { formatDate, todayIso, useLatest } from "../util";
 import { storageGet, storageSet } from "../storage";
 import { leftOf } from "../people";
 
@@ -304,7 +304,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
             /* 목록 자체는 [함께 돌아볼 일] 화면에 있다. 같은 자료를 두 곳에 세우면
                한쪽만 고쳐져 어긋나기 쉽다. 여기서는 길만 열어 둔다 (TODO 52). */
             <div className="dash-row dash-candidates">
-              <span className="dash-label">{data.report_date} 정리</span>
+              <span className="dash-label">{formatDate(data.report_date)} 정리</span>
               <a className="dash-mini go" href="#/reports">
                 {/* 세는 수와 누른 뒤 나오는 수가 같아야 한다 (DESIGN 5.8, TODO 82).
                     화면에 세운 상위 몇 건의 길이가 아니라 **전체 후보 수**를 적는다. */}

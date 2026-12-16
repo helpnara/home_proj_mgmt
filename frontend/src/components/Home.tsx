@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import QuickWrite from "./QuickWrite";
 import SortHeader from "./SortHeader";
 import { useLocalSort } from "../localSort";
 import type { ReactNode } from "react";
@@ -9,7 +10,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest } from "../util";
+import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -312,6 +313,10 @@ function backupWarning(status: BackupStatus | null): string | null {
       return `마지막 백업이 ${days >= 1 ? `${days}일` : `${Math.floor(hours)}시간`} 전입니다 (주기 ${status.every_hours}시간).`;
     }
   }
+  // 가정용 TODO 35 S2 · S3 — 되살리기 점검에서 문제가 나왔거나 둘째 위치 복사가 안 되면 홈에서도 알린다
+  if (status.check && !status.check.ok && status.check.file) return `가장 새 백업 파일을 열어 보니 문제가 있습니다 — ${status.check.message ?? "설정에서 확인해 주세요"}.`;
+  if (status.second && !status.second.reachable) return "둘째 백업 위치에 닿지 않습니다 — 외장 디스크가 빠졌을 수 있습니다.";
+  if (status.second?.last && !status.second.last.ok) return "둘째 백업 위치로 복사하지 못했습니다.";
   return null;
 }
 
@@ -510,7 +515,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     <div className="card home-week">
       <IconTitle icon={ListChecks}>
         이번 주 할 일
-        <span className="hint"> · 정리 예정일 {week.report_date}</span>
+        <span className="hint"> · 정리 예정일 {formatDate(week.report_date, true)}</span>
       </IconTitle>
       <div className="home-week-row">
         <a className={statClass(week.candidates)} href={screenLink("reports")}>
@@ -758,7 +763,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   {sinceText(item.days_since_report)}
                 </span>
                 <span className="muted">
-                  {item.never_reported ? "정리한 적 없음" : `마지막 정리 ${item.last_reported_at}`}
+                  {item.never_reported ? "정리한 적 없음" : `마지막 정리 ${formatDate(item.last_reported_at)}`}
                 </span>
               </li>
             ))}
@@ -1311,7 +1316,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       {memberCols.expected && <td>{cellEffect(member.effect_expected)}</td>}
                       {memberCols.verified && <td>{cellEffect(member.effect_verified)}</td>}
                       {memberCols.reports && <td>{member.reports || DASH}</td>}
-                      {memberCols.last && <td className="muted">{member.last_reported_at ?? DASH}</td>}
+                      {memberCols.last && <td className="muted">{member.last_reported_at ? formatDate(member.last_reported_at) : DASH}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -1460,6 +1465,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             ? "우리 집 한 해 — 그 해 우리 가족이 무엇을 했는지 봅니다. 숫자를 누르면 그 조건의 목록으로 갑니다."
             : "오늘 살펴볼 것을 모았습니다. 숫자를 누르면 그 조건의 목록으로 갑니다."}</p>
         </div>
+        {/* 가정용 TODO 35 U4 — 가장 잦은 일을 홈 맨 위에. [할 일] 탭에서만(가족 현황은 보는 화면이다) */}
+        {tab !== "status" && !isReadonly() && <QuickWrite />}
         <label className="home-year">
           기준 연도
           <select value={year} onChange={(event) => setYear(event.target.value)}>

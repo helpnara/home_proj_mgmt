@@ -1,4 +1,5 @@
 import TitleIcon from "./TitleIcon";
+import { formatDate } from "../util";
 import { Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
@@ -49,9 +50,9 @@ function hasRetro(row: Contribution): boolean {
 }
 
 function endText(row: Contribution, project: Project): string {
-  if (row.to) return row.to;
+  if (row.to) return formatDate(row.to);
   if (!row.current) return "?";
-  if (project.status === "done") return project.completed_at ?? "완료";
+  if (project.status === "done") return project.completed_at ? formatDate(project.completed_at) : "완료";
   if (project.status === "dropped") return "중단";
   return "지금";
 }
@@ -122,7 +123,7 @@ export default function ContributionsCard({
                 <span className={row.role ? "contrib-role" : "contrib-role muted"}>{row.role ? roleLabel(row.role) : "역할 미정"}</span>
                 <span className="contrib-part">{row.part || <span className="muted">맡은 부분 —</span>}</span>
                 <span className="contrib-period" title={row.derived ? "기록이 없어 일 시작일부터로 읽었습니다" : undefined}>
-                  {row.from ?? "?"} ~ {endText(row, project)}
+                  {row.from ? formatDate(row.from) : "?"} ~ {endText(row, project)}
                   {row.derived && <span className="muted"> · 시작일부터</span>}
                 </span>
                 <span className={hasRetro(row) ? "retro-state retro-written" : "retro-state retro-missing"}>

@@ -48,16 +48,16 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <span>{periodText(project.start_date, project.due_date)}</span>
               {/* 346 — 마감을 미뤘으면 처음 마감일을 곁에 */}
               {project.due_date_original && project.due_date_original !== project.due_date && (
-                <span title="처음 정한 마감일 — 마감을 바꾼 흔적은 진행일지에 남습니다">처음 마감 {project.due_date_original}</span>
+                <span title="처음 정한 마감일 — 마감을 바꾼 흔적은 진행일지에 남습니다">처음 마감 {formatDate(project.due_date_original)}</span>
               )}
-              {project.completed_at && <span>완료 {project.completed_at}</span>}
+              {project.completed_at && <span>완료 {formatDate(project.completed_at)}</span>}
               {due && <span className={`due due-${due.tone}`}>{due.text}</span>}
               {/* 347 — 보류 · 중단 사유와 재검토일 */}
               {(project.status === "on_hold" || project.status === "dropped") && project.hold_reason && (
                 <span data-testid="hold-reason">{project.status === "on_hold" ? "보류" : "중단"} 사유: {project.hold_reason}</span>
               )}
               {project.status === "on_hold" && project.review_on && (
-                <span className={project.review_on <= todayIso() ? "due due-warn" : undefined}>재검토 {project.review_on}</span>
+                <span className={project.review_on <= todayIso() ? "due due-warn" : undefined}>재검토 {formatDate(project.review_on)}</span>
               )}
               {project.owners.length > 0 && (
                 <span>

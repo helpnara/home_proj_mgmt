@@ -1,6 +1,7 @@
 import ReportPeek from "./ReportPeek";
+import EmptyState from "./EmptyState";
 import TitleIcon from "./TitleIcon";
-import { Search } from "lucide-react";
+import { Search, SearchX, History } from "lucide-react";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { api } from "../api";
 import type { Meta, ReportHistoryItem } from "../types";
@@ -8,7 +9,7 @@ import { backTarget, projectLink, useAddressBar } from "../nav";
 import { MineTag, MineToggle, mineClass, showsMine } from "../mine";
 import LoadError from "./LoadError";
 import MonthGrid from "./MonthGrid";
-import { useLatest } from "../util";
+import { formatDate, useLatest } from "../util";
 import { DATE_MAX, DATE_MIN, orderProblem } from "../inputRules";
 
 /** 330 — 한 번에 보이는 정리 수. 넘으면 [더 보기]로 200건씩 */
@@ -250,13 +251,15 @@ export default function ReportHistory({ meta, query }: Props) {
       {error && <LoadError message={error} onRetry={load} />}
       {items === null && <p className="muted loading-line" role="status">불러오는 중…</p>}
       {items && items.length === 0 && (
-        <p className="empty">
-          {periodProblem
-            ? "기간이 거꾸로라 찾을 수 없습니다 — 위의 기간 끝을 고쳐 주세요."
-            : filtered
-              ? "조건에 맞는 정리가 없습니다."
-              : "아직 만든 정리가 없습니다."}
-        </p>
+        <div className="empty">
+          <EmptyState icon={periodProblem || filtered ? SearchX : History}
+            title={periodProblem
+              ? "기간이 거꾸로라 찾을 수 없습니다 — 위의 기간 끝을 고쳐 주세요."
+              : filtered
+                ? "조건에 맞는 정리가 없습니다."
+                : "아직 만든 정리가 없습니다."}
+            hint={!periodProblem && !filtered ? "일 화면이나 주간정리에서 [정리 초안 만들기]로 시작합니다." : undefined} />
+        </div>
       )}
 
       <ol className="history-list">
@@ -265,7 +268,7 @@ export default function ReportHistory({ meta, query }: Props) {
             {/* 가정용 TODO 30 (기업용 462) — 누르면 그 자리에서 펼쳐 본문 · 받은 부탁을 읽는다. 여럿을 함께 펼쳐 견줄 수 있고, 일로는 [일로 가기] */}
             <ReportPeek reportId={item.id} rowClassName="history-row" goHref={projectLink(item.project_id, { report: item.id })}
               summary={<>
-                <span className="history-date">{item.report_date}</span>
+                <span className="history-date" title={item.report_date}>{formatDate(item.report_date)}</span>
                 <span className="history-main">
                   <span className="history-project">
                     <span className="project-id">{item.project_id}</span> {item.project_title}

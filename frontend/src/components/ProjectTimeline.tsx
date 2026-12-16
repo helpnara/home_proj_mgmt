@@ -1,4 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
+import { SearchX, NotebookPen } from "lucide-react";
+import EmptyState from "./EmptyState";
+import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { isReadonly } from "../readonly";
@@ -7,7 +10,7 @@ import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
-import { formatMoney, stampLine } from "../util";
+import { formatDate, formatMoney, stampLine } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
@@ -78,8 +81,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
             >
               <div className="entry-head" onClick={() => toggleEntry(entry.id)}>
                 <div>
-                  <span className="entry-date">
-                    {entry.date}
+                  <span className="entry-date" title={entry.date}>
+                    {formatDate(entry.date, true)}
                     {/* 394 — 기록 날짜(그 일을 한 날 · 정렬 기준) 옆에 작성 · 최종 수정 일시 */}
                     {stampLine(entry.created_at, entry.updated_at) && <span className="entry-stamp">{stampLine(entry.created_at, entry.updated_at)}</span>}
                     {entry.author && <span className="entry-author">{entry.author}</span>}
@@ -122,17 +125,6 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   ))}
                 </div>
                 <div className="entry-actions">
-                  <button data-write
-                    className="ghost"
-                    title="이 기록의 내용을 가져와 오늘 날짜로 새 기록을 씁니다"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setEntrySeed(entry.body ?? "");
-                      setCreatingEntry(true);
-                    }}
-                  >
-                    이어쓰기
-                  </button>
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
                   {hasDraft(`entry:${entry.id}`) && (
                     <span className="draft-waiting" title="저장하지 않은 고친 내용이 남아 있습니다 — [수정] 을 누르면 되살아납니다">
@@ -140,17 +132,6 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                     </span>
                   )}
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
-                  {/* 370 (D8) — 대표 메모(질문)는 본문 끝 인용 줄. 담당자는 답할 메모가 있으면 [답하기] */}
-                  {isManager() && !isReadonly() && (
-                    <button className="ghost" data-testid="entry-memo" title="이 일지에 질문 메모를 남깁니다 — 담당자의 '내 할 일' 에 답할 메모로 뜹니다"
-                      onClick={async () => {
-                        const text = window.prompt("대표 메모 — 담당자에게 물을 것을 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
-                        if (!text) return;
-                        if (await attempt(() => api.addEntryMemo(entry.id, text))) load(["entries"]);
-                      }}>
-                      메모
-                    </button>
-                  )}
                   {hasWaitingMemo(entry.body) && canEditProject(projectId) && !isReadonly() && (
                     <button className="ghost" data-testid="entry-memo-answer"
                       onClick={async () => {
@@ -165,22 +146,49 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
                   </button>
-                  {/* 390 — 다른 일(다음 단계)로 옮기기 · 이어 쓰기 */}
-                  <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost"
-                    title="다른 일(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
-                    옮기기
-                  </button>
-                  <button
-                    className="ghost danger"
-                    data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true}
-                    onClick={async () => {
-                      if (!window.confirm("이 기록을 삭제 보관함으로 옮길까요?\n이 기록에만 쓰인 첨부도 함께 옮기고, 되돌리면 함께 돌아옵니다.")) return;
-                      if (!(await attempt(() => api.deleteEntry(entry.id)))) return;
-                      load(["entries", "files"]);
-                    }}
-                  >
-                    삭제
-                  </button>
+                  {/* 가정용 TODO 35 D4 — 가장 잦은 [수정] 하나만 밖에 두고, 이어쓰기 · 메모 · 옮기기 · 삭제는 [⋯] 안에.
+                      전에는 카드마다 단추 다섯이 늘어서 본문보다 단추가 먼저 보였다. 지우기는 메뉴 안에서만 빨강.
+                      읽기 전용이면 넷 모두 쓸 수 없으므로 [⋯] 를 세우지 않는다. */}
+                  {!isReadonly() && (
+                    <PopMenu label="⋯" title="더 보기 — 이어쓰기 · 옮기기 · 삭제" buttonClass="ghost entry-more" testid="entry-more">
+                      <button type="button" data-write className="pop-item"
+                        title="이 기록의 내용을 가져와 오늘 날짜로 새 기록을 씁니다"
+                        onClick={() => {
+                          setEntrySeed(entry.body ?? "");
+                          setCreatingEntry(true);
+                        }}
+                      >
+                        이어쓰기
+                      </button>
+                      {/* 370 (D8) — 대표 메모(질문)는 본문 끝 인용 줄. 담당자는 답할 메모가 있으면 [답하기] */}
+                      {isManager() && (
+                        <button type="button" className="pop-item" data-testid="entry-memo" title="이 일지에 질문 메모를 남깁니다 — 담당자의 '내 할 일' 에 답할 메모로 뜹니다"
+                          onClick={async () => {
+                            const text = window.prompt("대표 메모 — 담당자에게 물을 것을 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
+                            if (!text) return;
+                            if (await attempt(() => api.addEntryMemo(entry.id, text))) load(["entries"]);
+                          }}>
+                          메모
+                        </button>
+                      )}
+                      {/* 390 — 다른 일(다음 단계)로 옮기기 · 이어 쓰기 */}
+                      <button type="button" data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="pop-item"
+                        title="다른 일(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
+                        옮기기
+                      </button>
+                      <button type="button"
+                        className="pop-item danger"
+                        data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true}
+                        onClick={async () => {
+                          if (!window.confirm("이 기록을 삭제 보관함으로 옮길까요?\n이 기록에만 쓰인 첨부도 함께 옮기고, 되돌리면 함께 돌아옵니다.")) return;
+                          if (!(await attempt(() => api.deleteEntry(entry.id)))) return;
+                          load(["entries", "files"]);
+                        }}
+                      >
+                        삭제
+                      </button>
+                    </PopMenu>
+                  )}
                 </div>
               </div>
               {editGate.noticeFor(`entry:${entry.id}`)}
@@ -361,8 +369,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
         {visibleEntries.length === 0 && !creatingEntry && (
           <li className="empty card">
             {needle
-              ? `"${entryFind.trim()}" 이(가) 든 기록이 없습니다.`
-              : "아직 기록이 없습니다. [기록 추가]로 첫 진행 내용을 남겨 보세요."}
+              ? <EmptyState icon={SearchX} title={`"${entryFind.trim()}" 이(가) 든 기록이 없습니다.`} />
+              : <EmptyState icon={NotebookPen} title="아직 기록이 없습니다. [기록 추가]로 첫 진행 내용을 남겨 보세요." />}
           </li>
         )}
       </ol>

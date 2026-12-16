@@ -1,4 +1,5 @@
 import TitleIcon from "./TitleIcon";
+import CardIntro from "./CardIntro";
 import { CalendarDays } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
@@ -242,7 +243,8 @@ export default function MonthGrid({ year, from = "", to = "", marks = null, mark
                 />
               </table>
             </div>
-            <p className="hint">
+            {/* 가정용 TODO 35 U5 — 네 줄 설명을 한 줄 + [설명 ▾] 로 */}
+            <CardIntro id="month-grid">
               <b>확정된 정리만</b> 셉니다 — 초안은 아직 정리한 것이 아닙니다. 칸을 누르면 그 일의
               그 정리가 열립니다. 줄은 <b>{year}년 번호의 일</b>과 <b>{year}년에 정리가 있었던 일</b>을
               합친 것이라, 지난해 번호 일이라도 그해 정리했다면 함께 섭니다.
@@ -259,7 +261,7 @@ export default function MonthGrid({ year, from = "", to = "", marks = null, mark
                   빈 줄로 세우면 손 놓은 일처럼 읽히기 때문입니다.
                 </>
               )}
-            </p>
+            </CardIntro>
           </>
         )}
     </div>

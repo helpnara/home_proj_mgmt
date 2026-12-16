@@ -1,5 +1,6 @@
 import TitleIcon from "./TitleIcon";
-import { FileText, FolderKanban, NotebookPen, Paperclip, Users } from "lucide-react";
+import EmptyState from "./EmptyState";
+import { FileText, FolderKanban, NotebookPen, Paperclip, Users, SearchX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { projectLink, backTarget } from "../nav";
@@ -121,9 +122,9 @@ export default function SearchResults({ query, meta, back }: { query: string; me
 
       {results.total === 0 && (
         <div className="empty card">
-          <p>일치하는 내용이 없습니다.</p>
-          <p className="hint">찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
-            <code> 담당:이름</code> · <code>태그:여행</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(일 · 일지 · 정리 · 첨부 · 역할)</p>
+          <EmptyState icon={SearchX} title="일치하는 내용이 없습니다."
+            hint={<>찾는 법 — 낱말을 띄어 쓰면 <b>모두 들어간 것</b> · <code>"한 구절"</code> · <code>-뺄말</code> ·
+            <code> 담당:이름</code> · <code>태그:여행</code> · <code>상태:진행중</code> · <code>연도:2026</code> · <code>종류:일지</code>(일 · 일지 · 정리 · 첨부 · 역할)</>} />
         </div>
       )}
 

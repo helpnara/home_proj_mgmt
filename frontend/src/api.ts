@@ -1,4 +1,4 @@
-import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
+import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
 import type { RepeatTidyItem, Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
@@ -495,8 +495,10 @@ export const api = {
       "/api/versions/overview",
     ),
   backupStatus: () => request<BackupStatus>("/api/settings/backup/status"),
+  /** 가정용 TODO 35 S2 — 가장 새 백업을 열어 되살릴 수 있는지 본다 */
+  backupCheck: () => request<BackupCheck>("/api/settings/backup/check", { method: "POST" }),
   backupNow: () =>
-    request<{ file: string; bytes: number; directory: string }>("/api/settings/backup/run", {
+    request<{ file: string; bytes: number; directory: string; verified?: boolean; second?: { ok: boolean; error?: string; directory: string } | null }>("/api/settings/backup/run", {
       method: "POST",
     }),
   errors: () => request<{ items: ErrorEntry[]; keep_months: number }>("/api/errors"),

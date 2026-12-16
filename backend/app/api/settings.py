@@ -25,6 +25,7 @@ class SettingsUpdate(BaseModel):
     report_weekday: int | None = None
     # 자동 백업 (바깥쪽 안전망). 폴더를 비우면 꺼진다.
     backup_dir: str | None = None
+    backup_dir2: str | None = None
     update_dir: str | None = None      # 업데이트 폴더 (TODO 298) — 서버 PC 만
     backup_keep: int | None = None
     # 층을 나눠 남긴다 — 일 · 주 · 월 (TODO 119)
@@ -86,6 +87,14 @@ def update_settings(payload: SettingsUpdate, request: Request, conn: sqlite3.Con
 
         try:
             changes["backup_dir"] = validate_dir(changes["backup_dir"] or "")
+        except BackupError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if "backup_dir2" in changes:
+        from ..services.backup import BackupError, validate_dir2
+
+        try:
+            first = changes["backup_dir"] if "backup_dir" in changes else str(svc.load().get("backup_dir") or "")
+            changes["backup_dir2"] = validate_dir2(changes["backup_dir2"] or "", first)
         except BackupError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     # 보내지 않은 항목은 건드리지 않는다.
@@ -235,6 +244,16 @@ def backup_status() -> dict:
     from ..services import backup as backup_svc
 
     return backup_svc.status()
+
+
+@router.post("/backup/check")
+def backup_check() -> dict:
+    """가정용 TODO 35 S2 — 가장 새 백업을 실제로 열어 되살릴 수 있는지 본다(파일마다 끝까지 읽는다)."""
+    from ..services import backup as backup_svc
+    from ..services import running
+
+    with running.track("백업 점검", "backup-check"):
+        return backup_svc.check_latest(reason="manual")
 
 
 @router.post("/backup/run")

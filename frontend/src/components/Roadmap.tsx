@@ -1,4 +1,6 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Route } from "lucide-react";
+import EmptyState from "./EmptyState";
 import { api } from "../api";
 import type { Meta, Roadmap as RoadmapData, RoadmapLineage, RoadmapProject, RoadmapWarning } from "../types";
 import { backTarget, projectLink, useAddressBar } from "../nav";
@@ -350,11 +352,11 @@ export default function Roadmap({ meta, query }: Props) {
 
           {data.lineages.length === 0 ? (
             <div className="card empty-roadmap">
-              <p>아직 앞선 일로 이어진 일이 없습니다.</p>
-              <p className="hint">
-                다년도 일이라면 2단계 일의 <b>정보 수정 → 앞선 일</b>에 1단계 일 번호를 넣거나, 1단계 일에서{" "}
-                <b>[이 일로 새 일]</b>로 다음 단계를 만드세요. 이어진 일이 여기에 줄기로 섭니다.
-              </p>
+              <EmptyState icon={Route} title="아직 앞선 일로 이어진 일이 없습니다."
+                hint={<>
+                  다년도 일이라면 2단계 일의 <b>정보 수정 → 앞선 일</b>에 1단계 일 번호를 넣거나, 1단계 일에서{" "}
+                  <b>[이 일로 새 일]</b>로 다음 단계를 만드세요. 이어진 일이 여기에 줄기로 섭니다.
+                </>} />
             </div>
           ) : lineages.length === 0 ? (
             <p className="hint">조건에 맞는 줄기가 없습니다.</p>

@@ -38,6 +38,8 @@ DEFAULTS: dict[str, Any] = {
     "report_weekday": 1,
     # 자동 백업 (바깥쪽 안전망). 폴더를 비워 두면 꺼진다.
     "backup_dir": "",
+    # 가정용 TODO 35 S3 — 둘째 백업 위치(외장 디스크 · 동기화 폴더). 비우면 쓰지 않는다
+    "backup_dir2": "",
     # 업데이트 폴더 (TODO 298) — 비우면 설치 폴더의 updates. 사내 공유 폴더를 적으면 여러 가족이 같은 곳에서 받는다
     "update_dir": "",
     # 층을 나눠 남긴다 — GFS(Grandfather-Father-Son), TODO 119.
@@ -175,6 +177,11 @@ def save(updates: dict[str, Any]) -> dict[str, Any]:
             from . import backup as backup_service
 
             current[key] = backup_service.validate_dir(str(updates[key] or ""))
+        elif key == "backup_dir2":
+            from . import backup as backup_service
+
+            first = str(updates.get("backup_dir") if "backup_dir" in updates else current.get("backup_dir") or "")
+            current[key] = backup_service.validate_dir2(str(updates[key] or ""), first)
         elif key in ("backup_keep", "backup_every_hours"):
             current[key] = _positive_int(key, updates[key])
         elif key == "effect_confirm_over":

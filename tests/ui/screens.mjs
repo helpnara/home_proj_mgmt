@@ -296,6 +296,9 @@ async function main() {
   page.on("pageerror", (err) => pageErrors.push(String(err)));
   page.on("dialog", (dialog) => dialog.accept());
   await page.addInitScript(CONTRAST_HELPERS);
+  // 가정용 TODO 35 U1 — 우리집일의 [더 거르기]는 접힌 것이 기본이다. 고르기 상자를 쓰는 예전 시험들은 "펼쳐 둔 사람"으로 돈다
+  // (펼친 것은 브라우저가 기억한다). 접힌 기본 모습은 [가정용 35] 묶음이 "0" 으로 바꿔 놓고 본다.
+  await page.addInitScript(() => { try { if (localStorage.getItem("md-mgmt:list-more") === null) localStorage.setItem("md-mgmt:list-more", "1"); } catch { /* 막힌 보관 */ } });
 
   const seeded = await seed();
 
@@ -704,7 +707,7 @@ async function main() {
 
   await check("우리집일의 조건도 주소에 남는다", async () => {
     await go("#/projects");
-    await page.selectOption(".filters select", { index: 1 }); // 상태 하나 고르기
+    await page.locator(".filters select").filter({ hasText: "상태 전체" }).selectOption({ index: 1 }); // 상태 하나 고르기
     await page.waitForTimeout(600);
     expect(page.url().includes("status="), `조건이 주소에 없습니다: ${page.url()}`);
   });
@@ -718,10 +721,10 @@ async function main() {
   await check("상단 메뉴를 누르면 조건이 풀리고 주소도 그에 맞는다", async () => {
     // 주소가 화면을 속이면 안 된다 — #/projects 인데 걸러진 채로 남아 있으면 안 된다.
     await go("#/projects?status=done");
-    expect(await page.locator(".filters select").first().inputValue() === "done", "주소의 조건이 안 걸렸습니다");
+    expect(await page.locator(".filters select").filter({ hasText: "상태 전체" }).inputValue() === "done", "주소의 조건이 안 걸렸습니다");
     await page.locator("nav a[href='#/projects']").click();
     await page.waitForTimeout(700);
-    equal(await page.locator(".filters select").first().inputValue(), "", "메뉴를 누른 뒤 상태 조건");
+    equal(await page.locator(".filters select").filter({ hasText: "상태 전체" }).inputValue(), "", "메뉴를 누른 뒤 상태 조건");
   });
 
   await check("상세 안에서 정리를 열고 닫아도 온 곳을 잃지 않는다", async () => {
@@ -946,7 +949,7 @@ async function main() {
     await page.locator(".grid thead th.sortable button", { hasText: "마감" }).click();
     await page.waitForTimeout(700);
     // 상자가 머리글을 따라와야 한다 — 둘이 따로 놀면 무엇이 이기는지 알 수 없다.
-    equal(await page.locator(".filters select").last().inputValue(), "due", "정렬 상자의 값");
+    equal(await page.locator(".filters select").filter({ has: page.locator("option[value=reported]") }).inputValue(), "due", "정렬 상자의 값");
   });
 
   await check("상단 검색으로 정리를 찾는다 (받는 사람)", async () => {
@@ -2758,7 +2761,7 @@ async function main() {
     await page.locator(".home-team a.home-stat").first().click();
     await page.waitForTimeout(900);
     // 목록에서 상태를 바꿔도 back 이 주소에서 사라지면 안 된다.
-    await page.locator(".toolbar select").first().selectOption("in_progress");
+    await page.locator(".toolbar select").filter({ hasText: "상태 전체" }).selectOption("in_progress");
     await page.waitForTimeout(700);
     expect(page.url().includes("back=home"), `주소에서 사라졌습니다: ${page.url()}`);
     equal(await page.locator(".project-list a.back").count(), 1, "뒤로 가기 줄");
@@ -3099,6 +3102,7 @@ async function main() {
     nextDialog((d) => d.accept());
     await go(`#/projects/${seeded.projectA}`);
     await failWrites(true);
+    await page.locator("li.entry").first().locator("[data-testid=entry-more]").click();   // 가정용 35 D4 — 삭제는 [⋯] 안
     await page.locator("li.entry").first().getByRole("button", { name: "삭제" }).click();
     await page.waitForTimeout(700);
     await failWrites(false);
@@ -4166,6 +4170,7 @@ async function main() {
         await go(`#/projects/${made.id}`);
         let asked = "";
         page.once("dialog", async (dialog) => { asked = dialog.message(); await dialog.accept(); });
+        await page.locator("li.entry", { hasText: entryTitle }).locator("[data-testid=entry-more]").click();
         await page.locator("li.entry", { hasText: entryTitle }).getByRole("button", { name: "삭제", exact: true }).click();
         await page.waitForTimeout(1200);
         expect(asked.includes("첨부도 함께"), `묻는 말: ${asked}`);
@@ -5493,6 +5498,7 @@ async function main() {
     await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-02", title: "되돌릴 일지", body: "내용" });
     try {
       await go(`#/projects/${made.id}`);
+      await page.locator("li.entry", { hasText: "되돌릴 일지" }).locator("[data-testid=entry-more]").click();
       await page.locator("li.entry", { hasText: "되돌릴 일지" }).getByRole("button", { name: "삭제", exact: true }).click();
       const toast = page.locator("[data-testid=toast-info]", { hasText: "삭제 보관함으로 옮겼습니다" });
       await toast.waitFor({ timeout: 8000 });
@@ -5642,6 +5648,7 @@ async function main() {
       await go(`#/projects/${one}`);
       const row = page.locator("li.entry", { hasText: "옮길 준비 일지" });
       await row.waitFor({ timeout: 8000 });
+      await row.locator("[data-testid=entry-more]").click();
       await row.getByRole("button", { name: "옮기기" }).click();
       const dialog = page.locator("[data-testid=move-entry-dialog]");
       await dialog.waitFor({ timeout: 8000 });
@@ -5681,7 +5688,7 @@ async function main() {
       equal(top.title, "393 나 나중", "목록 맨 위(API)");
       // 고친 그 기록의 줄을 id 로 짚는다(맨 위 줄로 짚으면 다른 줄을 읽을 수 있다)
       const stamp = async () => (await page.locator(`#entry-${top.id} .entry-stamp`).innerText()).trim();
-      expect(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
+      expect(/^(\d{4}년 )?\d{1,2}월 \d{1,2}일 \d{2}:\d{2} 작성$/.test(await stamp()), `작성 일시: ${await stamp()}`);
       // 분이 바뀐 뒤 고친다(같은 분이면 수정은 생략 — 의도). 서버가 적은 시각으로 확인하고, 같은 분이면 다음 분에 한 번 더
       const minute = (iso) => String(iso ?? "").slice(0, 16);
       for (let tries = 0; tries < 3; tries += 1) {
@@ -6115,6 +6122,143 @@ async function main() {
     await page.waitForTimeout(300);
     equal(Math.round((await select.boundingBox()).height), 40, "글자 크게");
     await page.locator("[data-testid=font-toggle]").click();
+  });
+
+
+  console.log("\n[가정용 35] 덜어내기 — 더 거르기 · 칸 고르기 · 일지 [⋯] · 빈 화면 · 날짜 꼴 · 오늘 한 일 적기 · 백업 점검");
+
+  await check("우리집일 — 고르기 상자는 [더 거르기] 안에 접혀 있고, 걸린 조건 수를 알린다 (U1)", async () => {
+    await go("#/projects");
+    await page.evaluate(() => localStorage.setItem("md-mgmt:list-more", "0"));
+    await page.reload(); await page.locator("[data-testid=list-more-toggle]").waitFor({ timeout: 8000 });
+    try {
+      equal(await page.locator("[data-testid=list-more-filters]").count(), 0, "접힌 기본 모습");
+      // 늘 보이는 것 — 찾기 · 연도 · 정렬
+      equal(await page.locator(".filters select").count(), 2, "늘 보이는 고르기 상자(연도 · 정렬)");
+      equal(await page.locator("[data-testid=list-more-count]").count(), 0, "걸린 조건이 없으면 수도 없다");
+      await page.locator("[data-testid=list-more-toggle]").click();
+      await page.locator("[data-testid=list-more-filters]").waitFor({ timeout: 4000 });
+      await page.locator("[data-testid=list-more-filters] select").filter({ hasText: "상태 전체" }).selectOption("in_progress");
+      await page.waitForTimeout(500);
+      await page.locator("[data-testid=list-more-toggle]").click();
+      equal(await page.locator("[data-testid=list-more-filters]").count(), 0, "다시 접힘");
+      equal((await page.locator("[data-testid=list-more-count]").innerText()).trim(), "1", "접혀도 걸린 조건 수");
+      equal(await page.evaluate(() => localStorage.getItem("md-mgmt:list-more")), "0", "접은 것을 기억");
+      await page.locator("[data-testid=list-clear]").click();
+    } finally {
+      await page.evaluate(() => localStorage.setItem("md-mgmt:list-more", "1"));
+    }
+  });
+
+  await check("우리집일 — 값이 없는 칸은 숨고, [칸 고르기]로 숨긴 칸은 기억한다 (U2)", async () => {
+    const p = await api.post("/api/projects", { title: "칸 고르기 시험", status: "in_progress" });
+    try {
+      await go(`#/projects?find=${encodeURIComponent("칸 고르기 시험")}`);
+      await page.locator("table.project-table tbody tr").first().waitFor({ timeout: 8000 });
+      const heads = async () => (await page.locator("table.project-table thead th").allInnerTexts()).map((t) => t.replace(/[⇅▲▼\s]+/g, " ").trim()).filter(Boolean);
+      const before = await heads();
+      // 그룹 · 태그 · 예산을 적지 않은 일 하나뿐 — 그 칸들이 없어야 한다
+      for (const name of ["그룹", "태그"]) expect(!before.some((t) => t.startsWith(name)), `값 없는 칸 ${name}: ${before}`);
+      expect(before.some((t) => t.startsWith("담당자")) && before.some((t) => t.startsWith("최근 업데이트")), `남는 칸: ${before}`);
+      // 머리 칸 수 = 몸 칸 수 = 합계 줄 칸 수
+      const counts = await page.evaluate(() => { const t = document.querySelector("table.project-table"); const n = (sel) => [...t.querySelectorAll(sel)].reduce((a, c) => a + (c.colSpan || 1), 0); return [n("thead tr th"), n("tbody tr:first-child td"), n("tfoot tr > *")]; });
+      expect(counts[0] === counts[1] && counts[1] === counts[2], `칸 수: ${counts}`);
+      await page.locator("[data-testid=cols-toggle]").click();
+      await page.locator("[data-testid=cols-pop]").getByLabel("최근 업데이트").uncheck();
+      expect(!(await heads()).some((t) => t.startsWith("최근 업데이트")), "숨긴 칸");
+      await page.keyboard.press("Escape");
+      equal(await page.locator("[data-testid=cols-pop]").count(), 0, "Esc 로 닫힘");
+      await page.reload(); await page.locator("table.project-table tbody tr").first().waitFor({ timeout: 8000 });
+      expect(!(await heads()).some((t) => t.startsWith("최근 업데이트")), "다시 열어도 숨김");
+    } finally {
+      await page.evaluate(() => localStorage.removeItem("md-mgmt:list-cols-hidden"));
+      await go("#/");
+      await api.patch(`/api/projects/${p.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("일지 카드 — 밖에는 [수정] 하나, 나머지는 [⋯] 안 · 날짜는 '12월 9일 (수)' 꼴 (D4 · U8)", async () => {
+    const p = await api.post("/api/projects", { title: "일지 메뉴 시험", status: "in_progress" });
+    const year = new Date().getFullYear();
+    await api.post(`/api/projects/${p.id}/entries`, { date: `${year}-03-02`, title: "메뉴 볼 일지", body: "내용" });
+    await api.post(`/api/projects/${p.id}/entries`, { date: `${year - 1}-12-09`, title: "지난해 일지", body: "내용" });
+    try {
+      await go(`#/projects/${p.id}`);
+      const row = page.locator("li.entry", { hasText: "메뉴 볼 일지" });
+      await row.waitFor({ timeout: 8000 });
+      const outside = (await row.locator(".entry-actions > button").allInnerTexts()).map((t) => t.trim());
+      equal(JSON.stringify(outside), JSON.stringify(["수정"]), "밖에 보이는 단추");
+      equal(await row.getByRole("button", { name: "삭제", exact: true }).count(), 0, "닫힌 메뉴의 단추는 그리지 않는다");
+      await row.locator("[data-testid=entry-more]").click();
+      const items = (await row.locator("[data-testid=entry-more-panel] button").allInnerTexts()).map((t) => t.trim());
+      for (const name of ["이어쓰기", "옮기기", "삭제"]) expect(items.includes(name), `메뉴: ${items}`);
+      await page.keyboard.press("Escape");
+      equal(await row.locator("[data-testid=entry-more-panel]").count(), 0, "Esc 로 닫힘");
+      // 날짜 꼴 — 올해는 "3월 2일 (요일)", 지난해는 해를 붙인다. 원래 값은 title 에
+      const day = "일월화수목금토"[new Date(year, 2, 2).getDay()];
+      const dateText = (await row.locator(".entry-date").innerText());
+      expect(dateText.startsWith(`3월 2일 (${day})`), `올해 날짜: ${dateText}`);
+      equal(await row.locator(".entry-date").getAttribute("title"), `${year}-03-02`, "원래 값");
+      const old = await page.locator("li.entry", { hasText: "지난해 일지" }).locator(".entry-date").innerText();
+      expect(old.startsWith(`${year - 1}년 12월 9일 (`), `지난해 날짜: ${old}`);
+    } finally {
+      await go("#/");
+      await api.patch(`/api/projects/${p.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("빈 화면 — 그림 + 한 줄 + 단추 하나의 같은 모양 (D8)", async () => {
+    await go(`#/projects?find=${encodeURIComponent("이런이름의일은없다zzz")}`);
+    const empty = page.locator("table.project-table [data-testid=empty-state]");
+    await empty.waitFor({ timeout: 8000 });
+    expect((await empty.innerText()).includes("조건에 맞는 일이 없습니다"), "거른 탓임을 말한다");
+    equal(await empty.locator(".empty-art").count(), 1, "그림");
+    await empty.getByRole("button", { name: "조건 지우기" }).click();
+    await page.waitForTimeout(600);
+    equal(await page.locator("table.project-table [data-testid=empty-state]").count(), 0, "조건을 지우면 목록");
+    const p = await api.post("/api/projects", { title: "빈 일지 시험", status: "in_progress" });
+    try {
+      await go(`#/projects/${p.id}`);
+      await page.locator("ol [data-testid=empty-state]").waitFor({ timeout: 8000 });
+      expect((await page.locator("ol [data-testid=empty-state]").innerText()).includes("아직 기록이 없습니다"), "일지 없음");
+    } finally {
+      await go("#/");
+      await api.patch(`/api/projects/${p.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("홈 [오늘 한 일 적기] — 일을 고르면 새 기록 편집기가 열린 채 그 일로 간다 (U4)", async () => {
+    const p = await api.post("/api/projects", { title: "오늘 적기 시험 일", status: "in_progress" });
+    try {
+      await go("#/");
+      await page.locator("[data-testid=quick-write]").click();
+      const panel = page.locator("[data-testid=quick-write-panel]");
+      await panel.waitFor({ timeout: 8000 });
+      await panel.locator("input[type=search]").fill("오늘 적기 시험");
+      const items = panel.locator("[data-testid=quick-write-item]");
+      await items.first().waitFor({ timeout: 8000 });
+      equal(await items.count(), 1, "찾은 일");
+      await items.first().click();
+      await page.locator(".entry-editor").waitFor({ timeout: 8000 });
+      expect(page.url().includes(`#/projects/${p.id}`) && page.url().includes("draft=entry-new"), `주소: ${page.url()}`);
+      // [가족 현황] 탭에는 세우지 않는다 — 보는 화면이다
+      await go("#/?tab=status");
+      await page.locator(".home-head").waitFor({ timeout: 8000 });
+      equal(await page.locator("[data-testid=quick-write]").count(), 0, "가족 현황 탭");
+    } finally {
+      await go("#/");
+      await api.patch(`/api/projects/${p.id}`, { status: "dropped" });
+    }
+  });
+
+  await check("자동 백업 카드 — 둘째 백업 위치 칸과 [지금 점검] (S2 · S3)", async () => {
+    await go("#/settings?tab=backup");
+    const card = page.locator(".backup-card");
+    await card.waitFor({ timeout: 8000 });
+    equal(await card.locator("[data-testid=backup-dir2]").count(), 1, "둘째 백업 위치 칸");
+    equal(await card.locator("[data-testid=backup-check-now]").count(), 1, "[지금 점검]");
+    const status = await api.get("/api/settings/backup/status");
+    expect("check" in status && "second" in status && "same_disk" in status, `현황에 점검 · 둘째 위치: ${Object.keys(status)}`);
   });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");

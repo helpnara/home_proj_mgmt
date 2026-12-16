@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useUnsaved } from "./unsaved";
 
-export function formatDate(value: string | null | undefined): string {
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/**
+ * 화면에 보이는 날짜 — 가정용 TODO 35 U8. `2026-12-09` 꼴 대신 **"12월 9일"**, 올해가 아니면 "2025년 12월 9일".
+ * `weekday` 를 켜면 "12월 9일 (수)". 파일 · 주소 · 입력 칸 · [표 복사] 의 값은 그대로 `YYYY-MM-DD` 다 — 여기서는 보이는 글만 바꾼다.
+ * 날짜 꼴이 아니면(자유롭게 적은 값) 손대지 않는다.
+ */
+export function formatDate(value: string | null | undefined, weekday = false): string {
   if (!value) return "—";
-  return value.slice(0, 10);
+  const found = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!found) return value.slice(0, 10);
+  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3])];
+  const text = `${year === new Date().getFullYear() ? "" : `${year}년 `}${month}월 ${day}일`;
+  return weekday ? `${text} (${WEEKDAYS[new Date(year, month - 1, day).getDay()]})` : text;
 }
 
 /** 마감일까지 남은 일수. 지난 경우 음수. */
@@ -50,7 +61,7 @@ export function dueLabel(
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const [date, time = ""] = value.split("T");
-  return time ? `${date} ${time.slice(0, 5)}` : date;
+  return time ? `${formatDate(date)} ${time.slice(0, 5)}` : formatDate(date);
 }
 
 /** 시작·마감이 비어 있을 때 "— ~ —" 로 보이지 않게 한다. */
@@ -274,7 +285,7 @@ export function fitWidth(texts: (string | undefined | null)[], min = 4, max = 40
 /** 394 — ISO 시각 → "2026-11-25 12:34"(파일에 적힌 그 PC 의 시각 그대로). 못 읽으면 "" */
 export function stampText(iso: string | null | undefined): string {
   const found = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(iso ?? "");
-  return found ? `${found[1]} ${found[2]}:${found[3]}` : "";
+  return found ? `${formatDate(found[1])} ${found[2]}:${found[3]}` : "";
 }
 
 /**

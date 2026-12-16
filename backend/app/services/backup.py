@@ -84,6 +84,26 @@ def validate_dir(raw: str) -> str:
     return str(resolved)
 
 
+def validate_dir2(raw: str, first: str) -> str:
+    """가정용 TODO 35 S3 — 둘째 백업 위치. 검사는 첫째와 같고, **첫째와 같은 폴더면 안 된다**(같은 파일을 두 번 쓸 뿐이다)."""
+    resolved = validate_dir(raw)
+    if resolved and first and Path(resolved) == Path(first).expanduser().resolve():
+        raise BackupError("둘째 백업 위치가 첫째와 같은 폴더입니다. 다른 디스크(외장 디스크 · 동기화 폴더)를 지정해 주세요.")
+    return resolved
+
+
+def same_disk(a: str | Path, b: str | Path) -> bool:
+    """두 폴더가 같은 디스크(볼륨)에 있나 — 그러면 그 디스크가 고장 날 때 원본과 백업이 함께 사라진다.
+    윈도우는 드라이브 글자(`D:`) · 공유 이름으로, 그 밖은 장치 번호로 본다. 알 수 없으면 False(괜한 경고를 하지 않는다)."""
+    try:
+        left, right = Path(a).resolve(), Path(b).resolve()
+        if os.name == "nt":
+            return bool(left.anchor) and left.anchor.lower() == right.anchor.lower()
+        return os.stat(left).st_dev == os.stat(right).st_dev
+    except OSError:
+        return False
+
+
 def _state_path() -> Path:
     return get_settings().logs_dir / STATE_FILE
 
@@ -182,6 +202,12 @@ def _settings_values() -> tuple[str, Keep, int]:
         ),
         int(data.get("backup_every_hours") or 24),
     )
+
+
+def _second_dir() -> str:
+    from . import settings as settings_service
+
+    return str(settings_service.load().get("backup_dir2") or "").strip()
 
 
 def _stamp_of(path: Path) -> datetime | None:
@@ -295,7 +321,7 @@ def _run_locked(reason: str) -> dict[str, Any]:
             _discard(part)
             stats = {}
             write_backup_all(part, assets=not skip_assets, progress=running.phase("zip 다시 만들기"), stats=stats)
-        _verify_zip(part, stats.get("files", 0))
+        _verify_zip(part, stats.get("files", 0), progress=running.phase("백업 확인"))
         os.replace(part, target)
     except Exception as exc:
         _discard(part)
@@ -318,7 +344,17 @@ def _run_locked(reason: str) -> dict[str, Any]:
             stale.unlink(missing_ok=True)
 
     state: dict[str, Any] = {"at": datetime.now().isoformat(timespec="seconds"), "ok": True,
-                             "reason": reason, "file": target.name, "bytes": size}
+                             "reason": reason, "file": target.name, "bytes": size,
+                             # S2 — 쓴 zip 을 끝까지 다시 읽어(CRC) 확인했다
+                             "verified": True}
+    # S3 — 둘째 위치에 한 벌 더. 실패해도 첫째 백업은 성공이다 — 무엇이 안 됐는지만 남긴다
+    second = _copy_to_second(target, keep, progress=running.phase("둘째 위치에 복사"))
+    if second:
+        state["second"] = second
+    # S2 — 되살릴 수 있는지 점검한 기록은 백업을 새로 해도 남긴다
+    previous = _read_state()
+    if isinstance(previous.get("check"), dict):
+        state["check"] = previous["check"]
     if skip_assets:
         state["skip_assets"] = True
     if stats.get("skipped"):
@@ -326,17 +362,124 @@ def _run_locked(reason: str) -> dict[str, Any]:
         state["skipped"] = stats["skipped"]
     _write_state(state)
     return {"file": target.name, "bytes": size, "directory": str(target_dir), "skip_assets": skip_assets,
-            "skipped": stats.get("skipped", 0)}
+            "skipped": stats.get("skipped", 0), "verified": True, "second": second}
 
 
-def _verify_zip(path: Path, expected: int) -> None:
-    """336 — 다 쓴 zip 을 다시 열어 담은 수가 맞는지 본다(목차만 읽어 빠르다). 어긋나면 실패로."""
+def _copy_to_second(source: Path, keep: Keep, progress=None) -> dict[str, Any] | None:
+    """S3 — 방금 만든 백업을 둘째 위치로 복사한다(`.part` 에 쓰고 크기가 같을 때만 바꿔치기). 보관 규칙은 첫째와 같다.
+    둘째 위치를 정하지 않았으면 None. 실패는 예외로 올리지 않고 `{"ok": False, "error": …}` 로 돌려준다."""
+    import shutil
+
+    directory = _second_dir()
+    if not directory:
+        return None
+    result: dict[str, Any] = {"directory": directory, "at": datetime.now().isoformat(timespec="seconds")}
+    folder = Path(directory)
+    if not folder.is_dir():
+        return {**result, "ok": False, "error": f"둘째 백업 위치를 찾을 수 없습니다: {directory}"}
+    part = folder / (source.name + PART_SUFFIX)
+    try:
+        for stale in folder.glob(f"{PREFIX}*.zip{PART_SUFFIX}"):
+            stale.unlink(missing_ok=True)
+        if progress:
+            progress(0, 1)
+        shutil.copyfile(source, part)
+        if part.stat().st_size != source.stat().st_size:
+            raise OSError("복사한 파일의 크기가 원본과 다릅니다.")
+        os.replace(part, folder / source.name)
+        if progress:
+            progress(1, 1)
+        files = _files(folder)
+        keeping = keep_set(files, keep)
+        for stale in files:
+            if stale not in keeping:
+                stale.unlink(missing_ok=True)
+    except OSError as exc:
+        _discard(part)
+        return {**result, "ok": False, "error": f"둘째 위치에 복사하지 못했습니다: {exc}"}
+    return {**result, "ok": True, "file": source.name}
+
+
+def _verify_zip(path: Path, expected: int, progress=None) -> int:
+    """336 — 다 쓴 zip 을 다시 열어 담은 수가 맞는지 본다. 어긋나면 실패로.
+
+    가정용 TODO 35 S2 — 목차만이 아니라 **파일마다 끝까지 읽어 CRC 를 맞춘다**. 목차는 멀쩡한데 본문이 깨진 zip(디스크 오류 ·
+    쓰다 끊긴 네트워크 폴더)은 수만 세어서는 잡히지 않고, 정작 되살릴 때에야 드러난다. 담긴 파일 수를 돌려준다."""
     import zipfile
 
     with zipfile.ZipFile(path) as archive:
-        found = len(archive.namelist())
-    if expected and found != expected:
-        raise OSError(f"백업 zip 을 다시 열어 보니 담은 파일 수가 다릅니다({found} / {expected}).")
+        infos = archive.infolist()
+        if expected and len(infos) != expected:
+            raise OSError(f"백업 zip 을 다시 열어 보니 담은 파일 수가 다릅니다({len(infos)} / {expected}).")
+        for index, info in enumerate(infos):
+            try:
+                with archive.open(info) as handle:
+                    while handle.read(1 << 20):
+                        pass
+            except (zipfile.BadZipFile, zlib_error(), OSError, EOFError) as exc:
+                raise OSError(f"백업 zip 안의 파일을 읽을 수 없습니다({info.filename}): {exc}") from exc
+            if progress and (index % 50 == 0 or index + 1 == len(infos)):
+                progress(index + 1, len(infos))
+    return len(infos)
+
+
+def zlib_error() -> type[Exception]:
+    import zlib
+
+    return zlib.error
+
+
+# ── S2 — 되살릴 수 있는지 점검 ──────────────────────────────────────────────
+CHECK_EVERY_DAYS = 30
+
+
+def check_latest(reason: str = "manual") -> dict[str, Any]:
+    """가장 새 백업 파일을 **실제로 열어** 되살릴 수 있는지 본다 — 파일마다 끝까지 읽고(CRC), 일 문서가 들어 있는지 센다.
+    결과는 상태 파일에 남아 설정 화면이 보인다. 백업 폴더가 없거나 파일이 없으면 그 사실이 결과다(예외로 올리지 않는다)."""
+    import zipfile
+
+    directory, _, _ = _settings_values()
+    now = datetime.now().isoformat(timespec="seconds")
+    result: dict[str, Any] = {"at": now, "reason": reason, "ok": False}
+    files = _files(Path(directory)) if directory and Path(directory).is_dir() else []
+    if not directory:
+        result["message"] = "백업 폴더가 정해져 있지 않습니다."
+    elif not files:
+        result["message"] = "점검할 백업 파일이 없습니다."
+    else:
+        latest = files[-1]
+        result["file"] = latest.name
+        try:
+            count = _verify_zip(latest, 0)
+            with zipfile.ZipFile(latest) as archive:
+                names = archive.namelist()
+            # 일 폴더의 문서(개요 · 진행일지 · 정리) — 하나도 없으면 빈 백업이다
+            docs = sum(1 for name in names if name.endswith(".md"))
+            result.update({"files": count, "docs": docs})
+            if docs == 0:
+                result["message"] = "백업 안에 문서(.md)가 하나도 없습니다."
+            else:
+                result["ok"] = True
+        except (OSError, zipfile.BadZipFile) as exc:
+            result["message"] = str(exc)
+    with _run_lock:
+        state = _read_state()
+        state["check"] = result
+        _write_state(state)
+    return result
+
+
+def check_due(now: datetime | None = None) -> bool:
+    """마지막 점검에서 30일이 지났나(한 번도 안 했으면 True). 백업이 꺼져 있거나 파일이 없으면 False."""
+    directory, _, _ = _settings_values()
+    if not directory or not Path(directory).is_dir() or not _files(Path(directory)):
+        return False
+    last = (_read_state().get("check") or {}).get("at")
+    try:
+        when = datetime.fromisoformat(str(last))
+    except (TypeError, ValueError):
+        return True
+    return ((now or datetime.now()) - when).days >= CHECK_EVERY_DAYS
 
 
 def _discard(part: Path) -> None:
@@ -371,9 +514,17 @@ def maybe_run(conn: sqlite3.Connection) -> dict[str, Any] | None:
     """때가 됐으면 백업한다. **실패해도 프로그램을 멈추지 않는다.**"""
     try:
         # 295 — 체험 모드에서는 자동 백업을 하지 않는다(가상 자료가 백업 폴더에 섞이지 않게)
-        if get_settings().mode == "demo" or not due():
+        if get_settings().mode == "demo":
             return None
-        return run(conn, reason="auto")
+        if not due():
+            # S2 — 백업할 때는 아니어도 한 달에 한 번은 가장 새 백업을 열어 본다
+            if check_due():
+                check_latest(reason="auto")
+            return None
+        result = run(conn, reason="auto")
+        if check_due():
+            check_latest(reason="auto")
+        return result
     except BackupError:
         return None  # run 이 이미 실패를 기록했다
     except Exception as exc:
@@ -431,4 +582,28 @@ def status() -> dict[str, Any]:
         "recent": items,
         "last": _last(state, files),
         "reachable": bool(directory) and Path(directory).is_dir(),
+        # 가정용 TODO 35 S2 · S3
+        "check": state.get("check") if isinstance(state.get("check"), dict) else None,
+        "check_every_days": CHECK_EVERY_DAYS,
+        "same_disk": bool(directory) and Path(directory).is_dir() and same_disk(directory, get_settings().vault_dir),
+        "second": _second_status(state),
+    }
+
+
+def _second_status(state: dict[str, Any]) -> dict[str, Any] | None:
+    """둘째 위치의 현황 — 폴더 · 닿는지 · 몇 벌 · 마지막 복사 결과 · 원본과 같은 디스크인지."""
+    directory = _second_dir()
+    if not directory:
+        return None
+    folder = Path(directory)
+    reachable = folder.is_dir()
+    last = state.get("second") if isinstance(state.get("second"), dict) else None
+    if last and last.get("directory") != directory:
+        last = None  # 위치를 바꿨다 — 예전 위치의 결과는 지금 것이 아니다
+    return {
+        "directory": directory,
+        "reachable": reachable,
+        "count": len(_files(folder)) if reachable else 0,
+        "last": last,
+        "same_disk": reachable and same_disk(directory, get_settings().vault_dir),
     }

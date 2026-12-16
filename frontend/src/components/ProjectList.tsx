@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { SearchX, Sprout } from "lucide-react";
+import EmptyState from "./EmptyState";
 import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { isManager } from "../me";
 import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
-import { budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, repeatLabel, sinceText, sumBy, useLatest } from "../util";
+import { formatDate, budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, repeatLabel, sinceText, sumBy, useLatest } from "../util";
 import { storageGet, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 import ProblemsBanner from "./ProblemsBanner";
@@ -21,6 +23,7 @@ import { isLeader, leftLabel, withLeftMark } from "../people";
 import { TypeBadge, YearStatusBadge, shownStatus } from "./StatusBadge";
 import RunningLine from "./RunningLine";
 import StageBand from "./StageBand";
+import PopMenu from "./PopMenu";
 
 interface Props {
   meta: Meta;
@@ -123,6 +126,11 @@ function readFilters(params: URLSearchParams): typeof DEFAULT_FILTERS {
   return values;
 }
 
+/** 가정용 TODO 35 U2 — [칸 고르기]로 숨길 수 있는 칸. 일 · 상태 · 속성은 늘 보인다 */
+const OPTIONAL_COLS: [string, string][] = [
+  ["nature", "성격"], ["group", "그룹"], ["owners", "담당자"], ["tags", "태그"], ["due", "마감"], ["effect", "예산"], ["entries", "기록"], ["updated", "최근 업데이트"],
+];
+
 export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 처음에는 null — 받기 전에 "일이 없습니다" 가 깜빡이지 않게 (TODO 210 ②)
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -132,6 +140,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   const [allRounds, setAllRounds] = useState(false);
   const showClasses =
     (!!meta.classified_type && filters.type === meta.classified_type) || meta.classifications.some((info) => Boolean(filters[info.key]));
+  // 가정용 TODO 35 U1 — 거르기 줄은 [내 일만] · 찾기 · 연도 · 정렬만 늘 보이고, 나머지 고르기 상자는 [더 거르기 ▾] 안에(펼친 것은 기억).
+  const [moreOpen, setMoreOpen] = useState(() => storageGet("md-mgmt:list-more") === "1");
+  // U2 — 손으로 숨긴 칸(기억). 값이 하나도 없는 칸은 이것과 상관없이 저절로 숨는다
+  const [hiddenCols, setHiddenCols] = useState<Set<string>>(() => new Set((storageGet("md-mgmt:list-cols-hidden") || "").split(",").filter(Boolean)));
   const [view, setView] = useState<"table" | "board">(
     () => (storageGet("md-mgmt:view") === "board" ? "board" : "table"), // 막힌 PC 에서도 넘어지지 않게 (TODO 212)
   );
@@ -205,6 +217,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 331 — 거른 조건이 하나라도 있나(정렬 · 돌아갈 곳은 조건이 아니다). [조건 지우기]와 빈 목록 안내가 본다
   const narrowed = (Object.keys(DEFAULT_FILTERS) as (keyof typeof DEFAULT_FILTERS)[])
     .some((key) => !["sort", "order", "back"].includes(key) && filters[key] !== DEFAULT_FILTERS[key]);
+  // U1 — [더 거르기] 안에서 걸린 조건 수(접혀 있어도 걸린 것이 있음을 알린다)
+  const moreCount = (["status", "type", "group", "tag", "owner", "partner", "new", "due", ...meta.classifications.map((info) => info.key)] as string[])
+    .filter((key) => Boolean((filters as Record<string, string>)[key])).length;
   const clearFilters = () =>
     setFilters((prev) => ({ ...DEFAULT_FILTERS, sort: prev.sort, order: prev.order, back: prev.back }));
 
@@ -230,6 +245,17 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
     filters.year === ALL_YEARS ? rows : rows.filter((p) => !p.effect_year || p.effect_year === filters.year);
+
+  // U2 — 값이 하나도 없는 칸은 저절로 숨긴다(걸러진 줄 전체 기준). 손으로 숨긴 칸은 [칸 고르기]가 기억한다
+  const autoEmpty = new Set<string>();
+  if (rows.length > 0) {
+    if (!rows.some((p) => p.nature)) autoEmpty.add("nature");
+    if (!rows.some((p) => p.group)) autoEmpty.add("group");
+    if (!rows.some((p) => p.tags.length > 0)) autoEmpty.add("tags");
+    if (!rows.some((p) => p.effect_expected != null || p.effect_verified != null)) autoEmpty.add("effect");
+  }
+  const col = (key: string) => !hiddenCols.has(key) && !autoEmpty.has(key);
+  const colCount = 3 + OPTIONAL_COLS.filter(([key]) => col(key)).length + (reportedSort ? 1 : 0) + (canBulk ? 1 : 0);
 
   return (
     <section className="project-list">
@@ -267,6 +293,105 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             onChange={(event) => setFindText(event.target.value)}
             data-testid="list-find"
           />
+          {/* 첫 화면이 늘 전체면 해가 갈수록 쓸모가 떨어진다. 기본은 올해다.
+              세우는 해는 **일이 실제로 있는 해**뿐이다 (TODO 96). */}
+          <select value={filters.year} onChange={(event) => setFilter("year", event.target.value)} aria-label="연도">
+            <option value={ALL_YEARS}>연도 전체</option>
+            {yearOptions(meta.years, filters.year).map((year) => (
+              <option key={year} value={year}>
+                {year}년
+              </option>
+            ))}
+          </select>
+          {/* 선택 상자와 열 머리글은 같은 값을 쓴다. 상자에서 고르면 그 정렬이 원래 갖는
+              방향을 따르고(order 를 비운다), 머리글을 누르면 방향까지 정한다. */}
+          <select
+            value={filters.sort}
+            onChange={(event) =>
+              setFilters((prev) => ({ ...prev, sort: event.target.value, order: "" }))
+            }
+          >
+            <option value="updated">최근 업데이트순</option>
+            <option value="due">마감일순</option>
+            <option value="reported">정리 경과일순</option>
+            <option value="effect">예산 큰 순</option>
+            <option value="created">생성순</option>
+            <option value="title">이름순</option>
+          </select>
+          <button type="button" className={`ghost more-filters-toggle${moreOpen ? " on" : ""}`} aria-expanded={moreOpen} aria-controls="list-more-filters"
+            data-testid="list-more-toggle" title="상태 · 속성 · 그룹 · 태그 · 담당자 · 마감으로 더 거르기"
+            onClick={() => setMoreOpen((open) => { storageSet("md-mgmt:list-more", open ? "0" : "1"); return !open; })}>
+            더 거르기{moreCount > 0 && <span className="more-filters-count" data-testid="list-more-count">{moreCount}</span>}
+            <span aria-hidden="true"> {moreOpen ? "▴" : "▾"}</span>
+          </button>
+          {narrowed && (
+            <button type="button" className="ghost small" onClick={clearFilters} data-testid="list-clear">
+              조건 지우기
+            </button>
+          )}
+        </div>
+        <div className="toolbar-actions">
+          <div className="view-switch">
+            {(["table", "board"] as const).map((option) => (
+              <button
+                key={option}
+                className={view === option ? "active" : "ghost"}
+                onClick={() => {
+                  setView(option);
+                  storageSet("md-mgmt:view", option);
+                }}
+              >
+                {option === "table" ? "표" : "보드"}
+              </button>
+            ))}
+          </div>
+          {view === "table" && (
+            <PopMenu label="칸 고르기" className="cols-pick" testid="cols-toggle" closeOnPick={false} title="표에 보일 칸 고르기">
+              <div className="cols-pop" data-testid="cols-pop" role="group" aria-label="표에 보일 칸">
+                {OPTIONAL_COLS.map(([key, label]) => (
+                  <label key={key} className="cols-item" title={autoEmpty.has(key) ? "지금 목록에는 값이 하나도 없어 저절로 숨었습니다" : undefined}>
+                    <input type="checkbox" checked={!hiddenCols.has(key)}
+                      onChange={(event) => setHiddenCols((prev) => {
+                        const next = new Set(prev);
+                        if (event.target.checked) next.delete(key); else next.add(key);
+                        storageSet("md-mgmt:list-cols-hidden", [...next].join(","));
+                        return next;
+                      })} />
+                    {label}{autoEmpty.has(key) && <span className="muted"> · 값 없음</span>}
+                  </label>
+                ))}
+                <p className="hint">값이 하나도 없는 칸은 저절로 숨습니다.</p>
+              </div>
+            </PopMenu>
+          )}
+          {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
+          <CopyTableButton
+            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "정리 전"]}
+            rows={() =>
+              rows.map((project) => [
+                project.id,
+                project.title,
+                meta.statuses.find((status) => status.key === shownStatus(project))?.label ?? shownStatus(project),
+                meta.types.find((type) => type.key === project.type)?.label ?? project.type ?? "",
+                project.nature ?? "",
+                project.group ?? "",
+                project.owners.join(", "),
+                project.partners.map((partner) => partner.team).join(", "),
+                project.tags.join(", "),
+                project.start_date ?? "",
+                project.due_date ?? "",
+                project.effect_expected ?? "",
+                project.effect_verified ?? "",
+                project.entry_count,
+                project.unreported_entries ?? "",
+              ])
+            }
+          />
+        </div>
+      </div>
+      {moreOpen && (
+        <div className="toolbar more-filters" id="list-more-filters" data-testid="list-more-filters">
+          <div className="filters">
           <select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
             <option value="">상태 전체</option>
             {meta.statuses.map((status) => (
@@ -362,16 +487,6 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               <option value="none">미지정</option>
             </select>
           ))}
-          {/* 첫 화면이 늘 전체면 해가 갈수록 쓸모가 떨어진다. 기본은 올해다.
-              세우는 해는 **일이 실제로 있는 해**뿐이다 (TODO 96). */}
-          <select value={filters.year} onChange={(event) => setFilter("year", event.target.value)} aria-label="연도">
-            <option value={ALL_YEARS}>연도 전체</option>
-            {yearOptions(meta.years, filters.year).map((year) => (
-              <option key={year} value={year}>
-                {year}년
-              </option>
-            ))}
-          </select>
           {/* 연도는 그 해에 수행한 일 전부(다년도 일은 해마다). 그중 그 해에 시작한 것만 (TODO 181) */}
           {filters.year !== ALL_YEARS && (
             <label className="roadmap-check list-new-check" title="일 번호의 연도가 이 해인 일 — 그 해에 새로 시작한 일">
@@ -390,65 +505,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             <option value="14">14일 이내</option>
             <option value="30">30일 이내</option>
           </select>
-          {/* 선택 상자와 열 머리글은 같은 값을 쓴다. 상자에서 고르면 그 정렬이 원래 갖는
-              방향을 따르고(order 를 비운다), 머리글을 누르면 방향까지 정한다. */}
-          <select
-            value={filters.sort}
-            onChange={(event) =>
-              setFilters((prev) => ({ ...prev, sort: event.target.value, order: "" }))
-            }
-          >
-            <option value="updated">최근 업데이트순</option>
-            <option value="due">마감일순</option>
-            <option value="reported">정리 경과일순</option>
-            <option value="effect">예산 큰 순</option>
-            <option value="created">생성순</option>
-            <option value="title">이름순</option>
-          </select>
-          {narrowed && (
-            <button type="button" className="ghost small" onClick={clearFilters} data-testid="list-clear">
-              조건 지우기
-            </button>
-          )}
-        </div>
-        <div className="toolbar-actions">
-          <div className="view-switch">
-            {(["table", "board"] as const).map((option) => (
-              <button
-                key={option}
-                className={view === option ? "active" : "ghost"}
-                onClick={() => {
-                  setView(option);
-                  storageSet("md-mgmt:view", option);
-                }}
-              >
-                {option === "table" ? "표" : "보드"}
-              </button>
-            ))}
           </div>
-          {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
-          <CopyTableButton
-            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "정리 전"]}
-            rows={() =>
-              rows.map((project) => [
-                project.id,
-                project.title,
-                meta.statuses.find((status) => status.key === shownStatus(project))?.label ?? shownStatus(project),
-                meta.types.find((type) => type.key === project.type)?.label ?? project.type ?? "",
-                project.nature ?? "",
-                project.group ?? "",
-                project.owners.join(", "),
-                project.partners.map((partner) => partner.team).join(", "),
-                project.tags.join(", "),
-                project.start_date ?? "",
-                project.due_date ?? "",
-                project.effect_expected ?? "",
-                project.effect_verified ?? "",
-                project.entry_count,
-                project.unreported_entries ?? "",
-              ])
-            }
-          />
+          <div className="toolbar-actions">
           <button data-write
             className="ghost"
             disabled={reindexing}
@@ -468,8 +526,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           >
             {reindexing ? "읽는 중…" : "다시 읽기"}
           </button>
+          </div>
         </div>
-      </div>
+      )}
       {/* 첨부가 많으면 몇 분 — 일 폴더 n / N 을 보인다 (TODO 268) */}
       <RunningLine active={reindexing} runKey="reindex" label="다시 읽기" />
 
@@ -545,20 +604,20 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             <SortHeader {...header("상태", "one-line")}>상태</SortHeader>
             <SortHeader {...header("속성", "one-line")}>속성</SortHeader>
             {/* 스마트과제는 성격이 중요하다 — 속성 바로 옆 (TODO 159) */}
-            <SortHeader {...header("성격", "one-line")}>성격</SortHeader>
-            <SortHeader {...header("그룹", "one-line")}>그룹</SortHeader>
-            <SortHeader {...header("담당자", "col-owners")}>담당자</SortHeader>
-            <SortHeader {...header("태그", "col-tags")}>태그</SortHeader>
-            <SortHeader {...header("마감", "one-line")}>마감</SortHeader>
-            <SortHeader {...header("예산", "one-line num")}>
+            {col("nature") && <SortHeader {...header("성격", "one-line")}>성격</SortHeader>}
+            {col("group") && <SortHeader {...header("그룹", "one-line")}>그룹</SortHeader>}
+            {col("owners") && <SortHeader {...header("담당자", "col-owners")}>담당자</SortHeader>}
+            {col("tags") && <SortHeader {...header("태그", "col-tags")}>태그</SortHeader>}
+            {col("due") && <SortHeader {...header("마감", "one-line")}>마감</SortHeader>}
+            {col("effect") && <SortHeader {...header("예산", "one-line num")}>
               <span title={`예산 → 쓴 돈 (${EFFECT_UNIT})`}>
                 예산<span className="th-unit">{EFFECT_UNIT}</span>
               </span>
-            </SortHeader>
-            <SortHeader {...header("기록", "one-line num")}>기록</SortHeader>
+            </SortHeader>}
+            {col("entries") && <SortHeader {...header("기록", "one-line num")}>기록</SortHeader>}
             {/* 338 — 정리 경과일순이면 그 기준(마지막 정리 · 경과)을 표에 보인다. 예전에는 왜 그 순서인지 보이지 않았다 */}
             {reportedSort && <SortHeader {...header("마지막 정리", "one-line")}>마지막 정리</SortHeader>}
-            <SortHeader {...header("최근 업데이트", "one-line")}>최근 업데이트</SortHeader>
+            {col("updated") && <SortHeader {...header("최근 업데이트", "one-line")}>최근 업데이트</SortHeader>}
           </tr>
         </thead>
         <tbody>
@@ -602,10 +661,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                   )}
                 </td>
                 {/* 성격 — 스마트과제가 아니면 대개 비어 있다 (TODO 159) */}
-                <td className={project.nature ? "one-line" : "one-line muted"}>{project.nature || DASH}</td>
+                {col("nature") && <td className={project.nature ? "one-line" : "one-line muted"}>{project.nature || DASH}</td>}
                 {/* 그룹은 말줄임 없이 끝까지 — 중요한 정보라 바로 보여야 한다 (TODO 160 결정) */}
-                <td className="one-line">{project.group || DASH}</td>
-                <td className="owners col-owners">
+                {col("group") && <td className="one-line">{project.group || DASH}</td>}
+                {col("owners") && <td className="owners col-owners">
                   {project.owners.length > 0
                     ? project.owners.map((name, i) => (
                         // 쉼표 **뒤의 빈칸은 이름 밖에** — 줄은 이름 사이에서만 바뀐다 (TODO 160)
@@ -622,8 +681,8 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                         </Fragment>
                       ))
                     : DASH}
-                </td>
-                <td className="tags col-tags">
+                </td>}
+                {col("tags") && <td className="tags col-tags">
                   {project.tags.length > 0
                     ? project.tags.map((tag) => (
                         <span key={tag} className="tag">
@@ -631,13 +690,13 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                         </span>
                       ))
                     : <span className="muted">{DASH}</span>}
-                </td>
-                <td className="one-line">
+                </td>}
+                {col("due") && <td className="one-line">
                   {/* 끝난 일은 남은 날짜 없이 마감일만 보여 준다. 남은 날과 날짜는 한 줄에 나란히 (TODO 160) */}
                   {due && <span className={`due due-${due.tone}`}>{due.text}</span>}
-                  <span className="due-date">{project.due_date ? project.due_date.slice(0, 10) : DASH}</span>
-                </td>
-                <td className="effect-col one-line num">
+                  <span className="due-date" title={project.due_date ?? undefined}>{project.due_date ? formatDate(project.due_date) : DASH}</span>
+                </td>}
+                {col("effect") && <td className="effect-col one-line num">
                   {(() => {
                     // 예산 → 쓴 돈. 표 안이라 0·빈 값은 `-` (TODO 156 · 158)
                     const expected = project.effect_expected;
@@ -672,24 +731,25 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                       </span>
                     );
                   })()}
-                </td>
-                <td className="one-line num">{cellCount(project.entry_count, "건")}</td>
+                </td>}
+                {col("entries") && <td className="one-line num">{cellCount(project.entry_count, "건")}</td>}
                 {reportedSort && <td className="one-line" data-testid="last-report-cell">{lastReportCell(project)}</td>}
-                <td className="one-line">{project.updated_at ? project.updated_at.slice(0, 10) : DASH}</td>
+                {col("updated") && <td className="one-line">{project.updated_at ? formatDate(project.updated_at) : DASH}</td>}
               </tr>
             );
           })}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={(reportedSort ? 12 : 11) + (canBulk ? 1 : 0)} className="empty">
+              <td colSpan={colCount} className="empty">
                 {/* 331 — 거른 탓이면 그렇다고 말하고 그 자리에서 풀게 한다(예전: "일이 없습니다"로 일이 없는 줄 알았다) */}
                 {narrowed ? (
-                  <>
-                    조건에 맞는 일이 없습니다.{" "}
+                  <EmptyState icon={SearchX} title="조건에 맞는 일이 없습니다.">
                     <button type="button" className="ghost small" onClick={clearFilters}>조건 지우기</button>
-                  </>
+                  </EmptyState>
                 ) : (
-                  "일이 없습니다. [새 일 추가]로 시작하세요."
+                  <EmptyState icon={Sprout} title="일이 없습니다. [새 일 추가]로 시작하세요.">
+                    <button type="button" data-write onClick={() => setCreating(true)}>새 일 추가</button>
+                  </EmptyState>
                 )}
               </td>
             </tr>
@@ -697,7 +757,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           {/* 316 — 남은 줄 */}
           {rows.length > shown && (
             <tr className="more-rows" data-testid="list-more">
-              <td colSpan={(reportedSort ? 12 : 11) + (canBulk ? 1 : 0)}>
+              <td colSpan={colCount}>
                 <span className="muted">{shown}줄 보는 중 · 전체 {rows.length}건</span>
                 <button type="button" className="ghost small" onClick={() => showMore(shown + PAGE_ROWS)}>
                   {Math.min(PAGE_ROWS, rows.length - shown)}줄 더 보기
@@ -713,13 +773,14 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
             label={`합계 (${rows.length}건)`}
             span={canBulk ? 2 : 1}
             cells={[
-              null,
-              null,
-              null,
-              null,
-              null,
-              null,
-              null,
+              null,   // 상태
+              null,   // 속성
+              ...(col("nature") ? [null] : []),
+              ...(col("group") ? [null] : []),
+              ...(col("owners") ? [null] : []),
+              ...(col("tags") ? [null] : []),
+              ...(col("due") ? [null] : []),
+              ...(col("effect") ? [
               {
                 // 연도를 골랐으면 그 해에 세는 예산만 — 홈의 금액과 같게 (TODO 181)
                 text: effectTotal(
@@ -730,8 +791,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                 className: "num",
                 title: `예산 합계 → 쓴 돈 합계 (${EFFECT_UNIT})`,
               },
-              { text: cellCount(sumBy(rows, (p) => p.entry_count), "건"), className: "num" },
-              null,
+              ] : []),
+              ...(col("entries") ? [{ text: cellCount(sumBy(rows, (p) => p.entry_count), "건"), className: "num" }] : []),
+              ...(reportedSort ? [null] : []),
+              ...(col("updated") ? [null] : []),
             ]}
           />
         )}
@@ -747,7 +810,7 @@ function lastReportCell(project: Project) {
   const base = project.last_reported_at ?? project.start_date ?? null;
   const days = base ? Math.max(0, -(daysUntil(base) ?? 0)) : null;
   if (project.last_reported_at) {
-    return <span title={`D+${days}`}>{project.last_reported_at.slice(0, 10)} · {sinceText(days)}</span>;
+    return <span title={`D+${days}`}>{formatDate(project.last_reported_at)} · {sinceText(days)}</span>;
   }
   return <span className="muted" title={days !== null ? `시작부터 D+${days}` : undefined}>아직 정리 전{days !== null ? ` · 시작 ${sinceText(days)}` : ""}</span>;
 }

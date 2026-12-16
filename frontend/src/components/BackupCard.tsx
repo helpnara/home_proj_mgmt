@@ -3,7 +3,7 @@ import { api } from "../api";
 import type { BackupStatus } from "../types";
 import { formatBytes } from "../upload";
 import FolderPicker from "./FolderPicker";
-import { useEditedUnsaved } from "../util";
+import { formatDateTime, useEditedUnsaved } from "../util";
 import { numberProblem } from "../inputRules";
 import { enterToSave } from "./enterSave";
 import CardIntro from "./CardIntro";
@@ -30,6 +30,9 @@ const RANGES = {
 export default function BackupCard() {
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [dir, setDir] = useState("");
+  // 가정용 TODO 35 S3 — 둘째 백업 위치(외장 디스크 · 동기화 폴더)
+  const [dir2, setDir2] = useState("");
+  const [checking, setChecking] = useState(false);
   // 층을 나눠 남긴다 — 일 · 주 · 월 (TODO 119)
   // 칸의 글 그대로 들고 있는다 — 숫자로 바로 바꾸면 빈 칸이 0 이 되어 400 이었다 (TODO 214 F12)
   const [keep, setKeep] = useState("7");
@@ -45,7 +48,7 @@ export default function BackupCard() {
   const [busy, setBusy] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
   /** 폴더 고르기를 펼쳤나 (TODO 97). 경로를 손으로 치지 않아도 되게 한다. */
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<false | "first" | "second">(false);
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
@@ -53,6 +56,8 @@ export default function BackupCard() {
     Promise.all([api.backupStatus(), api.settings().catch(() => null)])
       .then(([data, settings]) => {
         const skip = Boolean(settings?.backup_skip_assets);
+        const second = data.second?.directory ?? settings?.backup_dir2 ?? "";
+        setDir2(second);
         setStatus(data);
         setDir(data.directory);
         const loaded = {
@@ -66,14 +71,14 @@ export default function BackupCard() {
         setMonthly(loaded.monthly);
         setHours(loaded.hours);
         setSkipAssets(skip);
-        setSaved({ dir: data.directory, ...loaded, skipAssets: skip });
+        setSaved({ dir: data.directory, dir2: second, ...loaded, skipAssets: skip });
       })
       .catch((err: Error) => setError(err.message));
   }, []);
 
   useEffect(load, [load]);
   // 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
-  useEditedUnsaved("settings:backup", { dir, keep, weekly, monthly, hours, skipAssets }, saved, busy);
+  useEditedUnsaved("settings:backup", { dir, dir2, keep, weekly, monthly, hours, skipAssets }, saved, busy);
 
   // 칸 옆에서 먼저 (TODO 214 U4 · U5)
   const problems = {
@@ -92,6 +97,7 @@ export default function BackupCard() {
     try {
       await api.saveSettings({
         backup_dir: dir.trim(),
+        backup_dir2: dir2.trim(),
         backup_keep: Number(keep),
         backup_keep_weekly: Number(weekly),
         backup_keep_monthly: Number(monthly),
@@ -131,8 +137,8 @@ export default function BackupCard() {
               spellCheck={false}
             />
             {/* 경로를 손으로 치면 오타 한 글자에 막힌다. 눌러서 고르는 길을 연다 (TODO 97). */}
-            <button className="ghost small" onClick={() => setPicking((open) => !open)}>
-              {picking ? "닫기" : "폴더 고르기"}
+            <button className="ghost small" onClick={() => setPicking((open) => (open === "first" ? false : "first"))}>
+              {picking === "first" ? "닫기" : "폴더 고르기"}
             </button>
           </span>
         </label>
@@ -196,12 +202,32 @@ export default function BackupCard() {
         </span>
       </label>
 
+      {/* 가정용 TODO 35 S3 — 둘째 위치. 백업을 만든 뒤 같은 파일을 여기에도 한 벌 둔다(보관 규칙은 위와 같다) */}
+      <div className="form-row backup-second-row">
+        <label className="grow">
+          둘째 백업 위치 <span className="muted">(선택 — 외장 디스크 · 클라우드 동기화 폴더)</span>
+          <span className="input-with-button">
+            <input
+              value={dir2}
+              onChange={(event) => setDir2(event.target.value)}
+              placeholder={"예: E:\\백업  또는  C:\\Users\\이름\\OneDrive\\느린가족백업"}
+              spellCheck={false}
+              aria-label="둘째 백업 위치"
+              data-testid="backup-dir2"
+            />
+            <button className="ghost small" onClick={() => setPicking((open) => (open === "second" ? false : "second"))}>
+              {picking === "second" ? "닫기" : "폴더 고르기"}
+            </button>
+          </span>
+        </label>
+      </div>
+
       {picking && (
         <FolderPicker
-          value={dir}
+          value={picking === "second" ? dir2 : dir}
           onClose={() => setPicking(false)}
           onPick={(path) => {
-            setDir(path);
+            if (picking === "second") setDir2(path); else setDir(path);
             setPicking(false);
             // 고른 것만으로는 아직 아무 일도 일어나지 않는다. 다음 걸음을 말해 준다.
             setNotice("폴더를 골랐습니다. [저장]을 눌러야 적용됩니다.");
@@ -223,6 +249,7 @@ export default function BackupCard() {
           {status.last.ok ? (
             <span className="backup-ok">
               성공 · {status.last.file}
+              {status.last.verified && <span title="만든 zip 을 파일마다 끝까지 다시 읽어 확인했습니다"> · 끝까지 읽어 확인함</span>}
               {(status.last.skipped ?? 0) > 0 && (
                 <span className="form-warn"> · 백업하는 동안 옮겨진 파일 {status.last.skipped}개가 빠졌습니다 — 다음 백업이 다시 담습니다</span>
               )}
@@ -230,6 +257,47 @@ export default function BackupCard() {
           ) : (
             <span className="backup-fail">실패 · {status.last.error}</span>
           )}
+        </p>
+      )}
+
+      {/* 가정용 TODO 35 S3 — 같은 디스크 경고. 둘째 위치가 다른 디스크에 있으면 하지 않는다 */}
+      {status && status.enabled && status.same_disk && !(status.second && status.second.reachable && !status.second.same_disk) && (
+        <p className="form-warn" data-testid="backup-same-disk">
+          백업 폴더가 <b>데이터와 같은 디스크</b>에 있습니다 — 그 디스크가 고장 나면 원본과 백업이 함께 사라집니다.
+          외장 디스크나 클라우드 동기화 폴더를 <b>둘째 백업 위치</b>로 정해 두세요.
+        </p>
+      )}
+      {status?.second && (
+        <p className="hint" data-testid="backup-second">
+          둘째 위치 <code>{status.second.directory}</code>{" "}
+          {!status.second.reachable ? (
+            <span className="backup-fail">닿지 못합니다 — 디스크가 빠졌거나 폴더가 사라졌을 수 있습니다</span>
+          ) : status.second.last ? (
+            status.second.last.ok
+              ? <span className="backup-ok">{status.second.count}벌 · 마지막 복사 성공 {formatDateTime(status.second.last.at)}</span>
+              : <span className="backup-fail">마지막 복사 실패 · {status.second.last.error}</span>
+          ) : (
+            <span className="muted">{status.second.count}벌 · 다음 백업부터 복사합니다</span>
+          )}
+          {status.second.reachable && status.second.same_disk && <span className="form-warn"> · 데이터와 같은 디스크입니다</span>}
+        </p>
+      )}
+      {/* 가정용 TODO 35 S2 — 되살릴 수 있는지 점검한 결과 */}
+      {status && status.enabled && (
+        <p className="hint" data-testid="backup-check">
+          되살리기 점검{" "}
+          {status.check ? (
+            status.check.ok ? (
+              <span className="backup-ok">
+                {formatDateTime(status.check.at)} 이상 없음 · {status.check.file} (파일 {status.check.files}개 · 문서 {status.check.docs}개)
+              </span>
+            ) : (
+              <span className="backup-fail">{formatDateTime(status.check.at)} 문제 있음 · {status.check.message}</span>
+            )
+          ) : (
+            <span className="muted">아직 안 했습니다</span>
+          )}
+          <span className="muted"> — 가장 새 백업을 실제로 열어 봅니다({status.check_every_days ?? 30}일마다 저절로).</span>
         </p>
       )}
 
@@ -278,7 +346,7 @@ export default function BackupCard() {
           setNotice(null);
           try {
             const result = await api.backupNow();
-            setNotice(`${result.file} 를 남겼습니다 (${formatBytes(result.bytes)}).`);
+            setNotice(`${result.file} 를 남겼습니다 (${formatBytes(result.bytes)})${result.second ? (result.second.ok ? " · 둘째 위치에도 복사했습니다" : ` · 둘째 위치 복사는 실패했습니다: ${result.second.error}`) : ""}.`);
             load();
           } catch (err) {
             setError((err as Error).message);
@@ -289,12 +357,33 @@ export default function BackupCard() {
         }}>
           {backingUp ? "백업 중…" : "지금 백업"}
         </button>
+        <button className="ghost" disabled={busy || !status?.enabled || !status?.count} data-testid="backup-check-now"
+          title="가장 새 백업 파일을 실제로 열어 파일마다 끝까지 읽어 봅니다"
+          onClick={async () => {
+            setBusy(true);
+            setChecking(true);
+            setError(null);
+            setNotice(null);
+            try {
+              const result = await api.backupCheck();
+              setNotice(result.ok ? `${result.file} — 이상 없습니다(파일 ${result.files}개).` : `점검에서 문제가 나왔습니다: ${result.message}`);
+              load();
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setBusy(false);
+              setChecking(false);
+            }
+          }}>
+          {checking ? "점검 중…" : "지금 점검"}
+        </button>
         <button disabled={busy || hasProblem} onClick={() => void save()}>
-          {busy && !backingUp ? "저장 중…" : "저장"}
+          {busy && !backingUp && !checking ? "저장 중…" : "저장"}
         </button>
       </div>
       {/* 데이터 전체를 zip 으로 — 파일 n / N · 크기 · 남은 시간 (TODO 268) */}
       <RunningLine active={backingUp} runKey="backup-run" label="지금 백업" />
+      <RunningLine active={checking} runKey="backup-check" label="백업 점검" />
     </div>
   );
 }

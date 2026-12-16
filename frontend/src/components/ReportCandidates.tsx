@@ -1,5 +1,6 @@
 import TitleIcon from "./TitleIcon";
-import { FilePen, Layers } from "lucide-react";
+import EmptyState from "./EmptyState";
+import { FilePen, Layers, CheckCheck } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta, OpenDraft, ReportCandidate } from "../types";
@@ -488,7 +489,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           {items.length === 0 && (
             <tr>
               <td colSpan={readonly ? 7 : 8} className="empty">
-                정리 후보가 없습니다.
+                <EmptyState icon={CheckCheck} title="정리 후보가 없습니다." hint="함께 돌아볼 일이 모두 정리되어 있습니다." />
               </td>
             </tr>
           )}

@@ -77,7 +77,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
                   aria-expanded={report.id === openReport}
                   onClick={() => void switchReport(report.id === openReport ? null : report.id)}
                 >
-                  <span className="report-date">{report.report_date}</span>
+                  <span className="report-date" title={report.report_date}>{formatDate(report.report_date)}</span>
                   {/* 초안의 본문 · 확정 정리의 지시사항 — 둘 다 같은 열쇠에 남는다 (TODO 207) */}
                   {hasDraft(`report:${report.id}`) && <span className="draft-waiting">작성 중</span>}
                   <PencilBadge people={editingNow.get(`report:${report.id}`)} />

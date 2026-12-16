@@ -165,7 +165,7 @@ def member_fields_ok(changes: dict) -> bool:
 ADMIN_ONLY_DETAIL = ("서버 PC(관리자)에서만 할 수 있습니다 — 데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · "
                      "대표 지정과 대표 PC 주소는 서버를 맡은 쪽의 일입니다.")
 ADMIN_ONLY_PREFIXES = ("/api/backup/restore", "/api/folders")
-ADMIN_SETTINGS_KEYS = frozenset({"backup_dir", "backup_keep", "backup_keep_weekly", "backup_keep_monthly",
+ADMIN_SETTINGS_KEYS = frozenset({"backup_dir", "backup_dir2", "backup_keep", "backup_keep_weekly", "backup_keep_monthly",
                                  "backup_every_hours", "backup_skip_assets", "update_dir"})
 
 

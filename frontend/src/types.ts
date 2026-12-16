@@ -390,6 +390,8 @@ export interface AppSettings {
   report_cycle_days?: number;
   /** 자동 백업 폴더. 비면 꺼진 것이다. */
   backup_dir: string;
+  /** 가정용 TODO 35 S3 — 둘째 백업 위치 */
+  backup_dir2?: string;
   /** 335 — 첨부 한 개의 최대 크기(MB), 기본 2048 */
   attach_max_mb?: number;
   /** 업데이트 폴더 (TODO 298) — 비우면 설치 폴더의 updates */
@@ -658,8 +660,20 @@ export interface BackupStatus {
   oldest: string | null;
   recent: { name: string; size_bytes: number; at: string }[];
   /** 336 — skipped: 백업하는 동안 옮겨져 다시 써도 빠진 파일 수 */
-  last: { at: string; ok: boolean; file?: string; error?: string; skipped?: number } | null;
+  last: { at: string; ok: boolean; file?: string; error?: string; skipped?: number; verified?: boolean } | null;
+  /** 가정용 TODO 35 S2 — 가장 새 백업을 열어 본 결과(한 달에 한 번 저절로 · [지금 점검]) */
+  check?: BackupCheck | null;
+  check_every_days?: number;
+  /** S3 — 백업 폴더가 데이터와 같은 디스크에 있다(그 디스크가 고장 나면 함께 사라진다) */
+  same_disk?: boolean;
+  /** S3 — 둘째 백업 위치. 정하지 않았으면 null */
+  second?: {
+    directory: string; reachable: boolean; count: number; same_disk: boolean;
+    last: { ok: boolean; at: string; file?: string; error?: string } | null;
+  } | null;
 }
+
+export interface BackupCheck { at: string; ok: boolean; reason?: string; file?: string; files?: number; docs?: number; message?: string }
 
 /** 홈(첫 화면) 집계 (TODO 56). 연도 기준이 둘이라는 점은 home.py 주석 참고. */
 export interface HomeTeam {

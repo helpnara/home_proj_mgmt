@@ -548,7 +548,8 @@ button { white-space: nowrap; }
 /* 카드 머리의 설명 — 두 줄까지, 넘치면 [설명 ▾] (CardIntro) */
 .card-intro { margin: 0 0 8px; }
 .card-intro .card-intro-text { margin: 0; }
-.card-intro .card-intro-text.clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 가정용 TODO 35 U5 — 두 줄 → **한 줄**. 카드마다 긴 회색 설명이 내용보다 먼저 읽혔다. 넘치면 [설명 ▾] */
+.card-intro .card-intro-text.clamped { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .card-intro .explain-toggle { margin-top: 2px; }
 /* 분류 · 접수 — 카드 하나를 안에서 두 단으로 */
 .intake-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 24px; align-items: start; }
@@ -4399,3 +4400,70 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
   .view-tab { flex: none; white-space: nowrap; }
   table.report-candidates-table { display: block; overflow-x: auto; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 35 둘째 묶음 "덜어내기" (v124)
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* 단추 아래 뜨는 작은 상자 — [칸 고르기] · 일지의 [⋯] */
+.pop-menu { position: relative; display: inline-flex; }
+.pop-panel {
+  position: absolute; top: calc(100% + 6px); z-index: 20; min-width: 168px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-4);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.pop-panel.pop-right { right: 0; }
+.pop-panel.pop-left { left: 0; }
+.pop-panel > button.pop-item {
+  justify-content: flex-start; width: 100%; height: auto; min-height: 34px; padding: 6px 10px; text-align: left;
+  border: 0; background: transparent; color: var(--text); font-weight: 500; border-radius: var(--radius-sm);
+}
+.pop-panel > button.pop-item:hover:not(:disabled) { background: var(--neutral-150); filter: none; }
+.pop-panel > button.pop-item.danger { color: var(--danger-600); }
+.pop-panel > button.pop-item.danger:hover:not(:disabled) { background: var(--danger-50); }
+.pop-panel > .pop-sep { height: 1px; margin: 4px 2px; background: var(--border); }
+
+/* U1 — 우리집일: [더 거르기 ▾] 와 펼친 줄 */
+.more-filters-count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px;
+  border-radius: 9px; background: var(--accent); color: var(--neutral-0); font-size: 12px; font-weight: 700;
+}
+.toolbar.more-filters { margin-top: -6px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+/* U2 — [칸 고르기] */
+.cols-pop { display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
+.cols-item { display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 8px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 400; color: var(--text); cursor: pointer; white-space: nowrap; }
+.cols-item:hover { background: var(--neutral-150); }
+.cols-pop .hint { margin: 4px 8px 2px; font-size: var(--fs-xs); white-space: nowrap; }
+/* D4 — 일지 카드: [수정] + [⋯] */
+.pop-panel > button.pop-item { display: flex; align-items: center; font-size: var(--fs-sm); cursor: pointer; }
+.entry-actions { align-items: center; }
+.entry-actions button.ghost.entry-more { min-width: 34px; padding-inline: 6px; font-size: 18px; line-height: 1; letter-spacing: 1px; }
+/* D8 — 빈 화면의 한 가지 모양 */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; text-align: center; }
+.empty-art {
+  display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-bottom: 4px;
+  border-radius: 50%; background: var(--primary-50); color: var(--primary-500);
+}
+.empty-title { margin: 0; color: var(--neutral-800); font-size: var(--fs-sm); font-weight: 600; }
+.empty-hint { margin: 0; max-width: 560px; }
+.empty-action { margin-top: 6px; }
+/* U4 — 홈 [오늘 한 일 적기] */
+.quick-write { position: relative; align-self: flex-end; }
+.quick-write > button { display: inline-flex; align-items: center; gap: 6px; }
+.quick-write-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 380px; max-width: calc(100vw - 32px); padding: 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-4);
+}
+.quick-write-title { margin: 0 0 8px; font-weight: 600; color: var(--text); }
+.quick-write-panel input[type="search"] { width: 100%; height: var(--control-h); }
+.quick-write-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.quick-write-list a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px;
+  border-radius: var(--radius-sm); text-decoration: none; color: var(--text);
+}
+.quick-write-list a:hover, .quick-write-list a:focus-visible { background: var(--accent-soft); }
+.quick-write-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.quick-write-meta { flex: none; font-size: var(--fs-xs); white-space: nowrap; }
+.quick-write-none { padding: 10px; }
+@media (max-width: 720px) { .quick-write-panel { right: auto; left: 0; } }
+.cols-item { justify-content: flex-start; width: 100%; text-align: left; }
+.cols-item input[type="checkbox"] { flex: none; width: auto; margin: 0; }

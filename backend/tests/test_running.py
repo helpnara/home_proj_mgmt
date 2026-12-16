@@ -70,4 +70,5 @@ def test_backup_run_reports_bytes(client, tmp_path):
     client.put("/api/settings", json={"backup_dir": str(target)})
     assert client.post("/api/settings/backup/run").status_code == 200
     task = client.get("/api/running", params={"key": "backup-run"}).json()["tasks"][-1]
-    assert task["state"] == "done" and task["phase"] == "zip 만들기" and task["total"] > 0
+    # 가정용 TODO 35 S2 — zip 을 만든 뒤 파일마다 끝까지 다시 읽는 "백업 확인" 이 마지막 단계다
+    assert task["state"] == "done" and task["phase"] == "백업 확인" and task["total"] > 0
