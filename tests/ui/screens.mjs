@@ -6405,6 +6405,9 @@ async function main() {
       const saved = entries.find((e) => e.title === "키보드로 쓴 기록");
       expect(saved && saved.body.includes("  - 키보드 줄"), `저장된 기록: ${entries.map((e) => e.title)}`);
     } finally {
+      // 일 화면이 저장 뒤 일지 · 할 일을 다시 읽는 중에 치우면 그 요청이 404 로 남는다 — 화면을 먼저 떠난다
+      await go("#/");
+      await page.waitForLoadState("networkidle").catch(() => undefined);
       if (made) await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
     }
   });
