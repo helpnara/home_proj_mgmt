@@ -18,6 +18,7 @@
 import { createRequire } from "node:module";
 import { connect as connectRelay, createServer as createRelay } from "node:net";
 import { spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -84,6 +85,28 @@ let current = "";
 // 쉼표로 나눈 말이 **묶음 제목**([20] …)이나 **시험 이름**에 들어 있으면 돌리고 나머지는 건너뛴다(고친 곳을 빨리 다시 볼 때만 —
 // 앞 묶음이 만든 자료에 기대는 시험은 혼자서는 실패할 수 있고, 빌드 전에는 늘 전체를 돌린다).
 const ONLY = (process.env.UI_ONLY || "").split(",").map((word) => word.trim()).filter(Boolean);
+
+// 화면에 한 번이라도 나타난 클래스 이름을 모은다 (가정용 TODO 35 D6) — `UI_CLASS_LOG=<파일>` 을 줄 때만.
+// CSS 에서 "쓰이지 않는 규칙"을 걷어 낼 때, 걷어 낸 이름이 정말 한 번도 안 나타나는지 전체 실행으로 확인하는 데 쓴다.
+const CLASS_LOG = process.env.UI_CLASS_LOG || "";
+const seenClasses = new Set();
+async function watchClasses(opened) {
+  await opened.exposeFunction("__seenClasses", (names) => { for (const name of names) seenClasses.add(name); });
+  await opened.addInitScript(() => {
+    const known = new Set(); let waiting = [];
+    const flush = () => { const batch = waiting; waiting = []; if (batch.length) window.__seenClasses?.(batch); };
+    const take = (el) => { if (el.nodeType !== 1) return; for (const name of el.classList) if (!known.has(name)) { known.add(name); waiting.push(name); } };
+    const scan = (el) => { if (el.nodeType !== 1) return; take(el); for (const child of el.querySelectorAll("[class]")) take(child); };
+    const start = () => {
+      scan(document.documentElement);
+      new MutationObserver((records) => { for (const record of records) { if (record.type === "attributes") take(record.target); else for (const node of record.addedNodes) scan(node); } flush(); })
+        .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+      flush();
+    };
+    if (document.documentElement) start(); else document.addEventListener("readystatechange", start, { once: true });
+  });
+}
+if (CLASS_LOG) process.on("exit", () => { try { writeFileSync(CLASS_LOG, [...seenClasses].sort().join("\n")); } catch { /* 못 쓰면 그만 */ } });
 let section = "", skipped = 0;
 { const log = console.log; console.log = (...args) => { if (typeof args[0] === "string" && args[0].startsWith("\n[")) section = args[0]; log(...args); }; }
 async function check(name, fn) {
@@ -268,6 +291,7 @@ async function main() {
   browser.newPage = async (options) => {
     const opened = await openPage(options);
     await opened.addInitScript(shiftClock, CLOCK_SHIFT);
+    if (CLASS_LOG) await watchClasses(opened);
     return opened;
   };
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
