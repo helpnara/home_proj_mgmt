@@ -327,6 +327,15 @@ export default function App() {
 
   return (
     <div className="app">
+      {/* 가정용 TODO 35 S6 — 키보드로는 메뉴 · 찾기 14칸을 지나야 본문이었다. Tab 을 처음 누르면 보이는 단추 */}
+      <button type="button" className="skip-link" data-testid="skip-link"
+        onClick={() => {
+          const main = document.querySelector<HTMLElement>("main");
+          main?.focus();
+          main?.scrollIntoView({ block: "start" });
+        }}>
+        본문으로 건너뛰기
+      </button>
       <header className="app-header" ref={headerRef}>
         <a className="brand" href="#/">
           <img className="brand-mark" src="/favicon.svg" alt="" width="26" height="26" />
@@ -349,7 +358,7 @@ export default function App() {
             로드맵
           </a>
           <a href="#/reports" className={route.name === "reports" ? "active" : undefined}>
-            주간정리
+            정리
           </a>
           <a href="#/history" className={route.name === "history" ? "active" : undefined}>
             정리이력
@@ -469,7 +478,7 @@ export default function App() {
           </button>
         </div>
       )}
-      <main>
+      <main tabIndex={-1}>
         {/* 화면 하나가 그리다 멈춰도 메뉴는 살아 있게 (TODO 166) */}
         <ErrorBoundary resetKey={screenKey}>
         {route.name === "project" && (

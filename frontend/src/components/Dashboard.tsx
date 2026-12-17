@@ -85,7 +85,7 @@ function ReminderGo({ reminder }: { reminder: NonNullable<DashboardData["reminde
   }
   return (
     <a className="reminder-go" href="#/reports">
-      주간정리 고르러 가기 →
+      정리할 일 고르러 가기 →
     </a>
   );
 }

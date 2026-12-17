@@ -535,7 +535,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <a
           className={statClass(week.drafts, week.drafts_overdue ? "danger" : "")}
           href={screenLink("reports")}
-          title="주간정리 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
+          title="정리 화면 맨 위의 [확정을 기다리는 초안] 으로 갑니다"
         >
           <span className="home-stat-label">쓰고 있는 정리</span>
           <strong>{week.drafts}건</strong>
@@ -744,7 +744,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.drafts > week.draft_items.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.drafts - week.draft_items.length}건도 주간정리 화면에서 보기 →
+                나머지 {week.drafts - week.draft_items.length}건도 정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -773,7 +773,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {week.stale_total > week.stale.length && (
             <p className="hint">
               <a href={screenLink("reports")}>
-                나머지 {week.stale_total - week.stale.length}건도 주간정리 화면에서 보기 →
+                나머지 {week.stale_total - week.stale.length}건도 정리 화면에서 보기 →
               </a>
             </p>
           )}
@@ -1171,6 +1171,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           const monthLabel = (month: string) => (yearParam ? `${Number(month.slice(5))}월` : month);
           const split = (item: (typeof byMonth.months)[number]) => (monthSplit === "type" ? item.by_type : item.by_cost);
           const keyTotal = (key: string) => byMonth.months.reduce((sum, item) => sum + (split(item)[key] ?? 0), 0);
+          // 가정용 TODO 35 D9 — 그래프 둘: 가장 많이 쓴 달(막대의 기준) · 갈래별 몫(순액이 0 이하인 갈래는 몫에서 뺀다)
+          const peak = byMonth.months.reduce((best, item) => (item.spent > best.spent ? item : best), byMonth.months[0]);
+          const positive = keys.map((key) => ({ key, value: keyTotal(key) })).filter((row) => row.value > 0).sort((a, b) => b.value - a.value);
+          const shareSum = positive.reduce((sum, row) => sum + row.value, 0);
+          const shares = positive.map((row) => ({ ...row, percent: Math.round((row.value / shareSum) * 100) }));
           return (
             <div className="card home-spent-month wide" data-testid="home-spent-month">
               <CardTitle
@@ -1192,12 +1197,40 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               >
                 달별 쓴 돈
               </CardTitle>
+              {/* 가정용 TODO 35 D9 — 달별 막대. 한 갈래(쓴 돈)라 한 색, 값은 가장 큰 달과 올린 막대에만(나머지는 아래 표) */}
+              {byMonth.total > 0 && (
+                <div className="spent-chart" data-testid="spent-chart" role="img"
+                  aria-label={`달별 쓴 돈 막대 그래프 — 가장 많이 쓴 달 ${monthLabel(peak.month)} ${formatMoney(peak.spent)}만원. 값은 아래 표에 있습니다.`}>
+                  {byMonth.months.map((item) => (
+                    <div key={item.month} className={`spent-col${item.month === peak.month ? " peak" : ""}${item.spent ? "" : " none"}`}
+                      title={`${monthLabel(item.month)} — 쓴 돈 ${formatMoney(item.spent)}만원${item.income ? ` · 들어온 돈 ${formatMoney(item.income)}만원` : ""}`}>
+                      <span className="spent-plot">
+                        <span className="spent-value">{item.spent ? formatMoney(item.spent) : ""}</span>
+                        <span className="spent-bar" style={{ height: `${(item.spent / peak.spent) * 100}%` }} />
+                      </span>
+                      <span className="spent-label">{monthLabel(item.month)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="view-tabs spent-month-split" role="tablist">
                 <button type="button" role="tab" aria-selected={monthSplit === "type"} className={`view-tab${monthSplit === "type" ? " on" : ""}`}
                   onClick={() => setMonthSplit("type")}>속성별</button>
                 <button type="button" role="tab" aria-selected={monthSplit === "cost"} className={`view-tab${monthSplit === "cost" ? " on" : ""}`}
                   onClick={() => setMonthSplit("cost")}>돈 구분별</button>
               </div>
+              {/* 가정용 TODO 35 D9 — 어디에 많이 썼나: 큰 것부터 가로 막대(서로 견주기에는 조각 막대보다 한 줄씩이 정확하다) */}
+              {shares.length > 1 && (
+                <ul className="share-list" data-testid="spent-share" aria-label={monthSplit === "type" ? "속성별 비율" : "돈 구분별 비율"}>
+                  {shares.map((row) => (
+                    <li key={row.key} title={`${keyLabel(row.key)} — ${formatMoney(row.value)}만원 (${row.percent}%)`}>
+                      <span className="share-name">{keyLabel(row.key)}</span>
+                      <span className="share-track"><span className="share-bar" style={{ width: `${(row.value / shares[0].value) * 100}%` }} /></span>
+                      <span className="share-figure">{row.percent}%</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="table-scroll">
                 <table className="spent-month-table">
                   <thead>

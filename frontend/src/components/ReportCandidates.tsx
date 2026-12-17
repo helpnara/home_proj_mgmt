@@ -185,7 +185,7 @@ export default function ReportCandidates({ meta, query }: Props) {
       )}
       <div className="card-head page-head">
         <div>
-          <h1>주간정리</h1>
+          <h1>정리</h1>
           <p className="hint page-desc">
             함께 돌아볼 일 후보 — 한 번도 정리하지 않은 일이 맨 위, 그다음은 마지막 정리가 오래된 것부터입니다.
             열 이름을 누르면 그 열로 정렬합니다.

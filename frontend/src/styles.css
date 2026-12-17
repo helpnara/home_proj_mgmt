@@ -4467,3 +4467,61 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
 @media (max-width: 720px) { .quick-write-panel { right: auto; left: 0; } }
 .cols-item { justify-content: flex-start; width: 100%; text-align: left; }
 .cols-item input[type="checkbox"] { flex: none; width: auto; margin: 0; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 35 셋째 묶음 (v125) — 그래프(D9) · 구성원 카드(U6)
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* ── 달별 쓴 돈 막대 — 한 갈래라 한 색. 막대는 24px 를 넘지 않고, 위만 둥글다 ── */
+.spent-chart { display: flex; align-items: stretch; gap: 4px; height: 150px; margin: 4px 0 14px; border-bottom: 1px solid var(--neutral-300); }
+.spent-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; outline: none; position: relative; }
+.spent-plot { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; }
+.spent-bar { width: min(24px, 70%); min-height: 2px; background: var(--primary-500); border-radius: 4px 4px 0 0; transition: background 0.12s; }
+.spent-col.none .spent-bar { background: transparent; min-height: 0; }
+.spent-value { font-size: var(--fs-xs); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; visibility: hidden; margin-bottom: 2px; }
+.spent-col.peak .spent-value, .spent-col:hover .spent-value { visibility: visible; }
+.spent-col:hover .spent-bar { background: var(--primary-700, var(--accent-strong)); }
+.spent-label { font-size: var(--fs-xs); color: var(--muted); padding: 3px 0 4px; white-space: nowrap; }
+.spent-chart + .spent-month-split { margin-top: 0; }
+
+/* ── 갈래별 몫 — 이름 · 막대 · 퍼센트 한 줄씩, 큰 것부터 ── */
+.share-list { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: max-content minmax(80px, 1fr) max-content; gap: 6px 12px; align-items: center; max-width: 620px; }
+.share-list li { display: contents; }
+.share-name { font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+.share-track { display: block; height: 12px; }
+.share-bar { display: block; height: 100%; min-width: 2px; background: var(--primary-500); border-radius: 0 4px 4px 0; }
+.share-figure { font-size: var(--fs-sm); color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ── 가족 구성원 — 사람마다 카드(읽기) + [고치기] 창 (U6) ── */
+.person-cards { list-style: none; margin: 0; padding: 0; min-width: 360px; }
+.person-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.person-card:last-child { border-bottom: 0; }
+.person-face { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--primary-700); font-weight: 700; font-size: var(--fs-sm); }
+.person-card.person-left .person-face { background: var(--neutral-150); color: var(--muted); }
+.person-card.person-left .person-name { color: var(--muted); }
+.person-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.person-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.person-name { font-size: var(--fs-sm); }
+.person-chip { display: inline-block; padding: 0 8px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-xs); line-height: 1.6; white-space: nowrap; }
+.person-chip.leader { background: var(--accent-soft); border-color: transparent; color: var(--primary-700); font-weight: 600; }
+.person-chip.left { background: var(--neutral-150); border-color: transparent; color: var(--neutral-800); }
+.person-chip.leaving { background: var(--warn-bg, var(--neutral-150)); border-color: transparent; }
+.person-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--fs-xs); }
+.person-facts .password-set { color: var(--primary-700); font-weight: 600; }
+.person-card-actions { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
+.people-main .people-scroll { min-width: 0; }
+@media (min-width: 1240px) { .people-main .person-cards { min-width: 460px; } }
+
+.person-dialog { max-width: 480px; }
+.person-dialog .stack-label { display: flex; flex-direction: column; gap: 4px; }
+.person-dialog .stack-label > .hint, .person-dialog .stack-label > span > .hint { font-weight: 400; }
+.person-dialog .field-name { font-size: var(--fs-xs); color: var(--muted); }   /* label 과 같은 이름표 모양 — 창 안의 칸 이름을 한 가지로 */
+.person-dialog .person-leader-pick { margin-top: 10px; }
+.person-dialog .stack-label select { width: 100%; }
+.person-dialog .cell-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.person-dialog .password-set { color: var(--primary-700); font-weight: 600; }
+.person-dialog-actions .person-remove { margin-right: auto; }
+
+/* ── 키보드 (S6) — 본문으로 건너뛰기: 평소에는 화면 밖, Tab 으로 닿으면 왼쪽 위에 ── */
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 60; transform: translateY(-200%); }
+.skip-link:focus, .skip-link:focus-visible { transform: none; }
+main:focus { outline: none; }

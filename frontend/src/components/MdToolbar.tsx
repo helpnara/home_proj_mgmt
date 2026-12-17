@@ -87,6 +87,7 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
   const wrap = (mark: Wrap) => run((t, s, e) => toggleWrap(t, s, e, mark));
   const line = (kind: LineKind) => run((t, s, e) => toggleLine(t, s, e, kind));
 
+  const leaveNext = useRef(false);
   useEffect(() => {
     const area = target.current;
     if (!area) return;
@@ -107,6 +108,12 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
         }
         if (event.key === "Escape") { event.preventDefault(); setPicks(null); return; }
       }
+      // 가정용 TODO 35 S6 — Tab 이 들여쓰기라 키보드만으로는 이 칸에서 나갈 수 없었다.
+      // Esc 를 누르면 바로 다음 Tab · Shift+Tab 한 번은 칸을 옮긴다(다른 키를 누르면 풀린다)
+      if (event.key === "Escape") { leaveNext.current = true; return; }
+      const leaving = leaveNext.current;
+      if (!["Shift", "Control", "Alt", "Meta"].includes(event.key)) leaveNext.current = false;
+      if (event.key === "Tab" && leaving) return;
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (mod && !event.shiftKey && !event.altKey && (key === "b" || key === "i" || key === "k")) {
@@ -238,7 +245,7 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
       {btn("1.", "번호 목록 (1.)", active.line === "number", () => line("number"))}
       {btn("☐", "할 일 목록 (- [ ])", active.line === "task", () => line("task"))}
       {btn("❝", "인용 (>)", active.line === "quote", () => line("quote"))}
-      {btn("⇤", "내어쓰기 (Shift+Tab)", false, () => run((t, s, e) => shiftLines(t, s, e, false)))}
+      {btn("⇤", "내어쓰기 (Shift+Tab) — 칸에서 나가려면 Esc 다음 Tab", false, () => run((t, s, e) => shiftLines(t, s, e, false)))}
       {btn("⇥", "들여쓰기 (Tab)", false, () => run((t, s, e) => shiftLines(t, s, e, true)))}
       <span className="md-sep" aria-hidden />
       {btn("표", "표 넣기 (3 × 3)", false, () => run((t, s) => insertTable(t, s)))}

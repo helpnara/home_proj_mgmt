@@ -258,7 +258,7 @@ export default function ReportHistory({ meta, query }: Props) {
               : filtered
                 ? "조건에 맞는 정리가 없습니다."
                 : "아직 만든 정리가 없습니다."}
-            hint={!periodProblem && !filtered ? "일 화면이나 주간정리에서 [정리 초안 만들기]로 시작합니다." : undefined} />
+            hint={!periodProblem && !filtered ? "일 화면이나 정리 화면에서 [정리 초안 만들기]로 시작합니다." : undefined} />
         </div>
       )}
 

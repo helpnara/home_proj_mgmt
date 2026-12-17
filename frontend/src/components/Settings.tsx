@@ -21,6 +21,7 @@ import ErrorLogCard from "./ErrorLogCard";
 import LinkFixCard from "./LinkFixCard";
 import PasteCheckCard from "./PasteCheckCard";
 import VersionsCard from "./VersionsCard";
+import AutostartCard from "./AutostartCard";
 import BackupCard from "./BackupCard";
 import RestoreCard from "./RestoreCard";
 import LoadError from "./LoadError";
@@ -240,7 +241,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               // 구성원 목록에서 대표를 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
               <p className="leader-author">
                 대표 <b>{leader}</b> <span className="tag leader-tag">대표</span>
-                <span className="hint"> — 아래 구성원 목록의 [대표] 를 따라갑니다. 바꾸려면 구성원 목록에서 동그라미를 옮기세요.</span>
+                <span className="hint"> — 아래 구성원 목록의 [대표] 를 따라갑니다. 바꾸려면 대표로 삼을 사람의 [고치기] 창에서 대표를 고르세요.</span>
               </p>
             ) : (
             <>
@@ -290,7 +291,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           <PeopleCard onChanged={() => { onSaved(); load(); }} note={leader ? (
             <p className="leader-author author-note" data-testid="author-note">
               작성자 — 이 PC(서버 PC)에서 쓴 기록에는 대표 <b>{leader}</b> <span className="tag leader-tag">대표</span> 의 이름이 붙습니다
-              <span className="hint"> (아래 [대표] 동그라미를 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
+              <span className="hint"> (아래 구성원 목록의 [대표]를 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
             </p>
           ) : undefined} />
           <ProjectTypeCard onSaved={onSaved} />
@@ -331,6 +332,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {isAdmin() && <ModeCard />}
           {/* 업데이트 (TODO 298) */}
           {isAdmin() && <UpdateCard />}
+          {/* 가정용 TODO 35 S1 — PC 를 켜면 함께 켜기(윈도우 서버 PC 에만 선다) */}
+          {isAdmin() && <AutostartCard />}
           {!isAdmin() && (
             // 대표 PC (TODO 247) — 서버 운영 칸은 서버 PC 에만 선다
             <div className="card admin-only-note" data-admin-note>

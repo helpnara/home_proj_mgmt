@@ -780,7 +780,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           <span>
             <b>별도 정리 불필요</b>
             <span className="hint">
-              단순 현황 관리처럼 주간정리에 올리지 않는 일입니다. 체크하면{" "}
+              단순 현황 관리처럼 정리 화면에 올리지 않는 일입니다. 체크하면{" "}
               <b>함께 돌아볼 일 후보에서 빠집니다</b> — 필요할 때 손으로 정리를 남기는 길은 그대로입니다.
             </span>
           </span>

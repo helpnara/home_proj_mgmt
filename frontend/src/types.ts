@@ -1322,3 +1322,20 @@ export interface RepeatTidyItem {
   due_date: string | null;
   previous: string | null;
 }
+
+/** 가정용 TODO 35 S1 — PC 를 켜면 함께 켜기 */
+export interface AutostartStatus {
+  /** 이 서버에서 켜고 끌 수 있나 */
+  supported: boolean;
+  /** 윈도우 PC 인가 — 아니면 칸을 숨긴다 */
+  windows: boolean;
+  enabled: boolean;
+  reason?: string;
+  /** 시작프로그램 폴더에 둔 파일 */
+  path?: string;
+  folder?: string;
+  /** 다시 켤 때 쓰는 옵션 (예: --share) */
+  args?: string[];
+  /** 적힌 것이 지금(폴더 · 옵션)과 다르다 — 다시 켜면 맞춰진다 */
+  stale?: boolean;
+}

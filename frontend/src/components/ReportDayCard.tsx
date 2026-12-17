@@ -9,7 +9,7 @@ import { useNotifyError } from "../notify";
 const DAYS = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
 
 /**
- * 가족 주간 정리 요일.
+ * 가족 정리 요일.
  *
  * 지금까지는 화요일이 코드에 굳어 있었다. 가족마다 다른 값이라 설정으로 뺀다.
  *
@@ -63,7 +63,7 @@ export default function ReportDayCard({ onSaved }: { onSaved: () => void }) {
 
   return (
     <div className="card">
-      <IconTitle icon={CalendarDays}>가족 주간정리 요일</IconTitle>
+      <IconTitle icon={CalendarDays}>가족 정리 요일</IconTitle>
       <CardIntro id="report-day">
         가족이 <b>한 주를 정리하는 요일</b>입니다. 정리 예정일, 정리 초안의 기본 날짜,
         그리고 알림이 모두 이 요일을 따라갑니다.

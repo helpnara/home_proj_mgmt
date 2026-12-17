@@ -246,6 +246,38 @@ def backup_status() -> dict:
     return backup_svc.status()
 
 
+class AutostartIn(BaseModel):
+    enabled: StrictBool
+
+
+def _server_pc(request: Request) -> None:
+    from .. import who
+
+    if who.of(request).role != who.OWNER:
+        raise HTTPException(status_code=403, detail="PC 를 켜면 함께 켜기는 서버 PC 에서만 바꿉니다.")
+
+
+@router.get("/autostart")
+def autostart_status(request: Request) -> dict:
+    """가정용 TODO 35 S1 — PC 를 켜면 함께 켜기: 지금 켜져 있나."""
+    from ..services import autostart
+
+    _server_pc(request)
+    return autostart.status()
+
+
+@router.post("/autostart")
+def autostart_set(payload: AutostartIn, request: Request) -> dict:
+    """시작프로그램 폴더에 실행 파일 하나를 두거나 지운다."""
+    from ..services import autostart
+
+    _server_pc(request)
+    try:
+        return autostart.set_enabled(payload.enabled)
+    except autostart.AutostartError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
 @router.post("/backup/check")
 def backup_check() -> dict:
     """가정용 TODO 35 S2 — 가장 새 백업을 실제로 열어 되살릴 수 있는지 본다(파일마다 끝까지 읽는다)."""

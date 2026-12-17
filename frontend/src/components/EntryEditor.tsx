@@ -146,6 +146,12 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
 
   // 열리자마자 그 자리로 데려간다 (1단으로 바뀌며 위치가 달라지기 때문).
   useEffect(() => scrollEditorIntoView(rootRef.current), []);
+  // 가정용 TODO 35 S6 — 새 기록은 열리면 제목 칸에서 바로 쓴다(전에는 초점이 [기록 추가] 단추에 남았다). 고치는 편집기는 그대로
+  const titleRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (initial?.id == null && !initial?.title) titleRef.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // 자동 저장 타이머가 항상 최신 값을 보게 한다.
@@ -463,6 +469,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
         <label className="grow">
           제목
           <input
+            ref={titleRef}
             value={title}
             onChange={(event) => {
               setTitle(event.target.value);

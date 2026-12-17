@@ -31,7 +31,7 @@ const LABELS: Record<string, string> = {
   [HOME_BACK]: "홈",
   // 313 — 메뉴 이름과 같게(붙여 씀)
   projects: "우리집일",
-  reports: "주간정리",
+  reports: "정리",
   history: "정리이력",
   roadmap: "로드맵",
   search: "검색 결과",
@@ -229,7 +229,7 @@ export function useAddressBar(
 export const SCREEN_TITLES: Record<string, string> = {
   home: "홈",
   list: "우리집일",
-  reports: "주간정리",
+  reports: "정리",
   history: "정리이력",
   roadmap: "로드맵",
   settings: "설정",

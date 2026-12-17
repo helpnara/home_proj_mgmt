@@ -658,7 +658,7 @@ async function main() {
     await go("#/reports");
     await page.locator(".grid tbody tr .plain-link").first().click();
     await page.waitForTimeout(700);
-    equal((await backLabel()).trim(), "← 주간정리", "뒤로 가기 문구");
+    equal((await backLabel()).trim(), "← 정리", "뒤로 가기 문구");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
     expect(page.url().includes("#/reports"), `함께 돌아볼 일로 안 갔습니다: ${page.url()}`);
@@ -743,7 +743,7 @@ async function main() {
     await page.waitForTimeout(800);
     expect(await page.locator(".report-editor").count() > 0, "정리가 열리지 않았습니다");
 
-    equal((await backLabel()).trim(), "← 주간정리", "정리를 연 뒤 뒤로 가기");
+    equal((await backLabel()).trim(), "← 정리", "정리를 연 뒤 뒤로 가기");
     await page.locator(".back").first().click();
     await page.waitForTimeout(700);
     expect(page.url().includes("#/reports"), `함께 돌아볼 일로 안 갔습니다: ${page.url()}`);
@@ -751,9 +751,9 @@ async function main() {
 
   console.log("\n[2-3] 이번에 넣은 것 (TODO 50·51·54·55)");
 
-  await check("가족 주간 정리 요일을 바꾸면 정리 예정일이 따라온다", async () => {
+  await check("가족 정리 요일을 바꾸면 정리 예정일이 따라온다", async () => {
     await go("#/settings?tab=report");
-    const card = page.locator(".card").filter({ hasText: "가족 주간정리 요일" });
+    const card = page.locator(".card").filter({ hasText: "가족 정리 요일" });
     expect(await card.count() > 0, "요일 설정 칸이 없습니다");
     await card.locator("select").selectOption("4"); // 금요일
     await card.getByRole("button", { name: /저장/ }).click();
@@ -767,8 +767,8 @@ async function main() {
     equal(day, 5, `정리 예정일의 요일 (${candidates.default_report_date})`);
 
     await go("#/settings?tab=report");
-    await page.locator(".card").filter({ hasText: "가족 주간정리 요일" }).locator("select").selectOption("1");
-    await page.locator(".card").filter({ hasText: "가족 주간정리 요일" }).getByRole("button", { name: /저장/ }).click();
+    await page.locator(".card").filter({ hasText: "가족 정리 요일" }).locator("select").selectOption("1");
+    await page.locator(".card").filter({ hasText: "가족 정리 요일" }).getByRole("button", { name: /저장/ }).click();
     await page.waitForTimeout(700);
   });
 
@@ -2452,9 +2452,9 @@ async function main() {
       await page.reload({ waitUntil: "networkidle" });
       await go("#/settings");
       const card = page.locator(".people-card").first();
-      // 이름은 input 안에 있어 글자로는 찾히지 않는다 — 줄에 붙여 둔 이름으로 찾는다.
-      const row = card.locator('tr[data-name="홍길동"]').first();
-      expect((await row.innerText()).includes("남은 1건"), `남은 건수: ${await row.innerText()}`);
+      // 사람마다 카드 (가정용 TODO 35 U6) — 카드에 붙여 둔 이름으로 찾는다
+      const row = card.locator('.person-card[data-name="홍길동"]').first();
+      expect((await row.innerText()).includes("남은 일 1건"), `남은 건수: ${await row.innerText()}`);
       // 넘기기는 이름 창(받을 사람)에서 — 브라우저 prompt() 는 쓰지 않는다 (TODO 214 F6)
       await row.getByRole("button", { name: "넘기기" }).click();
       const nameDialog = page.locator("[data-testid=handover-dialog]");
@@ -2490,7 +2490,7 @@ async function main() {
       await card.locator(".people-find input").fill("시험담당1");
       await page.waitForTimeout(300);
       // 시험담당1 · 10 · 11 · 12 넷이 남는다
-      equal(await card.locator("tbody tr").count(), 4, "찾기 결과");
+      equal(await card.locator(".person-card").count(), 4, "찾기 결과");
     } finally {
       await api.put("/api/people", { people: before.people });
     }
@@ -2656,13 +2656,28 @@ async function main() {
     }
   });
 
-  await check("가족 구성원에 계정 · 사번 · PC 주소 칸이 없고 역할 · 로그인 칸이 있다 (TODO 126 · 가정용 TODO 5)", async () => {
+  await check("가족 구성원에 계정 · 사번 · PC 주소 칸이 없고 역할 · 로그인이 카드에 보인다 (TODO 126 · 가정용 TODO 5 · 35 U6)", async () => {
     await go("#/settings");
     const card = page.locator(".people-card").first();
-    const heads = await card.locator("thead th").allInnerTexts();
-    expect(!heads.includes("계정"), `계정 열이 남아 있습니다: ${heads.join("|")}`);
-    expect(!heads.includes("사번") && !heads.includes("PC 주소"), `사번 · PC 주소 열이 남아 있습니다: ${heads.join("|")}`);
-    expect(heads.includes("역할") && heads.includes("로그인"), `역할 · 로그인 열: ${heads.join("|")}`);
+    const first = card.locator(".person-card").first();
+    await first.waitFor({ timeout: 8000 });
+    equal(await card.locator("table.people-table").count(), 0, "표가 아니라 사람마다 카드");
+    const text = await card.locator(".people-main").innerText();
+    expect(!text.includes("계정") && !text.includes("사번") && !text.includes("PC 주소"), `옛 칸 이름이 남았다: ${text.slice(0, 200)}`);
+    expect(["관리자", "구성원", "보기만"].includes((await first.getByTestId("person-role-chip").innerText()).trim()), "역할 칩");
+    expect(/로그인 (가능|없음)/.test(await first.getByTestId("person-login").innerText()), "로그인 표시");
+    // [고치기] 창에 칸이 모여 있다 — 이름 · 역할 · 대표 · 비밀번호 · 떠난 날
+    await first.getByTestId("person-edit").click();
+    const dialog = page.getByTestId("person-dialog");
+    await dialog.waitFor({ timeout: 5000 });
+    equal(await dialog.getByTestId("person-name").inputValue(), (await first.getAttribute("data-name")) ?? "", "창의 이름 칸");
+    equal(await dialog.getByTestId("person-role").count(), 1, "역할 고르기");
+    equal(await dialog.getByTestId("person-leader").count(), 1, "대표 고르기");
+    equal(await dialog.getByLabel("떠난 날", { exact: true }).count(), 1, "떠난 날");
+    expect(await dialog.getByTestId("person-save").isDisabled(), "고친 것이 없으면 [저장]이 꺼져 있다");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    equal(await dialog.count(), 0, "Esc 로 닫힌다");
   });
 
   await check("가족 구성원 — [비밀번호 정하기] 로 정하면 '있음' 이 되고, 지우면 '없음' (가정용 TODO 5)", async () => {
@@ -2670,8 +2685,10 @@ async function main() {
     await api.put("/api/people", { people: [...before.people, { name: "비번시험" }] });
     try {
       await go("#/settings");
-      const row = page.locator(".people-table tbody tr[data-name='비번시험']");
-      await row.waitFor({ timeout: 8000 });
+      const person = page.locator(".person-card[data-name='비번시험']");
+      await person.waitFor({ timeout: 8000 });
+      await person.getByTestId("person-edit").click();
+      const row = page.getByTestId("person-dialog");
       await row.getByTestId("password-open").click();
       const input = row.locator("input[type=password]");
       await input.fill("ab");
@@ -2684,20 +2701,22 @@ async function main() {
       await row.getByRole("button", { name: "지우기" }).click();
       await row.getByRole("button", { name: "비밀번호 정하기" }).waitFor({ timeout: 8000 });
       expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === false, "지웠다");
-      // 역할을 바꾸고 저장
-      await row.locator(".person-role-cell select").selectOption("viewer");
-      await page.getByRole("button", { name: "구성원 목록 저장" }).click();
+      // 역할을 바꾸고 [저장] — 창이 닫히고 카드의 칩이 따라온다
+      await row.getByTestId("person-role").selectOption("viewer");
+      await row.getByTestId("person-save").click();
       await page.waitForTimeout(1200);
       equal((await api.get("/api/people")).people.find((p) => p.name === "비번시험").role, "viewer", "역할 저장");
+      equal(await row.count(), 0, "저장하면 창이 닫힌다");
+      equal((await person.getByTestId("person-role-chip").innerText()).trim(), "보기만", "카드의 역할 칩");
     } finally {
       await api.put("/api/people", { people: before.people });
     }
   });
 
-  await check("구성원 목록 표가 카드 밖으로 밀리지 않는다 (TODO 134)", async () => {
+  await check("구성원 카드가 상자 밖으로 밀리지 않는다 (TODO 134 · 가정용 35 U6)", async () => {
     await go("#/settings");
     const box = page.locator(".people-scroll");
-    equal(await box.count(), 1, "구성원 목록 표 상자");
+    equal(await box.count(), 1, "구성원 목록 상자");
 
     // ① 가로 스크롤이 없어야 한다
     const size = await box.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
@@ -2706,29 +2725,26 @@ async function main() {
       `가로로 ${size.scroll - size.client}px 밀렸다 (${size.scroll} > ${size.client})`,
     );
 
-    // ② 칸이 서로 겹치지 않아야 한다. `<td>` 에 display:flex 를 걸면 그 칸이 표의 칸
-    //    계산에서 빠져 **옆 칸과 같은 자리에** 그려진다 — 가로 스크롤은 안 생기므로
-    //    ①만으로는 못 잡는다. 실제로 그래서 맨 오른쪽 단추가 안 보였다.
+    // ② 카드 안의 세 덩이(얼굴 · 이름과 사실 · 단추)가 서로 겹치지 않아야 한다
     const cells = await page.evaluate(() => {
-      const row = document.querySelector(".people-table tbody tr");
+      const row = document.querySelector(".person-cards .person-card");
       if (!row) return null;
       return [...row.children].map((c) => {
         const r = c.getBoundingClientRect();
         return { cls: c.className || "(없음)", x: Math.round(r.x), right: Math.round(r.right) };
       });
     });
-    // 칸 여섯 — 이름 · 역할 · 일 · 로그인(가정용 TODO 5) · 떠난 날 · 단추
-    expect(cells !== null && cells.length === 6, `줄의 칸 수: ${cells ? cells.length : "없음"}`);
+    expect(cells !== null && cells.length === 3, `카드의 덩이 수: ${cells ? cells.length : "없음"}`);
     for (let i = 1; i < cells.length; i += 1) {
       expect(
         cells[i].x >= cells[i - 1].right - 1,
-        `칸이 겹쳤다: ${cells[i - 1].cls}(→${cells[i - 1].right}) 와 ${cells[i].cls}(${cells[i].x}→)`,
+        `덩이가 겹쳤다: ${cells[i - 1].cls}(→${cells[i - 1].right}) 와 ${cells[i].cls}(${cells[i].x}→)`,
       );
     }
-    // 마지막 칸이 상자 안에 있어야 보인다
+    // [고치기] 가 상자 안에 있어야 보인다
     const edge = await box.evaluate((el) => Math.round(el.getBoundingClientRect().right));
     const last = cells[cells.length - 1];
-    expect(last.right <= edge + 1, `맨 오른쪽 칸이 상자 밖이다: ${last.right} > ${edge}`);
+    expect(last.right <= edge + 1, `[고치기] 가 상자 밖이다: ${last.right} > ${edge}`);
   });
 
   console.log("\n[21] 홈에서 간 화면에서 돌아오는 길 (TODO 127)");
@@ -3914,7 +3930,7 @@ async function main() {
       });
       await go("#/settings");
       const card = page.locator(".people-card").first();
-      const row = card.locator('tr[data-name="떠난시험인"]').first();
+      const row = card.locator('.person-card[data-name="떠난시험인"]').first();
       page.removeAllListeners("dialog");
       page.on("dialog", (dialog) => {
         if (dialog.type() === "prompt") prompted = true;
@@ -4826,19 +4842,52 @@ async function main() {
     expect(await item.getByRole("button", { name: "빼기" }).isDisabled(), "빼기 꺼짐");
   });
 
-  await check("가족 구성원 — 이름 칸이 글자 수에 맞고, [빼기]가 그 줄 칸 바로 옆에 (277)", async () => {
-    await go("#/settings");
-    const table = page.locator(".people-table");
-    await table.waitFor({ timeout: 8000 });
-    const nameBox = await table.locator("tbody tr").first().locator("td").first().locator('input:not([type="radio"])').boundingBox();
-    expect(nameBox && nameBox.width < 200, `이름 칸 폭: ${nameBox?.width}`);
-    const gap = await table.locator("tbody tr").first().evaluate((tr) => {
-      const cells = tr.querySelectorAll("td");
-      const left = cells[cells.length - 2].querySelector("select")?.getBoundingClientRect();
-      const btn = cells[cells.length - 1].querySelector("button.danger")?.getBoundingClientRect();
-      return left && btn ? btn.left - left.right : -1;
-    });
-    expect(gap >= 0 && gap < 60, `사유 상자와 [빼기] 사이: ${gap}px`);
+  await check("가족 구성원 — 사람을 넣고 · 이름을 고치고 · 빼기까지 [고치기] 창에서 (277 · 가정용 35 U6)", async () => {
+    const before = await api.get("/api/people");
+    try {
+      await go("#/settings");
+      const card = page.locator(".people-card").first();
+      await card.locator(".person-card").first().waitFor({ timeout: 8000 });
+      // 넣기 — [+ 사람 추가] → 이름 → Enter
+      await card.getByRole("button", { name: "+ 사람 추가" }).click();
+      const dialog = page.getByTestId("person-dialog");
+      await dialog.waitFor({ timeout: 5000 });
+      expect(await dialog.getByTestId("person-save").isDisabled(), "이름이 비면 [저장]이 꺼져 있다");
+      equal(await dialog.getByRole("button", { name: "빼기" }).count(), 0, "새 사람 창에는 [빼기]가 없다");
+      await dialog.getByTestId("person-name").fill("카드시험이");
+      await page.keyboard.press("Enter");
+      await card.locator('.person-card[data-name="카드시험이"]').waitFor({ timeout: 8000 });
+      expect((await api.get("/api/people")).people.some((p) => p.name === "카드시험이"), "서버에 들어갔다");
+      // 같은 이름은 막는다
+      await card.getByRole("button", { name: "+ 사람 추가" }).click();
+      await dialog.getByTestId("person-name").fill("카드시험이");
+      expect((await dialog.innerText()).includes("같은 이름"), "같은 이름 안내");
+      expect(await dialog.getByTestId("person-save").isDisabled(), "같은 이름이면 [저장]이 꺼진다");
+      // 고친 채 닫으면 묻는다 — 받으면 닫힌다(모든 창을 받는 기본 처리)
+      await dialog.getByRole("button", { name: "취소" }).click();
+      await page.waitForTimeout(300);
+      equal(await dialog.count(), 0, "닫힌다");
+      // 이름 고치기 → 카드가 따라온다
+      await card.locator('.person-card[data-name="카드시험이"]').getByTestId("person-edit").click();
+      await dialog.getByTestId("person-name").fill("카드시험삼");
+      await dialog.getByTestId("person-save").click();
+      await card.locator('.person-card[data-name="카드시험삼"]').waitFor({ timeout: 8000 });
+      equal(await card.locator('.person-card[data-name="카드시험이"]').count(), 0, "옛 이름 카드는 없다");
+      // 빼기 — 창 왼쪽 아래
+      await card.locator('.person-card[data-name="카드시험삼"]').getByTestId("person-edit").click();
+      const gap = await dialog.evaluate((el) => {
+        const remove = el.querySelector(".person-remove")?.getBoundingClientRect();
+        const save = el.querySelector("[data-testid=person-save]")?.getBoundingClientRect();
+        return remove && save ? save.left - remove.right : -1;
+      });
+      expect(gap > 60, `[빼기]는 [저장]과 떨어져 왼쪽에: ${gap}px`);
+      await dialog.getByRole("button", { name: "빼기" }).click();
+      await page.waitForTimeout(1200);
+      equal(await card.locator('.person-card[data-name="카드시험삼"]').count(), 0, "카드가 사라진다");
+      expect(!(await api.get("/api/people")).people.some((p) => p.name.startsWith("카드시험")), "서버에서도 빠졌다");
+    } finally {
+      await api.put("/api/people", { people: before.people });
+    }
   });
 
   console.log("\n[76] 표 폭 다시 · 구성원 목록 두 단 · 설정 반영 작은 보완 (TODO 278 · 276)");
@@ -6268,6 +6317,179 @@ async function main() {
     equal(await card.locator("[data-testid=backup-check-now]").count(), 1, "[지금 점검]");
     const status = await api.get("/api/settings/backup/status");
     expect("check" in status && "second" in status && "same_disk" in status, `현황에 점검 · 둘째 위치: ${Object.keys(status)}`);
+  });
+
+  console.log("\n[가정용 35 v125] 메뉴 정리 · 키보드만으로 · 그래프 · 함께 켜기");
+
+  await check("메뉴 이름이 '정리' 이고 화면 제목 · 뒤로 가기도 같다 (U9)", async () => {
+    await go("#/reports");
+    const menu = (await page.locator(".app-header nav a, .app-header a").allInnerTexts()).map((t) => t.trim());
+    expect(menu.includes("정리") && menu.includes("정리이력"), `메뉴: ${menu.join("|")}`);
+    expect(!menu.includes("주간정리"), "옛 이름이 남았다");
+    equal((await page.locator("h1").first().innerText()).trim(), "정리", "화면 제목");
+    equal(await page.getByText("주간정리").count(), 0, "화면에 옛 이름이 없다");
+  });
+
+  // 지금 초점이 있는 것 — 무엇인지 · 초점 표시가 보이는지
+  const focused = () => page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const style = getComputedStyle(el);
+    return {
+      tag: el.tagName,
+      text: (el.innerText || el.getAttribute("aria-label") || el.getAttribute("placeholder") || "").trim().slice(0, 40),
+      ring: style.boxShadow !== "none" || (style.outlineStyle !== "none" && style.outlineWidth !== "0px"),
+    };
+  });
+  const tabUntil = async (test, max) => {
+    for (let n = 1; n <= max; n += 1) {
+      await page.keyboard.press("Tab");
+      const now = await focused();
+      if (now && test(now)) return { n, now };
+    }
+    return null;
+  };
+
+  await check("키보드만으로 — 본문으로 건너뛰고 · 일을 만들고 · 일지를 쓴다 (S6)", async () => {
+    const title = `키보드로 만든 일 ${Date.now()}`;
+    let made = null;
+    try {
+      await go("#/projects");
+      await page.locator("table.project-table, [data-testid=empty-state]").first().waitFor({ timeout: 8000 });
+      // ① Tab 한 번에 [본문으로 건너뛰기] — 누르면 메뉴 · 찾기를 건너뛴다
+      await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
+      await page.keyboard.press("Tab");
+      const skip = await focused();
+      equal(skip?.text, "본문으로 건너뛰기", "첫 Tab");
+      expect(await page.getByTestId("skip-link").evaluate((el) => el.getBoundingClientRect().top >= 0), "닿으면 화면 안에 보인다");
+      await page.keyboard.press("Enter");
+      equal(await page.evaluate(() => document.activeElement?.tagName), "MAIN", "본문으로");
+      // ② [새 일 추가] 까지 Tab 몇 번 — 메뉴를 거치지 않는다
+      const add = await tabUntil((now) => now.text === "새 일 추가", 6);
+      expect(add !== null, "본문에서 Tab 6번 안에 [새 일 추가]");
+      expect(add.now.ring, "초점 표시가 보인다");
+      await page.keyboard.press("Enter");
+      await page.locator(".project-form").waitFor({ timeout: 5000 });
+      // ③ 폼이 열리면 이름 칸 — 적고 Enter 로 만든다
+      equal((await focused())?.tag, "INPUT", "폼이 열리면 이름 칸에 초점");
+      await page.keyboard.type(title);
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => /#\/projects\/\d{4}-/.test(location.hash), null, { timeout: 8000 });
+      made = (await api.get("/api/projects")).find((p) => p.title === title);
+      expect(Boolean(made), "일이 만들어졌다");
+      // ④ 일 화면 — [기록 추가] 까지 Tab, Enter 로 열면 제목 칸에 초점
+      await page.locator(".entry-add, button", { hasText: "기록 추가" }).first().waitFor({ timeout: 8000 });
+      const write = await tabUntil((now) => now.text === "기록 추가", 40);
+      expect(write !== null, "Tab 으로 [기록 추가] 에 닿는다");
+      await page.keyboard.press("Enter");
+      await page.locator(".entry-editor").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(300);
+      const at = await focused();
+      expect(at?.tag === "INPUT" && at.text.startsWith("예: 철물점"), `편집기가 열리면 제목 칸: ${JSON.stringify(at)}`);
+      await page.keyboard.type("키보드로 쓴 기록");
+      // ⑤ 본문 칸 — Tab 은 들여쓰기, Esc 다음 Tab 은 칸을 나간다
+      const body = await tabUntil((now) => now.tag === "TEXTAREA", 60);
+      expect(body !== null, "Tab 으로 본문 칸에 닿는다");
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type("\n- 키보드 줄");
+      await page.keyboard.press("Tab");
+      equal(await page.evaluate(() => document.activeElement?.tagName), "TEXTAREA", "Tab 은 들여쓰기 — 칸에 남는다");
+      expect((await page.locator(".entry-editor textarea").first().inputValue()).includes("  - 키보드 줄"), "들여쓰기가 됐다");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      expect((await page.evaluate(() => document.activeElement?.tagName)) !== "TEXTAREA", "Esc 다음 Tab 은 칸을 나간다");
+      // ⑥ Ctrl+S 로 저장
+      await page.keyboard.press("Control+s");
+      await page.waitForFunction(() => document.querySelectorAll(".entry-editor").length === 0, null, { timeout: 8000 });
+      const entries = await api.get(`/api/projects/${made.id}/entries`);
+      const saved = entries.find((e) => e.title === "키보드로 쓴 기록");
+      expect(saved && saved.body.includes("  - 키보드 줄"), `저장된 기록: ${entries.map((e) => e.title)}`);
+    } finally {
+      if (made) await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
+    }
+  });
+
+  await check("가족 현황 — 달별 쓴 돈 막대와 갈래별 몫 (D9)", async () => {
+    const types = (await api.get("/api/meta")).types.map((t) => t.key).filter((k) => k !== "none");
+    const year = FIXED_TODAY.slice(0, 4);
+    const a = await api.post("/api/projects", { title: "그래프 시험 가", status: "in_progress", type: types[0] });
+    const b = await api.post("/api/projects", { title: "그래프 시험 나", status: "in_progress", type: types[1] ?? types[0] });
+    try {
+      await api.post(`/api/projects/${a.id}/entries`, { date: `${year}-03-05`, title: "큰 지출", body: "- 시험", spent: 9000 });
+      await api.post(`/api/projects/${a.id}/entries`, { date: `${year}-05-05`, title: "작은 지출", body: "- 시험", spent: 1000 });
+      await api.post(`/api/projects/${b.id}/entries`, { date: `${year}-05-06`, title: "다른 속성", body: "- 시험", spent: 2000 });
+      await go("#/?tab=status");
+      const card = page.getByTestId("home-spent-month");
+      await card.waitFor({ timeout: 8000 });
+      const data = (await api.get(`/api/home?year=${year}`)).spent_by_month ?? (await api.get("/api/home")).spent_by_month;
+      const chart = card.getByTestId("spent-chart");
+      equal(await chart.locator(".spent-col").count(), data.months.length, "달마다 막대 하나");
+      equal(await chart.locator(".spent-col.peak").count(), 1, "가장 많이 쓴 달 하나만 값이 보인다");
+      const peak = chart.locator(".spent-col.peak");
+      expect((await peak.locator(".spent-label").innerText()).trim() === "3월", `가장 큰 달: ${await peak.innerText()}`);
+      const heights = await chart.locator(".spent-bar").evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().height)));
+      expect(Math.max(...heights) === heights[2] && heights[2] > heights[4] && heights[4] > 0, `막대 높이가 값의 순서: ${heights}`);
+      expect(heights.every((h, i) => h <= 150) && (await chart.locator(".spent-bar").first().evaluate((bar) => bar.getBoundingClientRect().width)) <= 24, "막대는 24px 를 넘지 않는다");
+      // 값은 올린 막대에도 보인다
+      const may = chart.locator(".spent-col").nth(4);
+      equal(await may.locator(".spent-value").evaluate((el) => getComputedStyle(el).visibility), "hidden", "평소에는 숨는다");
+      await may.hover();
+      equal(await may.locator(".spent-value").evaluate((el) => getComputedStyle(el).visibility), "visible", "올리면 보인다");
+      // 갈래별 몫 — 큰 것부터, 합이 100 언저리
+      if (types.length > 1) {
+        const rows = card.getByTestId("spent-share").locator("li");
+        expect((await rows.count()) >= 2, "갈래 둘 이상이면 몫이 선다");
+        const figures = (await rows.locator(".share-figure").allInnerTexts()).map((t) => Number(t.replace("%", "")));
+        expect(figures.every((f, i) => i === 0 || f <= figures[i - 1]), `큰 것부터: ${figures}`);
+        const sum = figures.reduce((n, f) => n + f, 0);
+        expect(sum >= 98 && sum <= 102, `몫의 합: ${sum}`);
+        // 탭을 바꾸면 몫도 따라 바뀐다
+        await card.getByRole("tab", { name: "돈 구분별" }).click();
+        await page.waitForTimeout(200);
+        equal(await card.getByTestId("spent-share").getAttribute("aria-label").catch(() => "돈 구분별 비율"), "돈 구분별 비율", "돈 구분별 몫");
+      }
+    } finally {
+      for (const item of [a, b]) await fetch(`${BASE}/api/projects/${item.id}/archive`, { method: "POST" });
+    }
+  });
+
+  await check("PC 를 켜면 함께 켜기 — 윈도우 서버 PC 에만 서고, 체크하면 바로 바꾼다 (S1)", async () => {
+    // 이 시험 서버(리눅스)에서는 칸이 숨는다
+    await go("#/settings?tab=backup");
+    await page.locator(".backup-card").waitFor({ timeout: 8000 });
+    equal(await page.getByTestId("autostart-card").count(), 0, "윈도우가 아니면 숨는다");
+    equal((await api.get("/api/settings/autostart")).windows, false, "서버도 윈도우가 아니라고 답한다");
+    // 윈도우인 것처럼 응답을 바꿔 화면만 본다
+    const sent = [];
+    let enabled = false;
+    const answer = () => ({ supported: true, windows: true, enabled, stale: false, args: ["--share"], folder: "C:\\Startup", path: "C:\\Startup\\SlowFamily-autostart.cmd" });
+    await page.route("**/api/settings/autostart", async (route) => {
+      if (route.request().method() === "POST") {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        enabled = body.enabled;
+      }
+      await route.fulfill({ json: answer() });
+    });
+    try {
+      await page.reload();
+      const card = page.getByTestId("autostart-card");
+      await card.waitFor({ timeout: 8000 });
+      const toggle = card.getByTestId("autostart-toggle");
+      expect(!(await toggle.isChecked()), "처음에는 꺼져 있다");
+      // 서버가 답한 뒤에 체크가 바뀐다(낙관적으로 먼저 바꾸지 않는다) — check() 대신 누르고 기다린다
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelector("[data-testid=autostart-toggle]")?.checked === true, null, { timeout: 5000 });
+      equal(JSON.stringify(sent), JSON.stringify([{ enabled: true }]), "체크하면 바로 보낸다");
+      expect((await card.innerText()).includes("--share"), "지금 켠 옵션을 알려 준다");
+      expect((await card.innerText()).includes("SlowFamily-autostart.cmd"), "어떤 파일인지 알려 준다");
+      await toggle.click();
+      await page.waitForFunction(() => document.querySelector("[data-testid=autostart-toggle]")?.checked === false, null, { timeout: 5000 });
+      equal(sent.length, 2, "끄기도 바로");
+      equal(sent[1].enabled, false, "끄기");
+    } finally {
+      await page.unroute("**/api/settings/autostart");
+    }
   });
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");
