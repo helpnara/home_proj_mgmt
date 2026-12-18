@@ -5165,6 +5165,53 @@ async function main() {
 
 
 
+  await check("가정용 37 — 우리 가족 최근 소식: 내용 채우기(제목 · 쓴 돈 · 본문 첫 줄 · 메모 답 · 지운 일) · 촘촘한 묶음", async () => {
+    const a = seeded.projectA;
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const mk = (o) => ({ entry_id: null, count: 1, first_at: o.at, first_real: "", first_base: "", key: `${o.name}|${o.project_id}|${o.entry_id ?? ""}|${o.action}|${o.at}`, entries: [], ...o });
+    const items = [
+      mk({ at: `${day}T22:50:00`, name: "가팀원", action: "새 일 추가", project_id: a, project_title: "소식 시험 일" }),
+      mk({ at: `${day}T22:49:00`, name: "가팀원", action: "진행일지 추가", project_id: a, project_title: "소식 시험 일", entries: [{ id: 901, title: "배추 주문", date: day, spent: 12, excerpt: "절임 배추 20kg" }] }),
+      mk({ at: `${day}T22:40:00`, name: "나팀원", action: "첨부 추가", project_id: a, project_title: "소식 시험 일", count: 2 }),
+      mk({ at: `${day}T22:30:00`, name: "나팀원", action: "개요 수정", project_id: a, project_title: "소식 시험 일" }),
+      mk({ at: `${day}T22:20:00`, name: "나팀원", action: "메모에 답", project_id: a, project_title: "소식 시험 일", entry_id: 902, entries: [{ id: 902, title: "필터 주문", date: day, spent: null, excerpt: "" }] }),
+      mk({ at: `${day}T22:10:00`, name: "가팀원", action: "답 지우기", project_id: null, project_title: null }),
+      mk({ at: `${day}T20:10:00`, name: "가팀원", action: "진행일지 추가", project_id: "2026-없는일-012", project_title: null }),
+    ];
+    await page.route("**/api/edits/recent", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ days: 7, items }) }));
+    try {
+      await go("#/");
+      await page.reload();
+      const box = page.locator("[data-testid=family-news]");
+      await box.waitFor({ timeout: 8000 });
+      const groups = box.locator("[data-testid=edit-line]");
+      equal(await groups.count(), 2, "묶음은 일 둘(답 지우기 같은 뒷정리는 소식에 없다 — '그 밖' 묶음이 서지 않는다)");
+      expect(!(await box.innerText()).includes("답 지우기") && !(await box.innerText()).includes("그 밖"), "뒷정리 조작은 빠짐");
+      const first = groups.nth(0);
+      const people = first.locator("[data-testid=news-person]");
+      equal(await people.count(), 2, "사람 둘");
+      // 긴 것(일지)이 하나면 그 사람의 소식이 모두 한 줄 — "새 일로 만듦 · 새 일지 「제목」 쓴 돈 — 본문 첫 줄"
+      equal(await people.nth(0).locator(".news-lines > li").count(), 1, "한 줄로 이음");
+      const line = (await people.nth(0).locator(".news-lines > li").innerText()).replace(/\s+/g, " ");
+      expect(line.includes("새 일로 만듦 · 새 일지 「배추 주문」 12만원 — 절임 배추 20kg"), `첫 사람의 줄: ${line}`);
+      const second = (await people.nth(1).locator(".news-lines").innerText()).replace(/\s+/g, " ");
+      expect(second.includes("「필터 주문」 메모에 답함") && second.includes("파일 2개 올림") && second.includes("개요 고침"), `둘째 사람: ${second}`);
+      equal(await people.nth(1).locator(".news-lines > li").count(), 1, "짧은 소식은 한 줄");
+      // 이은 것이 실제로 한 줄에 선다(링크가 줄바꿈 상자가 아니다)
+      const heights = await people.nth(1).locator(".news-lines > li").evaluate((li) => [li.getBoundingClientRect().height, parseFloat(getComputedStyle(li).lineHeight)]);
+      expect(heights[0] < heights[1] * 1.6, `한 줄 높이: ${heights}`);
+      // 지운 일 — 번호 대신 "(지운 일)", 누를 수 없다
+      const gone = groups.nth(1);
+      expect((await gone.innerText()).includes("(지운 일)") && !(await gone.innerText()).includes("2026-없는일-012"), `지운 일: ${await gone.innerText()}`);
+      equal(await gone.locator("a").count(), 0, "지운 일에는 링크 없음");
+      // 촘촘함 — 사람 칸이 이름 너비만큼만(전에는 5.5em 고정)
+      const who = await people.nth(0).locator(".news-who").evaluate((el) => el.getBoundingClientRect().width);
+      expect(who < 70, `사람 칸 너비: ${who}`);
+    } finally {
+      await page.unroute("**/api/edits/recent");
+    }
+  });
+
   await check("지금 고치는 중 (317 · 318) — 다른 창에서 고치면 목록 줄에 연필, [수정]은 읽기 모드 안내 → [그래도 고치기] 면 편집기 위 경고", async () => {
     const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {

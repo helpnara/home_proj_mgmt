@@ -313,7 +313,7 @@ async def readonly_share(request: Request, call_next):
         target = _edit_target(request.method, path) if writing else None
         response = await call_next(request)
         if writing and response.status_code < 400:
-            _record_edit(user, target)
+            _record_edit(user, target, _new_entry_id(request))
         return response
     if user.role in (who.LEADER, who.FAMILY):
         # 대표 PC (TODO 247) — 서버 운영만 빼고 관리자와 같다. 바깥에서 왔으므로 접속 기록에도 남긴다
@@ -329,7 +329,7 @@ async def readonly_share(request: Request, call_next):
             target = _edit_target(request.method, path) if writing else None
             response = await call_next(request)
             if writing and response.status_code < 400:
-                _record_edit(user, target)
+                _record_edit(user, target, _new_entry_id(request))
         access(response.status_code, blocked)
         return response
     member = user.role == who.MEMBER
@@ -352,7 +352,7 @@ async def readonly_share(request: Request, call_next):
     else:
         response = await call_next(request)
     if decision is not None and decision.allowed and decision.record and response.status_code < 400:
-        edits_service.record(user.name, user.role, decision.action, decision.project_id, decision.entry_id)
+        edits_service.record(user.name, user.role, decision.action, decision.project_id, decision.entry_id, new_id=_new_entry_id(request))
     access(response.status_code, blocked)
     return response
 
@@ -374,12 +374,18 @@ def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] |
     return name, project, entry
 
 
-def _record_edit(user: "who.User", target: tuple[str, str | None, int | None] | None) -> None:
+def _new_entry_id(request: Request) -> int | None:
+    """가정용 TODO 37 — 방금 만든 일지의 번호(끝점이 `request.state` 에 적어 둔다). 쓰기 기록에 남겨 소식이 제목을 놓치지 않게."""
+    value = getattr(request.state, "new_entry_id", None)
+    return value if isinstance(value, int) else None
+
+
+def _record_edit(user: "who.User", target: tuple[str, str | None, int | None] | None, new_id: int | None = None) -> None:
     """서버 PC · 로그인한 가족의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 와 홈의 우리 가족 최근 소식에 쓴다."""
     if target is None:
         return
     name = user.author or settings_service.current_author() or "관리자"
-    edits_service.record(name, user.role, target[0], target[1], target[2])
+    edits_service.record(name, user.role, target[0], target[1], target[2], new_id=new_id)
 
 
 @app.middleware("http")

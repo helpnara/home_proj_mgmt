@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from datetime import datetime, timedelta
@@ -25,7 +26,7 @@ def _file(at: datetime) -> Path:
     return get_settings().logs_dir / f"edits-{at.strftime('%Y-%m')}.jsonl"
 
 
-def record(name: str, role: str, action: str, project_id: str | None, entry_id: int | None = None) -> None:
+def record(name: str, role: str, action: str, project_id: str | None, entry_id: int | None = None, new_id: int | None = None) -> None:
     now = clock.now()
     base = ""
     if action in ("진행일지 수정", "개요 수정", "역할 · 회고 수정"):
@@ -38,7 +39,9 @@ def record(name: str, role: str, action: str, project_id: str | None, entry_id: 
     # real — 이 PC 의 실제 시각(이전 버전 보관본의 이름과 같은 꼴). 305 — 고치기 전 보관본을 찾아 "바뀐 곳" 을 보인다
     line = json.dumps({"at": now.isoformat(timespec="seconds"), "name": name, "role": role, "action": action,
                        "project_id": project_id, "entry_id": entry_id,
-                       "real": datetime.now().strftime("%Y-%m-%d_%H%M%S"), "base": base}, ensure_ascii=False)
+                       "real": datetime.now().strftime("%Y-%m-%d_%H%M%S"), "base": base,
+                       # 가정용 TODO 37 — 새로 만든 일지의 번호. `entry_id` 는 비워 둔 채(추가는 "그 사이에 만든 것"으로 묶는다) 따로 남긴다
+                       **({"new_id": new_id} if new_id else {})}, ensure_ascii=False)
     with _lock:
         try:
             path = _file(now)
@@ -122,8 +125,14 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
             last["first_at"] = item.get("at", "")              # 새 것부터 보므로 묶이는 것은 더 이른 것
             last["first_real"] = item.get("real") or ""
             last["first_base"] = item.get("base") or ""
+            if item.get("new_id"):
+                last["new_ids"].append(item["new_id"])
             continue
         project_id = item.get("project_id")
+        if not project_id and item.get("entry_id"):
+            # 가정용 TODO 37 — 일 번호 없이 남은 줄(메모에 답 등)은 일지로 일을 찾는다. 못 찾으면 "그 밖" 그대로
+            found = conn.execute("SELECT project_id FROM entry WHERE id = ?", (item["entry_id"],)).fetchone()
+            project_id = found["project_id"] if found else None
         if project_id and project_id not in titles:
             row = conn.execute("SELECT title FROM project WHERE id = ?", (project_id,)).fetchone()
             titles[project_id] = row["title"] if row else None
@@ -135,32 +144,53 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
             "entry_id": item.get("entry_id"), "count": 1,
             # 305 — 이 줄의 첫 수정(그 직전 보관본 ↔ 지금) · 본 것 표시의 열쇠(새로 고치면 at 이 바뀌어 다시 "안 봄")
             "first_at": item.get("at", ""), "first_real": item.get("real") or "", "first_base": item.get("base") or "",
+            "new_ids": [item["new_id"]] if item.get("new_id") else [],
         })
     for line in grouped:
         line["key"] = "|".join(str(line.get(k) or "") for k in ("name", "project_id", "entry_id", "action", "at"))
         line["entries"] = _entries_of(conn, line)
+        line.pop("new_ids", None)
     return grouped
+
+
+_MARKS = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+)+")
+
+
+def _excerpt(body: str | None, title: str | None) -> str:
+    """가정용 TODO 37 — 소식에 붙이는 본문 첫 줄. 머리말 기호(`##` · `-` · `☐`)를 떼고, 서식의 빈 제목(`## 내용`)과 제목을 되풀이한 줄은 건너뛴다."""
+    own = (title or "").strip()
+    for raw in (body or "").splitlines():
+        heading = raw.lstrip().startswith("#")
+        text = re.sub(r"\*\*|__|`", "", _MARKS.sub("", raw)).strip()
+        if not text or text == own or heading:
+            continue
+        return text if len(text) <= 60 else text[:59].rstrip() + "…"
+    return ""
 
 
 def _entries_of(conn: sqlite3.Connection, line: dict[str, Any]) -> list[dict[str, Any]]:
     """가정용 TODO 32 — 소식의 **내용**: 이 줄이 가리키는 일지의 제목 · 날짜 · 쓴 돈. "일지 추가 1" 이 아니라 "새 일지 「축의금 정리」 · 15만원".
-    추가는 기록에 일지 번호가 없어(만들기 전에 남는 주소) 그 사람이 그 사이에 만든 일지를 찾는다(바뀐 곳 미리보기와 같은 길)."""
+    가정용 TODO 37 — 새 일지는 **만들 때 남긴 번호**(`new_ids`)로 찾는다. 번호가 없는 옛 기록만 "그 사람이 그 사이에 만든 일지"로
+    짐작한다(쓴 사람 이름이 다르게 남았거나 시각이 어긋나면 못 찾아 "새 일지 N건" 으로 물러났다). 본문 첫 줄(`excerpt`)도 붙인다."""
     action = line.get("action") or ""
     project_id = line.get("project_id")
-    if not project_id or not action.startswith("진행일지"):
+    if not project_id or not (action.startswith("진행일지") or action == "메모에 답"):
         return []
     try:
         if action == "진행일지 추가":
-            from .edit_diff import _new_entries
+            ids = list(line.get("new_ids") or [])
+            if len(ids) < int(line.get("count") or 1):
+                from .edit_diff import _new_entries
 
-            ids = [item["id"] for item in _new_entries(conn, project_id, line.get("name") or "", line.get("first_at") or line.get("at") or "", line.get("at") or "")]
+                ids += [item["id"] for item in _new_entries(conn, project_id, line.get("name") or "", line.get("first_at") or line.get("at") or "", line.get("at") or "")
+                        if item["id"] not in ids]
         else:
             ids = [line["entry_id"]] if line.get("entry_id") else []
         if not ids:
             return []
         rows = conn.execute(
-            f"SELECT id, title, date, spent FROM entry WHERE id IN ({','.join('?' for _ in ids)}) ORDER BY date DESC, id DESC", ids).fetchall()
-        return [{"id": row["id"], "title": row["title"], "date": row["date"], "spent": row["spent"]} for row in rows]
+            f"SELECT id, title, date, spent, body FROM entry WHERE id IN ({','.join('?' for _ in ids)}) ORDER BY date DESC, id DESC", ids).fetchall()
+        return [{"id": row["id"], "title": row["title"], "date": row["date"], "spent": row["spent"], "excerpt": _excerpt(row["body"], row["title"])} for row in rows]
     except Exception:  # noqa: BLE001 — 소식의 덧붙임이라 못 찾아도 줄은 보인다
         return []
 

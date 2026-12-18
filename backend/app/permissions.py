@@ -150,7 +150,8 @@ def action_of(method: str, path: str) -> tuple[str, str | None, int | None] | No
         if found:
             groups = found.groupdict()
             project = unquote(groups["project"]) if groups.get("project") else None
-            entry = int(groups["entry"]) if groups.get("entry") else None
+            # 가정용 TODO 37 — 메모에 답한 것도 일지 번호를 남긴다(없으면 소식에서 어느 일인지 몰라 "그 밖" 으로 떨어졌다)
+            entry = int(groups.get("entry") or groups.get("memo_entry") or 0) or None
             return action, project, entry
     return None
 

@@ -352,7 +352,7 @@ export interface EditItem {
   first_base?: string;
   key?: string;
   /** 가정용 TODO 32 — 소식의 내용: 이 줄이 가리키는 일지(추가면 그때 쓴 일지들)의 제목 · 날짜 · 쓴 돈 */
-  entries?: { id: number; title: string; date: string; spent: number | null }[];
+  entries?: { id: number; title: string; date: string; spent: number | null; /** 가정용 TODO 37 — 본문 첫 줄 */ excerpt?: string }[];
 }
 
 /** 구성원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */

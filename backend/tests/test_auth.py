@@ -280,8 +280,8 @@ def test_family_news_carries_entry_titles_and_new_projects(home):
     server, kid = home["server"], home["kid"]
     assert _login(kid, "아이", "kid-1234").status_code == 200
     server.patch(f"/api/projects/{home['project']}", json={"effect_expected": 50})
-    made = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "축의금 정리", "body": "## 내용\\n\\n사촌 결혼식\\n", "spent": 15}).json()
-    kid.patch(f"/api/entries/{made['id']}", json={"body": "## 내용\\n\\n사촌 결혼식 10 · 조카 돌 5\\n"})
+    made = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "축의금 정리", "body": "## 내용\n\n사촌 결혼식\n", "spent": 15}).json()
+    kid.patch(f"/api/entries/{made['id']}", json={"body": "## 내용\n\n사촌 결혼식 10 · 조카 돌 5\n"})
     new_project = kid.post("/api/projects", json={"title": "겨울 김장", "status": "planned"}).json()["id"]
     items = server.get("/api/edits/recent").json()["items"]
     added = next(item for item in items if item["action"] == "진행일지 추가")
@@ -289,6 +289,23 @@ def test_family_news_carries_entry_titles_and_new_projects(home):
     edited = next(item for item in items if item["action"] == "진행일지 수정")
     assert edited["entries"][0]["id"] == made["id"]
     assert any(item["action"] == "새 일 추가" and item["project_id"] == new_project and item["name"] == "아이" for item in items)
+    # 가정용 TODO 37 — 본문 첫 줄이 붙고(서식의 빈 제목 `## 내용` 은 건너뜀), 새 일지 번호를 그때 기록해 시각 짐작에 기대지 않는다
+    assert added["entries"][0]["excerpt"] == "사촌 결혼식 10 · 조카 돌 5" and added["entries"][0]["id"] == made["id"]
+    from app.config import get_settings
+    import json as _json
+    logged = [_json.loads(line) for path in get_settings().logs_dir.glob("edits-*.jsonl") for line in path.read_text(encoding="utf-8").splitlines()]
+    assert [line.get("new_id") for line in logged if line["action"] == "진행일지 추가"] == [made["id"]]
+    # 쓴 사람 이름이 기록과 달라도(옛 자료) 번호로 찾는다 — 전에는 "새 일지 1건" 으로 물러났다
+    from app.db import connect
+    conn = connect()
+    conn.execute("UPDATE entry SET author = '다른 이름' WHERE id = ?", (made["id"],)); conn.commit(); conn.close()
+    again = next(item for item in server.get("/api/edits/recent").json()["items"] if item["action"] == "진행일지 추가")
+    assert [e["title"] for e in again["entries"]] == ["축의금 정리"]
+    # 메모에 답한 것은 그 일 · 그 일지에 붙는다("그 밖" 으로 떨어지지 않는다)
+    assert server.post(f"/api/entries/{made['id']}/memo", json={"text": "영수증 있어?"}).status_code in (200, 201)
+    assert kid.post(f"/api/entries/{made['id']}/memo/answer", json={"text": "네"}).status_code in (200, 201)
+    answer = next(item for item in server.get("/api/edits/recent").json()["items"] if item["action"] == "메모에 답")
+    assert answer["project_id"] == home["project"] and answer["entries"][0]["title"] == "축의금 정리"
     # 서버 PC 가 만든 과제는 소식에 들지 않는다
     mine = server.post("/api/projects", json={"title": "서버 PC 에서 만든 과제"}).json()["id"]
     assert all(item["project_id"] != mine for item in server.get("/api/edits/recent").json()["items"])

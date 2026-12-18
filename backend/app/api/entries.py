@@ -96,6 +96,7 @@ def create_entry(
         raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
     except ValueError as exc:  # 날짜(InvalidDateError) · 길이 · 제어문자 · 작성자 (TODO 214)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    request.state.new_entry_id = int(entry_id)   # 가정용 TODO 37 — 쓰기 기록에 남길 새 일지 번호
     row = conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone()
     data = _serialize(conn, row)
     # 이 일의 기간 밖이면 막지 않고 알린다 (TODO 214 D5)

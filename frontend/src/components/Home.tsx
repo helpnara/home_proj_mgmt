@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import QuickWrite from "./QuickWrite";
 import SortHeader from "./SortHeader";
 import { useLocalSort } from "../localSort";
@@ -397,7 +397,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     if (document.body.classList.contains("readonly")) return;
     // 자동 백업 띠는 관리자(서버 PC)만 (TODO 289) — 서버를 돌보는 일은 서버 PC 몫(247), 대표는 띠를 봐도 고칠 것이 없다
     if (getMe().role === "owner") api.backupStatus().then(setBackup).catch(() => setBackup(null));
-    api.recentEdits().then((data) => setTeamEdits(data.items)).catch(() => setTeamEdits([]));
+    // 가정용 TODO 37 — 자기 답을 고치거나 지운 것은 뒷정리라 소식에서 뺀다("그 밖 — 답 지우기" 로 보였다)
+    api.recentEdits().then((data) => setTeamEdits(data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기"))).catch(() => setTeamEdits([]));
   }, []);
   // 띠가 떠 있으면 1분 뒤 한 번 더 — 서버를 켜자마자 연 홈은 첫 자동 백업(켠 뒤 20초)이 끝나기 전 상태를 보고 있을 수 있다 (TODO 289)
   const backupWarn = backupWarning(backup);
@@ -573,45 +574,71 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           const head = diff === 0 ? "오늘" : diff === 1 ? "어제" : `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
           return `${head} ${at.slice(11, 16)}`;
         };
-        const money = (spent: number | null | undefined) => (spent ? ` · ${spent < 0 ? `들어온 돈 ${formatMoney(-spent)}` : formatMoney(spent)}만원` : "");
+        const money = (spent: number | null | undefined) => (spent ? ` ${spent < 0 ? `들어온 돈 ${formatMoney(-spent)}` : formatMoney(spent)}만원` : "");
         // 한 일에 올라온 것 — 같은 일지를 쓰고 고친 것은 "새 일지" 한 줄로, 여러 번 고친 것도 한 줄로
         // 가정용 TODO 34 — **일 → 사람 → 내용**: 한 일 안에서 사람마다 따로 모은다(누가 무엇을 했는지가 먼저 읽히게)
-        const newsOf = (items: EditItem[]) => {
-          const group = { items };
-          const out: { key: string; text: ReactNode; item: EditItem }[] = [];
+        // 가정용 TODO 37 — 내용을 채우고 촘촘하게: 새 일지는 제목 · 쓴 돈 · **본문 첫 줄**, 짧은 소식(새 일 · 개요 · 파일 …)은 `·` 로 한 줄에 잇는다
+        type Part = { key: string; text: ReactNode; item: EditItem; long?: boolean; lead?: boolean; tip?: string };
+        const SHORT: Record<string, string> = {
+          "개요 수정": "개요 고침", "역할 · 회고 수정": "돌아보기 적음", "진행일지 삭제": "일지 지움", "첨부 삭제": "파일 지움",
+          "진행일지 옮기기": "일지를 다른 일로 옮김", "진행일지 이어 쓰기": "다음 단계로 이어 씀", "완료 · 보류 요청": "완료 · 보류를 부탁함",
+          "넘어온 할 일 닫기": "넘어온 할 일 닫음",
+        };
+        const partsOf = (items: EditItem[]) => {
+          const out: Part[] = [];
           const fresh = new Set<number>();
-          for (const item of group.items) if (item.action === "새 일 추가" || item.action === "과제 추가") out.push({ key: `p${item.at}`, text: <><b>새 일</b>로 만듦</>, item });
-          for (const item of group.items) {
+          const first = items.find((item) => item.action === "새 일 추가" || item.action === "과제 추가");
+          if (first) out.push({ key: `p${first.at}`, text: <><b>새 일</b>로 만듦</>, item: first, lead: true });
+          for (const item of items) {
             if (item.action !== "진행일지 추가") continue;
             const entries = item.entries ?? [];
             if (!entries.length) out.push({ key: `a${item.at}`, text: <>새 일지 {item.count}건</>, item });
             for (const entry of entries) {
               if (fresh.has(entry.id)) continue;
               fresh.add(entry.id);
-              out.push({ key: `e${entry.id}`, text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}</>, item: { ...item, entry_id: entry.id } });
+              out.push({
+                key: `e${entry.id}`, long: true, tip: entry.excerpt || undefined, item: { ...item, entry_id: entry.id },
+                text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}{entry.excerpt ? <span className="news-excerpt"> — {entry.excerpt}</span> : null}</>,
+              });
             }
           }
           const edited = new Set<number>();
-          for (const item of group.items) {
+          for (const item of items) {
             if (item.action !== "진행일지 수정") continue;
             const entry = (item.entries ?? [])[0];
             const id = entry?.id ?? item.entry_id ?? -1;
             if (fresh.has(id) || edited.has(id)) continue;
             edited.add(id);
-            out.push({ key: `m${id}${item.at}`, text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침</>, item });
+            out.push({ key: `m${id}${item.at}`, long: Boolean(entry), text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침</>, item });
           }
-          const files = group.items.filter((item) => item.action === "첨부 올리기");
+          const answered = new Set<number>();
+          for (const item of items) {
+            if (item.action !== "메모에 답") continue;
+            const entry = (item.entries ?? [])[0];
+            const id = entry?.id ?? item.entry_id ?? -1;
+            if (answered.has(id)) continue;
+            answered.add(id);
+            out.push({ key: `r${id}${item.at}`, text: <>{entry ? <b>「{entry.title || "제목 없음"}」 </b> : null}메모에 답함</>, item });
+          }
+          const files = items.filter((item) => item.action === "첨부 추가" || item.action === "첨부 올리기");
           if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림</>, item: files[0] });
-          const once = (action: string, label: string) => {
-            const found = group.items.filter((item) => item.action === action);
-            if (found.length) out.push({ key: action, text: <>{label}</>, item: found[0] });
-          };
-          once("개요 수정", "개요 고침");
-          once("역할 · 회고 수정", "돌아보기 적음");
-          once("진행일지 삭제", "일지 지움");
-          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "첨부 올리기", "개요 수정", "역할 · 회고 수정", "진행일지 삭제"]);
-          for (const action of new Set(group.items.filter((item) => !known.has(item.action)).map((item) => item.action))) once(action, action);
+          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "첨부 추가", "첨부 올리기"]);
+          for (const action of new Set(items.filter((item) => !known.has(item.action)).map((item) => item.action))) {
+            out.push({ key: action, text: <>{SHORT[action] ?? action}</>, item: items.find((item) => item.action === action)! });
+          }
           return out;
+        };
+        // 줄로 나누기 — 긴 것(일지)이 하나 이하면 모두 한 줄, 여럿이면 일지마다 한 줄 + 짧은 것끼리 한 줄("새 일로 만듦" 은 맨 앞 줄에)
+        const newsOf = (items: EditItem[]): Part[][] => {
+          const parts = partsOf(items);
+          const longs = parts.filter((part) => part.long);
+          if (longs.length <= 1) return parts.length ? [parts] : [];
+          const rows = longs.map((part) => [part]);
+          const lead = parts.filter((part) => !part.long && part.lead);
+          const rest = parts.filter((part) => !part.long && !part.lead);
+          rows[0].unshift(...lead);
+          if (rest.length) rows.push(rest);
+          return rows;
         };
         const unread = groups.filter((group) => group.items.some((item) => !isSeen(item))).length;
         const visible = lines("edits", groups);
@@ -630,25 +657,32 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 const keys = group.items.map((item) => item.key ?? "").filter(Boolean);
                 const isNew = group.items.some((item) => !isSeen(item));
                 const people = [...new Set(group.items.map((item) => item.name))];
+                // 지웠거나 번호가 바뀐 일 — 이름을 찾지 못한다. 번호 대신 "(지운 일)" 로, 누를 수 없게(눌러도 열 일이 없다)
+                const gone = Boolean(first.project_id) && first.project_title == null;
                 const read = () => { if (keys.length) markSeen(keys); };
                 return (
                   <li key={group.id} className={isNew ? "news-group unread" : "news-group edit-seen"} data-testid="edit-line">
                     <div className="news-head">
                       <span className="news-dot-cell">{isNew && <span className="edit-dot" role="img" aria-label="새 소식" />}</span>
-                      {first.project_id
+                      {first.project_id && !gone
                         ? <a className="news-title" href={projectLink(first.project_id, changeLinkParams(first))} onClick={read}>{group.title}</a>
-                        : <span className="news-title">{group.title}</span>}
+                        : <span className={gone ? "news-title gone" : "news-title"} title={gone ? `지웠거나 번호가 바뀐 일입니다 (${first.project_id})` : undefined}>{gone ? "(지운 일)" : group.title}</span>}
                       <span className="news-meta">{whenLabel(first.at)}</span>
                     </div>
                     {people.map((name) => (
                       <div key={name} className="news-person" data-testid="news-person">
                         <span className="news-who">{name}</span>
                         <ul className="news-lines">
-                          {newsOf(group.items.filter((item) => item.name === name)).map((news) => (
-                            <li key={news.key}>
-                              {news.item.project_id
-                                ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
-                                : news.text}
+                          {newsOf(group.items.filter((item) => item.name === name)).map((row) => (
+                            <li key={row[0].key} className={row.some((part) => part.tip) ? "has-excerpt" : undefined} title={row.find((part) => part.tip)?.tip}>
+                              {row.map((news, index) => (
+                                <Fragment key={news.key}>
+                                  {index > 0 && <span className="news-sep" aria-hidden="true"> · </span>}
+                                  {news.item.project_id && !gone
+                                    ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
+                                    : news.text}
+                                </Fragment>
+                              ))}
                             </li>
                           ))}
                         </ul>

@@ -2954,21 +2954,25 @@ label.inline-label > select { width: auto; }
 
 /* 가정용 TODO 32 — 가족 소식: 과제마다 한 묶음(● 과제 이름 … 때 · 누가) + 그 과제에 올라온 것. 단추 없음 */
 .edit-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary-500); vertical-align: middle; }
-.news-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
-.news-group { padding: var(--sp-4) var(--sp-1); border-top: 1px solid var(--border); }
+.news-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
+/* 가정용 TODO 37 — 촘촘한 묶음: 일 이름 줄 + 그 아래 "누가  무엇을"(사람 칸은 이름 너비만큼만 · 짧은 소식은 한 줄에 잇는다) */
+.news-group { padding: var(--sp-3) var(--sp-1); border-top: 1px solid var(--border); }
 .news-group:first-child { border-top: 0; padding-top: var(--sp-1); }
 .news-head { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--sp-4); }
 .news-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; }
+.news-title.gone { font-weight: 400; color: var(--muted-strong); }
 .news-meta { font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; }
-/* 가정용 TODO 34 — 일 → 사람 → 내용: 이름 칸(왼쪽) · 그 사람이 한 것(오른쪽) */
-.news-person { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); column-gap: var(--sp-5); align-items: baseline; margin: 3px 0 0; padding-left: 22px; }
-.news-who { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.news-person { display: grid; grid-template-columns: minmax(3.2em, max-content) minmax(0, 1fr); column-gap: var(--sp-4); align-items: baseline; margin: 1px 0 0; padding-left: 22px; }
+.news-who { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 7em; }
 .news-group.edit-seen .news-who { font-weight: 400; }
 .news-lines { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); color: var(--text); min-width: 0; }
-.news-lines > li { padding: 1px 0; overflow-wrap: anywhere; }
-.news-lines a.plain-link { color: inherit; text-decoration: none; }
+.news-lines > li { padding: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.news-lines > li.has-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* 본문 첫 줄은 남는 자리만큼만 */
+.news-lines a.plain-link { display: inline; color: inherit; text-decoration: none; }
 .news-lines a.plain-link:hover { text-decoration: underline; }
 .news-lines b { font-weight: 600; }
+.news-excerpt, .news-sep { color: var(--muted-strong); }
 .news-group.edit-seen { opacity: 1; }
 .news-group.edit-seen .news-title, .news-group.edit-seen .news-lines, .news-group.edit-seen .news-lines b { color: var(--muted-strong); font-weight: 400; }
 
