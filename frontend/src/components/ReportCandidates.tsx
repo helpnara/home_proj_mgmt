@@ -428,17 +428,17 @@ export default function ReportCandidates({ meta, query }: Props) {
                   <MineTag id={item.id} />
                 </a>
               </td>
-              <td>
+              <td data-col="status">
                 <StatusBadge status={item.status} meta={meta} />
               </td>
-              <td>
+              <td data-col="last">
                 {item.never_reported ? (
                   <span className="never">정리한 적 없음</span>
                 ) : (
                   item.last_reported_at ? formatDate(item.last_reported_at) : DASH
                 )}
               </td>
-              <td>
+              <td data-col="audience">
                 {/* 같은 날짜라도 가족 주간회의와 전사 정리는 수준이 다르다.
                     누른 곳에서 그때 무엇을 정리했는지 바로 열어 볼 수 있게 한다. */}
                 {item.last_report_audience ? (
@@ -461,7 +461,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                   </span>
                 )}
               </td>
-              <td>
+              <td data-col="elapsed">
                 {item.not_started ? (
                   /* 착수일이 아직 오지 않았다. `D+-27` 로는 읽히지 않는다 (TODO 70). */
                   <span className="muted" title="시작일이 아직 오지 않았습니다.">
@@ -477,8 +477,8 @@ export default function ReportCandidates({ meta, query }: Props) {
                   </span>
                 )}
               </td>
-              <td>{cellCount(item.unreported_entries, "건")}</td>
-              <td>
+              <td data-col="unreported">{cellCount(item.unreported_entries, "건")}</td>
+              <td data-col="act">
                 <button data-write className="ghost small report" disabled={busy} onClick={() => makeDraft(item.id)}>
                   정리 초안
                 </button>

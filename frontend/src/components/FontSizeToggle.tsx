@@ -14,7 +14,7 @@ export function applyFontSize(): void {
   }
 }
 
-export default function FontSizeToggle() {
+export default function FontSizeToggle({ item = false }: { /** 메뉴 안의 한 줄로(휴대폰 [더보기] — 가정용 TODO 40) */ item?: boolean } = {}) {
   const [large, setLarge] = useState(() => document.documentElement.classList.contains("font-large"));
   const flip = () => {
     const next = !large;
@@ -26,6 +26,12 @@ export default function FontSizeToggle() {
       /* 기억은 못 해도 지금 화면에는 적용 */
     }
   };
+  if (item)
+    return (
+      <button type="button" className="pop-item" aria-pressed={large} data-testid="font-toggle-item" onClick={flip}>
+        {large ? "글자 보통으로" : "글자 크게"}
+      </button>
+    );
   return (
     <button type="button" className={`ghost small font-toggle${large ? " on" : ""}`} aria-pressed={large} data-testid="font-toggle"
       title={large ? "글자 보통으로 — 이 PC 에 기억합니다" : "글자 크게(한 단계) — 이 PC 에 기억합니다"} aria-label={large ? "글자 보통으로" : "글자 크게"}

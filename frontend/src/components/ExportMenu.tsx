@@ -71,12 +71,15 @@ export default function ExportMenu({ projectId }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const onClick = (event: MouseEvent) => {
+    const onClick = (event: Event) => {
       // 만드는 동안에는 밖을 눌러도 진행을 남긴다
       if (!container.current?.contains(event.target as Node) && (!making || making.finished)) setOpen(false);
     };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    // 가정용 TODO 40 — 다른 펼침 메뉴처럼 Esc 로도 닫는다(만드는 동안은 남긴다)
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && (!making || making.finished)) setOpen(false); };
+    document.addEventListener("pointerdown", onClick);   // 가정용 TODO 40 — 아이폰은 빈 곳의 mousedown 을 안 보낸다
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onClick); document.removeEventListener("keydown", onKey); };
   }, [open, making]);
 
   return (
@@ -84,8 +87,10 @@ export default function ExportMenu({ projectId }: Props) {
       <button className="ghost" onClick={() => setOpen((value) => !value)}>
         내보내기
       </button>
+      {/* 가정용 TODO 40 — 휴대폰에서는 아래 시트(뒤를 가리는 막은 넓은 화면에는 안 보인다) */}
+      {open && <div className="sheet-backdrop" onClick={() => { if (!making || making.finished) setOpen(false); }} />}
       {open && (
-        <div className="export-panel card">
+        <div className="export-panel card sheet">
           <label className="toggle">
             <input
               type="checkbox"

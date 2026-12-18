@@ -1,0 +1,227 @@
+/**
+ * 휴대폰 화면 시험 (가정용 TODO 40) — 휴대폰 크기(아이폰 13)에서 모든 화면을 훑어
+ * 옆으로 밀리는 화면 · 화면 밖으로 나간 부품 · 작은 입력 글자(아이폰이 화면을 확대한다) · 화면 밖에 뜨는 펼침 메뉴가 없는지 본다.
+ * 넓은 화면(PC)이 그대로인지도 한 번 본다.
+ *
+ * 실행:  node tests/ui/mobile.mjs [사진 폴더]      (약 1분 · 사진 폴더를 주면 화면마다 사진을 남긴다)
+ * 화면 시험(screens.mjs)은 넓은 화면으로만 돌므로, 휴대폰 배치를 건드린 뒤에는 이것을 따로 돌린다.
+ */
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+const require = createRequire(import.meta.url);
+const { chromium, devices } = (() => { for (const name of ["playwright", "/opt/node22/lib/node_modules/playwright", "/usr/lib/node_modules/playwright"]) { try { return require(name); } catch { /* 다음 */ } } throw new Error("playwright 를 찾지 못했습니다"); })();
+const REPO = fileURLToPath(new URL("../..", import.meta.url));
+const OUT = process.argv[2] || "";
+const PORT = Number(process.env.UI_TEST_PORT || 8772);
+const BASE = `http://127.0.0.1:${PORT}`;
+if (OUT) await mkdir(OUT, { recursive: true });
+
+const vault = await mkdtemp(join(tmpdir(), "mobile-"));
+await writeFile(join(vault, "settings.json"), "{}\n", "utf8");
+const server = spawn(join(REPO, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"), ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--port", String(PORT)],
+  { cwd: REPO, env: { ...process.env, MD_MGMT_VAULT: vault, MD_MGMT_TODAY: "2026-11-09" }, stdio: "ignore" });
+for (let i = 0; i < 80; i++) { try { await fetch(`${BASE}/api/meta`); break; } catch { await new Promise((r) => setTimeout(r, 300)); } }
+const call = (m, p, b) => fetch(BASE + p, { method: m, headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined })
+  .then(async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return t; } });
+
+// 가상 자료 — 긴 일 이름 · 여러 담당 · 표와 긴 링크와 할 일이 든 일지 · 메모 · 확정한 정리
+const names = ["김민호", "이수진", "김도윤", "남궁예린아"];
+await call("PUT", "/api/people", { people: names.map((name) => ({ name })) });
+const statuses = ["in_progress", "in_progress", "planned", "done", "on_hold", "dropped"];
+const ids = [];
+for (let i = 0; i < 9; i++) {
+  const long = i % 3 === 0 ? " — 겨울이 오기 전에 베란다와 창고를 한꺼번에 비우고 다시 채우는 큰 정리" : "";
+  const made = await call("POST", "/api/projects", { title: `집안일 ${i + 1}${long}`, status: statuses[i % statuses.length],
+    owners: i % 2 ? [names[i % 4]] : [names[i % 4], names[(i + 1) % 4]], start_date: `2026-0${1 + (i % 8)}-01`, due_date: `2026-${String(3 + i).padStart(2, "0")}-15`,
+    tags: i % 2 ? ["정리", "계절"] : [], effect_expected: 30 });
+  if (made && made.id) ids.push(made.id);
+}
+const body = "세 곳을 비교했다.\n\n| 숙소 | 1박 | 조식 | 주차 | 취소 | 거리 |\n|---|---|---|---|---|---|\n| 바다뷰 펜션 | 18만 | 포함 | 무료 | 3일 전 | 2시간 반 |\n| 시내 호텔 | 14만 | 별도 1.5만 | 1일 1만 | 전날 | 2시간 |\n\n- [ ] 여권 챙기기\n- [x] 렌터카 예약\n\n참고: https://example.com/very/long/link/that/does/not/break/easily/on/a/narrow/phone/screen?with=query&and=more&and=even-more-parameters\n";
+await call("POST", `/api/projects/${ids[0]}/entries`, { date: "2026-11-03", title: "숙소 후보 비교", body, spent: 35 });
+await call("POST", `/api/projects/${ids[0]}/entries`, { date: "2026-10-20", title: "시작 — 할 일 정리", body: "## 내용\n\n할 일을 나눴다.\n" });
+const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { report_date: "2026-11-03", audience: "가족회의" });
+if (draft && draft.id) await call("POST", `/api/reports/${draft.id}/freeze`);
+await call("POST", `/api/projects/${ids[1]}/reports/draft`, { report_date: "2026-11-10", audience: "가족회의" });
+
+let pass = 0, fail = 0;
+const ok = (cond, name, detail = "") => { if (cond) pass += 1; else { fail += 1; console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ""}`); } };
+
+/** 한 화면의 상태 — 옆으로 밀림 · 화면 밖 부품 · 작은 입력 글자 */
+const AUDIT = () => {
+  const W = document.documentElement.clientWidth;
+  const vis = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && r.width > 1 && r.height > 1 && +s.opacity > 0.05; };
+  // 스스로 옆으로 미는 상자(표 · 서식 단추 줄 · 로드맵) 안은 뺀다 — 그 안에서 미는 것은 의도한 것
+  const clipped = (el) => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(e).overflowX)) return true; } return false; };
+  const name = (el) => el.tagName.toLowerCase() + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+  const outside = [], small = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (!vis(el) || el.closest(".mobile-tabs, .skip-link")) continue;
+    const r = el.getBoundingClientRect();
+    if ((r.right > W + 2 || r.left < -2) && !clipped(el) && outside.length < 4) outside.push(`${name(el)} ${Math.round(r.left)}~${Math.round(r.right)}`);
+  }
+  for (const el of document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), select, textarea")) {
+    if (vis(el) && parseFloat(getComputedStyle(el).fontSize) < 16 && small.length < 4) small.push(name(el));
+  }
+  const scroll = document.scrollingElement.scrollWidth - W;
+  // 옆으로 밀리는데 눈에 보이는 범인이 없으면(숨은 부품 · 잘리는 상자 속에서 빠져나온 것) 가장 멀리 나간 것을 적어 준다
+  const widest = scroll > 1 ? [...document.querySelectorAll("body *")].map((el) => [el.getBoundingClientRect().right, el]).filter(([right, el]) => right > W + 2 && !clipped(el))
+    .sort((a, b) => b[0] - a[0]).slice(0, 3).map(([right, el]) => `${name(el)} ~${Math.round(right)}`) : [];
+  return { scroll, outside, small, widest };
+};
+
+const browser = await chromium.launch();
+const pageErrors = [];
+try {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  const go = async (hash) => { await page.goto(`${BASE}/${hash}`); await page.locator("[data-testid=mobile-tabs]").waitFor({ timeout: 10000 }); await page.waitForTimeout(700); };
+  const check = async (name, { full = true } = {}) => {
+    await page.waitForTimeout(250);
+    const a = await page.evaluate(AUDIT);
+    ok(a.scroll <= 1, `${name}: 옆으로 밀리지 않는다`, `${a.scroll}px 넘침 · ${a.widest.join(" | ")}`);
+    ok(a.outside.length === 0, `${name}: 화면 밖으로 나간 부품이 없다`, a.outside.join(" | "));
+    ok(a.small.length === 0, `${name}: 입력 글자가 16px 이상(아이폰이 확대하지 않는다)`, a.small.join(" | "));
+    if (OUT) await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: full });
+  };
+  /** 아래에서 올라오는 시트 — 화면 안에, 아래에 붙어서 뜬다 */
+  const sheetOk = async (name, selector) => {
+    const panel = page.locator(selector).first();
+    await panel.waitFor({ timeout: 5000 });
+    await page.waitForTimeout(300);
+    const box = await panel.boundingBox();
+    const view = page.viewportSize();
+    ok(!!box && box.x >= -1 && box.x + box.width <= view.width + 1, `${name}: 시트가 화면 폭 안에 뜬다`, box ? `${Math.round(box.x)}~${Math.round(box.x + box.width)}` : "없음");
+    ok(!!box && Math.abs(box.y + box.height - view.height) <= 2 && box.y >= 0, `${name}: 시트가 화면 아래에 붙어 뜬다`, box ? `${Math.round(box.y)}~${Math.round(box.y + box.height)} / ${view.height}` : "없음");
+    await check(name, { full: false });
+  };
+
+  // ── 뼈대: 위 한 줄 머리 · 아래 탭 줄
+  await go("#/");
+  ok(await page.locator(".app-header .nav").isHidden(), "머리줄의 메뉴는 숨는다(아래 탭이 대신)");
+  const tabs = page.locator("[data-testid=mobile-tabs]");
+  const tabBox = await tabs.boundingBox();
+  ok(!!tabBox && Math.abs(tabBox.y + tabBox.height - page.viewportSize().height) <= 1, "탭 줄이 화면 아래에 붙어 있다");
+  for (const id of ["tab-home", "tab-list", "tab-write", "tab-reports", "tab-more"]) {
+    const box = await page.locator(`[data-testid=${id}]`).boundingBox();
+    ok(!!box && box.height >= 44 && box.width >= 44, `탭 ${id} 는 44px 이상`, box ? `${Math.round(box.width)}×${Math.round(box.height)}` : "없음");
+  }
+  ok(await page.locator("[data-testid=tab-home]").evaluate((el) => el.classList.contains("on")), "지금 화면의 탭이 켜져 있다");
+  await check("home");
+
+  // ── 더보기 · 적기 시트
+  await page.locator("[data-testid=tab-more]").click();
+  await sheetOk("more-sheet", ".pop-panel.sheet");
+  const moreItems = (await page.locator(".pop-panel.sheet .pop-item").allInnerTexts()).map((t) => t.trim());
+  for (const want of ["로드맵", "정리이력", "설정", "도움말"]) ok(moreItems.includes(want), `더보기에 ${want}`, moreItems.join(","));
+  await page.locator(".pop-panel.sheet .pop-item", { hasText: "로드맵" }).click();
+  await page.waitForTimeout(600);
+  ok(page.url().includes("#/roadmap"), "더보기 › 로드맵으로 간다", page.url());
+  ok(await page.locator(".pop-panel.sheet").count() === 0, "고르면 시트가 닫힌다");
+  await go("#/");
+  await page.locator("[data-testid=tab-write]").click();
+  await sheetOk("write-sheet", "[data-testid=tab-write-panel]");
+  await page.keyboard.press("Escape");
+
+  // ── 화면마다
+  await go("#/?tab=status"); await check("home-status");
+  await go("#/projects");
+  const row = page.locator(".project-table > tbody > tr").first();
+  ok(await row.evaluate((el) => getComputedStyle(el).display) === "flex", "우리집일은 표 대신 카드로 보인다");
+  ok(await page.locator(".project-table > thead").isHidden(), "우리집일 카드에는 표 머리줄이 없다");
+  ok(await page.locator("[data-testid=cols-toggle]").count() === 0 || await page.locator("[data-testid=cols-toggle]").isHidden(), "칸 고르기는 휴대폰에서 숨는다");
+  await check("projects");
+  await page.locator(".view-switch button", { hasText: "보드" }).click();
+  await check("board");
+  await page.locator(".view-switch button", { hasText: "표" }).click();
+  await page.getByRole("button", { name: "새 일 추가" }).click();
+  await check("project-new");
+
+  await go(`#/projects/${ids[0]}`);
+  const item = page.locator("li.entry", { hasText: "숙소 후보 비교" });
+  await item.waitFor({ timeout: 8000 });
+  const table = item.locator(".markdown table").first();
+  ok(await table.evaluate((el) => el.scrollWidth > el.clientWidth + 1), "넓은 표는 표 안에서 옆으로 민다");
+  await check("detail");
+  // 처음 문제가 된 곳 — 일지의 [⋯] 메뉴가 화면 밖에 떴다
+  ok(await item.locator("[data-testid=entry-memo]").isVisible(), "일지 머리줄에 [메모] 단추가 보인다");
+  await item.locator("[data-testid=entry-more]").click();
+  await sheetOk("entry-more-sheet", "[data-testid=entry-more-panel]");
+  await page.locator("[data-testid=entry-more-panel] .pop-item", { hasText: "옮기기" }).click();
+  const modal = page.locator(".modal").first();
+  await modal.waitFor({ timeout: 5000 });
+  const modalBox = await modal.boundingBox();
+  ok(!!modalBox && modalBox.width >= page.viewportSize().width - 1 && modalBox.height >= page.viewportSize().height - 1, "창은 화면 전체로 뜬다", modalBox ? `${Math.round(modalBox.width)}×${Math.round(modalBox.height)}` : "없음");
+  await check("move-modal", { full: false });
+  await page.keyboard.press("Escape");
+  await item.locator("[data-testid=entry-memo]").click();
+  await item.locator("[data-testid=memo-add-form] input").waitFor({ timeout: 5000 });
+  await check("memo-add");
+  await page.getByRole("button", { name: "내보내기" }).click();
+  await sheetOk("export-sheet", ".export-panel.sheet");
+  await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });   // 휴대폰에서는 시트 밖(어두운 곳)을 눌러 닫는다
+  ok(await page.locator(".export-panel.sheet").count() === 0, "시트 밖을 누르면 닫힌다");
+  await page.getByRole("button", { name: "기록 추가" }).click();
+  await page.locator(".entry-editor").first().waitFor({ timeout: 5000 });
+  const day = await page.locator(".entry-editor .entry-day-field").first().boundingBox();
+  const spent = await page.locator(".entry-editor .entry-spent").first().boundingBox();
+  ok(!!day && !!spent && day.y < spent.y + spent.height && spent.y < day.y + day.height && spent.x >= day.x + day.width - 1, "일지 편집 — 날짜와 쓴 돈이 한 줄", day && spent ? `${Math.round(day.y)} / ${Math.round(spent.y)}` : "없음");
+  await check("entry-editor");
+  await go(`#/projects/${ids[0]}`);
+  await page.getByRole("button", { name: "정보 수정" }).click();
+  await check("project-form");
+
+  await go("#/roadmap"); await check("roadmap");
+  await go("#/reports");
+  ok(await page.locator(".report-candidates-table > tbody > tr").first().evaluate((el) => getComputedStyle(el).display) === "flex", "정리 후보도 카드로 보인다");
+  await check("reports");
+  await go("#/history"); await check("history");
+  await go(`#/search?q=${encodeURIComponent("집안일")}`); await check("search");
+  await go("#/help"); await check("help");
+  for (const tab of ["", "class", "report", "forms", "backup", "check"]) { await go(`#/settings${tab ? `?tab=${tab}` : ""}`); await check(`settings-${tab || "basic"}`); }
+  await go("#/settings");
+  const edit = page.locator("[data-testid=person-edit]").first();
+  const editBox = await edit.boundingBox();
+  ok(!!editBox && editBox.x + editBox.width <= page.viewportSize().width, "설정 › 구성원 카드의 [고치기]가 잘리지 않는다");
+
+  // 홈 화면에 추가 — 앱처럼 열리게 하는 표시
+  const head = await page.evaluate(() => ({ viewport: document.querySelector("meta[name=viewport]")?.getAttribute("content") || "", manifest: document.querySelector("link[rel=manifest]")?.getAttribute("href") || "" }));
+  ok(head.viewport.includes("viewport-fit=cover"), "화면 아래 여백(홈 막대)을 쓸 수 있게 viewport-fit=cover");
+  const manifest = await fetch(BASE + head.manifest);
+  ok(manifest.ok && (manifest.headers.get("content-type") || "").includes("manifest"), "manifest 가 제 종류로 나간다", manifest.headers.get("content-type") || String(manifest.status));
+  const info = manifest.ok ? await manifest.json() : {};
+  ok(info.display === "standalone" && (info.icons || []).length > 0, "manifest — 주소창 없이 열리고 아이콘이 있다");
+  await ctx.close();
+
+  // ── 넓은 화면(PC)은 그대로
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const desk = await wide.newPage();
+  desk.on("pageerror", (e) => pageErrors.push(e.message));
+  await desk.goto(`${BASE}/#/projects/${ids[0]}`);
+  await desk.locator("li.entry").first().waitFor({ timeout: 10000 });
+  ok(await desk.locator("[data-testid=mobile-tabs]").count() === 0, "PC — 아래 탭 줄이 없다");
+  ok(await desk.locator(".app-header .nav").isVisible(), "PC — 머리줄 메뉴가 보인다");
+  await desk.locator("li.entry", { hasText: "숙소 후보 비교" }).locator("[data-testid=entry-more]").click();
+  const pop = desk.locator("[data-testid=entry-more-panel]");
+  await pop.waitFor({ timeout: 5000 });
+  ok(await pop.evaluate((el) => getComputedStyle(el).position) === "absolute", "PC — 펼침 메뉴는 단추 옆에 뜬다(시트 아님)");
+  ok(await desk.locator(".sheet-backdrop").first().isHidden(), "PC — 시트 뒤 가림막이 없다");
+  await desk.keyboard.press("Escape");
+  await desk.goto(`${BASE}/#/projects`);
+  await desk.locator(".project-table > tbody > tr").first().waitFor({ timeout: 10000 });
+  ok(await desk.locator(".project-table > tbody > tr").first().evaluate((el) => getComputedStyle(el).display) === "table-row", "PC — 우리집일은 표 그대로");
+  await wide.close();
+  ok(pageErrors.length === 0, "화면 오류가 없다", pageErrors.slice(0, 3).join(" | "));
+} catch (error) {
+  fail += 1;
+  console.log(`  ✗ 시험이 중간에 멈췄습니다 — ${String(error && error.message || error).split("\n").slice(0, 4).join(" / ")}`);
+} finally {
+  await browser.close();
+  server.kill();
+}
+console.log(`\n휴대폰 화면 ${pass}건 통과, ${fail}건 실패`);
+process.exit(fail ? 1 : 0);

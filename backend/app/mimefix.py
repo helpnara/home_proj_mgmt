@@ -18,6 +18,7 @@ WEB_TYPES: dict[str, str] = {
     ".css": "text/css",
     ".html": "text/html",
     ".json": "application/json",
+    ".webmanifest": "application/manifest+json",   # 가정용 TODO 40 — 휴대폰 홈 화면에 추가
     ".map": "application/json",
     ".svg": "image/svg+xml",
     ".png": "image/png",

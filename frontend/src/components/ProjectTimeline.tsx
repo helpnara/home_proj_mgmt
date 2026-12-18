@@ -27,7 +27,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   } = v;
   // 390 — [옮기기] 창을 연 일지
   const [moving, setMoving] = useState<Entry | null>(null);
-  // 가정용 TODO 38 — [⋯] › 메모 를 누른 일지(그 일지의 댓글 칸 끝에 입력 칸이 선다)
+  // 가정용 TODO 38 · 40 — 머리줄의 [메모] 를 누른 일지(그 일지의 댓글 칸 끝에 입력 칸이 선다)
   const [memoFor, setMemoFor] = useState<number | null>(null);
   // 390 ① — 새 일지를 저장할 일(기본은 이 일). 다음 단계가 있을 때만 고르는 칸이 선다
   const [saveTo, setSaveTo] = useState(projectId);
@@ -150,11 +150,22 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       답할 메모 {toAnswer}
                     </button>
                   )}
+                  {/* 가정용 TODO 38 · 40 — 메모(댓글)는 가족 누구나(보기만 빼고). [⋯] 안에 있으면 찾기 어려워 머리줄에 세운다.
+                      누르면 그 일지를 펼치고 댓글 칸 끝에 입력 칸을 연다 */}
+                  {canWrite() && (
+                    <button type="button" className="ghost" data-testid="entry-memo" title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 할 일' 에 답할 메모로 뜹니다"
+                      onClick={() => {
+                        if (!isOpen(entry, index)) toggleEntry(entry.id);
+                        setMemoFor(entry.id);
+                      }}>
+                      메모
+                    </button>
+                  )}
                   {/* 구성원은 본인이 쓴 기록만 고치고 지운다 (TODO 233 ③) */}
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
                   </button>
-                  {/* 가정용 TODO 35 D4 — 가장 잦은 [수정] 하나만 밖에 두고, 이어쓰기 · 메모 · 옮기기 · 삭제는 [⋯] 안에.
+                  {/* 가정용 TODO 35 D4 — 가장 잦은 [메모] · [수정] 만 밖에 두고, 이어쓰기 · 옮기기 · 삭제는 [⋯] 안에.
                       전에는 카드마다 단추 다섯이 늘어서 본문보다 단추가 먼저 보였다. 지우기는 메뉴 안에서만 빨강.
                       읽기 전용이면 넷 모두 쓸 수 없으므로 [⋯] 를 세우지 않는다. */}
                   {!isReadonly() && (
@@ -168,16 +179,6 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       >
                         이어쓰기
                       </button>
-                      {/* 가정용 TODO 38 — 메모(댓글)는 가족 누구나(보기만 빼고). 그 일지의 댓글 칸 끝에 입력 칸을 연다 */}
-                      {canWrite() && (
-                        <button type="button" className="pop-item" data-testid="entry-memo" title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 할 일' 에 답할 메모로 뜹니다"
-                          onClick={() => {
-                            if (!isOpen(entry, index)) toggleEntry(entry.id);
-                            setMemoFor(entry.id);
-                          }}>
-                          메모
-                        </button>
-                      )}
                       {/* 390 — 다른 일(다음 단계)로 옮기기 · 이어 쓰기 */}
                       <button type="button" data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="pop-item"
                         title="다른 일(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>

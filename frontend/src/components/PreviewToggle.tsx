@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { storageGet, storageSet } from "../storage";
+import { isPhone } from "../phone";
 
 const KEY = "md-mgmt:preview";
 
@@ -11,7 +12,8 @@ const KEY = "md-mgmt:preview";
  * 브라우저에 기억해 둔다.
  */
 export function usePreview(): [boolean, () => void] {
-  const [on, setOn] = useState(() => storageGet(KEY) !== "off"); // 막힌 PC 에서도 넘어지지 않게 (TODO 212)
+  // 가정용 TODO 40 — 휴대폰에서는 접어 둔 채로 시작(본문과 미리보기가 위아래로 놓여 편집 칸이 화면 밖으로 밀린다)
+  const [on, setOn] = useState(() => { const saved = storageGet(KEY); return saved ? saved !== "off" : !isPhone(); }); // 막힌 PC 에서도 넘어지지 않게 (TODO 212)
   const toggle = () =>
     setOn((value) => {
       const next = !value;

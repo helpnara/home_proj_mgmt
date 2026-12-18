@@ -315,7 +315,8 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--sp-12) var(--sp-14) 64p
 .markdown th, .markdown td { border: 1px solid var(--border); padding: var(--sp-3) var(--sp-5); }
 .markdown img { max-width: 100%; }
 /* 열이 많은 표가 좁은 칸을 뚫고 나가지 않게, 표만 가로로 스크롤된다 */
-.table-scroll { overflow-x: auto; margin: var(--sp-4) 0; }
+/* position: relative — 표 안의 "화면에는 안 보이는 글"(absolute)이 이 상자 밖 기준으로 놓이면 잘리지 않아 쪽 전체를 옆으로 민다(가정용 TODO 40) */
+.table-scroll { overflow-x: auto; margin: var(--sp-4) 0; position: relative; }
 .table-scroll > table { margin: 0; }
 
 .back { display: inline-block; margin-bottom: var(--sp-6); color: var(--muted); text-decoration: none; font-size: var(--fs-xs); }
@@ -3161,6 +3162,169 @@ body.family [data-not-mine], body.family [data-lead-only] { display: none !impor
 /* 구성원이 연 **남이 담당인 일** — 일(개요 · 상태 · 정리 · 일의 첨부)의 쓰기 단추를 읽기 전용처럼 숨긴다.
    진행일지 쪽(머리의 [기록 추가] · 일지 목록 · 일지 편집기)은 그대로 — 새 일지 · 메모 · 할 일 체크는 어느 일에나 한다 */
 body.family-other .project-detail :is(button:not([class]), button.commit, button.report, button.ghost.danger, [data-write], .attach-button):not(:is(.timeline-head, .timeline, .entry-editor) *) { display: none !important; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 40 — **휴대폰**(폭 720px 아래). 넓은 화면의 규칙은 건드리지 않는다.
+   ① 뼈대: 위 한 줄(나이테 · 찾기) + 아래 탭 줄   ② 누르는 것 44px · 입력 글자 16px(아이폰은 그보다 작으면 화면을 확대한다)
+   ③ 펼침 메뉴 = 아래 시트   ④ 창 = 화면 전체   ⑤ 표는 가로로 민다   ⑥ 화면마다
+   ═════════════════════════════════════════════════════════════════════════════ */
+.sheet-backdrop { display: none; }
+.pop-panel > a.pop-item {
+  display: flex; align-items: center; min-height: 34px; padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-sm);
+  color: var(--text); font-size: var(--fs-sm); font-weight: 500; text-decoration: none;
+}
+.pop-panel > a.pop-item:hover { background: var(--neutral-150); }
+.pop-who { margin: 0; padding: var(--sp-3) var(--sp-5) var(--sp-5); font-size: var(--fs-xs); color: var(--muted); }
+@media screen and (max-width: 720px) {
+  :root { --control-h: 44px; --control-h-sm: 36px; --tabs-h: 58px; --safe-b: env(safe-area-inset-bottom, 0px); }
+  html.font-large { --control-h: 48px; --control-h-sm: 40px; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-wrap: break-word; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }   /* 칸마다 따로 정한 작은 글자(분류 목록 · 거르기)도 모두 — 16px 아래면 아이폰이 화면을 확대한다 */
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+
+  /* ① 뼈대 */
+  .app-header { flex-wrap: nowrap; row-gap: 0; padding: calc(var(--sp-4) + env(safe-area-inset-top, 0px)) var(--sp-7) var(--sp-4); }
+  .app-header :is(.brand-name, .nav-toggle, .nav, .font-toggle, .login-chip, .share-chip, .role-chip) { display: none; }
+  .app-header .brand { flex: none; }
+  .app-header .brand-mark { width: 32px; height: 32px; }
+  .search-box { flex: 1; max-width: none; min-width: 0; margin: 0; }
+  main { padding: var(--sp-8) var(--sp-7) calc(var(--tabs-h) + var(--safe-b) + 40px); }
+  .mobile-tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: stretch;
+    height: calc(var(--tabs-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+    background: var(--surface); border-top: 1px solid var(--border); box-shadow: var(--shadow-3);
+  }
+  .mobile-tabs :is(.pop-menu, .quick-write) { display: flex; position: static; align-self: stretch; }
+  .mobile-tabs :is(a.tab, .tab-more > button, .tab-write > button) {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); width: 100%; height: var(--tabs-h); min-height: 0;
+    padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--neutral-700);
+    font-size: 11px; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap;
+  }
+  .mobile-tabs :is(a.tab, .tab-more > button).on { color: var(--accent); font-weight: 700; }
+  .mobile-tabs .tab-write > button { color: var(--accent); font-weight: 700; }
+  .mobile-tabs .tab-write-mark {
+    display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin-top: -22px;
+    border-radius: 50%; background: var(--accent); color: var(--neutral-0); box-shadow: var(--shadow-3); border: 3px solid var(--surface);
+  }
+  .scroll-top { right: var(--sp-7); bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); }
+  .toast-stack { bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); }
+
+  /* ③ 펼침 메뉴 = 아래 시트. 어느 단추에서 열어도 같은 자리 — 화면 밖으로 나갈 수 없다 */
+  .sheet-backdrop { display: block; position: fixed; inset: 0; z-index: 59; background: var(--scrim); }
+  .sheet:is(.pop-panel, .quick-write-panel, .export-panel) {
+    position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 60; width: auto; min-width: 0; max-width: none;
+    max-height: 78dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--sp-10) var(--sp-7) calc(var(--sp-8) + var(--safe-b)); border: 0; border-radius: 18px 18px 0 0; box-shadow: var(--shadow-4);
+    background-image: linear-gradient(var(--neutral-300), var(--neutral-300)); background-repeat: no-repeat; background-size: 40px 4px; background-position: center 8px;
+  }
+  .pop-panel.sheet > :is(button, a).pop-item { min-height: 50px; padding: var(--sp-4) var(--sp-6); font-size: 16px; }
+  .pop-panel.sheet .cols-item { min-height: 46px; font-size: 16px; }
+  .quick-write-list { max-height: none; }
+  .quick-write-list a { min-height: 50px; align-items: center; }
+
+  /* ④ 창 = 화면 전체 */
+  .modal-backdrop { padding: 0; place-items: stretch; z-index: 70; }
+  .modal { max-width: none; width: 100%; height: 100dvh; max-height: none; border-radius: 0; padding: var(--sp-8) var(--sp-7) calc(var(--sp-12) + var(--safe-b)); }
+
+  /* ⑤ 본문(마크다운) — 표는 칸 폭을 지키고 가로로 민다. 긴 주소는 꺾는다 */
+  .markdown { overflow-wrap: anywhere; }
+  .markdown table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
+  .markdown :is(th, td) { min-width: 5.5em; overflow-wrap: normal; word-break: keep-all; }
+  .markdown pre { max-width: 100%; overflow-x: auto; }
+  input.task-box { width: 22px; height: 22px; top: 0.15em; }
+  li.task-item { padding-left: 2.2em; min-height: 32px; padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+
+  /* 손가락으로 누른 뒤에는 :hover 가 그 자리에 남는다 — 탭 줄이 칠해진 채로 있지 않게 */
+  .mobile-tabs :is(a.tab, .tab-more > button, .tab-write > button):is(:hover, :focus, :active) { background: transparent; filter: none; box-shadow: none; }
+  .app-header :is(.brand-name, .nav-toggle, .nav, .font-toggle, .login-chip, .share-chip, .role-chip) { display: none !important; }
+  .export-panel.sheet { margin: 0; }
+  .export-panel.sheet a { min-height: 50px; justify-content: center; }
+
+  /* ⑥ 화면마다 — 한 줄에 나란하던 것은 줄을 바꾸고, 칸은 화면 폭을 다 쓴다 */
+  .card { padding: var(--sp-8) var(--sp-7); }
+  :is(.card-head, .page-head, .home-head, .toolbar, .filters, .form-actions, .editor-footer, .attach-actions) { flex-wrap: wrap; row-gap: var(--sp-4); }
+  .card-head > :is(h1, h2, h3), .page-head > div:first-child { flex: 1 1 auto; min-width: 9em; }
+  .form-row { flex-wrap: wrap; }
+  .form-row > :is(label, div, p, span, ul):not(.entry-day-field):not(.entry-spent):not(.half) { flex: 1 1 100%; min-width: 0; }
+  .form-row > label:is(.entry-day-field, .entry-spent, .half) { flex: 1 1 40%; min-width: 0; white-space: normal; order: -1; }
+  .timeline-actions { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .entry-find { flex: 1 1 8em; width: auto; min-width: 0; }
+  .entry-spent input { width: 100%; }
+  .entry-spent .form-warn { max-width: none; }
+  .form-row.class-row > label:not(.entry-day-field):not(.entry-spent):not(.half) { flex: 1 1 40%; }
+  .predecessor-chips input { min-width: 0; flex: 1 1 100%; }
+  .filters > :is(input, select, label), .toolbar .filters > * { flex: 1 1 44%; min-width: 0; width: auto; }
+  .filters input:not([type="checkbox"]):not([type="radio"]) { width: auto; }
+  /* 일지 편집 — 도구 단추는 한 줄(가로로 민다), 미리보기는 본문 아래 */
+  .md-toolbar { flex-wrap: nowrap; overflow-x: auto; padding-right: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .md-toolbar::-webkit-scrollbar { display: none; }
+  .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); }
+  .md-btn { flex: none; min-width: 42px; height: 42px; }
+  .split { grid-template-columns: 1fr; }
+  textarea { min-height: 180px; }
+  .editor-footer .form-actions { margin-left: 0; flex: 1 1 100%; }
+  .form-actions > button { flex: 1 1 auto; }
+  /* 우리집일 — 표 대신 카드: 첫 줄에 번호 · 이름, 아랫줄에 상태 · 속성 · 담당 · 마감 */
+  .project-table, .project-table > tbody { display: block; }
+  .project-table > :is(thead, tfoot) { display: none; }
+  .project-table > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); padding: var(--sp-6) var(--sp-7); border-bottom: 1px solid var(--border); }
+  .project-table > tbody > tr:last-child { border-bottom: 0; }
+  .project-table > tbody > tr > td { display: block; padding: 0; border: 0; white-space: normal; }
+  .project-table > tbody > tr > td.col-title { flex: 1 1 100%; min-width: 0; font-size: var(--fs-md); }
+  .project-table > tbody > tr > td.col-title .project-id { display: block; font-size: var(--fs-xs); }
+  .project-table > tbody > tr > td:is(.col-pick, [data-col="nature"], [data-col="group"], [data-col="tags"], [data-col="effect"], [data-col="entries"], [data-col="updated"]) { display: none; }
+  .project-table > tbody > tr > td:is([data-col="owners"], [data-col="due"], [data-col="reported"]) { font-size: var(--fs-xs); color: var(--muted-strong); }
+  .project-table > tbody > tr > td[data-col="owners"]::before { content: "담당 "; color: var(--muted); }
+  .project-table > tbody > tr > td[data-col="due"]::before { content: "마감 "; color: var(--muted); }
+  .project-table > tbody > tr > td[data-col="reported"]::before { content: "마지막 정리 "; color: var(--muted); }
+  .project-table > tbody > tr > td[colspan] { flex: 1 1 100%; }
+  .project-table > tbody > tr:is(.mine-own, .mine-joined) > td { background: transparent; box-shadow: none; }
+  .project-table > tbody > tr.mine-own { box-shadow: inset 4px 0 0 var(--primary-500); background: color-mix(in srgb, var(--primary-50) 55%, transparent); }
+  .project-table > tbody > tr.mine-joined { box-shadow: inset 4px 0 0 var(--primary-200); }
+  .table-scroll { -webkit-overflow-scrolling: touch; }
+  /* 글자만 있는 작은 단추 — 누를 자리를 넓힌다(모양은 그대로) */
+  .explain-toggle, button.linkish, .link-button, .home-more { padding-block: var(--sp-3); }
+  .entry-fold { min-height: 36px; }
+  button.ghost.small:is([aria-label*="위로"], [aria-label*="아래로"]), .order-btn { min-width: 40px; }
+  /* 휴대폰에서는 쓰지 않는 PC 용 단추 — 칸 고르기(카드에는 칸이 없다) · 표 복사(엑셀에 붙이는 용도) */
+  .toolbar-actions .cols-pick, button.copy-table { display: none !important; }
+  /* 보드 — 옆으로 늘어선 열을 위아래로 쌓는다(빈 상태 열은 머리줄만) */
+  .board { flex-direction: column; align-items: stretch; overflow-x: visible; }
+  .board-column, .board-column.collapsed { flex: 0 0 auto; width: auto; min-width: 0; max-width: none; }
+  /* 정리 — 후보 표도 카드: 체크 + 이름 한 줄, 아래에 상태 · 마지막 정리 · 경과 · [정리 초안] */
+  table.report-candidates-table, .report-candidates-table > tbody { display: block; overflow: visible; }
+  .report-candidates-table > thead { display: none; }
+  .report-candidates-table > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); padding: var(--sp-5) var(--sp-6); border-bottom: 1px solid var(--border); }
+  .report-candidates-table > tbody > tr > td { display: block; padding: 0; border: 0; white-space: normal; width: auto; background: transparent; box-shadow: none; }
+  .report-candidates-table > tbody > tr > td.pick-col { flex: 0 0 var(--sp-9); width: auto; text-align: left; }
+  .report-candidates-table > tbody > tr > td.fill-col { flex: 1 1 60%; min-width: 0; font-size: var(--fs-md); }
+  .report-candidates-table > tbody > tr > td.fill-col .project-id { display: block; font-size: var(--fs-xs); }
+  .report-candidates-table > tbody > tr > td[data-col="audience"] { display: none; }
+  .report-candidates-table > tbody > tr > td:is([data-col="last"], [data-col="elapsed"], [data-col="unreported"]) { font-size: var(--fs-xs); color: var(--muted-strong); }
+  .report-candidates-table > tbody > tr > td[data-col="last"]::before { content: "마지막 정리 "; color: var(--muted); }
+  .report-candidates-table > tbody > tr > td[data-col="unreported"]::before { content: "정리 전 일지 "; color: var(--muted); }
+  .report-candidates-table > tbody > tr > td[data-col="act"] { margin-left: auto; }
+  .report-candidates-table > tbody > tr > td[colspan] { flex: 1 1 100%; }
+  .report-candidates-table > tbody > tr.candidate-group-row { padding-block: var(--sp-3); background: var(--neutral-100); }
+  .report-candidates-table > tbody > tr:is(.mine-own, .mine-joined) > td { background: transparent; box-shadow: none; }
+  .report-candidates-table > tbody > tr.mine-own { box-shadow: inset 4px 0 0 var(--primary-500); }
+  .report-candidates-table > tbody > tr.mine-joined { box-shadow: inset 4px 0 0 var(--primary-200); }
+  /* 로드맵 — 기간 고르기 둘이 한 줄을 다 쓰고, 빠른 기간 단추는 다음 줄 */
+  .filters > .roadmap-range, .filters > .roadmap-quick { flex: 1 1 100%; display: flex; }
+  .roadmap-range select { flex: 1 1 0; min-width: 0; }
+  .roadmap-quick > button { flex: 1 1 0; }
+  /* 정리이력 — 날짜 · 확정 여부가 첫 줄, 일 이름과 본문은 아랫줄 */
+  .history-list .history-row { flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
+  .history-list .history-row > .history-main { order: 3; flex: 1 1 100%; }
+  .history-list .history-row .history-project { white-space: normal; overflow-wrap: anywhere; }   /* 긴 일 이름은 줄을 바꾼다(한 줄로 두면 쪽 전체가 옆으로 밀린다) */
+  .history-list .history-row > .history-side { margin-left: auto; flex-direction: row; align-items: baseline; gap: var(--sp-4); white-space: normal; text-align: right; }
+  .history-filters input, .history-filters select { font-size: 16px; }
+  /* 설정 › 구성원 카드 — PC 용 최소 폭을 풀어 [고치기]가 잘리지 않게 */
+  .person-cards { min-width: 0; }
+  .person-card { flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); }
+  .person-card > .person-info { flex: 1 1 0; min-width: 0; }
+}
 
 /* ═════════════════════════════════════════════════════════════════════════════
    가정용 TODO 36 — 인쇄: 화면을 그대로 찍지 않고 **문서로** 다시 짠다

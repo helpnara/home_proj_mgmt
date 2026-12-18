@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>느린 가족</title>
     <!-- 나이테 표시. svg 를 먼저 보이고, 그것을 모르는 곳(옛 브라우저·윈도우 바로가기)은
          ico 로 내려간다. 둘 다 vite 가 public/ 에서 그대로 실어 나른다. -->
@@ -10,8 +10,14 @@
     <link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta name="theme-color" content="#f2e1c6" />
-    <script type="module" crossorigin src="/assets/index-But_uoS6.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-EzC1B2DL.css">
+    <!-- 가정용 TODO 40 — 휴대폰 "홈 화면에 추가" 로 깔면 주소창 없이 앱처럼 열린다 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="느린 가족" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script type="module" crossorigin src="/assets/index-B5Ek3WL5.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DdqwW30A.css">
   </head>
   <body>
     <div id="root"></div>

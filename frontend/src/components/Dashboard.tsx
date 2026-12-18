@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { isPhone } from "../phone";
 import { api } from "../api";
 import type { Dashboard as DashboardData, OpenDraft } from "../types";
 import { projectLink } from "../nav";
@@ -111,7 +112,8 @@ function today(): string {
 
 export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [open, setOpen] = useState(() => storageGet(OPEN_KEY) !== "off");
+  // 가정용 TODO 40 — 휴대폰에서는 접어 둔 채로 시작(거르는 칩이 첫 화면을 다 차지해 목록이 안 보였다). 한 번 펼치면 그 뒤로는 기억한 대로
+  const [open, setOpen] = useState(() => { const saved = storageGet(OPEN_KEY); return saved ? saved !== "off" : !isPhone(); });
   const [allOwners, setAllOwners] = useState(false);
   const [reminderClosed, setReminderClosed] = useState(() => storageGet(REMINDER_KEY));
   // 못 불러오면 조용히 사라지지 않고 한 줄 + [다시 시도] (TODO 209 ③)

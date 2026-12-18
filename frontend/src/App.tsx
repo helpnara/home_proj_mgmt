@@ -17,7 +17,7 @@ import { ServerUpdatingCover, UpdateBand, UpdateCover } from "./components/Updat
 import Help from "./components/Help";
 import SearchResults from "./components/SearchResults";
 import type { Me, Meta } from "./types";
-import { canSettings, getMe, setMe } from "./me";
+import { canSettings, canWrite, getMe, setMe } from "./me";
 import { BACK_PARAM, SCREEN_TITLES, listLink, setPageTitle } from "./nav";
 import SearchPreview from "./components/SearchPreview";
 import type { PreviewKeys } from "./components/SearchPreview";
@@ -28,6 +28,8 @@ import Toast from "./components/Toast";
 import { setLeftPeople } from "./people";
 import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
+import MobileTabs from "./components/MobileTabs";
+import { usePhone } from "./phone";
 
 type Route =
   // 홈이 `#/` 를 쓰고, 우리집일은 `#/projects` 로 내려간다 (TODO 56).
@@ -249,6 +251,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  const phone = usePhone();   // 가정용 TODO 40 — 아래 탭 줄은 휴대폰 폭에서만 그린다
   const loadMeta = useCallback(() => {
     // 지금 누구인가 (TODO 233) — meta 와 함께 받아 화면이 서기 전에 둔다. 못 받으면(옛 서버) 읽기 전용이면 읽기, 아니면 대표
     api.me().catch(() => null)
@@ -329,6 +332,10 @@ export default function App() {
       </div>
     );
   if (!meta) return <div className="app-loading">불러오는 중…</div>;
+  const logout = () => {
+    if (hasUnsaved() && !window.confirm(LEAVE_MESSAGE)) return;
+    void api.logout().finally(() => window.location.reload());
+  };
   // 323 — 떠난 사람 띠지 · 빼기를 화면 어디서나 같은 목록으로(meta 를 받지 않는 카드도)
   setLeftPeople(meta.people_left);
 
@@ -346,7 +353,7 @@ export default function App() {
       <header className="app-header" ref={headerRef}>
         <a className="brand" href="#/">
           <img className="brand-mark" src="/favicon.svg" alt="" width="26" height="26" />
-          느린 가족
+          <span className="brand-name">느린 가족</span>
         </a>
         {/* 373 (C15) — 좁은 창(1100px 아래)에서는 메뉴를 [메뉴 ▾] 하나로 접는다. 넓으면 이 단추는 숨는다 */}
         <button type="button" className="ghost nav-toggle" aria-expanded={menuOpen} aria-controls="main-nav"
@@ -431,10 +438,7 @@ export default function App() {
               type="button"
               className="ghost small"
               data-testid="logout"
-              onClick={() => {
-                if (hasUnsaved() && !window.confirm(LEAVE_MESSAGE)) return;
-                void api.logout().finally(() => window.location.reload());
-              }}
+              onClick={logout}
             >
               로그아웃
             </button>
@@ -522,6 +526,29 @@ export default function App() {
         {route.name === "help" && <Help />}
         </ErrorBoundary>
       </main>
+      {/* 가정용 TODO 40 — 휴대폰: 아래 탭 줄. 위 머리에서 내려온 것(나머지 메뉴 · 글자 크게 · 로그아웃)은 [더보기]에 */}
+      {phone && (
+        <MobileTabs
+          active={route.name === "project" || route.name === "search" ? "list" : route.name}
+          canWrite={!meta.readonly && canWrite(meInfo)}
+          moreActive={["roadmap", "history", "settings", "help"].includes(route.name)}
+          more={<>
+            <p className="pop-who" data-testid="more-who">
+              {meInfo.login
+                ? <><span className={`role-chip role-${meInfo.role}`}>{ROLE_NAMES[meInfo.role] ?? meInfo.role}</span> <b>{meInfo.name}</b> 님으로 들어왔습니다</>
+                : meInfo.role === "owner" ? <><span className="role-chip role-admin">관리자</span> 서버 PC 에서 연 화면</>
+                : meta.readonly ? "읽기 전용으로 보고 있습니다" : ""}
+            </p>
+            <a className="pop-item" href="#/roadmap">로드맵</a>
+            <a className="pop-item" href="#/history">정리이력</a>
+            {!meta.readonly && canSettings(meInfo) && <a className="pop-item" href="#/settings">설정</a>}
+            <a className="pop-item" href="#/help">도움말</a>
+            <div className="pop-sep" />
+            <FontSizeToggle item />
+            {meInfo.login && <button type="button" className="pop-item" data-testid="more-logout" onClick={logout}>로그아웃</button>}
+          </>}
+        />
+      )}
       <Toast />
       {/* 화면마다 따로 두지 않는다 — 요청의 핵심이 "어디서나 같은 자리"다. */}
       <ScrollTop />

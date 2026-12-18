@@ -6,7 +6,7 @@
 
 - 답은 **한국어**로. **작업 진행 과정(중간 보고 · 진행 상황 알림 · 도구 실행 설명 · 커밋 메시지 포함)도 반드시 한국어로** — 영어로 쓰지 않는다(2026-12-15 사용자 지적, 원칙).
 - 요청마다 TODO 번호(가정용 1번부터)를 붙이고 `docs/TODO.md` 에 절을 만든다. 맨 위 "남은 것" 줄 · vNN 체크리스트 확인 현황 표 · `docs/DESIGN.md` 한 줄도 함께.
-- 시험 순서: `cd backend && ../.venv/bin/python -m pytest -q` → `node tests/ui/md-edit.mjs` → `node tests/ui/screens.mjs`(뒤에서, 약 30분 — 돌리는 동안 화면을 다시 빌드하거나 서버 코드를 고치지 않는다. 먼저 `pkill -f "uvicorn app.main:app --app-dir backend --port 876"`) → `node tests/ui/overlap.mjs <dir>` 가 `{}`.
+- 시험 순서: `cd backend && ../.venv/bin/python -m pytest -q` → `node tests/ui/md-edit.mjs` → `node tests/ui/screens.mjs`(뒤에서, 약 30분 — 돌리는 동안 화면을 다시 빌드하거나 서버 코드를 고치지 않는다. 먼저 `pkill -f "uvicorn app.main:app --app-dir backend --port 876"`) → `node tests/ui/overlap.mjs <dir>` 가 `{}`. 휴대폰 배치(폭 720px 아래 · `styles.css` 의 TODO 40 띠 · `MobileTabs` · 시트)를 건드렸으면 `node tests/ui/mobile.mjs`(약 1분)도.
 - 빌드: `.venv/bin/python tools/make_dist.py > log 2>&1`. **빌드 번호는 가정용만 따로 매긴다** — 기업용(`md_mgmt_tool`)의 번호와 섞지 않는다. 첫 한 번만 기업용 판이 알아보는 다리 판 `느린나이테-YYYYMMDD-vN`, 그 뒤 가정용 이름(docs/DESIGN.md 4). 커밋 · 푸시 뒤 zip 과 `.sha256` 을 보낸다.
 
 ## 체크리스트 (빌드를 넘길 때)

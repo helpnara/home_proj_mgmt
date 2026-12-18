@@ -5822,9 +5822,8 @@ async function main() {
         return text && acts && text.right > acts.left + 1 && text.bottom > acts.top + 1 && text.top < acts.bottom - 1;
       }));
       expect(!overlap, "댓글 글과 단추가 겹치지 않는다");
-      // [⋯] › 메모 — 창 없이 댓글 칸 끝에서 바로 쓴다
-      await item.locator("[data-testid=entry-more]").click();
-      await page.locator("[data-testid=entry-memo]").click();
+      // 머리줄의 [메모](가정용 TODO 40 — [⋯] 안에서 밖으로) — 창 없이 댓글 칸 끝에서 바로 쓴다
+      await item.locator("[data-testid=entry-memo]").click();
       const addBox = thread.locator("[data-testid=memo-add-form] input");
       await addBox.fill("셋째 메모");
       await addBox.press("Enter");
@@ -6443,11 +6442,12 @@ async function main() {
       const row = page.locator("li.entry", { hasText: "메뉴 볼 일지" });
       await row.waitFor({ timeout: 8000 });
       const outside = (await row.locator(".entry-actions > button").allInnerTexts()).map((t) => t.trim());
-      equal(JSON.stringify(outside), JSON.stringify(["수정"]), "밖에 보이는 단추");
+      equal(JSON.stringify(outside), JSON.stringify(["메모", "수정"]), "밖에 보이는 단추");
       equal(await row.getByRole("button", { name: "삭제", exact: true }).count(), 0, "닫힌 메뉴의 단추는 그리지 않는다");
       await row.locator("[data-testid=entry-more]").click();
       const items = (await row.locator("[data-testid=entry-more-panel] button").allInnerTexts()).map((t) => t.trim());
       for (const name of ["이어쓰기", "옮기기", "삭제"]) expect(items.includes(name), `메뉴: ${items}`);
+      expect(!items.includes("메모"), `메모는 머리줄로 나왔다: ${items}`);
       await page.keyboard.press("Escape");
       equal(await row.locator("[data-testid=entry-more-panel]").count(), 0, "Esc 로 닫힘");
       // 날짜 꼴 — 올해는 "3월 2일 (요일)", 지난해는 해를 붙인다. 원래 값은 title 에

@@ -25,7 +25,7 @@ export default function PopMenu({
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const onDown = (event: MouseEvent) => {
+    const onDown = (event: Event) => {
       if (!box.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -34,10 +34,10 @@ export default function PopMenu({
       setOpen(false);
       button.current?.focus();
     };
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);   // 가정용 TODO 40 — 아이폰은 빈 곳의 mousedown 을 안 보낸다
     document.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
@@ -48,8 +48,10 @@ export default function PopMenu({
         onClick={() => setOpen((value) => !value)}>
         {label}
       </button>
+      {/* 가정용 TODO 40 — 휴대폰에서는 아래 시트: 뒤를 가리는 막(넓은 화면에는 안 보인다). 막을 누르면 닫히고, 뒤의 것은 눌리지 않는다 */}
+      {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} />}
       {open && (
-        <div className={`pop-panel pop-${align}`} data-testid={testid ? `${testid}-panel` : undefined}
+        <div className={`pop-panel sheet pop-${align}`} data-testid={testid ? `${testid}-panel` : undefined}
           onClick={closeOnPick ? (event) => { if ((event.target as HTMLElement).closest("button, a")) setOpen(false); } : undefined}>
           {children}
         </div>

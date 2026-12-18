@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { api } from "../api";
 import { isMine, MineTag } from "../mine";
 import { projectLink } from "../nav";
 import type { Project } from "../types";
 import { formatDate } from "../util";
+import { isPhone } from "../phone";
 
 /**
  * 가정용 TODO 35 U4 — 홈의 **[오늘 한 일 적기]**.
@@ -16,7 +17,12 @@ import { formatDate } from "../util";
  * * 누를 때 받는다 — 홈을 여는 것만으로는 목록을 부르지 않는다.
  * * 밖을 누르거나 Esc 로 닫는다.
  */
-export default function QuickWrite() {
+export default function QuickWrite({ label, className = "", testid = "quick-write" }: {
+  /** 단추 안 — 비우면 홈의 "오늘 한 일 적기". 휴대폰 아래 탭 줄은 그림 + "적기" (가정용 TODO 40) */
+  label?: ReactNode;
+  className?: string;
+  testid?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Project[] | null>(null);
   const [error, setError] = useState("");
@@ -39,8 +45,9 @@ export default function QuickWrite() {
         setItems(rows);
       })
       .catch((err: Error) => setError(err.message));
-    input.current?.focus();
-    const onDown = (event: MouseEvent) => {
+    // 가정용 TODO 40 — 휴대폰에서는 열자마자 자판이 올라와 목록을 가린다. 찾기 칸은 누를 때 잡힌다
+    if (!isPhone()) input.current?.focus();
+    const onDown = (event: Event) => {
       if (!box.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -49,10 +56,10 @@ export default function QuickWrite() {
       setOpen(false);
       button.current?.focus();
     };
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);   // 가정용 TODO 40 — 아이폰은 빈 곳의 mousedown 을 안 보낸다
     document.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
@@ -61,13 +68,14 @@ export default function QuickWrite() {
   const shown = (items ?? []).filter((p) => !needle || p.title.toLowerCase().includes(needle) || p.id.toLowerCase().includes(needle));
 
   return (
-    <div className="quick-write" ref={box} data-write>
-      <button type="button" ref={button} aria-haspopup="true" aria-expanded={open} data-testid="quick-write"
+    <div className={`quick-write ${className}`.trim()} ref={box} data-write>
+      <button type="button" ref={button} aria-haspopup="true" aria-expanded={open} data-testid={testid}
         onClick={() => { setOpen((value) => !value); setFind(""); }}>
-        <PenLine size={16} strokeWidth={2} aria-hidden="true" /> 오늘 한 일 적기
+        {label ?? <><PenLine size={16} strokeWidth={2} aria-hidden="true" /> 오늘 한 일 적기</>}
       </button>
+      {open && <div className="sheet-backdrop" onClick={() => setOpen(false)} />}
       {open && (
-        <div className="quick-write-panel" data-testid="quick-write-panel" role="dialog" aria-label="어느 일에 적을까요">
+        <div className="quick-write-panel sheet" data-testid={`${testid}-panel`} role="dialog" aria-label="어느 일에 적을까요">
           <p className="quick-write-title">어느 일에 적을까요?</p>
           <input ref={input} type="search" placeholder="일 이름 · 번호" aria-label="일 이름 · 번호로 찾기" value={find}
             onChange={(event) => setFind(event.target.value)}
