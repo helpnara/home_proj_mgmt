@@ -2397,13 +2397,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .people-side-empty { padding: var(--sp-5) var(--sp-6); margin: 0; }
 
 /* 인쇄 — 화면은 감추고 A4 한 장에 2 × 2 (자를 선: 엽서 테두리) */
-@media print {
-  @page { size: A4 portrait; margin: 0; }
-}
 /* 294 — 이름 칸은 가장 긴 이름에 맞추고(길면 줄바꿈 — 점 · 숫자가 잘리지 않게) 막대가 줄어든다. 줄 셋이 한 격자라 막대 시작이 맞는다 */
 .ts-line { margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; font-size: var(--fs-xs); color: var(--neutral-700); }
 /* 292 — 떠나면 무엇을 잃나 · 근거의 단단함 · 쓰임 알림 */
-@page ts-land { size: A4 landscape; margin: 10mm; }
 
 /* ── 294 — 높이 통일(전수 측정 뒤). 가로는 글자에 맞게 늘어나되 높이는 두 단만 ─────────────────────────────
    일반 36px — 단추(이름 없는 · ghost · 위험 · 보고 · 확정 · 첨부 · 머리의 주 단추) · 글 칸(글 · 찾기 · 숫자 · 날짜) · 고르기 상자
@@ -2613,34 +2609,6 @@ input.task-box:disabled { cursor: default; }
 .handover-list select { flex: 0 0 auto; max-width: 45%; }
 .handover-dialog textarea { width: 100%; }
 
-/* 359 (C11) — 공통 인쇄 모양: Ctrl+P 로 과제 상세 · 보고 등을 찍을 때 머리 · 메뉴 · 단추 · 알림을 숨긴다.
-   연말 카드(yc-printing) · 팀 역량(ts-printing) 인쇄는 저마다의 모양을 그대로 쓴다. */
-@media print {
-  body:not(.yc-printing):not(.ts-printing) { background: var(--neutral-0); }
-  body:not(.yc-printing):not(.ts-printing) .app-header,
-  body:not(.yc-printing):not(.ts-printing) .toast-stack,
-  body:not(.yc-printing):not(.ts-printing) .toast,
-  body:not(.yc-printing):not(.ts-printing) .bulk-bar,
-  body:not(.yc-printing):not(.ts-printing) .form-actions,
-  body:not(.yc-printing):not(.ts-printing) .md-toolbar,
-  body:not(.yc-printing):not(.ts-printing) .editing-now,
-  body:not(.yc-printing):not(.ts-printing) .filters,
-  body:not(.yc-printing):not(.ts-printing) .detail-actions { display: none !important; }
-  /* 367 — 단추라도 **내용인 것**(보고 이력 줄 · 이름 · 정렬 머리)은 글로 남기고, 동작 단추만 숨긴다.
-     예전(359)에는 단추를 모두 숨겨 보고 이력 7건이 빈 줄로만 찍혔다 */
-  body:not(.yc-printing):not(.ts-printing) button:not(.report-open):not(.linkish):not(.link-button):not(th button) { display: none !important; }
-  body:not(.yc-printing):not(.ts-printing) button.report-open,
-  body:not(.yc-printing):not(.ts-printing) button.linkish,
-  body:not(.yc-printing):not(.ts-printing) button.link-button,
-  body:not(.yc-printing):not(.ts-printing) th button { border: 0; background: none; padding: 0; color: inherit; box-shadow: none; }
-  body:not(.yc-printing):not(.ts-printing) .sort-arrow { display: none; }
-  body:not(.yc-printing):not(.ts-printing) .card { box-shadow: none; break-inside: avoid-page; }
-  body:not(.yc-printing):not(.ts-printing) .entry { break-inside: avoid; }
-  body:not(.yc-printing):not(.ts-printing) .table-scroll { overflow: visible; max-height: none; }
-  body:not(.yc-printing):not(.ts-printing) a { color: inherit; text-decoration: none; }
-  body:not(.yc-printing):not(.ts-printing) main { padding: 0; max-width: none; }
-}
-
 /* 371 — 과제 하나만 되살리기 */
 .restore-project-list { list-style: none; margin: var(--sp-4) 0; padding: 0; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-2); }
 .restore-project-list label { flex-direction: row; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); color: inherit; }
@@ -2683,14 +2651,6 @@ input.task-box:disabled { cursor: default; }
 .wk-box .home-stale li { font-size: var(--fs-sm); }
 .wk-box > p.hint:not(:first-child) { margin: var(--sp-4) 0 0; font-size: var(--fs-xs); }
 
-/* 382 — 인쇄할 때만 보이는 칸(과제 상세의 보고 본문 등) */
-.print-only { display: none; }
-@media print {
-  body:not(.yc-printing):not(.ts-printing) .print-only { display: block; }
-  body:not(.yc-printing):not(.ts-printing) .report-list li { flex-wrap: wrap; break-inside: avoid-page; }
-  .report-print-body { flex: 1 1 100%; border-top: 1px solid var(--border); margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-1); font-size: 10pt; }
-  .report-print-feedback { margin: var(--sp-3) 0 0; }
-}
 
 /* 383 — 일지 끝의 메모 · 답: 본문과 따로, 줄마다 [수정] · [삭제] */
 .memo-thread { list-style: none; margin: var(--sp-5) 0 0; padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3);
@@ -3175,3 +3135,160 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
 .skip-link { position: fixed; top: 8px; left: 8px; z-index: 60; transform: translateY(-200%); }
 .skip-link:focus, .skip-link:focus-visible { transform: none; }
 main:focus { outline: none; }
+
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 36 — 인쇄: 화면을 그대로 찍지 않고 **문서로** 다시 짠다
+   쪽 여백 · 쪽 아래에 화면 이름과 쪽 번호 · 넓은 표가 있는 화면은 가로 용지.
+   조작 칸(메뉴 · 단추 · 거르기 · 탭 · 체크 칸)과 알림 띠는 빼고, 카드 상자는 제목 밑줄이 있는 절로,
+   표는 가는 줄 셋(위 · 머리 아래 · 줄 사이)으로. 글자는 pt 로 한 단계씩.
+   ═════════════════════════════════════════════════════════════════════════════ */
+.print-only { display: none; }
+@page {
+  margin: 16mm 14mm 18mm;
+  @bottom-left { content: "느린 가족"; font: 7.5pt "Pretendard", "Malgun Gothic", sans-serif; color: var(--neutral-600); }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 7.5pt "Pretendard", "Malgun Gothic", sans-serif; color: var(--neutral-600); }
+}
+@page home { @bottom-left { content: "느린 가족 · 홈"; } }
+@page project { @bottom-left { content: "느린 가족 · 우리집일"; } }
+@page reports { @bottom-left { content: "느린 가족 · 정리"; } }
+@page settings { @bottom-left { content: "느린 가족 · 설정"; } }
+@page help { @bottom-left { content: "느린 가족 · 도움말"; } }
+@page search { @bottom-left { content: "느린 가족 · 찾기"; } }
+/* 넓은 표 — 가로 용지 */
+@page list { size: A4 landscape; margin: 14mm 13mm 16mm; @bottom-left { content: "느린 가족 · 우리집일"; } }
+@page roadmap { size: A4 landscape; margin: 14mm 13mm 16mm; @bottom-left { content: "느린 가족 · 로드맵"; } }
+@page history { size: A4 landscape; margin: 14mm 13mm 16mm; @bottom-left { content: "느린 가족 · 정리이력"; } }
+html[data-screen="home"] { page: home; } html[data-screen="project"] { page: project; } html[data-screen="reports"] { page: reports; }
+html[data-screen="settings"] { page: settings; } html[data-screen="help"] { page: help; } html[data-screen="search"] { page: search; }
+html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roadmap; } html[data-screen="history"] { page: history; }
+
+@media print {
+  /* 글자 — 화면의 px 눈금을 종이의 pt 눈금으로 (큰 글씨를 켜 두었어도 종이는 같은 크기) */
+  :root, html.font-large { --fs-xs: 8pt; --fs-sm: 9pt; --fs-md: 10pt; --fs-lg: 12pt; --fs-xl: 14pt; --fs-2xl: 20pt; }
+  html, body { background: var(--neutral-0) !important; }
+  body { font-size: 9.5pt; line-height: 1.55; color: var(--neutral-900); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    orphans: 3; widows: 3; word-break: keep-all; overflow-wrap: anywhere; }
+  .app { display: block !important; min-height: 0 !important; }
+  main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+
+  /* 빼는 것 — 메뉴 · 알림 띠 · 조작 칸 · 쓰는 법을 알려 주는 글 */
+  .app-header, .skip-link, .mode-band, .readonly-band, .author-notice, .toast-stack, .toast, .bulk-bar, .form-actions, .md-toolbar,
+  .editing-now, .filters, .detail-actions, .toolbar, a.back, .col-pick, .history-filters, .candidate-controls, .draft-controls,
+  .timeline-actions, .search-tools, .month-grid-tools, .sort-arrow, .no-print, .screen-only, .page-desc, .button-like, .button-link, .dashboard,
+  .report-peek-actions, .report-peek-caret, .title-icon, .empty-state-action, .empty-action, .empty-art, .entry-actions,
+  .home-year, .home-period, .home-tabs, .home-more, .home-reloading, .home-period-note, .quick-write, .scroll-top, .modal-backdrop { display: none !important; }
+  /* 단추 — 동작 단추는 빼고, **내용인 것**(정리 줄 · 이름 · 일지 제목 · 표 머리 · 지금 고른 탭 · 로드맵 막대)은 남긴다 */
+  button:not(.report-open):not(.report-peek-row):not(.linkish):not(.link-button):not(.entry-fold):not(th button):not(.view-tab.on):not(.rm-bar) { display: none !important; }
+  th button { display: contents !important; }   /* 표 머리의 정렬 단추 — 상자를 없애 글만 남긴다(단추째 두면 다음 쪽에 다시 찍히는 머리줄이 빈다) */
+  button.report-open, button.linkish, button.link-button, button.entry-fold, .view-tab.on {
+    border: 0 !important; background: none !important; padding: 0 !important; margin: 0 !important; color: inherit !important; box-shadow: none !important;
+    height: auto !important; min-height: 0 !important; font: inherit; text-align: left; text-decoration: none !important; }
+  /* 남는 고르기 · 입력 칸은 글처럼 */
+  select, input:not([type="checkbox"]):not([type="radio"]), textarea {
+    border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important;
+    width: auto !important; appearance: none; -webkit-appearance: none; color: inherit; font: inherit; }
+  ::placeholder { color: transparent !important; }
+  a, a *, button, .linkish { color: inherit !important; text-decoration: none !important; }
+
+  /* 머리글 — 무엇을 · 언제 */
+  .print-only { display: block; }
+  span.print-only { display: inline; }
+  .print-head { display: flex !important; justify-content: space-between; align-items: baseline; margin: 0 0 7mm; padding: 0 0 1.8mm;
+    border-bottom: 0.9pt solid var(--neutral-900); font-size: 8pt; color: var(--neutral-700); }
+  .print-head b { font-size: 10pt; font-weight: 700; letter-spacing: 0.06em; color: var(--primary-600); }
+  /* 걸러 본 조건 · 건수 — 제목 바로 아래 한 줄 */
+  .print-note { margin: 0 0 6mm !important; padding: 1.6mm 0 1.6mm 3mm; border-left: 1.8pt solid var(--primary-600); font-size: 9pt; color: var(--neutral-700); }
+  .print-note b { color: var(--neutral-900); font-weight: 600; }
+
+  /* 제목 · 절 — 카드 상자 대신 밑줄 그은 절 제목 */
+  h1 { font-size: var(--fs-2xl) !important; line-height: 1.25; margin: 0 0 3mm !important; letter-spacing: -0.015em; font-weight: 700; }
+  h1, h2, h3, h4, .card-head, .card-title-row, .icon-title, .settings-group-title, .print-section { break-after: avoid; }
+  .page-head { display: block !important; margin: 0 0 3mm !important; padding: 0 !important; border: 0 !important; }
+  .card { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 !important;
+    margin: 0 0 8mm !important; break-inside: avoid; }
+  .card:has(table), .card:has(.entry), .card:has(ol), .card:has(ul), .card:has(.card), .card:has(.markdown) { break-inside: auto; }
+  .card .card { margin: 0 0 5mm !important; }
+  .home-smart { border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+  .home-smart > h2 { margin: 0 0 3mm !important; padding: 0 0 1.4mm; border-bottom: 0.9pt solid var(--neutral-900); font-size: 13pt !important; }
+  .card > h2, .card > .card-head, .card > .card-title-row, .card > .icon-title, .timeline-head {
+    margin: 0 0 3mm !important; padding: 0 0 1.4mm !important; border-bottom: 0.5pt solid var(--neutral-500) !important; }
+  .card h2, .timeline-head h2 { font-size: 12pt !important; font-weight: 700; margin: 0; }
+  .card h3 { font-size: 10.5pt; }
+  /* 설명 글 — 카드 바닥의 띠(화면)는 종이에서 평범한 작은 글 */
+  .hint, p.explain, .card-foot { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important;
+    margin-left: 0 !important; margin-right: 0 !important; color: var(--neutral-700); font-size: 8pt; line-height: 1.5; }
+  .card > :is(p.hint, p.explain, .card-foot):last-child { margin-bottom: 0 !important; }
+  /* 화면에서 높이를 묶어 스크롤하던 상자 — 종이에는 끝까지 */
+  .people-scroll, .renumber-list, .dict-list, .class-values-list, .unregistered-list, .quick-write-list, .retro-text-body.clamped, .edit-before,
+  .restore-project-list, .people-main, .people-panel {
+    max-height: none !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  /* 빈 자리 — 그림 · 단추 없이 한 줄 */
+  .empty-state { display: block !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; text-align: left !important; }
+  .empty-state .empty-title { margin: 0 !important; font-size: 9pt; font-weight: 400; color: var(--neutral-600); }
+  .empty-state .empty-hint { display: none !important; }
+  /* 탭 — 지금 고른 것만, 작은 제목으로 */
+  .view-tabs { border: 0 !important; margin: 0 0 4mm !important; gap: 0 !important; }
+  .view-tab.on { font-size: 11pt !important; font-weight: 700 !important; color: var(--primary-600) !important; }
+
+  /* 표 — 가는 줄 셋(위 · 머리 아래 · 줄 사이), 머리는 쪽마다 다시. 칸 너비는 화면 규칙 그대로(내용에 맞춤) */
+  .table-scroll, .roadmap-scroll, .month-card { overflow: visible !important; max-height: none !important; }
+  table { width: 100% !important; border-collapse: collapse !important; font-size: 8.5pt; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }   /* 합계는 표 끝에 한 번만(쪽마다 다시 찍지 않는다) */
+  tr { break-inside: avoid; }
+  th, td { position: static !important; padding: 1.4mm 1.6mm !important; overflow: visible !important; text-overflow: clip !important;
+    background: none !important; box-shadow: none !important; border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; border-bottom: 0.3pt solid var(--neutral-300) !important; }
+  thead th { border-top: 0.9pt solid var(--neutral-900) !important; border-bottom: 0.5pt solid var(--neutral-900) !important; font-weight: 600; color: var(--neutral-900); }
+  tfoot td, tfoot th { border-top: 0.9pt solid var(--neutral-900) !important; border-bottom: 0.9pt solid var(--neutral-900) !important; font-weight: 600; }
+  /* 고르는 칸(체크) — 칸째 지우면 합계 줄의 칸 수가 어긋나므로 너비만 없앤다 */
+  .pick-col { width: 0 !important; min-width: 0 !important; max-width: 0 !important; padding: 0 !important; font-size: 0 !important; overflow: hidden !important; }
+  .pick-col > * { display: none !important; }
+  .card-intro .card-intro-text.clamped { display: block !important; overflow: visible !important; }
+
+  /* 진행일지 — 상자 대신 줄로 가르고, 날짜 · 쓴 사람 · 제목 · 본문 순으로 */
+  .entry { break-inside: avoid; margin: 0 !important; padding: 3mm 0 !important; border-bottom: 0.3pt solid var(--neutral-300) !important; opacity: 1 !important; }
+  .entry-head { cursor: auto; }
+  .entry-head h3 { margin: 0.8mm 2mm 1mm 0 !important; font-size: 10.5pt !important; font-weight: 700 !important; }
+  .entry-date { font-size: 8.5pt; color: var(--neutral-700); }
+  .entry .markdown { font-size: 9.5pt; }
+  .entry-files { border-top: 0 !important; padding-top: 0 !important; margin-top: 1.5mm !important; font-size: 8pt; }
+  .markdown img { max-height: 70mm; break-inside: avoid; }
+  .markdown pre, .markdown blockquote, .markdown table { break-inside: avoid; }
+
+  /* 정리 목록(정리이력 · 일 상세) — 상자 대신 줄, 펼쳐 둔 본문은 끝까지 */
+  .history-list { gap: 0 !important; margin: 0 !important; }
+  .history-list > li { box-shadow: none !important; background: none !important; break-inside: avoid; }
+  .report-peek-row, .history-list .history-row { display: flex !important; width: 100%; gap: 4mm; border: 0 !important; border-bottom: 0.3pt solid var(--neutral-300) !important;
+    border-radius: 0 !important; background: none !important; padding: 1.8mm 0 !important; box-shadow: none !important; color: inherit; }
+  .history-excerpt { white-space: normal !important; overflow: visible !important; }
+  .report-peek-body { border: 0 !important; border-left: 1.5pt solid var(--neutral-400) !important; border-radius: 0 !important; padding: 2mm 0 2mm 4mm !important; margin: 0 0 2mm; }
+  .report-peek-body .markdown, .markdown { max-height: none !important; overflow: visible !important; }
+  /* 일 상세의 정리 목록 — 화면에서는 제목만, 종이에는 본문까지 (382 · 383) */
+  .report-list li { flex-wrap: wrap; break-inside: avoid-page; }
+  .report-print-body { flex: 1 1 100%; margin-top: 1.5mm; padding: 1.5mm 0 0 4mm; border-left: 1.5pt solid var(--neutral-400); font-size: 9.5pt; }
+  .report-print-feedback { margin-top: 1.5mm; font-size: 9pt; color: var(--neutral-700); }
+
+  .print-section { margin: 6mm 0 2mm; padding: 0 0 1.4mm; border-bottom: 0.5pt solid var(--neutral-500); font-size: 12pt; font-weight: 700; }
+
+  /* 그래프 — 색 그대로, 한 덩어리로 */
+  .spent-chart, .share-list, .home-stat, .wk-box, .year-trend, .home-compare { break-inside: avoid; }
+
+  /* 설정 · 도움말 — 두 단 격자를 한 단 문서로, 본문은 읽는 크기로 */
+  .settings-grid { display: block !important; }
+  .settings-group { margin-top: 7mm !important; }
+  .settings-group-title { margin: 0 0 3mm !important; padding: 0 0 1.4mm; border-bottom: 0.9pt solid var(--neutral-900); font-size: 13pt !important; }
+  .help .card { margin: 0 0 5mm !important; break-inside: auto; }
+  .help .card > h3, .help .card > h2 { border: 0 !important; padding: 0 !important; margin: 0 0 1.5mm !important; font-size: 11pt !important; }
+  .help .hint, .help li { font-size: 9.5pt; line-height: 1.6; color: var(--neutral-900); }
+  .help p.hint { margin: 0 0 2mm !important; }
+
+  /* 로드맵 — 이름은 왼쪽 칸에(막대 안팎의 글은 화면 너비로 자리를 잡은 것이라 뺀다), 줄기는 쪽에서 갈리지 않게 */
+  .roadmap { --rm-label: 84mm !important; }
+  .roadmap-grid { min-width: 0 !important; border: 0 !important; }
+  .rm-labels { position: static !important; background: none !important; }
+  .rm-print-title { flex: 1 1 auto; min-width: 0; margin-left: 2mm; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8pt; color: var(--neutral-900); }
+  .rm-bar > span, .rm-preds { display: none !important; }
+  .rm-lineage { break-inside: avoid; }
+}

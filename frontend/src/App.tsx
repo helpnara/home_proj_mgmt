@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyServerLimits } from "./inputRules";
 import { api } from "./api";
@@ -171,6 +172,11 @@ export default function App() {
     // 아래에서 맨 위로 올려 놓아도 곧바로 원래 자리로 되돌려 놓는다.
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
   }, []);
+
+  // 가정용 TODO 36 — 인쇄 모양은 화면마다 다르다(넓은 표는 가로 용지 · 쪽 아래에 화면 이름). CSS 가 고르게 이름을 알려 준다
+  useEffect(() => {
+    document.documentElement.dataset.screen = route.name;
+  }, [route.name]);
 
   useEffect(() => {
     if (!targeted) window.scrollTo(0, 0);
@@ -479,6 +485,7 @@ export default function App() {
         </div>
       )}
       <main tabIndex={-1}>
+        <PrintHead />
         {/* 화면 하나가 그리다 멈춰도 메뉴는 살아 있게 (TODO 166) */}
         <ErrorBoundary resetKey={screenKey}>
         {route.name === "project" && (
@@ -517,6 +524,24 @@ export default function App() {
       <Toast />
       {/* 화면마다 따로 두지 않는다 — 요청의 핵심이 "어디서나 같은 자리"다. */}
       <ScrollTop />
+    </div>
+  );
+}
+
+
+/** 가정용 TODO 36 — 인쇄할 때만 보이는 머리글: 무엇을 · 언제 찍었는지. 날짜는 인쇄하는 순간의 것 */
+function PrintHead() {
+  const [stamp, setStamp] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => flushSync(() => setStamp(new Date()));
+    window.addEventListener("beforeprint", refresh);
+    return () => window.removeEventListener("beforeprint", refresh);
+  }, []);
+  const day = `${stamp.getFullYear()}년 ${stamp.getMonth() + 1}월 ${stamp.getDate()}일`;
+  return (
+    <div className="print-only print-head" data-testid="print-head" aria-hidden="true">
+      <b>느린 가족</b>
+      <span>{day} 인쇄</span>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { changeLinkParams, loadSeen, saveSeen } from "./EditChanges";
 import { getMe, isManager, isMember } from "../me";
 import { isReadonly } from "../readonly";
 import LeftTag from "./LeftTag";
+import { usePrinting } from "../usePrinting";
 
 /** 기준 연도 옆의 기간 (TODO 110). 서버 home.py 의 PERIODS 와 같은 열쇠다. */
 const PERIODS: [string, string][] = [
@@ -126,7 +127,7 @@ function usedStatuses(meta: Meta, rows: { by_status: Record<string, number> }[])
 function HiddenColumns({ names }: { names: string[] }) {
   if (names.length === 0) return null;
   return (
-    <p className="hint hidden-cols">
+    <p className="hint hidden-cols screen-only">
       숨긴 열: {names.join(" · ")} — 이 표에서 모두 비어 있습니다. [표 복사]에는 들어갑니다.
     </p>
   );
@@ -193,6 +194,7 @@ function SliceTable({
   more?: ReactNode;
 }) {
   const [all, setAll] = useState(false);
+  const printing = usePrinting();   // 가정용 TODO 36 — 종이에는 접어 둔 줄까지
   if (rows.length === 0) return null;
   const statuses = usedStatuses(meta, rows);
   const showExpected = rows.some((item) => item.effect_expected);
@@ -202,7 +204,7 @@ function SliceTable({
     ...(showExpected ? [] : ["예산"]),
     ...(showVerified ? [] : ["쓴 돈"]),
   ];
-  const shown = all ? rows : rows.slice(0, SLICE_LIMIT);
+  const shown = all || printing ? rows : rows.slice(0, SLICE_LIMIT);
   // 서버가 거르기 조건을 함께 주면 그것을 쓴다 (성격별·분류별의 *미지정* 줄은 조건이 둘이다 — TODO 136).
   // 세는 곳과 거르는 곳이 같아야 한다 (DESIGN 5.8).
   const link = (item: HomeSlice & { filter?: Record<string, string> }, status?: string) =>
@@ -381,7 +383,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const [retroDue, setRetroDue] = useState<RetroDue["items"]>([]);
   // [할 일] 목록 펼침 (TODO 249 ④) — 목록마다 따로
   const [openLists, setOpenLists] = useState<Record<string, boolean>>({});
-  const lines = <T,>(key: string, items: T[]) => (openLists[key] ? items : items.slice(0, TODO_LINES));
+  // 가정용 TODO 36 — 인쇄할 때는 접어 둔 "나머지 N건"까지 다 찍는다
+  const printing = usePrinting();
+  const lines = <T,>(key: string, items: T[]) => (openLists[key] || printing ? items : items.slice(0, TODO_LINES));
   const more = (key: string, total: number, unit?: string) => (
     <MoreLines rest={total - TODO_LINES} open={Boolean(openLists[key])} unit={unit} onToggle={() => setOpenLists((now) => ({ ...now, [key]: !now[key] }))} />
   );
@@ -1546,6 +1550,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {reloading && <span className="hint home-reloading" role="status">불러오는 중…</span>}
       </div>
 
+      {/* 가정용 TODO 36 — 종이에는 탭 · 고르기 상자 대신 "무엇을 찍은 것인지" 한 줄 */}
+      <p className="print-only print-note" data-testid="print-note">
+        <b>{tab === "status" ? "가족 현황" : "할 일"}</b>
+        {" · "}{year === ALL_YEARS ? "연도 전체" : `${year}년`}
+        {tab === "status" && data.period ? ` · ${PERIODS.find(([key]) => key === data.period)?.[1] ?? ""}` : ""}
+      </p>
       {/* 화면 안 탭 (TODO 232 ①) — 매일 보는 것과 정리 때 보는 것을 가른다 */}
       <ViewTabs
         label="홈 보기"

@@ -242,6 +242,20 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 가정용 TODO 28 (기업용 454) — 내 일(담당 · 참여) 수는 늘 보이고, [내 일만]을 누를 때만 좁힌다
   const mineCount = allRows.filter((project) => isMine(project.id)).length;
   const rows = filters.mine ? allRows.filter((project) => isMine(project.id)) : allRows;
+  const printConditions = [
+    filters.year === "all" ? "연도 전체" : `${filters.year}년`,
+    filters.status && `상태 ${meta.statuses.find((status) => status.key === filters.status)?.label ?? filters.status}`,
+    filters.type && `속성 ${meta.types.find((type) => type.key === filters.type)?.label ?? filters.type}`,
+    filters.nature && `성격 ${filters.nature}`,
+    filters.group && `그룹 ${filters.group}`,
+    filters.tag && `태그 ${filters.tag}`,
+    filters.owner && `담당자 ${filters.owner}`,
+    filters.partner && `함께하는 곳 ${filters.partner}`,
+    filters.due && (filters.due === "overdue" ? "날짜가 지난 일" : `마감 ${filters.due}일 이내`),
+    filters.new && "새로 시작한 일만",
+    filters.find && `찾기 “${filters.find}”`,
+    filters.mine && "내 일만",
+  ].filter(Boolean) as string[];
   const visibleIds = rows.slice(0, shown).map((project) => project.id);   // 353 — [모두 고르기]는 보이는 줄만
   const effectRows =
     filters.year === ALL_YEARS ? rows : rows.filter((p) => !p.effect_year || p.effect_year === filters.year);
@@ -275,6 +289,10 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
         {/* 화면의 주 단추는 머리줄 오른쪽 (TODO 308) */}
         <button onClick={() => setCreating(true)}>새 일 추가</button>
       </div>
+      {/* 가정용 TODO 36 — 인쇄에는 거르기 줄 대신 **걸러 본 조건 한 줄** */}
+      <p className="print-only print-note" data-testid="print-note">
+        <b>조건</b> {printConditions.join(" · ")} — {rows.length > shown ? `일 ${rows.length}건 가운데 ${shown}건` : `일 ${rows.length}건`}
+      </p>
       <Dashboard
         refreshKey={refreshKey}
         filters={filters}
@@ -570,7 +588,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           ) : (
             <>반복 일의 <b>끝난 지난 회차 {pastRounds.length}건</b>은 숨겼습니다 — 일의 머리의 단계 흐름 · 로드맵에서도 봅니다. </>
           )}
-          <button type="button" className="link-button" onClick={() => setAllRounds((now) => !now)}>
+          <button type="button" className="link-button screen-only" onClick={() => setAllRounds((now) => !now)}>
             {allRounds ? "지난 회차 숨기기" : "지난 회차 보기"}
           </button>
         </p>

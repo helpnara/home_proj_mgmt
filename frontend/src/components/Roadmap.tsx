@@ -326,7 +326,7 @@ export default function Roadmap({ meta, query }: Props) {
                 <i className="rm-today-swatch" />
                 오늘
               </span>
-              <span className="legend-item rm-hover-hint">막대에 마우스를 올리면 앞 · 뒤 일이 이어집니다</span>
+              <span className="legend-item rm-hover-hint screen-only">막대에 마우스를 올리면 앞 · 뒤 일이 이어집니다</span>
             </span>
           </div>
 
@@ -565,6 +565,8 @@ function LineageBlock({
                   <a className="rm-name" href={projectLink(item.id)} title={`${item.id} ${item.title ?? ""}`}>
                     {item.id}
                   </a>
+                  {/* 가정용 TODO 36 — 인쇄에서는 이름을 여기에(막대의 글은 화면 너비로 자리를 잡은 것이라 종이에서는 잘린다) */}
+                  <span className="print-only rm-print-title">{item.title ?? ""}</span>
                   <MineTag id={item.id} />
                   {/* 한 단계에 여럿인 줄기만 — 누가 누구를 이었는지 글자로 (TODO 180) */}
                   {branching && item.predecessors.length > 0 && (

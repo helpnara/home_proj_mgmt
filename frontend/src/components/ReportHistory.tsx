@@ -118,6 +118,15 @@ export default function ReportHistory({ meta, query }: Props) {
   // 둘이면 어느 쪽이 이기는지 매번 헷갈린다 (TODO 79).
   const gridYear = (from || to || "").slice(0, 4) || String(new Date().getFullYear());
 
+  const printConditions = [
+    audience && `받는 사람 ${audience}`,
+    (from || to) && `기간 ${from ? formatDate(from) : "처음"} ~ ${to ? formatDate(to) : "지금"}`,
+    q && `검색어 “${q}”`,
+    state && (state === "frozen" ? "확정한 정리만" : "작성 중인 정리만"),
+    feedback && "답하지 않은 부탁만",
+    mineOnly && "내 일만",
+  ].filter(Boolean) as string[];
+
   return (
     <section className="report-history">
       {/* 홈에서 왔으면 돌아갈 길을 그린다 (TODO 128). 메뉴로 왔으면 그리지 않는다 —
@@ -131,7 +140,12 @@ export default function ReportHistory({ meta, query }: Props) {
         <h1>정리이력</h1>
         <p className="hint page-desc">일을 가로질러 지난 정리를 찾습니다 — 받는 사람·기간·검색어. 일 × 월 표에서 조건에 맞는 정리가 붉게 섭니다.</p>
       </div>
-      <div className="card">
+      {/* 가정용 TODO 36 — 인쇄에는 거르는 칸 대신 **걸러 본 조건 한 줄** */}
+      <p className="print-only print-note" data-testid="print-note">
+        {printConditions.length > 0 && <><b>조건</b> {printConditions.join(" · ")} — </>}
+        {items ? (total !== null && total > items.length ? `정리 ${total}건 가운데 최근 ${items.length}건` : `정리 ${items.length}건`) : ""}
+      </p>
+      <div className="card screen-only">
         <div className="card-head">
           <h2><TitleIcon icon={Search} />찾을 조건</h2>
           {items && (
@@ -262,6 +276,7 @@ export default function ReportHistory({ meta, query }: Props) {
         </div>
       )}
 
+      {items && items.length > 0 && <h2 className="print-only print-section">정리 목록</h2>}
       <ol className="history-list">
         {items?.map((item) => (
           <li key={item.id} className={[item.frozen ? "frozen" : "draft", mineClass(item.project_id)].filter(Boolean).join(" ")}>

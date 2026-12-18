@@ -5633,6 +5633,72 @@ async function main() {
     expect(await page.locator(".home-week .wk-col-title").count() >= 1, "단 이름");
   });
 
+  await check("가정용 36 — 인쇄 모양: 쪽 여백 · 머리글 · 조작 칸 빼기 · 가로 용지 · 접어 둔 것 펼치기", async () => {
+    const boxes = async () => {
+      // 쪽 크기는 PDF 에 적힌 용지 상자로 읽는다 — [가로, 세로] (pt)
+      const bytes = (await page.pdf({ preferCSSPageSize: true, printBackground: true, format: "A4" })).toString("latin1");
+      return [...bytes.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    };
+    const made = await api.post("/api/projects", { title: "인쇄 시험 일", status: "in_progress" });
+    try {
+      for (let i = 1; i <= 7; i += 1) await api.post(`/api/projects/${made.id}/entries`, { date: `2026-10-${String(i).padStart(2, "0")}`, title: `인쇄 일지 ${i}`, body: `본문 ${i}` });
+      // ① 정리이력 — 가로 용지 · 머리글 · 조건 한 줄 · 거르기 카드는 빠지고 정리 줄은 남는다
+      await go("#/history");
+      await page.locator(".history-list li, [data-testid=empty-state]").first().waitFor({ timeout: 8000 });
+      equal(await page.evaluate(() => document.documentElement.dataset.screen), "history", "화면 이름표");
+      expect(!(await page.locator("[data-testid=print-head]").isVisible()), "화면에서는 인쇄 머리글이 숨어 있다");
+      await page.emulateMedia({ media: "print" });
+      expect(await page.locator("[data-testid=print-head]").isVisible(), "인쇄 머리글");
+      expect((await page.locator("[data-testid=print-head]").innerText()).includes("느린 가족"), "머리글의 이름");
+      expect(await page.locator("[data-testid=print-note]").isVisible(), "조건 한 줄");
+      expect(!(await page.locator(".app-header").isVisible()), "메뉴는 빠진다");
+      expect(!(await page.locator(".history-filters").first().isVisible()), "거르기 칸은 빠진다");
+      if (await page.locator(".history-list .report-peek-row").count()) expect(await page.locator(".history-list .report-peek-row").first().isVisible(), "정리 줄은 남는다");
+      // 표가 종이 밖으로 나가지 않는다 — 본문보다 넓은 것이 없어야 한다
+      const wide = await page.evaluate(() => {
+        const main = document.querySelector("main").getBoundingClientRect();
+        return [...document.querySelectorAll("main table, main p")].filter((el) => { const r = el.getBoundingClientRect(); return r.width && (r.left < main.left - 1 || r.right > main.right + 1); }).length;
+      });
+      equal(wide, 0, "본문 밖으로 나간 표 · 글");
+      const land = await boxes();
+      expect(land.length >= 1 && land.every(([w, h]) => w > h), `정리이력은 가로 용지: ${JSON.stringify(land)}`);
+      await page.emulateMedia({ media: "screen" });
+      // ② 우리집일 — 가로 용지 · 걸러 본 조건
+      await go("#/projects");
+      await page.locator("table.grid tbody tr").first().waitFor({ timeout: 8000 });
+      await page.emulateMedia({ media: "print" });
+      expect((await page.locator("[data-testid=print-note]").innerText()).includes("일"), "우리집일의 조건 줄");
+      expect(!(await page.locator(".toolbar").first().isVisible()), "도구 줄은 빠진다");
+      expect((await boxes()).every(([w, h]) => w > h), "우리집일은 가로 용지");
+      await page.emulateMedia({ media: "screen" });
+      // ③ 일 상세 — 세로 용지 · 일지 제목이 남고 · 접어 둔 옛 일지가 인쇄 때 펼쳐진다
+      await go(`#/projects/${made.id}`);
+      await page.locator("li.entry").first().waitFor({ timeout: 8000 });
+      expect(await page.locator("li.entry.collapsed").count() >= 2, "화면에서는 옛 일지가 접혀 있다");
+      await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+      equal(await page.locator("li.entry.collapsed").count(), 0, "인쇄 때는 모두 펼친다");
+      await page.emulateMedia({ media: "print" });
+      expect(await page.locator("li.entry .entry-fold").first().isVisible(), "일지 제목이 남는다");
+      expect(!(await page.locator(".detail-actions").first().isVisible()), "동작 단추는 빠진다");
+      const tall = await boxes();
+      expect(tall.length >= 1 && tall.every(([w, h]) => h > w), `일 상세는 세로 용지: ${JSON.stringify(tall)}`);
+      await page.emulateMedia({ media: "screen" });
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+      await page.waitForTimeout(300);
+      expect(await page.locator("li.entry.collapsed").count() >= 2, "인쇄가 끝나면 다시 접힌다");
+      // ④ 홈 — 탭 · 연도 고르기 대신 한 줄
+      await go("#/");
+      await page.locator(".home-tabs").waitFor({ timeout: 8000 });
+      await page.emulateMedia({ media: "print" });
+      expect((await page.locator("[data-testid=print-note]").innerText()).includes("할 일"), "홈의 한 줄");
+      expect(!(await page.locator(".home-tabs").isVisible()), "탭은 빠진다");
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+      await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+  });
+
   await check("382 · 383 — 인쇄 때 정리 본문을 펼친다 · 메모 줄마다 [수정] · [삭제]", async () => {
     // 382 — 정리 본문은 화면에서는 숨고, 인쇄 때만 보인다
     const report = (await api.get("/api/reports?state=frozen"))[0];
