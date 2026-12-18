@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import Request, APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from ..deps import get_db
@@ -43,7 +43,13 @@ def version_content(path: str = Query(..., min_length=1), stamp: str = Query(...
 
 
 @router.post("/restore")
-def restore_version(payload: RestoreRequest, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+def restore_version(payload: RestoreRequest, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    # 가정용 TODO 38 — 구성원은 자기가 쓴 일지 · 담당인 일의 문서만 되돌린다
+    from .. import permissions, who
+
+    user = who.of(request)
+    if user.role == who.FAMILY and (denied := permissions.family_owns_path(conn, user.name, payload.path)):
+        raise HTTPException(status_code=403, detail=denied)
     try:
         return svc.restore(conn, payload.path, payload.stamp)
     except svc.VersionError as exc:

@@ -87,7 +87,7 @@ export default function Login() {
         <button type="submit" disabled={busy || !name || !password}>
           {busy ? "들어가는 중…" : "로그인"}
         </button>
-        <p className="hint login-foot">비밀번호를 잊었으면 관리자에게 새로 정해 달라고 하세요. 30일 동안 로그인이 유지됩니다.</p>
+        <p className="hint login-foot">비밀번호를 잊었으면 대표나 관리자에게 새로 정해 달라고 하세요. 30일 동안 로그인이 유지됩니다.</p>
       </form>
     </div>
   );

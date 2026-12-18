@@ -611,18 +611,22 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             edited.add(id);
             out.push({ key: `m${id}${item.at}`, long: Boolean(entry), text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침</>, item });
           }
-          const answered = new Set<number>();
-          for (const item of items) {
-            if (item.action !== "메모에 답") continue;
-            const entry = (item.entries ?? [])[0];
-            const id = entry?.id ?? item.entry_id ?? -1;
-            if (answered.has(id)) continue;
-            answered.add(id);
-            out.push({ key: `r${id}${item.at}`, text: <>{entry ? <b>「{entry.title || "제목 없음"}」 </b> : null}메모에 답함</>, item });
+          // 일지 하나에 한 일(메모 · 답 · 할 일 체크) — 일지 제목과 함께, 같은 일지는 한 번만 (가정용 TODO 38: 메모 남기기 · 할 일 체크)
+          for (const [action, tail, mark] of [["메모 남기기", "에 메모 남김", "c"], ["메모에 답", "메모에 답함", "r"], ["할 일 체크", "할 일 체크", "t"]] as const) {
+            const seen = new Set<number>();
+            for (const item of items) {
+              if (item.action !== action) continue;
+              const entry = (item.entries ?? [])[0];
+              const id = entry?.id ?? item.entry_id ?? -1;
+              if (seen.has(id)) continue;
+              seen.add(id);
+              const title = entry ? <b>「{entry.title || "제목 없음"}」</b> : null;
+              out.push({ key: `${mark}${id}${item.at}`, text: action === "메모 남기기" ? <>{title ?? "일지"}{tail}</> : <>{title}{title ? " " : ""}{tail}</>, item });
+            }
           }
           const files = items.filter((item) => item.action === "첨부 추가" || item.action === "첨부 올리기");
           if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림</>, item: files[0] });
-          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "첨부 추가", "첨부 올리기"]);
+          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "메모 남기기", "할 일 체크", "첨부 추가", "첨부 올리기"]);
           for (const action of new Set(items.filter((item) => !known.has(item.action)).map((item) => item.action))) {
             out.push({ key: action, text: <>{SHORT[action] ?? action}</>, item: items.find((item) => item.action === action)! });
           }

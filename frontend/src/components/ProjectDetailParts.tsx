@@ -89,7 +89,7 @@ export async function cleanupOrphans(projectId: string): Promise<{ moved: number
 }
 
 /** 마크다운 본문 — 변환은 글이 바뀔 때만 (TODO 212). 개요를 치거나 이 일에서 찾을 때 기록 100건을 매번 다시 바꾸지 않게. */
-export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTask }: { text: string; base?: string; onToggleTask?: (next: string) => Promise<unknown> }) {
+export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTask }: { text: string; base?: string; onToggleTask?: (next: string, line: number) => Promise<unknown> }) {
   const tasks = Boolean(onToggleTask);
   // 325 — 저장하고 다시 읽는 동안은 다른 체크박스를 받지 않는다. 받으면 아직 옛 글로 계산해 앞의 체크를 되돌리거나
   // 옛 수정 시각을 보내 내 저장에 내가 걸렸다(빠르게 두 번 누를 때)
@@ -102,10 +102,11 @@ export const MarkdownBody = memo(function MarkdownBody({ text, base, onToggleTas
         const box = (event.target as HTMLElement).closest("input.task-box") as HTMLInputElement | null;
         if (!box) return;
         if (busy.current) { event.preventDefault(); return; }
-        const next = toggleTask(text, Number(box.dataset.taskLine));
+        const line = Number(box.dataset.taskLine);
+        const next = toggleTask(text, line);
         if (next === null) { event.preventDefault(); return; }
         busy.current = true;
-        void onToggleTask(next).finally(() => { busy.current = false; });
+        void onToggleTask(next, line).finally(() => { busy.current = false; });
       } : undefined} />
   );
 });
@@ -130,13 +131,6 @@ export function jumpTo(id: string) {
   const header = document.querySelector(".app-header") as HTMLElement | null;
   const top = target.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12;
   window.scrollTo({ top, behavior: "smooth" });
-}
-
-/** 370 — 일지 본문의 메모 · 답 줄 중 마지막이 메모면 답할 것이 남았다(서버 entry_memos.waiting 과 같은 규칙) */
-export function hasWaitingMemo(body: string | null | undefined): boolean {
-  const marks = (body ?? "").split("\n").map((line) => line.trim())
-    .filter((line) => line.startsWith("> 💬 **메모**") || line.startsWith("> 💬 **팀장 메모**") || line.startsWith("> ↳ **답**"));  // 가정용 TODO 21 — 옛 표식도
-  return marks.length > 0 && marks[marks.length - 1].startsWith("> 💬");
 }
 
 /** 383 — 일지 본문을 "본문" 과 끝의 메모 · 답 덩어리로 나눈다. 메모 줄이 본문 중간에 섞여 있으면 나누지 않는다(그대로 그림) */

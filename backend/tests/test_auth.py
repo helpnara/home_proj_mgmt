@@ -122,11 +122,14 @@ def test_family_member_edits_work_but_not_settings(home):
     assert _login(kid, "아이", "kid-1234").json()["role"] == "family"
     me = kid.get("/api/me").json()
     assert me["role"] == "family" and me["name"] == "아이"
-    # 남의 과제도 고친다(가족은 같이 한다)
+    # 가정용 TODO 38 — 어느 일에나 새 일지를 쓰지만, 남이 담당인 일의 개요 · 상태는 못 고친다
     made = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "실리콘 사 옴"})
     assert made.status_code == 201 and made.json()["author"] == "아이"
-    assert kid.patch(f"/api/projects/{home['project']}", json={"status": "on_hold"}).status_code == 200
-    assert kid.post("/api/projects", json={"title": "숙제 정리", "status": "planned"}).status_code in (200, 201)
+    assert kid.patch(f"/api/projects/{home['project']}", json={"status": "on_hold"}).status_code == 403
+    # 새 일은 만든다 — 만든 사람이 담당에 든다(그래야 자기가 만든 일을 고친다)
+    mine = kid.post("/api/projects", json={"title": "숙제 정리", "status": "planned"})
+    assert mine.status_code in (200, 201) and "아이" in mine.json()["owners"]
+    assert kid.patch(f"/api/projects/{mine.json()['id']}", json={"status": "in_progress"}).status_code == 200
     # 설정 · 가족 구성원 · 백업 · 업데이트는 관리자만
     assert kid.get("/api/settings").status_code == 200       # 읽기는 된다(화면이 쓰는 기본값)
     assert kid.put("/api/settings", json={"author": "아이"}).status_code == 403
@@ -309,3 +312,97 @@ def test_family_news_carries_entry_titles_and_new_projects(home):
     # 서버 PC 가 만든 과제는 소식에 들지 않는다
     mine = server.post("/api/projects", json={"title": "서버 PC 에서 만든 과제"}).json()["id"]
     assert all(item["project_id"] != mine for item in server.get("/api/edits/recent").json()["items"])
+
+
+# ── 가정용 TODO 38 — 자격별 권한 · 메모는 게시판 댓글처럼 ─────────────────────────
+def test_family_member_changes_only_own_writing(home):
+    """구성원은 본인이 쓴 일지 · 메모 · 첨부와 담당인 일만 고친다. 대표(로그인)와 관리자(서버 PC)는 모두."""
+    import io
+
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    _login(mom, "엄마", "mom-1234"); _login(kid, "아이", "kid-1234")
+    pid = home["project"]                       # 담당: 엄마
+    dads = server.post(f"/api/projects/{pid}/entries", json={"title": "아빠 일지", "body": "- [ ] 실리콘 사기\n- [ ] 환풍기 닦기"}).json()
+    kids = kid.post(f"/api/projects/{pid}/entries", json={"title": "아이 일지", "body": "내가 씀"}).json()
+    # 남이 쓴 일지 — 고치기 · 지우기 · 옮기기 · 첨부 모두 403 (까닭은 한국어)
+    denied = kid.patch(f"/api/entries/{dads['id']}", json={"title": "몰래"})
+    assert denied.status_code == 403 and "본인이 쓴 것만" in denied.json()["detail"]
+    assert kid.delete(f"/api/entries/{dads['id']}").status_code == 403
+    assert kid.post(f"/api/entries/{dads['id']}/move", json={"project_id": pid}).status_code == 403
+    files = {"file": ("a.txt", io.BytesIO(b"x"), "text/plain")}
+    assert kid.post(f"/api/entries/{dads['id']}/attachments", files=files).status_code == 403
+    # 자기가 쓴 일지 — 고치고 첨부를 붙이고 지운다
+    assert kid.patch(f"/api/entries/{kids['id']}", json={"title": "아이 일지 고침"}).status_code == 200
+    up = kid.post(f"/api/entries/{kids['id']}/attachments", files={"file": ("a.txt", io.BytesIO(b"x"), "text/plain")})
+    assert up.status_code == 201
+    # 남의 일지에 붙은 첨부는 못 지우고, 자기 것은 지운다
+    dads_file = server.post(f"/api/entries/{dads['id']}/attachments", files={"file": ("b.txt", io.BytesIO(b"y"), "text/plain")}).json()
+    assert kid.delete(f"/api/attachments/{dads_file['id']}").status_code == 403
+    assert kid.delete(f"/api/attachments/{up.json()['id']}").status_code == 204
+    # 담당이 아닌 일 — 개요 · 정리 · 일의 첨부 403, 일 지우기 · 여러 개 한꺼번에 · 되살리기는 대표 · 관리자만
+    assert "담당인 일만" in kid.patch(f"/api/projects/{pid}", json={"summary": "몰래"}).json()["detail"]
+    assert kid.post(f"/api/projects/{pid}/reports/draft", json={}).status_code == 403
+    assert kid.post(f"/api/projects/{pid}/attachments", files=files).status_code == 403
+    for call in (kid.post(f"/api/projects/{pid}/archive"), kid.post("/api/projects/bulk", json={"ids": [pid], "changes": {}}),
+                 kid.post("/api/trash/x/restore"), kid.post("/api/versions/restore", json={"path": "없는 폴더/a.md", "stamp": "b"})):
+        assert call.status_code == 403 and "대표 · 관리자만" in call.json()["detail"]
+    # 이전 버전으로 되돌리기 — 남이 쓴 일지 · 담당이 아닌 일의 개요는 403, 자기 일지는 길이 열린다(없는 판이라 404)
+    folder = server.get(f"/api/projects/{pid}").json()["dir_name"]
+    rels = {row["id"]: row["rel_path"] for row in server.get(f"/api/projects/{pid}/entries").json()}
+    assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/{rels[dads['id']]}", "stamp": "x"}).status_code == 403
+    assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/project.md", "stamp": "x"}).status_code == 403
+    assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/{rels[kids['id']]}", "stamp": "x"}).status_code == 404
+    # 할 일 체크는 남이 쓴 일지여도 된다 — 글은 그대로, [ ] 만 [x] 로. 화면이 본 줄과 다르면 409
+    checked = kid.post(f"/api/entries/{dads['id']}/task", json={"line": 0, "checked": True, "expect": "- [ ] 실리콘 사기"})
+    assert checked.status_code == 200 and checked.json()["body"].startswith("- [x] 실리콘 사기\n- [ ] 환풍기 닦기")
+    assert kid.post(f"/api/entries/{dads['id']}/task", json={"line": 1, "checked": True, "expect": "- [ ] 다른 글"}).status_code == 409
+    assert kid.post(f"/api/entries/{dads['id']}/task", json={"line": 9, "checked": True}).status_code == 409
+    # 대표(로그인한 엄마)와 관리자(서버 PC)는 남의 것도 모두 고친다
+    assert mom.patch(f"/api/entries/{dads['id']}", json={"title": "엄마가 고침"}).status_code == 200
+    assert mom.patch(f"/api/entries/{kids['id']}", json={"title": "엄마가 고침 2"}).status_code == 200
+    assert server.delete(f"/api/entries/{kids['id']}").status_code == 204
+    # 담당이 되면 그 일의 개요 · 정리를 고친다
+    assert server.patch(f"/api/projects/{pid}", json={"owners": ["엄마", "아이"]}).status_code == 200
+    assert kid.patch(f"/api/projects/{pid}", json={"summary": "이제 됨"}).status_code == 200
+    assert kid.post(f"/api/projects/{pid}/reports/draft", json={}).status_code == 201
+
+
+def test_memos_are_threaded_like_board_comments(home):
+    """메모가 여럿이어도 메모마다 답이 달린다 — 답은 자기가 답한 메모 바로 아래. 구성원은 자기가 쓴 줄만 고치고 지운다."""
+    server, mom, kid = home["server"], home["mom"], home["kid"]
+    _login(mom, "엄마", "mom-1234"); _login(kid, "아이", "kid-1234")
+    entry = kid.post(f"/api/projects/{home['project']}/entries", json={"title": "숙소 예약", "body": "예약함"}).json()
+    eid = entry["id"]
+    assert server.post(f"/api/entries/{eid}/memo", json={"text": "얼마였어?"}).status_code == 200      # 0
+    assert server.post(f"/api/entries/{eid}/memo", json={"text": "조식 포함이야?"}).status_code == 200  # 1
+    # 내가 쓴 일지에 달린 메모 둘 — 둘 다 내 할 일의 답할 메모(담당이 아닌 일이어도)
+    memos = kid.get("/api/projects/my-work").json()["memos_open"]
+    assert [(m["memo"], m["index"]) for m in memos] == [("얼마였어?", 0), ("조식 포함이야?", 1)]
+    # 첫 메모에 답한다 — 둘째 메모 **위**(첫 메모 바로 아래)에 붙는다
+    body = kid.post(f"/api/entries/{eid}/memo/0/answer", json={"text": "40만원", "expect": "얼마였어?"}).json()["body"]
+    lines = [line for line in body.splitlines() if line.startswith(">")]
+    assert ["얼마였어?" in lines[0], "40만원" in lines[1] and "아이" in lines[1], "조식 포함이야?" in lines[2]] == [True] * 3
+    assert [m["memo"] for m in kid.get("/api/projects/my-work").json()["memos_open"]] == ["조식 포함이야?"]
+    # 같은 메모에 답이 또 달리면 앞선 답 뒤에. 메모 번호는 줄 차례라 둘째 메모는 이제 3번
+    body = mom.post(f"/api/entries/{eid}/memo/0/answer", json={"text": "생각보다 싸네"}).json()["body"]
+    lines = [line for line in body.splitlines() if line.startswith(">")]
+    assert "생각보다 싸네" in lines[2] and "조식 포함이야?" in lines[3]
+    assert kid.post(f"/api/entries/{eid}/memo/3/answer", json={"text": "응", "expect": "옛 글"}).status_code == 409   # 그 사이 바뀜
+    assert kid.post(f"/api/entries/{eid}/memo/9/answer", json={"text": "응"}).status_code == 409
+    assert kid.post(f"/api/entries/{eid}/memo/3/answer", json={"text": "응, 포함"}).status_code == 200
+    assert kid.get("/api/projects/my-work").json()["memos_open"] == []
+    # 구성원은 남이 쓴 메모 · 답을 못 고치고 못 지운다 — 자기 답은 된다
+    assert kid.patch(f"/api/entries/{eid}/memo/0", json={"text": "몰래"}).status_code == 403
+    assert kid.delete(f"/api/entries/{eid}/memo/2").status_code == 403            # 엄마의 답
+    assert "40만원쯤" in kid.patch(f"/api/entries/{eid}/memo/1", json={"text": "40만원쯤"}).json()["body"]
+    # 구성원도 메모를 남긴다(가족 누구나). 답이 달린 자기 메모는 못 지우고, 답이 없으면 지운다
+    assert kid.post(f"/api/entries/{eid}/memo", json={"text": "취소 수수료 있대"}).status_code == 200   # 5
+    assert server.post(f"/api/entries/{eid}/memo/5/answer", json={"text": "알았어"}).status_code == 200  # 6
+    stuck = kid.delete(f"/api/entries/{eid}/memo/5")
+    assert stuck.status_code == 403 and "답이 달린 메모" in stuck.json()["detail"]
+    assert kid.post(f"/api/entries/{eid}/memo", json={"text": "지울 메모"}).status_code == 200          # 7
+    assert "지울 메모" not in kid.delete(f"/api/entries/{eid}/memo/7").json()["body"]
+    # 대표 · 관리자가 답이 달린 메모를 지우면 그 답도 함께 지운다(남은 답이 앞 메모의 답처럼 보이지 않게)
+    body = mom.delete(f"/api/entries/{eid}/memo/0").json()["body"]
+    assert "얼마였어?" not in body and "40만원쯤" not in body and "생각보다 싸네" not in body and "조식 포함이야?" in body
+    assert body.startswith("예약함")

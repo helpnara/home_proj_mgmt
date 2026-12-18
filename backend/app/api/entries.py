@@ -154,7 +154,7 @@ class MemoText(BaseModel):
 
 @router.post("/api/entries/{entry_id}/memo")
 def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    """370 (D8) — 대표가 일지에 메모(질문)를 남긴다. 본문 끝 인용 줄 — 구성원 내 할 일에 "답할 메모"."""
+    """370 (D8) — 일지에 메모(댓글)를 남긴다. 본문 끝 인용 줄 — 그 일지를 쓴 사람 · 담당의 내 할 일에 "답할 메모". 가족 누구나(보기만 빼고)."""
     from ..services import entry_memos
     from ..services import settings as settings_service
 
@@ -188,6 +188,55 @@ def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqli
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
+class MemoAnswer(BaseModel):
+    text: str = ""
+    expect: str | None = None     # 화면이 본 그 메모의 글 — 그 사이 바뀌었으면 답하지 않고 알린다
+
+
+@router.post("/api/entries/{entry_id}/memo/{index}/answer")
+def answer_one_memo(entry_id: RowId, index: int, payload: MemoAnswer, request: Request,
+                    conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 38 — 메모 **하나**에 답한다(게시판 댓글처럼, 그 메모 바로 아래에 붙는다). `index` 는 메모 · 답 줄 가운데 몇 번째."""
+    from ..services import entry_memos
+    from ..services import settings as settings_service
+
+    user = who.of(request)
+    try:
+        entry_memos.answer(conn, entry_id, payload.text, user.author or settings_service.current_author(None),
+                           index=index, expect=payload.expect)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+class TaskToggle(BaseModel):
+    line: int                     # 본문의 몇 번째 줄인가(0부터) — 화면이 그린 체크박스가 아는 번호
+    checked: bool
+    expect: str | None = None     # 화면이 본 그 줄의 글 — 그 사이 바뀌었으면 체크하지 않고 알린다
+
+
+@router.post("/api/entries/{entry_id}/task")
+def toggle_task(entry_id: RowId, payload: TaskToggle, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 38 — 할 일 하나의 체크만 바꾼다(☐ ↔ ☑). 남이 쓴 일지여도 된다 — 글은 한 글자도 바뀌지 않는다."""
+    from ..services import entry_tasks
+
+    try:
+        entry_tasks.toggle(conn, entry_id, payload.line, payload.checked, payload.expect)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
 class MemoChange(BaseModel):
     text: str = ""
     expect: str | None = None
@@ -200,7 +249,7 @@ def _memo_change(entry_id: int, index: int, text: str | None, expect: str | None
     user = who.of(request)
     try:
         entry_memos.change(conn, entry_id, index, text, expect=expect, author=user.name,
-                           member=user.role == who.MEMBER)
+                           member=user.role == who.MEMBER, own_only=user.role == who.FAMILY)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
     except LookupError as exc:

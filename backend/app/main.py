@@ -325,6 +325,10 @@ async def readonly_share(request: Request, call_next):
         elif user.role == who.FAMILY and permissions.family_denied(request.method, path):
             response = JSONResponse({"detail": permissions.FAMILY_DETAIL}, status_code=403)
             blocked = "family"
+        elif user.role == who.FAMILY and writing and path.startswith("/api/") and (denied := _family_denied(user, request.method, path)):
+            # 가정용 TODO 38 — 구성원은 본인이 쓴 것 · 담당인 일만 고친다
+            response = JSONResponse({"detail": denied}, status_code=403)
+            blocked = "permission"
         else:
             target = _edit_target(request.method, path) if writing else None
             response = await call_next(request)
@@ -355,6 +359,16 @@ async def readonly_share(request: Request, call_next):
         edits_service.record(user.name, user.role, decision.action, decision.project_id, decision.entry_id, new_id=_new_entry_id(request))
     access(response.status_code, blocked)
     return response
+
+
+def _family_denied(user: "who.User", method: str, path: str) -> str:
+    """구성원의 쓰기가 막히면 그 까닭(한국어), 되면 ""."""
+    conn = connect()
+    try:
+        decision = permissions.family_check(conn, user, method, path)
+    finally:
+        conn.close()
+    return "" if decision.allowed else decision.reason
 
 
 def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] | None:

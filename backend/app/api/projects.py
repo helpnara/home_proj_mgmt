@@ -423,12 +423,16 @@ def create_project(payload: ProjectCreate, request: Request, conn: sqlite3.Conne
     # 같은 이름의 일이 이미 있으면 막지 않고 알린다 (TODO 205 ㉞) — 해마다 같은 이름으로 도는 일이 있다.
     same = svc.same_title_ids(conn, payload.title)
     warnings: list[str] = []
+    data_in = payload.model_dump()
+    user = who.of(request)
+    # 가정용 TODO 38 — 구성원은 담당인 일만 고친다. 만든 사람이 담당에 없으면 넣는다(안 그러면 만들자마자 못 고친다)
+    if user.role == who.FAMILY and user.name and user.name not in (data_in.get("owners") or []):
+        data_in["owners"] = [user.name, *(data_in.get("owners") or [])]
     try:
-        project_id = svc.create_project(conn, payload.model_dump(), warnings)
+        project_id = svc.create_project(conn, data_in, warnings)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     # 가정용 TODO 32 — 새 일도 우리 가족 최근 소식에(다른 PC 에서 이름으로 로그인한 사람이 만든 것). 서버 PC 는 소식의 "보는 쪽" 이라 남기지 않는다
-    user = who.of(request)
     if user.role in who.NAMED and user.name:
         from ..services import edits as edits_service
 

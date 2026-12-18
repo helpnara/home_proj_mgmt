@@ -240,12 +240,12 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
             {leader ? (
               // 구성원 목록에서 대표를 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
               <p className="leader-author">
-                대표 <b>{leader}</b> <span className="tag leader-tag">대표</span>
-                <span className="hint"> — 아래 구성원 목록의 [대표] 를 따라갑니다. 바꾸려면 대표로 삼을 사람의 [고치기] 창에서 대표를 고르세요.</span>
+                서버 PC 를 쓰는 사람 <b>{leader}</b>
+                <span className="hint"> — 아래 구성원 목록의 [서버 PC 를 쓰는 사람] 을 따라갑니다. 바꾸려면 그 사람의 [고치기] 창에서 고르세요.</span>
               </p>
             ) : (
             <>
-            <p className="hint">아래 구성원 목록에서 <b>대표</b>를 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
+            <p className="hint">아래 구성원 목록에서 <b>서버 PC 를 쓰는 사람</b>을 고르면 그 이름을 따라가고 이 칸은 사라집니다.</p>
             <div className="form-row">
               <label className="grow">
                 이름
@@ -290,8 +290,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
 
           <PeopleCard onChanged={() => { onSaved(); load(); }} note={leader ? (
             <p className="leader-author author-note" data-testid="author-note">
-              작성자 — 이 PC(서버 PC)에서 쓴 기록에는 대표 <b>{leader}</b> <span className="tag leader-tag">대표</span> 의 이름이 붙습니다
-              <span className="hint"> (아래 구성원 목록의 [대표]를 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
+              작성자 — 이 PC(서버 PC)에서 쓴 기록에는 <b>{leader}</b> 의 이름이 붙습니다
+              <span className="hint"> (아래 구성원 목록의 [서버 PC 를 쓰는 사람]을 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
             </p>
           ) : undefined} />
           <ProjectTypeCard onSaved={onSaved} />
@@ -339,7 +339,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
             <div className="card admin-only-note" data-admin-note>
               <IconTitle icon={Server}>서버 운영은 서버 PC 에서</IconTitle>
               <p className="hint">
-                지금은 <b>다른 PC 에서 관리자로 로그인</b>해 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 대표 지정</b>은
+                지금은 <b>다른 PC 에서 대표로 로그인</b>해 열었습니다. <b>데이터 위치 · 자동 백업 폴더 · 백업에서 되살리기 · 서버 PC 를 쓰는 사람 지정</b>은
                 서버를 맡은 쪽(서버 PC 에서 연 화면 — 관리자)이 합니다. 전체 백업 내려받기 · 이전 버전 · 삭제 보관함은 여기서도 됩니다.
               </p>
             </div>

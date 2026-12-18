@@ -24,9 +24,9 @@ export function leftLabel(meta: { people_left?: { name: string; left_reason?: st
   return found ? found.left_reason || "떠남" : "";
 }
 
-/** 구성원 목록의 대표인가 (TODO 235) */
-export function isLeader(meta: { leader?: string }, name: string): boolean {
-  return Boolean(meta.leader) && meta.leader === name.trim();
+/** 역할이 대표인 사람인가 — 이름 옆 "대표" 딱지 (가정용 TODO 38). `meta.leader`(서버 PC 를 쓰는 사람)와는 다른 것이다 */
+export function isLeader(meta: { leader?: string; leaders?: string[] }, name: string): boolean {
+  return (meta.leaders ?? []).includes(name.trim());
 }
 
 /**

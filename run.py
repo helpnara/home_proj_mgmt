@@ -355,7 +355,16 @@ def main() -> None:
     if args.share:
         import socket
 
-        print(f"  공유 주소   : http://{socket.gethostname()}:{args.port}  (팀원은 읽기만 — 이 PC 에서는 그대로 쓸 수 있습니다)")
+        # 가정용 TODO 38 — PC 이름 대신 IP 로(휴대폰은 PC 이름으로 못 찾는 일이 잦다). 못 구하면(망이 끊김) PC 이름
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.connect(("10.255.255.255", 1))   # 보내지 않는다 — 어느 주소로 나가는지만 안다
+                host = str(probe.getsockname()[0])
+            if host.startswith("127.") or host == "0.0.0.0":
+                host = socket.gethostname()
+        except OSError:
+            host = socket.gethostname()
+        print(f"  공유 주소   : http://{host}:{args.port}  (가족은 이 주소로 들어와 자기 이름으로 로그인합니다 — 이 PC 에서는 그대로 쓸 수 있습니다)")
         print("               처음 켤 때 윈도우 방화벽이 물으면 [허용] 을 누르세요.")
     print("  종료        : Ctrl+C\n")
 

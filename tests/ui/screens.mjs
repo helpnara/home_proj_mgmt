@@ -2688,7 +2688,7 @@ async function main() {
     equal(await card.locator("table.people-table").count(), 0, "표가 아니라 사람마다 카드");
     const text = await card.locator(".people-main").innerText();
     expect(!text.includes("계정") && !text.includes("사번") && !text.includes("PC 주소"), `옛 칸 이름이 남았다: ${text.slice(0, 200)}`);
-    expect(["관리자", "구성원", "보기만"].includes((await first.getByTestId("person-role-chip").innerText()).trim()), "역할 칩");
+    expect(["대표", "구성원", "보기만"].includes((await first.getByTestId("person-role-chip").innerText()).trim()), "역할 칩(가정용 38 — 로그인 역할은 대표 · 구성원 · 보기만)");
     expect(/로그인 (가능|없음)/.test(await first.getByTestId("person-login").innerText()), "로그인 표시");
     // [고치기] 창에 칸이 모여 있다 — 이름 · 역할 · 대표 · 비밀번호 · 떠난 날
     await first.getByTestId("person-edit").click();
@@ -2696,7 +2696,10 @@ async function main() {
     await dialog.waitFor({ timeout: 5000 });
     equal(await dialog.getByTestId("person-name").inputValue(), (await first.getAttribute("data-name")) ?? "", "창의 이름 칸");
     equal(await dialog.getByTestId("person-role").count(), 1, "역할 고르기");
-    equal(await dialog.getByTestId("person-leader").count(), 1, "대표 고르기");
+    equal(await dialog.getByTestId("person-leader").count(), 1, "서버 PC 를 쓰는 사람 고르기");
+    // 가정용 38 — 역할은 대표 · 구성원 · 보기만(관리자는 서버 PC), 옛 "대표" 체크는 "서버 PC 를 쓰는 사람"
+    equal((await dialog.getByTestId("person-role").locator("option").allInnerTexts()).join(","), "대표,구성원,보기만", "역할 고르기의 이름");
+    expect((await dialog.locator(".person-leader-pick").innerText()).includes("서버 PC 를 쓰는 사람"), "서버 PC 를 쓰는 사람 체크");
     equal(await dialog.getByLabel("떠난 날", { exact: true }).count(), 1, "떠난 날");
     expect(await dialog.getByTestId("person-save").isDisabled(), "고친 것이 없으면 [저장]이 꺼져 있다");
     await page.keyboard.press("Escape");
@@ -4384,7 +4387,8 @@ async function main() {
     const before = (await api.get("/api/people")).people;
     const leader = before.find((person) => person.name === "권경락") ?? before[0];
     try {
-      await api.put("/api/people", { people: before.map((person) => ({ ...person, leader: person.name === leader.name })) });
+      // 가정용 38 — "대표" 딱지는 역할(대표)을 따른다. 서버 PC 를 쓰는 사람(leader)이면서 역할도 대표로
+      await api.put("/api/people", { people: before.map((person) => ({ ...person, leader: person.name === leader.name, role: person.name === leader.name ? "admin" : person.role })) });
       const made = await api.post("/api/projects", {
         title: "회고 시험 일", status: "in_progress", owners: [leader.name, "김현우"], start_date: "2026-03-02",
       });
@@ -5768,11 +5772,15 @@ async function main() {
       const item = page.locator("li.entry", { hasText: "고칠 메모 일지" });
       const thread = item.locator("[data-testid=memo-thread]");
       await thread.waitFor({ timeout: 8000 });
-      page.removeAllListeners("dialog");
-      page.once("dialog", (dialog) => dialog.accept("고친 메모"));
+      // 가정용 38 — 고치기는 창(prompt) 대신 그 줄에서 바로
       await thread.locator("[data-testid=memo-edit]").first().click();
+      const editBox = thread.locator("[data-testid=memo-edit-form] input");
+      equal(await editBox.inputValue(), "오타 메모", "입력 칸에 지금 글이 들어 있다");
+      await editBox.fill("고친 메모");
+      await editBox.press("Enter");
       await thread.getByText("고친 메모").waitFor({ timeout: 8000 });
       equal(await thread.getByText("오타 메모").count(), 0, "옛 글이 사라짐");
+      page.removeAllListeners("dialog");
       page.once("dialog", (dialog) => dialog.accept());
       await thread.locator("[data-testid=memo-delete]").first().click();
       await page.waitForTimeout(1200);
@@ -5782,6 +5790,59 @@ async function main() {
       page.removeAllListeners("dialog");
       page.on("dialog", (dialog) => dialog.accept());
       await api.patch(`/api/projects/${made.id}`, { status: "dropped" });
+    }
+    // 가정용 38 — 메모는 게시판 댓글처럼: 메모마다 [답글], 답은 그 메모 바로 아래
+    const made38 = await api.post("/api/projects", { title: "댓글 시험 일", status: "in_progress" });
+    const entry38 = await api.post(`/api/projects/${made38.id}/entries`, { date: "2026-10-02", title: "댓글 달 일지", body: "본문 줄" });
+    await api.post(`/api/entries/${entry38.id}/memo`, { text: "첫 질문" });
+    await api.post(`/api/entries/${entry38.id}/memo`, { text: "둘째 질문" });
+    try {
+      await go(`#/projects/${made38.id}`);
+      const item = page.locator("li.entry", { hasText: "댓글 달 일지" });
+      const thread = item.locator("[data-testid=memo-thread]");
+      await thread.waitFor({ timeout: 8000 });
+      equal(await thread.locator(".memo-group").count(), 2, "메모마다 한 묶음");
+      equal(await thread.locator(".memo-group.open").count(), 2, "답이 없는 메모 둘");
+      equal(await thread.locator("[data-testid=memo-reply]").count(), 2, "메모마다 [답글]");
+      equal(await item.locator("[data-testid=entry-memo-answer]").count(), 0, "내가 쓴 메모는 '답할 메모' 로 세지 않는다");
+      // 첫 메모에 답글 — 둘째 메모 위(첫 메모 바로 아래)에 달린다
+      await thread.locator(".memo-group").first().locator("[data-testid=memo-reply]").click();
+      const replyBox = thread.locator("[data-testid=memo-reply-form] input");
+      await replyBox.fill("첫 질문의 답");
+      await replyBox.press("Enter");
+      await thread.locator(".memo-group").first().getByText("첫 질문의 답").waitFor({ timeout: 8000 });
+      equal(await thread.locator(".memo-group").first().locator(".memo-answer").count(), 1, "첫 묶음에 답 한 줄");
+      equal(await thread.locator(".memo-group").nth(1).locator(".memo-answer").count(), 0, "둘째 묶음에는 답이 없다");
+      equal(await thread.locator(".memo-group.open").count(), 1, "답 기다리는 메모는 하나 남음");
+      const quoted = (await api.get(`/api/entries/${entry38.id}`)).body.split("\n").filter((line) => line.startsWith(">"));
+      expect(quoted[0].includes("첫 질문") && quoted[1].includes("첫 질문의 답") && quoted[2].includes("둘째 질문"), `파일의 줄 차례: ${quoted.join(" / ")}`);
+      // 겹침 — 댓글 줄의 글과 단추가 겹치지 않는다
+      const overlap = await thread.evaluate((el) => [...el.querySelectorAll(".memo-line")].some((row) => {
+        const text = row.querySelector(".memo-text")?.getBoundingClientRect(), acts = row.querySelector(".memo-actions")?.getBoundingClientRect();
+        return text && acts && text.right > acts.left + 1 && text.bottom > acts.top + 1 && text.top < acts.bottom - 1;
+      }));
+      expect(!overlap, "댓글 글과 단추가 겹치지 않는다");
+      // [⋯] › 메모 — 창 없이 댓글 칸 끝에서 바로 쓴다
+      await item.locator("[data-testid=entry-more]").click();
+      await page.locator("[data-testid=entry-memo]").click();
+      const addBox = thread.locator("[data-testid=memo-add-form] input");
+      await addBox.fill("셋째 메모");
+      await addBox.press("Enter");
+      await thread.getByText("셋째 메모").waitFor({ timeout: 8000 });
+      equal(await thread.locator(".memo-group").count(), 3, "메모 묶음 셋");
+      // 답이 달린 메모를 지우면 답도 함께 — 확인 창이 알린다
+      page.removeAllListeners("dialog");
+      let asked = "";
+      page.once("dialog", (dialog) => { asked = dialog.message(); void dialog.accept(); });
+      await thread.locator(".memo-group").first().locator(".memo-memo [data-testid=memo-delete]").click();
+      await page.waitForTimeout(1200);
+      expect(asked.includes("달린 답 1건"), `지우기 확인 글: ${asked}`);
+      const left = (await api.get(`/api/entries/${entry38.id}`)).body;
+      expect(!left.includes("첫 질문") && left.includes("둘째 질문") && left.includes("셋째 메모") && left.startsWith("본문 줄"), "첫 메모와 그 답만 사라짐");
+    } finally {
+      page.removeAllListeners("dialog");
+      page.on("dialog", (dialog) => dialog.accept());
+      await api.patch(`/api/projects/${made38.id}`, { status: "dropped" });
     }
   });
 

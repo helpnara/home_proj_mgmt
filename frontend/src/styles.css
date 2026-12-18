@@ -3142,6 +3142,27 @@ main:focus { outline: none; }
 
 
 /* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 38 — 메모는 게시판 댓글처럼 · 자격별 단추
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* 메모 하나와 그 답들이 한 묶음. 묶음 사이에 가는 선, 답은 안쪽으로 들여 왼쪽에 이음선 */
+.memo-thread { gap: 0; }
+.memo-group { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) 0; }
+.memo-group + .memo-group { border-top: 1px solid var(--warning-200); }
+.memo-group:first-child { padding-top: 0; }
+.memo-group:last-child { padding-bottom: 0; }
+.memo-line { align-items: center; min-height: var(--control-h-sm); }
+.memo-line.memo-answer { margin-left: var(--sp-5); padding-left: var(--sp-5); border-left: 2px solid var(--warning-300); }
+.memo-group.open > .memo-line.memo-memo .memo-kind::after { content: "답 기다림"; margin-left: var(--sp-3); padding: 1px var(--sp-3);
+  border-radius: var(--radius-pill); background: var(--warning-100); color: var(--warning-700); font-size: 11px; font-weight: 600; }
+.memo-form { flex: 1 1 280px; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; margin: 0; }
+.memo-form input[type="text"] { flex: 1 1 auto; min-width: 0; }
+/* 구성원(로그인) — 남이 쓴 일지의 [수정] · 옮기기 · 삭제, 대표 · 관리자만 하는 것(일 지우기) */
+body.family [data-not-mine], body.family [data-lead-only] { display: none !important; }
+/* 구성원이 연 **남이 담당인 일** — 일(개요 · 상태 · 정리 · 일의 첨부)의 쓰기 단추를 읽기 전용처럼 숨긴다.
+   진행일지 쪽(머리의 [기록 추가] · 일지 목록 · 일지 편집기)은 그대로 — 새 일지 · 메모 · 할 일 체크는 어느 일에나 한다 */
+body.family-other .project-detail :is(button:not([class]), button.commit, button.report, button.ghost.danger, [data-write], .attach-button):not(:is(.timeline-head, .timeline, .entry-editor) *) { display: none !important; }
+
+/* ═════════════════════════════════════════════════════════════════════════════
    가정용 TODO 36 — 인쇄: 화면을 그대로 찍지 않고 **문서로** 다시 짠다
    쪽 여백 · 쪽 아래에 화면 이름과 쪽 번호 · 넓은 표가 있는 화면은 가로 용지.
    조작 칸(메뉴 · 단추 · 거르기 · 탭 · 체크 칸)과 알림 띠는 빼고, 카드 상자는 제목 밑줄이 있는 절로,

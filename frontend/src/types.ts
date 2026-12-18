@@ -29,8 +29,10 @@ export interface Meta {
   build?: { name: string; built?: string; source?: string } | null;
   /** 구성원 목록에서 떠난 사람 — 딱지와 자동완성 순서에 쓴다 (TODO 122) */
   people_left?: Person[];
-  /** 구성원 목록의 대표 (TODO 235) — "대표" 딱지 · 면담 상대에서 뺀다. 고르지 않았으면 빈칸 */
+  /** 서버 PC 를 쓰는 사람 (TODO 235, 예전 이름 "대표") — 서버 PC 에서 쓴 기록의 작성자. 고르지 않았으면 빈칸 */
   leader?: string;
+  /** 역할이 **대표**인 사람들 — 이름 옆 "대표" 딱지 (가정용 TODO 38) */
+  leaders?: string[];
   /** 지금까지 적어 둔 함께하는 곳과 그쪽 담당자 — 자동완성과 거르기에 쓴다 (TODO 92) */
   partner_teams: string[];
   partner_people: string[];
@@ -1141,6 +1143,8 @@ export interface EntryMemoItem {
   memo: string;
   memo_date: string;
   memo_by: string;
+  /** 그 메모가 일지의 메모 · 답 줄 가운데 몇 번째인가 (가정용 TODO 38 — 일지 하나에 답할 메모가 여럿일 수 있다) */
+  index?: number;
 }
 
 /** 371 — 일 하나 되살리기: ZIP 안의 일 */

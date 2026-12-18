@@ -172,9 +172,22 @@ def host_ok(host_header: str | None) -> bool:
     return host.split(".")[0] == socket.gethostname().lower().split(".")[0]
 
 
+def lan_ip() -> str:
+    """이 PC 가 집 안 망으로 나가는 IPv4 주소. 못 구하면(오프라인) ""."""
+    try:
+        # UDP 는 보내지 않아도 connect 로 "어느 주소로 나가는가" 를 알 수 있다
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("10.255.255.255", 1))
+            address = str(probe.getsockname()[0])
+    except (OSError, UnicodeError):
+        return ""
+    return "" if address.startswith("127.") or address == "0.0.0.0" else address
+
+
 def share_url(port: int | None) -> str:
-    """구성원에게 알려 줄 주소 — IP 는 바뀔 수 있으니 PC 이름으로."""
-    return f"http://{socket.gethostname()}:{port or 8000}"
+    """가족에게 알려 줄 주소 — **IP 로**(가정용 TODO 38, 2026-12-18 사용자 요청: 휴대폰은 PC 이름으로 못 찾는 일이 잦다).
+    IP 를 못 구하면(망이 끊김) 전처럼 PC 이름으로."""
+    return f"http://{lan_ip() or socket.gethostname()}:{port or 8000}"
 
 
 # ── 접속 기록 — 바깥에서 온 요청만, 내용 없이 ────────────────────────────────

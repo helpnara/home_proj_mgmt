@@ -90,10 +90,11 @@ function readRoute(): Route {
 }
 
 /** 가정용 TODO 5 — 머리의 역할 딱지 */
-const ROLE_NAMES: Record<string, string> = { leader: "관리자", family: "구성원", viewer: "보기만" };
+// 가정용 TODO 38 — 서버 PC = 관리자, 로그인 = 대표 · 구성원 · 보기만
+const ROLE_NAMES: Record<string, string> = { leader: "대표", family: "구성원", viewer: "보기만" };
 const ROLE_TITLES: Record<string, string> = {
-  leader: "로그인한 관리자 — 서버 운영(데이터 위치 · 업데이트 · 되살리기)만 빼고 모두",
-  family: "로그인한 구성원 — 일 · 기록 · 정리를 고칩니다. 설정 · 가족 구성원 · 백업 · 업데이트는 관리자가",
+  leader: "로그인한 대표 — 서버 관리(데이터 위치 · 업데이트 · 되살리기)만 빼고 모두",
+  family: "로그인한 구성원 — 어느 일에나 일지 · 메모를 쓰고, 본인이 쓴 것과 담당인 일만 고칩니다. 설정 · 백업 · 업데이트는 대표 · 관리자가",
   viewer: "로그인한 보기만 — 읽기만 합니다",
 };
 
@@ -414,7 +415,7 @@ export default function App() {
         <FontSizeToggle />
         {/* 공유를 켠 주인에게 — 가족에게 알려 줄 주소와 오늘 접속 수 (TODO 192 · 가정용 TODO 18: 로그인한 가족은 함께 쓴다) */}
         {meta.share && (
-          <span className="share-chip" title="가족은 이 주소로 들어와 자기 이름으로 로그인하면 함께 쓸 수 있습니다(설정 · 백업 · 업데이트는 관리자만). 이 PC 에서는 그대로 쓸 수 있습니다.">
+          <span className="share-chip" title="가족은 이 주소로 들어와 자기 이름으로 로그인하면 함께 쓸 수 있습니다(설정 · 백업 · 업데이트는 대표 · 관리자만). 이 PC 에서는 그대로 쓸 수 있습니다.">
             공유 중 <code>{meta.share.url}</code> · 오늘 {meta.share.visitors}명
           </span>
         )}
@@ -465,7 +466,7 @@ export default function App() {
         </div>
       ) : meta.readonly && meInfo.login ? (
         <div className="readonly-band" role="status">
-          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 관리자에게 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
+          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 대표나 관리자에게 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
         </div>
       ) : meta.readonly ? (
         <div className="readonly-band" role="status">
@@ -508,7 +509,7 @@ export default function App() {
         {route.name === "roadmap" && <Roadmap meta={meta} query={route.query} />}
         {route.name === "settings" && !meta.readonly && !canSettings(meInfo) && (
           // 가정용 TODO 5 — 구성원은 설정을 열지 않는다(서버가 쓰기를 막는다)
-          <p className="hint readonly-note">설정은 관리자만 엽니다. <a href="#/">홈으로</a></p>
+          <p className="hint readonly-note">설정은 대표 · 관리자만 엽니다. <a href="#/">홈으로</a></p>
         )}
         {route.name === "settings" && !meta.readonly && canSettings(meInfo) && <Settings meta={meta} onSaved={loadMeta} back={route.back} query={route.query} />}
         {route.name === "settings" && meta.readonly && (

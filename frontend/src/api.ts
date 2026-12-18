@@ -314,7 +314,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ old, new: next, include_finished: includeFinished, ...(more ?? {}) }),
     }),
-  /** 370 — 일지에 대표 메모 · 담당자의 답 */
+  /** 가정용 TODO 38 — 메모 **하나**에 답한다(index: 그 메모가 메모 · 답 줄 가운데 몇 번째, expect: 화면이 본 메모 글) */
+  answerEntryMemoAt: (entryId: number, index: number, text: string, expect: string) =>
+    request<Entry>(`/api/entries/${entryId}/memo/${index}/answer`, { method: "POST", body: JSON.stringify({ text, expect }) }),
+  /** 가정용 TODO 38 — 할 일 한 줄의 체크만 바꾼다(남이 쓴 일지여도 된다). line: 본문의 몇 번째 줄, expect: 화면이 본 그 줄 */
+  toggleEntryTask: (entryId: number, line: number, checked: boolean, expect: string) =>
+    request<Entry>(`/api/entries/${entryId}/task`, { method: "POST", body: JSON.stringify({ line, checked, expect }) }),
+  /** 370 — 일지에 메모(댓글) · 답 */
   addEntryMemo: (entryId: number, text: string) =>
     request<Entry>(`/api/entries/${entryId}/memo`, { method: "POST", body: JSON.stringify({ text }) }),
   answerEntryMemo: (entryId: number, text: string) =>

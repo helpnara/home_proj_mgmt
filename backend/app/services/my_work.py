@@ -99,7 +99,8 @@ def my_work(conn: sqlite3.Connection, name: str) -> dict[str, Any]:
     from . import entry_memos
     from ..permissions import member_projects
 
-    memos = entry_memos.pending(conn, sorted(set(member_projects(conn, name)) | {item["id"] for item in projects}))
+    # 가정용 TODO 38 — 내가 담당 · 참여인 일의 일지와, **내가 쓴 일지**(남이 담당인 일이어도)에 달린 메모
+    memos = entry_memos.pending(conn, sorted(set(member_projects(conn, name)) | {item["id"] for item in projects}), author=name)
     # 가정용 TODO 31 — 가족은 누구나 메모를 남긴다(기업용은 팀장만). 내가 남긴 메모는 내가 답할 것이 아니다
     memos = [memo for memo in memos if memo.get("memo_by") != name]
     return {"projects": projects, "retro_due": retro_due(conn, name), "praises": praises, "stale_days": STALE_DAYS,

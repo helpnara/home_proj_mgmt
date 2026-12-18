@@ -174,7 +174,7 @@ def _entries_of(conn: sqlite3.Connection, line: dict[str, Any]) -> list[dict[str
     짐작한다(쓴 사람 이름이 다르게 남았거나 시각이 어긋나면 못 찾아 "새 일지 N건" 으로 물러났다). 본문 첫 줄(`excerpt`)도 붙인다."""
     action = line.get("action") or ""
     project_id = line.get("project_id")
-    if not project_id or not (action.startswith("진행일지") or action == "메모에 답"):
+    if not project_id or not (action.startswith("진행일지") or action in ("메모에 답", "메모 남기기", "할 일 체크")):
         return []
     try:
         if action == "진행일지 추가":

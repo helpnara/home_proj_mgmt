@@ -63,7 +63,7 @@ export default function MoveEntryDialog({ entry, projectId, onClose, onDone }: {
     <Modal label="다른 일로 옮기기" onClose={onClose} busy={busy} className="name-dialog move-entry-dialog" testId="move-entry-dialog">
       <h2>다른 일로 옮기기</h2>
       <p className="hint">
-        <b>{entry.date} · {entry.title}</b> — 첨부 · 대표 메모와 답 · 남은 할 일 · 이전 버전이 함께 갑니다. 이 일에는 어디로 옮겼는지 한 줄이 남습니다.
+        <b>{entry.date} · {entry.title}</b> — 첨부 · 메모와 답 · 남은 할 일 · 이전 버전이 함께 갑니다. 이 일에는 어디로 옮겼는지 한 줄이 남습니다.
       </p>
       {targets === null ? (
         <p className="muted loading-line" role="status">불러오는 중…</p>

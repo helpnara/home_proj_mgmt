@@ -8,6 +8,7 @@ import { filesBase, renderMarkdown } from "../markdown";
 import { copyAsExcelCell, copyAsPlainText, toPlainText } from "../plaintext";
 import { COPY_FAILED } from "../clipboard";
 import { isReadonly } from "../readonly";
+import { canEditProject } from "../me";
 import type { Report } from "../types";
 import type { Attachment } from "../upload";
 import { formatBytes, formatRate, uploadAttachment } from "../upload";
@@ -91,7 +92,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const frozen = report.frozen;
   // 읽기 전용 공유 (TODO 208) — 초안이라도 확정본처럼 **스냅숏**으로 보인다. 고치는 칸 · 저장 · 확정 해제 · 지시사항이 없고
   // Ctrl+S 도 아무 일도 하지 않는다. 복사 단추는 남는다 — 공유의 쓸모가 그것이다.
-  const readonly = isReadonly();
+  // 가정용 TODO 38 — 구성원은 담당인 일의 정리만 쓴다. 남이 담당인 일의 정리는 읽기만(읽기 전용 공유와 같은 모양)
+  const notOwner = !isReadonly() && !canEditProject(report.project_id);
+  const readonly = isReadonly() || notOwner;
   const editable = !frozen && !readonly;
   // 정리일 검사 (TODO 214 D5 · U10) — 바꾼 날짜만 본다(예전 정리의 날짜는 그대로 둔다). 비우면 원래 날짜로 남는다
   const todayDay = today();
@@ -348,7 +351,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           ) : (
             <span className="draft-tag">작성 중</span>
           )}
-          {readonly && !frozen && <span className="frozen-tag">읽기 전용 공유 — 서버 PC 에서 고칩니다</span>}
+          {readonly && !frozen && <span className="frozen-tag">{notOwner ? "읽기만 — 이 일의 담당 · 대표가 고칩니다" : "읽기 전용 공유 — 서버 PC 에서 고칩니다"}</span>}
         </h2>
         <div className="form-actions" style={{ margin: 0 }}>
           {editable && body.includes("## 진행 내용") && (

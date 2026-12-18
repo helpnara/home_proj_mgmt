@@ -359,6 +359,11 @@ def report_cycle_days() -> int:
     return value
 
 
+def lead_names() -> list[str]:
+    """역할이 **대표**인 사람들(떠나지 않은) — 화면이 이름 옆에 "대표" 딱지를 붙인다 (가정용 TODO 38)."""
+    return [person["name"] for person in people() if person.get("role") == "admin" and not has_left(person)]
+
+
 def leader_name(stored: dict[str, Any] | None = None) -> str:
     """대표 (TODO 235) — 구성원 목록에서 [대표] 으로 고른 사람(떠나지 않은). 아직 고르지 않았으면 **설정의 작성자가 구성원 목록에 있는 이름일 때 그 사람**
     (옮겨 오기 — 예전에는 작성자 칸이 대표 이름이었다). 둘 다 아니면 빈칸."""
@@ -576,9 +581,10 @@ def normalize_people(value: object) -> list[dict[str, str]]:
 LEFT_REASONS = ("독립", "이사", "기타")
 LEGACY_LEFT_REASONS = ("전배", "퇴사")
 ACCEPTED_LEFT_REASONS = LEFT_REASONS + LEGACY_LEFT_REASONS
-# 가정용 TODO 5 — 관리자(설정까지 모두, 서버 운영만 빼고) · 구성원(일 · 기록 · 정리를 모두 고친다) · 보기만
+# 가정용 TODO 5 · 38 — 대표(admin: 설정까지 모두, 서버 관리만 빼고) · 구성원(본인이 쓴 것 · 담당인 일만 고친다) · 보기만.
+# 값 "admin" 은 그대로 둔다(이미 저장된 구성원 목록) — 부르는 이름만 대표. 관리자는 서버 PC 다
 ROLES = ("admin", "member", "viewer")
-ROLE_LABELS = {"admin": "관리자", "member": "구성원", "viewer": "보기만"}
+ROLE_LABELS = {"admin": "대표", "member": "구성원", "viewer": "보기만"}
 
 
 def _role(item: dict) -> str:

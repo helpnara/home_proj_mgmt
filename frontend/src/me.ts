@@ -3,7 +3,8 @@ import type { Me } from "./types";
 /**
  * 지금 누구인가 (TODO 233). App 이 켤 때 `/api/me` 로 받아 둔다.
  *
- * **가정용 TODO 5** — 다른 PC · 휴대폰은 로그인한다: leader = 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전.
+ * **가정용 TODO 5 · 38** — 서버 PC(owner) = 관리자(모든 기능). 다른 PC · 휴대폰은 로그인한다: leader = **대표**(서버 관리 제외 모두) ·
+ * family = 구성원(본인이 쓴 것 · 담당인 일만) · viewer = 보기만 · guest = 로그인 전.
  * 아래는 기업용(IP 로 알아보던 때)의 설명이다.
  *
  * * 관리자(owner) — 서버 PC. 모든 단추 + 서버 운영(데이터 위치 · 자동 백업 폴더 · 되살리기 · 대표 지정과 대표 PC 주소).
@@ -28,10 +29,33 @@ export function getMe(): Me {
   return current;
 }
 
-/** 가족을 맡은 쪽 — 관리자(서버 PC) · 대표(대표 PC, TODO 247). 모든 일 · 구성원 목록 · 면담 · 설정 */
+/**
+ * 모든 일 · 일지 · 정리를 고치는 쪽 — 관리자(서버 PC) · 대표(로그인, 구성원 목록의 역할 "대표").
+ *
+ * **가정용 TODO 38** — 구성원(family)은 여기서 빠졌다. 구성원은 **본인이 쓴 일지 · 메모와 담당인 일**만 고친다
+ * (`canEditEntry` · `canEditProject`). 새 일지 · 메모 · 새 일은 어디에나 쓴다(`canWrite`).
+ */
 export function isManager(me: Me = current): boolean {
-  // 가정용 TODO 5 — 구성원(family)도 일 · 기록 · 정리를 모두 고친다
-  return me.role === "owner" || me.role === "leader" || me.role === "family";
+  return me.role === "owner" || me.role === "leader";
+}
+
+/** 로그인한 구성원 (가정용) — 본인이 쓴 것 · 담당인 일만 고친다 */
+export function isFamily(me: Me = current): boolean {
+  return me.role === "family";
+}
+
+/** 쓸 수 있나 — 새 일지 · 메모(댓글) · 답 · 새 일. 보기만 · 손님이 아니면 된다 */
+export function canWrite(me: Me = current): boolean {
+  return isManager(me) || me.role === "family" || me.role === "member";
+}
+
+/** 일 화면을 열 때 담당을 맞춰 둔다 — `/api/me` 는 켤 때 한 번 받아서, 그 뒤 만든 일 · 바뀐 담당을 모른다 (가정용 TODO 38) */
+export function syncMyProject(projectId: string, owners: string[] | null | undefined): void {
+  if (!current.name || current.role !== "family") return;
+  const mine = (owners ?? []).includes(current.name);
+  const has = current.projects.includes(projectId);
+  if (mine && !has) current = { ...current, projects: [...current.projects, projectId] };
+  if (!mine && has) current = { ...current, projects: current.projects.filter((id) => id !== projectId) };
 }
 
 /** 설정 · 가족 구성원을 다룰 수 있나 — 서버 PC 와 로그인한 관리자 (가정용 TODO 5) */
@@ -48,13 +72,20 @@ export function isMember(): boolean {
   return current.role === "member";
 }
 
-/** 이 일을 고칠 수 있나 — 대표면 늘, 구성원이면 담당일 때만 */
+/** 이 일(개요 · 상태 · 정리 · 일의 첨부)을 고칠 수 있나 — 관리자 · 대표면 늘, 구성원이면 **담당일 때만** */
 export function canEditProject(projectId: string): boolean {
-  return isManager() || (current.role === "member" && current.projects.includes(projectId));
+  return isManager() || ((current.role === "member" || current.role === "family") && current.projects.includes(projectId));
 }
 
-/** 이 진행일지를 고치거나 지울 수 있나 — 구성원은 **본인이 쓴 것만** (TODO 233 ③) */
+/** 이 진행일지를 고치거나 지울 수 있나 — 구성원은 **본인이 쓴 것만**(가정용은 어느 일의 일지든, 기업용은 담당인 일에서만) */
 export function canEditEntry(projectId: string, author: string | null | undefined): boolean {
   if (isManager()) return true;
+  if (current.role === "family") return Boolean(current.name) && (author ?? "") === current.name;
   return canEditProject(projectId) && (author ?? "") === current.name;
+}
+
+/** 이 메모 · 답 한 줄을 고치거나 지울 수 있나 — 관리자 · 대표는 모두, 구성원은 자기가 쓴 줄만 (가정용 TODO 38) */
+export function canEditMemo(by: string): boolean {
+  if (isManager()) return true;
+  return current.role === "family" && Boolean(current.name) && by === current.name;
 }

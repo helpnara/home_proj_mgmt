@@ -3,7 +3,7 @@ import { api } from "../api";
 import { filesBase } from "../markdown";
 import { BACK_PARAM, currentLocation, projectLink, queryOf, setPageTitle } from "../nav";
 import { attempt, useNotifyError } from "../notify";
-import { canEditProject, isMember } from "../me";
+import { canEditProject, getMe, isFamily, isMember, syncMyProject } from "../me";
 import { isReadonly } from "../readonly";
 import { dropDraft, loadDraft, useDrafts, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
 import { useEditGate, usePresenceList } from "../presence";
@@ -71,6 +71,15 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
       document.body.classList.remove("member-editing");
     };
   }, [memberEdit]);
+  // 가정용 TODO 38 — 구성원이 연 **남이 담당인 일**: 일(개요 · 상태 · 정리 · 일의 첨부)의 쓰기 단추를 숨긴다(body.family-other).
+  // 진행일지 쪽은 그대로다 — 새 일지 · 메모 · 할 일 체크는 어느 일에나 한다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.family_check)
+  const familyOther = isFamily() && project !== null && !(project.owners ?? []).includes(getMe().name);
+  if (project !== null) syncMyProject(project.id, project.owners);
+  useEffect(() => {
+    if (!familyOther) return;
+    document.body.classList.add("family-other");
+    return () => document.body.classList.remove("family-other");
+  }, [familyOther]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [editingProject, setEditingProject] = useState(Boolean(edit));
   // 완료로 바꾼 직후 회고 양식을 열 사람 (TODO 237 A3) — 담당인 "나" 일 때만
@@ -397,7 +406,7 @@ export function deriveView(d: DetailState, project: ProjectRow) {
   // 395 — 정리는 **쓰는 초안**만 넓게(편집 칸 + 미리보기). 확정된 정리 · 읽기 전용은 읽기라 2단 그대로 — 왼쪽 단 안에 펼치고
   // 오른쪽 진행일지와 나란히 본다(전에는 확정 정리도 가로 전체로 늘어져 읽기 어려웠다)
   const openReportRow = openReport !== null ? reports.find((report) => report.id === openReport) : undefined;
-  const writingReport = openReportRow !== undefined && !openReportRow.frozen && !isReadonly();
+  const writingReport = openReportRow !== undefined && !openReportRow.frozen && !isReadonly() && canEditProject(project.id);
   // 가정용 TODO 14 (기업용 419) — 정리 카드가 오른쪽 단으로 옮겨 가 정리 초안 쓰기도 "right"(넓게 · 그 단이 먼저)
   const editingSide: "left" | "right" | null =
     creatingEntry || editingEntryId !== null || writingReport

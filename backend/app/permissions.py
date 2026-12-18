@@ -40,6 +40,9 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), "개요 수정"),
     # 370 — 대표 메모에 답하기 — 담당 일의 일지면(남이 쓴 일지여도) 답할 수 있다
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/answer$"), "메모에 답"),
+    # 가정용 TODO 38 — 메모마다 답(댓글의 댓글) · 남이 쓴 일지의 할 일 체크(☐ ↔ ☑ 만)
+    ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+/answer$"), "메모에 답"),
+    ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/task$"), "할 일 체크"),
     # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 대표 메모는 403)
     ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
     ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
@@ -143,9 +146,15 @@ def check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decis
     return Decision(False, DENIED)
 
 
+# 쓰기 기록의 이름만 — 기업용 구성원의 허용 목록(`check`)에는 넣지 않는다(메모는 대표가 남겼다). 가정용은 가족 누구나 남긴다
+_LOG_RULES: list[tuple[str, re.Pattern[str], str]] = [
+    ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo$"), "메모 남기기"),
+]
+
+
 def action_of(method: str, path: str) -> tuple[str, str | None, int | None] | None:
     """허용 목록의 이름만 — 대표의 쓰기를 쓰기 기록에 남길 때 (권한은 따지지 않는다)."""
-    for rule_method, pattern, action in _RULES:
+    for rule_method, pattern, action in _RULES + _LOG_RULES:
         found = pattern.match(path) if method == rule_method else None
         if found:
             groups = found.groupdict()
@@ -197,12 +206,99 @@ def leader_signature(people: list[dict]) -> tuple | None:
 
 
 # ── 가정용 TODO 5 — 구성원(로그인한 가족, who.FAMILY) ───────────────────────
-# 일 · 진행일지 · 정리 · 첨부는 관리자와 같이 모두 고친다. 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
+# (TODO 38 로 바뀜 — 일 · 진행일지 · 정리 · 첨부는 **본인이 쓴 것 · 담당인 일만**, 위 family_check.) 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
 # 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 구성원 목록)이 있다.
-FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 관리자에게 말해 주세요."
+FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 대표나 관리자에게 말해 주세요."
 FAMILY_BLOCKED_PREFIXES = ("/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",
                            "/openapi.json", "/docs", "/redoc")
 FAMILY_READONLY_PREFIXES = ("/api/settings", "/api/people", "/api/mode", "/api/reindex")
+
+
+# ── 가정용 TODO 38 — 구성원은 **본인이 쓴 것 · 담당인 일**만 고친다 ──────────────
+# 2026-12-18 사용자 결정: 관리자(서버 PC, 모든 기능) · 대표(로그인, 서버 관리 제외 모두) · 구성원(본인 작성 내용만) · 보기만(읽기만).
+# 구성원은 어느 일에나 새 일지 · 메모(댓글) · 답을 쓰고 할 일을 체크한다. 고치고 지우는 것은 자기가 쓴 일지 · 메모 · 그 첨부뿐이고,
+# 일(개요 · 상태 · 기간 · 담당) · 정리 · 일의 첨부는 **담당인 일**만. 일 지우기 · 여러 개 한꺼번에 · 되살리기는 대표 · 관리자의 일.
+FAMILY_NOT_YOURS = "본인이 쓴 것만 고치거나 지울 수 있습니다 — 남이 쓴 일지에는 메모(댓글)를 남겨 주세요."
+FAMILY_NOT_OWNER = "담당인 일만 고칠 수 있습니다 — 이 일의 담당이나 대표에게 말해 주세요."
+FAMILY_LEAD_ONLY = "대표 · 관리자만 할 수 있습니다 — 일 지우기 · 여러 개 한꺼번에 바꾸기 · 되살리기."
+_F_ANY = "any"        # 누구나(보기만 빼고)
+_F_MINE = "mine"      # 내가 쓴 일지
+_F_OWNER = "owner"    # 내가 담당인 일
+_F_REPORT = "report"  # 내가 담당인 일의 정리
+_F_FILE = "file"      # 첨부 — 일지에 붙었으면 그 일지를 쓴 사람, 아니면 그 일의 담당
+_FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
+    ("POST", re.compile(r"^/api/projects$"), _F_ANY),                                  # 새 일(만든 사람이 담당에 든다 — 끝점)
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/entries$"), _F_ANY),       # 새 일지는 어느 일에나
+    ("PATCH", re.compile(r"^/api/entries/(?P<entry>\d+)$"), _F_MINE),
+    ("DELETE", re.compile(r"^/api/entries/(?P<entry>\d+)$"), _F_MINE),
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/move$"), _F_MINE),
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/attachments$"), _F_MINE),
+    ("POST", re.compile(r"^/api/entries/\d+/continue$"), _F_ANY),                      # 원문은 그대로, 새 일지를 쓴다
+    ("POST", re.compile(r"^/api/entries/\d+/memo$"), _F_ANY),                          # 메모(댓글)
+    ("POST", re.compile(r"^/api/entries/\d+/memo/answer$"), _F_ANY),
+    ("POST", re.compile(r"^/api/entries/\d+/memo/\d+/answer$"), _F_ANY),
+    ("PATCH", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),                    # 자기 줄인지는 끝점이 본다
+    ("DELETE", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),
+    ("POST", re.compile(r"^/api/entries/\d+/task$"), _F_ANY),                          # 할 일 체크만
+    ("POST", re.compile(r"^/api/versions/restore$"), _F_ANY),                            # 어느 문서인지는 끝점이 본다(family_owns_path)
+    ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), _F_FILE),
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments(/cleanup)?$"), _F_OWNER),
+    ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), _F_OWNER),
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/(carried|request|request/close|year-fix)$"), _F_OWNER),
+    ("PUT", re.compile(r"^/api/projects/(?P<project>[^/]+)/contributions/[^/]+$"), _F_OWNER),
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/reports/draft$"), _F_OWNER),
+    ("PATCH", re.compile(r"^/api/reports/(?P<report>\d+)$"), _F_REPORT),
+    ("DELETE", re.compile(r"^/api/reports/(?P<report>\d+)$"), _F_REPORT),
+    ("POST", re.compile(r"^/api/reports/(?P<report>\d+)/(freeze|unfreeze|attachments|feedback-done)$"), _F_REPORT),
+]
+_FAMILY_OPEN = re.compile(r"^/api/(auth/(login|logout)|drafts(/[^/]+)?|presence/(beat|leave))$")
+
+
+def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:
+    """구성원(로그인한 가족)의 쓰기 하나를 판정한다. 목록에 없는 쓰기는 대표 · 관리자의 일이다."""
+    if _FAMILY_OPEN.match(path):
+        return Decision(True, record=False)
+    for rule_method, pattern, need in _FAMILY_RULES:
+        found = pattern.match(path) if method == rule_method else None
+        if not found:
+            continue
+        groups = found.groupdict()
+        if need == _F_ANY:
+            return Decision(True)
+        if need == _F_MINE:
+            row = conn.execute("SELECT author FROM entry WHERE id = ?", (int(groups["entry"]),)).fetchone()
+            # 없으면 끝점이 404 로 답한다
+            return Decision(True) if row is None or (row["author"] or "") == user.name else Decision(False, FAMILY_NOT_YOURS)
+        if need == _F_OWNER:
+            return Decision(True) if owns(conn, unquote(groups["project"]), user.name) else Decision(False, FAMILY_NOT_OWNER)
+        if need == _F_REPORT:
+            row = conn.execute("SELECT project_id FROM report WHERE id = ?", (int(groups["report"]),)).fetchone()
+            return Decision(True) if row is None or owns(conn, row["project_id"], user.name) else Decision(False, FAMILY_NOT_OWNER)
+        if need == _F_FILE:
+            row = conn.execute(
+                "SELECT a.project_id, a.entry_id, e.author FROM attachment a LEFT JOIN entry e ON e.id = a.entry_id WHERE a.id = ?",
+                (int(groups["attachment"]),)).fetchone()
+            if row is None:
+                return Decision(True)
+            if row["entry_id"] is not None:
+                return Decision(True) if (row["author"] or "") == user.name else Decision(False, FAMILY_NOT_YOURS)
+            return Decision(True) if owns(conn, row["project_id"], user.name) else Decision(False, FAMILY_NOT_OWNER)
+    return Decision(False, FAMILY_LEAD_ONLY)
+
+
+def family_owns_path(conn: sqlite3.Connection, name: str, vault_path: str) -> str:
+    """구성원이 이 문서(자료 폴더 기준 경로)를 이전 버전으로 되돌려도 되나 — 되면 "", 안 되면 까닭.
+    일지면 자기가 쓴 것, 그 밖(개요 · 정리)은 담당인 일의 것."""
+    path = vault_path.replace("\\", "/").strip("/")
+    path = path[len("projects/"):] if path.startswith("projects/") else path   # 화면은 자료 폴더 기준(`projects/일 폴더/...`)으로 보낸다
+    folder, _, rest = path.partition("/")
+    project = conn.execute("SELECT id FROM project WHERE dir_name = ?", (folder,)).fetchone()
+    if project is None:
+        return FAMILY_LEAD_ONLY
+    entry = conn.execute("SELECT author FROM entry WHERE project_id = ? AND rel_path = ?", (project["id"], rest)).fetchone()
+    if entry is not None:
+        return "" if (entry["author"] or "") == name else FAMILY_NOT_YOURS
+    return "" if owns(conn, project["id"], name) else FAMILY_NOT_OWNER
 
 
 def family_denied(method: str, path: str) -> bool:

@@ -92,7 +92,8 @@ export default function ContributionsCard({
   }, [openFor]);
 
   const canEdit = (name: string) =>
-    isManager(me) || (me.role === "member" && name === me.name && me.projects.includes(project.id));
+    isManager(me) || (me.role === "member" && name === me.name && me.projects.includes(project.id))
+    || (me.role === "family" && me.projects.includes(project.id));   // 가정용 TODO 38 — 구성원은 담당인 일이면
 
   return (
     <div className="card contributions-card" ref={card} data-contributions>
@@ -174,8 +175,8 @@ export default function ContributionsCard({
                   project={project}
                   row={row}
                   ownerView={isManager(me)}
-                  // 인정 한 줄은 대표가 구성원에게 — 구성원 목록의 대표 자신의 줄에는 두지 않는다
-                  praiseEditable={isManager(me) && !isLeader(meta, row.name)}
+                  // 인정 한 줄은 남에게 — 자기 줄에는 두지 않는다(가정용 TODO 38: "대표" 딱지가 역할을 따르게 되어 '나' 로 가린다)
+                  praiseEditable={isManager(me) && row.name !== myName(meta)}
                   justDone={justDone}
                   onCancel={() => {
                     setEditing(null);

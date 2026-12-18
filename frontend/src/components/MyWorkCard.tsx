@@ -99,18 +99,18 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </ul>
       )}
 
-      {/* 370 — 내 일의 일지에 대표가 남긴 메모(질문). 일지의 [답하기]로 답하면 내려간다 */}
+      {/* 370 · 가정용 TODO 38 — 내가 담당인 일의 일지 · 내가 쓴 일지에 달린 메모 가운데 답이 없는 것. 메모마다 [답글]로 답하면 내려간다 */}
       {(work.memos_open?.length ?? 0) > 0 && (
         <>
           <p className="hint">
-            <b>답할 메모 {work.memos_open!.length}건</b> — 가족이 내 일의 일지에 남긴 메모(질문)입니다. 그 일지의 <b>[답하기]</b>로 답해 주세요.
+            <b>답할 메모 {work.memos_open!.length}건</b> — 가족이 내 일 · 내가 쓴 일지에 남긴 메모입니다. 그 메모의 <b>[답글]</b>로 답해 주세요.
           </p>
           <ul className="home-stale my-memos" data-testid="my-memos">
             {work.memos_open!.map((item) => (
-              <li key={item.entry_id}>
+              <li key={`${item.entry_id}-${item.index ?? 0}`}>
                 <span className="due">{item.memo_date}</span>
                 <a href={projectLink(item.project_id, { entry: item.entry_id })}>{item.project_title} · {item.entry_title}</a>
-                <span className="muted feedback-text">“{item.memo}”</span>
+                <span className="muted feedback-text">{item.memo_by} “{item.memo}”</span>
               </li>
             ))}
           </ul>

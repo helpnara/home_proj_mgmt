@@ -30,7 +30,8 @@ type Asking = { kind: "handover"; from: string; unfinished: number } | { kind: "
  * 그때 칸을 새로 만들면 그 전 데이터가 비므로, 자리만 미리 잡아 둔다.
  */
 /** 가정용 TODO 5 — 역할(로그인했을 때) */
-const ROLES: [string, string][] = [["admin", "관리자"], ["member", "구성원"], ["viewer", "보기만"]];
+// 가정용 TODO 38 — 서버 PC 가 관리자다. 로그인 역할의 "관리자" 는 **대표**로 부른다(값은 그대로 admin — 파일을 고치지 않는다)
+const ROLES: [string, string][] = [["admin", "대표"], ["member", "구성원"], ["viewer", "보기만"]];
 
 /** 비밀번호 칸 — [비밀번호 정하기] 를 누르면 그 자리에서 적는다. 저장은 바로(구성원 목록 저장과 따로) */
 function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boolean; savedName: boolean; onDone: (message: string, has: boolean) => void }) {
@@ -96,7 +97,7 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
   );
 }
 
-const LEADER_LOCKED = "대표 줄의 이름 · PC 주소 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
+const LEADER_LOCKED = "서버 PC 를 쓰는 사람 줄의 이름 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
 const roleLabel = (person: Person) => ROLES.find(([value]) => value === (person.role || (person.leader ? "admin" : "member")))?.[1] ?? "구성원";
 
@@ -133,7 +134,7 @@ function PersonDialog({
   const nameProblem = personNameProblem(draft.name) ?? (name && others.includes(name) ? "같은 이름이 구성원 목록에 이미 있습니다." : null);
   const leftProblem =
     dateProblem(draft.left_on, "떠난 날") ??
-    (draft.leader && draft.left_on && isDeparted(draft) ? "대표는 떠난 사람이 될 수 없습니다 — 대표를 먼저 옮기세요." : null);
+    (draft.leader && draft.left_on && isDeparted(draft) ? "서버 PC 를 쓰는 사람은 떠난 사람이 될 수 없습니다 — 먼저 다른 사람으로 옮기세요." : null);
   const ok = Boolean(name) && !nameProblem && !leftProblem;
   const close = () => { if (confirmDiscard(dirty)) onClose(); };
   const title = isNew ? "사람 추가" : `${initial.name} 고치기`;
@@ -167,16 +168,16 @@ function PersonDialog({
           type="checkbox"
           data-testid="person-leader"
           checked={Boolean(draft.leader)}
-          // 대표는 늘 한 명 — 풀려면 다른 사람을 대표로 고른다
+          // 늘 한 명 — 풀려면 다른 사람을 고른다
           disabled={!admin || Boolean(initial.leader)}
           onChange={(e) => set("leader", e.target.checked)}
         />
         <span>
-          <b>대표</b>
+          <b>서버 PC 를 쓰는 사람</b>
           <span className="hint">
             {initial.leader
-              ? "지금 대표입니다 — 바꾸려면 다른 사람의 창에서 대표로 고릅니다."
-              : admin ? "서버 PC 에서 쓴 기록의 작성자가 이 이름이 됩니다. 대표는 한 명이라 고르면 지금 대표는 풀립니다." : "대표는 서버 PC(관리자)에서만 바꿉니다."}
+              ? "지금 이 사람입니다 — 바꾸려면 다른 사람의 창에서 고릅니다."
+              : admin ? "서버 PC(관리자)에서 쓴 기록의 작성자가 이 이름이 됩니다. 한 명이라 고르면 지금 사람은 풀립니다." : "서버 PC(관리자)에서만 바꿉니다."}
           </span>
         </span>
       </label>
@@ -385,7 +386,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 사람마다 <b>[고치기]</b>를 누르면 이름 · 역할 · 로그인 비밀번호 · 떠난 날을 고치는 창이 열립니다.
         <br />
         <b>역할</b> — 다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).{" "}
-        <b>관리자</b>: 설정 · 가족 구성원까지 모두 · <b>구성원</b>: 일 · 기록 · 정리를 모두 고침(설정 · 백업 · 업데이트는 아님) ·{" "}
+        <b>대표</b>: 설정 · 가족 구성원까지 모두(서버 관리만 서버 PC 에서) · <b>구성원</b>: 어느 일에나 일지 · 메모를 쓰고, <b>본인이 쓴 것과 담당인 일만</b> 고침 ·{" "}
         <b>보기만</b>: 읽기만.
         <br />
         <b>로그인</b> — 비밀번호를 정한 사람만 로그인할 수 있습니다. 비밀번호를 바꾸거나 지우면 그 사람의 다른 기기는 로그아웃됩니다.
@@ -393,7 +394,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         집을 떠난 사람(독립 · 이사)은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 그 사람이 했던 일이 &ldquo;구성원 목록에 없는 이름&rdquo;이 되지 않고,
         떠난 날부터는 로그인할 수 없습니다.
         <br />
-        <b>대표</b> — <b>한 명</b>입니다. 서버 PC 에서 쓴 기록의 작성자가 그 이름이 됩니다. 목록에 없는 이름도 담당으로 <b>쓸 수는 있고</b>,
+        <b>서버 PC 를 쓰는 사람</b> — <b>한 명</b>입니다. 서버 PC(관리자)에서 쓴 기록의 작성자가 그 이름이 됩니다. 목록에 없는 이름도 담당으로 <b>쓸 수는 있고</b>,
         오른쪽 <b>구성원 목록에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
       </CardIntro>
 
@@ -401,7 +402,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       {/* 가정용 TODO 14 (기업용 419) — 대표를 고른 뒤에는 작성자 카드 대신 여기 한 줄 */}
       {note}
       {people.length > 0 && !leaderRow && (
-        <p className="hint warn-text leader-missing">아직 대표를 고르지 않았습니다 — 한 사람의 [고치기] 창에서 <b>대표</b>를 고르면 작성자가 따라갑니다.</p>
+        <p className="hint warn-text leader-missing">아직 서버 PC 를 쓰는 사람을 고르지 않았습니다 — 한 사람의 [고치기] 창에서 <b>서버 PC 를 쓰는 사람</b>을 고르면 작성자가 따라갑니다.</p>
       )}
       {/* 278 · 355 — 첫 줄 두 단: 왼쪽 구성원 목록(칸 폭이 글자에 맞음 — 277), 오른쪽 구성원 목록에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
       {/* 가정용 TODO 5 — PC 주소 칸은 뺐다(로그인). 옛 값은 파일에 그대로 둔다 */}
@@ -440,7 +441,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                   <div className="person-info">
                     <div className="person-line">
                       <b className="person-name">{person.name}</b>
-                      {person.leader && <span className="person-chip leader" title="대표 — 서버 PC 에서 쓴 기록의 작성자">대표</span>}
+                      {person.leader && <span className="person-chip leader" title="서버 PC 를 쓰는 사람 — 서버 PC(관리자)에서 쓴 기록의 작성자">서버 PC</span>}
                       <span className="person-chip" data-testid="person-role-chip" title="다른 PC · 휴대폰에서 로그인했을 때의 역할">{roleLabel(person)}</span>
                       {departed && <span className="person-chip left">떠남</span>}
                       {leaving && <span className="person-chip leaving">떠날 예정</span>}

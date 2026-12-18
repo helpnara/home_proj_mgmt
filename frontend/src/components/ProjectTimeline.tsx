@@ -5,7 +5,7 @@ import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { isReadonly } from "../readonly";
-import { canEditEntry, canEditProject, getMe, isManager } from "../me";
+import { canEditEntry, canEditProject, canWrite, getMe } from "../me";
 import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
@@ -15,7 +15,8 @@ import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
-import { MarkdownBody, hasWaitingMemo, splitMemos } from "./ProjectDetailParts";
+import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
+import MemoThread, { openMemoCount } from "./MemoThread";
 
 import type { DetailView } from "./ProjectDetailState";
 
@@ -26,6 +27,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   } = v;
   // 390 — [옮기기] 창을 연 일지
   const [moving, setMoving] = useState<Entry | null>(null);
+  // 가정용 TODO 38 — [⋯] › 메모 를 누른 일지(그 일지의 댓글 칸 끝에 입력 칸이 선다)
+  const [memoFor, setMemoFor] = useState<number | null>(null);
   // 390 ① — 새 일지를 저장할 일(기본은 이 일). 다음 단계가 있을 때만 고르는 칸이 선다
   const [saveTo, setSaveTo] = useState(projectId);
   const [lineage, setLineage] = useState<{ id: string; title: string; relation: string }[]>([]);
@@ -43,7 +46,12 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
     });
   }
 
+  // 서버 PC 는 로그인 이름이 없다 — 거기서 쓴 메모의 작성자는 "서버 PC 를 쓰는 사람"(meta.leader), 그도 없으면 "관리자"(entry_memos.add_memo)
+  const myName = getMe().name || meta.leader || (getMe().role === "owner" ? "관리자" : "");
+
   function renderEntry(entry: Entry, index: number) {
+    // 답할 메모 — 답이 없는 메모 가운데 내가 쓰지 않은 것 (가정용 TODO 38)
+    const toAnswer = canWrite() && !isReadonly() ? openMemoCount(splitMemos(entry.body).marks, myName) : 0;
     return (
         editingEntryId === entry.id ? (
             <li key={entry.id}>
@@ -132,18 +140,18 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                     </span>
                   )}
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
-                  {hasWaitingMemo(entry.body) && canEditProject(projectId) && !isReadonly() && (
-                    <button className="ghost" data-testid="entry-memo-answer"
-                      onClick={async () => {
-                        const text = window.prompt("메모에 답하기 — 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
-                        if (!text) return;
-                        if (await attempt(() => api.answerEntryMemo(entry.id, text))) load(["entries"]);
+                  {/* 가정용 TODO 38 — 답이 없는 메모가 있으면 알린다. 누르면 일지를 펼쳐 댓글 칸을 보인다(답은 메모마다 [답글]) */}
+                  {toAnswer > 0 && (
+                    <button className="ghost" data-testid="entry-memo-answer" title="답이 달리지 않은 메모가 있습니다 — 펼쳐서 메모마다 [답글]로 답합니다"
+                      onClick={() => {
+                        if (!isOpen(entry, index)) toggleEntry(entry.id);
+                        window.setTimeout(() => document.querySelector(`#entry-${entry.id} .memo-group.open`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
                       }}>
-                      답하기
+                      답할 메모 {toAnswer}
                     </button>
                   )}
                   {/* 구성원은 본인이 쓴 기록만 고치고 지운다 (TODO 233 ③) */}
-                  <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
+                  <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
                   </button>
                   {/* 가정용 TODO 35 D4 — 가장 잦은 [수정] 하나만 밖에 두고, 이어쓰기 · 메모 · 옮기기 · 삭제는 [⋯] 안에.
@@ -160,25 +168,24 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       >
                         이어쓰기
                       </button>
-                      {/* 370 (D8) — 대표 메모(질문)는 본문 끝 인용 줄. 담당자는 답할 메모가 있으면 [답하기] */}
-                      {isManager() && (
-                        <button type="button" className="pop-item" data-testid="entry-memo" title="이 일지에 질문 메모를 남깁니다 — 담당자의 '내 할 일' 에 답할 메모로 뜹니다"
-                          onClick={async () => {
-                            const text = window.prompt("대표 메모 — 담당자에게 물을 것을 한 줄로 적어 주세요(일지 끝에 남습니다).", "");
-                            if (!text) return;
-                            if (await attempt(() => api.addEntryMemo(entry.id, text))) load(["entries"]);
+                      {/* 가정용 TODO 38 — 메모(댓글)는 가족 누구나(보기만 빼고). 그 일지의 댓글 칸 끝에 입력 칸을 연다 */}
+                      {canWrite() && (
+                        <button type="button" className="pop-item" data-testid="entry-memo" title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 할 일' 에 답할 메모로 뜹니다"
+                          onClick={() => {
+                            if (!isOpen(entry, index)) toggleEntry(entry.id);
+                            setMemoFor(entry.id);
                           }}>
                           메모
                         </button>
                       )}
                       {/* 390 — 다른 일(다음 단계)로 옮기기 · 이어 쓰기 */}
-                      <button type="button" data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} className="pop-item"
+                      <button type="button" data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="pop-item"
                         title="다른 일(다음 단계 등)로 옮기거나, 원문은 두고 이어 씁니다" onClick={() => setMoving(entry)}>
                         옮기기
                       </button>
                       <button type="button"
                         className="pop-item danger"
-                        data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true}
+                        data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true}
                         onClick={async () => {
                           if (!window.confirm("이 기록을 삭제 보관함으로 옮길까요?\n이 기록에만 쓰인 첨부도 함께 옮기고, 되돌리면 함께 돌아옵니다.")) return;
                           if (!(await attempt(() => api.deleteEntry(entry.id)))) return;
@@ -200,42 +207,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 const memo = splitMemos(entry.body);
                 return (
                   <div id={`entry-body-${entry.id}`}>
+                    {/* 본문을 고칠 수 있으면(쓴 사람 · 대표 · 관리자) 본문 저장으로, 아니면 **체크만** 바꾸는 길로 (가정용 TODO 38 — 남이 쓴 할 일도 체크는 된다) */}
                     <MarkdownBody text={memo.main} base={entryBase}
-                      onToggleTask={canEditEntry(projectId, entry.author) && !isReadonly() ? (next) =>
+                      onToggleTask={isReadonly() || !canWrite() ? undefined : canEditEntry(projectId, entry.author) ? (next) =>
                         api.updateEntry(entry.id, { body: memo.tail ? `${next.replace(/\s+$/, "")}\n\n${memo.tail}` : next, ...(entry.updated_at ? { base_updated_at: entry.updated_at } : {}) })
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })
-                      : undefined} />
-                    {memo.marks.length > 0 && (
-                      <ul className="memo-thread" data-testid="memo-thread">
-                        {memo.marks.map((mark) => {
-                          const mine = mark.kind === "memo"
-                            ? isManager()
-                            : isManager() || (canEditProject(projectId) && mark.by === getMe().name);
-                          return (
-                            <li key={mark.index} className={`memo-line memo-${mark.kind}`}>
-                              <span className="memo-kind">{mark.kind === "memo" ? "💬 대표 메모" : "↳ 답"}</span>
-                              <span className="muted">{mark.date} · {mark.by}</span>
-                              <span className="memo-text">{mark.text}</span>
-                              {mine && !isReadonly() && (
-                                <span className="memo-actions">
-                                  <button type="button" className="ghost small" data-testid="memo-edit"
-                                    onClick={async () => {
-                                      const text = window.prompt(mark.kind === "memo" ? "메모 고치기" : "답 고치기", mark.text);
-                                      if (text === null || text.trim() === mark.text) return;
-                                      if (await attempt(() => api.editEntryMemo(entry.id, mark.index, text, mark.text))) load(["entries"]);
-                                    }}>수정</button>
-                                  <button type="button" className="ghost small danger" data-testid="memo-delete"
-                                    onClick={async () => {
-                                      if (!window.confirm(`이 ${mark.kind === "memo" ? "메모" : "답"}을 지울까요?\n"${mark.text}"`)) return;
-                                      if (await attempt(() => api.deleteEntryMemo(entry.id, mark.index, mark.text))) load(["entries"]);
-                                    }}>삭제</button>
-                                </span>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
+                      : (next, line) =>
+                        api.toggleEntryTask(entry.id, line, /^\s*(?:[-*+]|\d+[.)])\s+\[[xX]\]/.test(next.split("\n")[line] ?? ""), memo.main.split("\n")[line] ?? "")
+                          .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
+                    <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id}
+                      onAddingDone={() => setMemoFor(null)} onChanged={() => void load(["entries"])} />
                   </div>
                 );
               })()}

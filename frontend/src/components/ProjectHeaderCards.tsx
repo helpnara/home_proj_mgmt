@@ -188,6 +188,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             <button
               className="ghost danger"
               data-owner-only
+              data-lead-only
+              title="일을 삭제 보관함으로 옮깁니다 — 대표 · 관리자만"
               onClick={async () => {
                 if (!window.confirm("이 일을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
                 if (!(await attempt(() => api.archiveProject(project.id)))) return;

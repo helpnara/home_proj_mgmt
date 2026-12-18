@@ -165,6 +165,8 @@ def _meta(conn: sqlite3.Connection) -> dict:
         "people_left": settings_service.left_people(),
         # 구성원 목록의 대표 (TODO 235) — 화면이 "대표" 딱지를 붙이고 면담 상대에서 뺀다. 이름뿐이라 바깥에 보여도 된다
         "leader": settings_service.leader_name(),
+        # 가정용 TODO 38 — 역할이 대표인 사람들. "대표" 딱지는 이것을 따른다(위 leader 는 서버 PC 를 쓰는 사람 = 서버 PC 기록의 작성자)
+        "leaders": settings_service.lead_names(),
         "project_code": settings_service.project_code(),
         "vault": str(get_settings().vault_dir),
         "report_cycle_days": settings_service.report_cycle_days(),  # 369 — 설정에서 고친다
