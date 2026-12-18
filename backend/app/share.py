@@ -18,10 +18,12 @@
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import socket
 import threading
+import time
 from datetime import date, datetime
 from typing import Any
 
@@ -64,10 +66,20 @@ def _detect_own_addresses() -> frozenset[str]:
     return frozenset(address for address in found if address)
 
 
-def own_addresses() -> frozenset[str]:
-    global _own_addresses
-    if _own_addresses is None:
+# 가정용 TODO 39 — 주소를 **한 번만** 구해 두면 틀린다: PC 를 켜면서 함께 켜면(TODO 35 S1) 와이파이가 붙기 전이라
+# 127.0.0.1 만 잡히고, 공유기가 주소를 바꿔 줘도 옛 주소를 쥐고 있다(옛 주소를 받은 다른 기기가 서버 PC 로 보일 수도 있다).
+# 그래서 30초마다 다시 구하고, 모르는 주소를 물으면 2초만 지났어도 다시 구한다.
+_OWN_TTL = 30.0
+_OWN_RETRY = 2.0
+_own_checked = 0.0
+
+
+def own_addresses(*, missed: bool = False) -> frozenset[str]:
+    global _own_addresses, _own_checked
+    age = time.monotonic() - _own_checked
+    if _own_addresses is None or age > _OWN_TTL or (missed and age > _OWN_RETRY):
         _own_addresses = _detect_own_addresses()
+        _own_checked = time.monotonic()
     return _own_addresses
 
 
@@ -76,7 +88,10 @@ def is_local_host(host: str | None) -> bool:
     if not host:
         return False
     address = _strip_scope(host)
-    return host in LOCAL_HOSTS or address in LOCAL_HOSTS or address.lower() in own_addresses()
+    if host in LOCAL_HOSTS or address in LOCAL_HOSTS:
+        return True
+    address = address.lower()
+    return address in own_addresses() or address in own_addresses(missed=True)
 
 # 읽기(GET)여도 바깥에는 열지 않는 끝점 — 앞부분이 맞으면 막는다
 BLOCKED_PREFIXES = (
@@ -128,8 +143,11 @@ FOREIGN_ORIGIN = "다른 사이트에서 보낸 쓰기 요청은 받지 않습�
 _DEV_ORIGINS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
-def origin_ok(origin: str | None) -> bool:
+def origin_ok(origin: str | None, host_header: str | None = None) -> bool:
     if origin is None:
+        return True
+    # 가정용 TODO 39 — 주소창(Host)과 글자 그대로 같으면 이 화면에서 보낸 것이다(Host 는 위 host_ok 를 이미 지났다)
+    if host_header and origin.split("://", 1)[-1].strip().lower() == host_header.strip().lower():
         return True
     from urllib.parse import urlsplit
 
@@ -150,7 +168,7 @@ def origin_ok(origin: str | None) -> bool:
 # 서버 PC 의 브라우저를 거쳐 화면 내용을 읽어 갈 수 있었다(Origin 검사는 쓰기만 본다). 브라우저는 Host 를 바꿔 보낼 수 없다.
 # 받는 이름 — localhost · 이 PC 의 IP · PC 이름(짧은 이름 · 사내 DNS 의 긴 이름). 따로 쓰는 별칭이 있으면
 # 환경 변수 MD_MGMT_ALLOWED_HOSTS(쉼표)로 더한다.
-FOREIGN_HOST = "이 주소로는 열 수 없습니다 — 대표가 알려 준 주소(http://PC이름:포트)로 접속해 주세요."
+FOREIGN_HOST = "이 주소로는 열 수 없습니다 — 서버 PC 화면 맨 위 \"공유 중\" 에 적힌 주소로 접속해 주세요."
 _TEST_HOSTS = frozenset({"testserver", "testclient"})
 
 
@@ -166,6 +184,14 @@ def host_ok(host_header: str | None) -> bool:
         return False
     if host in _DEV_ORIGINS or host in _TEST_HOSTS or is_local_host(host):
         return True
+    # 가정용 TODO 39 — 주소창이 **숫자 주소**면 받는다. 이 검사가 막으려는 것은 남의 페이지가 자기 **이름**을 이 PC 로
+    # 돌려 치는 것(DNS 리바인딩)이고, 숫자 주소에는 돌려 칠 이름이 없다. 예전에는 "이 PC 의 주소" 만 받아서,
+    # 주소를 잘못 알고 있으면(위 own_addresses) 안내한 공유 주소로 들어온 휴대폰이 403 이었다(2026-12-18 사용자 제보).
+    try:
+        ipaddress.ip_address(_strip_scope(host))
+        return True
+    except ValueError:
+        pass
     extra = {item.strip().lower() for item in os.environ.get("MD_MGMT_ALLOWED_HOSTS", "").split(",") if item.strip()}
     if host in extra:
         return True

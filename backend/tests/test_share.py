@@ -106,7 +106,8 @@ def test_owner_on_its_own_lan_address_is_local(tmp_path, monkeypatch):
     get_settings.cache_clear()
     from app import share
     monkeypatch.setattr(share, "_today", {"date": None, "ips": set(), "requests": 0})
-    monkeypatch.setattr(share, "_own_addresses", frozenset({"192.168.0.10", "fe80::1"}))
+    monkeypatch.setattr(share, "_detect_own_addresses", lambda: frozenset({"192.168.0.10", "fe80::1"}))
+    monkeypatch.setattr(share, "_own_addresses", None)
     assert share.is_local_host("192.168.0.10") and share.is_local_host("::ffff:192.168.0.10") and share.is_local_host("fe80::1%eth0")
     assert not share.is_local_host("192.168.0.11") and not share.is_local_host(None)
     from app.main import app

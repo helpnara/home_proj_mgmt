@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import asyncio
 import time
 from contextlib import asynccontextmanager
@@ -9,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 import anyio
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -266,7 +267,16 @@ async def readonly_share(request: Request, call_next):
     # 328 — 주소창의 이름이 이 서버가 아니면 읽기도 받지 않는다(DNS 리바인딩)
     if not share.host_ok(request.headers.get("host")):
         access(403, "host")   # 375 — 막힌 것도 기록(예전에는 막기만 했다)
-        return JSONResponse({"detail": share.FOREIGN_HOST}, status_code=403)
+        # 가정용 TODO 39 — 주소창에 바로 뜨는 답이라 사람이 읽을 수 있게(예전: 글자 표기 없는 JSON 이 휴대폰에서 깨져 보였다)
+        if "text/html" in (request.headers.get("accept") or ""):
+            return HTMLResponse(
+                '<!doctype html><html lang="ko"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1"><title>느린 가족</title>'
+                '<body style="font:16px/1.6 system-ui,sans-serif;margin:2rem;color:#2b2622;background:#f6f4f0">'
+                f"<h1 style=\"font-size:1.2rem\">느린 가족</h1><p>{html.escape(share.FOREIGN_HOST)}</p></body></html>",
+                status_code=403,
+            )
+        return JSONResponse({"detail": share.FOREIGN_HOST}, status_code=403, media_type="application/json; charset=utf-8")
     # 335 — 첨부 올리기: 최대 크기를 넘으면 받기 전에 거절하고, 받는 동안의 임시 파일은 데이터 폴더 드라이브에
     # (예전: 웹 틀이 시스템 임시 폴더 C: 에 먼저 써서, 큰 파일 하나로 서버 PC 의 C: 가 찼다)
     if writing and request.method == "POST" and path.endswith("/attachments"):
@@ -287,7 +297,7 @@ async def readonly_share(request: Request, call_next):
             tempfile.tempdir = str(workspace.work_dir("upload"))
         except OSError:
             pass
-    if writing and not share.origin_ok(request.headers.get("origin")):
+    if writing and not share.origin_ok(request.headers.get("origin"), request.headers.get("host")):
         access(403, "origin")   # 375 — 다른 사이트에서 온 쓰기 — 서버 PC 여도 기록
         return JSONResponse({"detail": share.FOREIGN_ORIGIN}, status_code=403)
     # 가정용 TODO 5 — 바깥에서 왔는데 로그인 전이면 로그인 화면에 필요한 것만(화면 파일 · 로그인 · 나는 누구)
