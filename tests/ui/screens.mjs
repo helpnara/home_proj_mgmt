@@ -185,6 +185,12 @@ function teammateRelay(listenHost, listenPort, targetPort) {
   });
 }
 
+/** 가정용 TODO 55 — 화면의 날짜 꼴(`formatDate`): "12월 19일", 올해가 아니면 "2025년 12월 19일" */
+function koDay(iso) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${y === new Date().getFullYear() ? "" : `${y}년 `}${m}월 ${d}일`;
+}
+
 const api = {
   async post(path, body) {
     const response = await fetch(BASE + path, {
@@ -1642,7 +1648,7 @@ async function main() {
     await openGrid();
     const marked = page.locator(".month-grid .month-hit.marked");
     equal(await marked.count(), 1, "표시된 칸 수");
-    expect((await marked.innerText()).includes("06-19"), "표시된 것이 그날의 정리가 아니다");
+    expect((await marked.innerText()).includes("19일"), "표시된 것이 그날의 정리가 아니다");   // 가정용 TODO 55 — 칸에는 "19일"(달은 열이 말한다)
     // 표를 펼치기 전에도 몇 건이 걸렸는지 알 수 있어야 한다.
     equal((await page.locator(".month-marked-count").innerText()).trim(),
       "기간에 든 정리 1건", "머리글 옆 건수");
@@ -1658,8 +1664,9 @@ async function main() {
     equal(await cell.locator(".month-hit").count(), 3, "칸에 세운 수(모두)");
     equal(await cell.locator(".month-more").count(), 0, "+N 없음");
     const dates = await cell.locator(".month-date").allInnerTexts();
-    equal(JSON.stringify(dates.map((d) => d.replace("●", "").trim())), JSON.stringify([...dates.map((d) => d.replace("●", "").trim())].sort()), "날짜 순");
-    expect(dates.some((d) => d.includes("06-19")), "찾는 건도 칸 안에(붉게)");
+    const days = dates.map((d) => Number(d.replace("●", "").trim().replace("일", "")));
+    equal(JSON.stringify(days), JSON.stringify([...days].sort((a, b) => a - b)), "날짜 순");
+    expect(dates.some((d) => d.replace("●", "").trim() === "19일"), "찾는 건도 칸 안에(붉게)");
   });
 
   await check("기간을 안 걸면 아무것도 표시하지 않는다", async () => {
@@ -2167,7 +2174,7 @@ async function main() {
 
       // 오래된 것이 맨 앞이다.
       const first = await card.locator(".home-drafts li").first().innerText();
-      expect(first.includes(dayFromToday(-9)), `오래된 것이 앞에 없습니다: ${first}`);
+      expect(first.includes(koDay(dayFromToday(-9))), `오래된 것이 앞에 없습니다: ${first}`);
     } finally {
       for (const item of made) await api.delete(`/api/reports/${item.id}`);
     }
@@ -3541,7 +3548,7 @@ async function main() {
     await page.waitForTimeout(1000);
     const last = page.locator("tr", { hasText: "이듬해 끝낸 일" });
     equal(await last.locator(".status").innerText(), "진행중", "지난해에는 진행중");
-    expect((await last.locator(".year-status-now").innerText()).includes(`${year}-06-20`), "옆에 지금 상태(완료일)");
+    expect((await last.locator(".year-status-now").innerText()).includes(koDay(`${year}-06-20`)), "옆에 지금 상태(완료일)");
     // [진행중] 으로 거른 줄의 딱지는 모두 진행중 — 숫자와 같은 기준
     await go(`#/projects?year=${year - 1}&status=in_progress`);
     await page.waitForTimeout(800);
@@ -4573,7 +4580,7 @@ async function main() {
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(900);
       const items = await row.locator(".milestone-list li").allInnerTexts();
-      expect(items.length === 2 && items[0].startsWith("2026-03-31") && items[1].startsWith("2026-06-30"), `중간 결과: ${items}`);
+      expect(items.length === 2 && items[0].startsWith(koDay("2026-03-31")) && items[1].startsWith(koDay("2026-06-30")), `중간 결과: ${items}`);
     });
   }
 
