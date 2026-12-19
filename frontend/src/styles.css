@@ -2696,6 +2696,9 @@ input.task-box:disabled { cursor: default; }
 .entry-stamp::before { content: "· "; }
 /* 가정용 TODO 54 — 날짜 · 시각 조각 · 이름 딱지는 한 덩어리(안에서 줄이 꺾이지 않는다) */
 .nowrap { white-space: nowrap; }
+/* 정리이력 머리 — 좁은 단에서 "정리이력 1 / 건"으로 꺾였다: 아이콘 · 제목은 한 줄, "· 마지막 정리 …"는 통째로 다음 줄 */
+.reports-card .card-head > h2 { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; column-gap: var(--sp-2); }
+.reports-card .card-head > h2 .title-icon { margin-right: var(--sp-3); }
 .entry-day, .stamp-part { white-space: nowrap; }
 .entry-author { display: inline-block; white-space: nowrap; }
 /* 휴대폰: 첫 줄 = 날짜 + 쓴 사람, 둘째 줄 = 작성 · 수정 시각. 한 줄에 다 넣으면 시각 가운데나 이름 딱지에서 꺾였다 */

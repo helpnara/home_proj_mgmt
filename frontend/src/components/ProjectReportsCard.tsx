@@ -23,7 +23,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
       <div className="card reports-card readonly-zone" id="detail-reports">
         <div className="card-head">
           <h2><TitleIcon icon={History} />
-            정리이력 {reports.length}건
+            <span className="nowrap">정리이력 {reports.length}건</span>
             {project.last_reported_at && (
               <span className="muted nowrap"> · 마지막 정리 {formatDate(project.last_reported_at)}</span>
             )}
