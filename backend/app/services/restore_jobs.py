@@ -41,6 +41,7 @@ class Job:
     error: str = ""
     result: dict[str, Any] | None = None
     cancel: bool = False
+    keeper: str = ""                  # 가정용 TODO 42 — 되살리는 대표(인터넷 서버). 그 사람의 로그인은 이어진다
 
     def as_dict(self) -> dict[str, Any]:
         now = self.finished or time.time()
@@ -78,7 +79,7 @@ def current() -> Job | None:
         return _current
 
 
-def start(token: str) -> Job:
+def start(token: str, keeper: str = "") -> Job:
     """새 작업 — 도는 것이 있으면 그것을 돌려준다(한 번에 하나). 올린 파일이 없으면 RestoreError."""
     global _current
     restore_service.upload_path(token)          # 없는 표면 여기서 바로 알린다
@@ -86,7 +87,7 @@ def start(token: str) -> Job:
         _expire()
         if _current and _current.state == "running":
             return _current
-        job = Job(id=uuid.uuid4().hex, token=token)
+        job = Job(id=uuid.uuid4().hex, token=token, keeper=keeper)
         _current = job
     threading.Thread(target=_run, args=(job,), daemon=True).start()
     return job
@@ -118,7 +119,7 @@ def _run(job: Job) -> None:
     conn = None
     try:
         conn = connect()
-        job.result = restore_service.apply(conn, job.token, stage=stage)
+        job.result = restore_service.apply(conn, job.token, stage=stage, keeper=job.keeper)
         job.stages_done = list(STAGES)
         job.state = "done"
     except restore_service.Cancelled:

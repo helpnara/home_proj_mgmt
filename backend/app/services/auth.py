@@ -162,6 +162,34 @@ def bump_stamp(name: str) -> bool:
         return True
 
 
+def keep_login(name: str) -> dict | None:
+    """되살리기 전에 — 이 사람의 비밀번호 기록과 쿠키 서명 열쇠를 들고 있는다 (가정용 TODO 42).
+
+    백업 zip 에는 `.auth.json` 도 있어, 되살리면 비밀번호와 서명 열쇠가 백업 시점의 것으로 바뀐다. 인터넷 서버에서
+    대표가 집 PC 의 백업을 되살리면(그 백업에는 대표의 비밀번호가 없다) 스스로를 잠갔다.
+    비밀번호가 없는 사람이면 None.
+    """
+    data = _load()
+    item = data["users"].get(name) if name else None
+    if not isinstance(item, dict) or not item.get("hash"):
+        return None
+    _secret(data)
+    return {"name": name, "user": dict(item), "secret": data["secret"]}
+
+
+def put_login(kept: dict | None) -> None:
+    """되살린 뒤에 — 들고 있던 것을 새 `.auth.json` 에 되돌려 놓는다. 도장과 서명 열쇠가 같아 그 사람의 로그인(쿠키)이 이어진다.
+
+    다른 사람의 비밀번호는 백업의 것 그대로다. 그들의 예전 쿠키는 도장이 달라 끊긴다(같은 서버의 백업이면 이어진다).
+    """
+    if not kept:
+        return
+    data = _load()
+    data["users"][kept["name"]] = dict(kept["user"])
+    data["secret"] = kept["secret"]
+    _save(data)
+
+
 def leader_ready() -> bool:
     """로그인할 수 있는 대표가 있나 — 지금 있는 사람 · 역할이 대표 · 비밀번호를 정함. 인터넷 서버의 "처음 설정이 끝났나"."""
     from . import settings as settings_service

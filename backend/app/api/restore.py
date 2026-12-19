@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from .. import share, who
 from ..deps import get_db
 from ..services import restore as svc
 
@@ -58,11 +59,19 @@ def _inspect_saved(token: str, filename: str) -> dict:
     return {**report, "token": token}
 
 
+def _keeper(request: Request) -> str:
+    """인터넷 서버에서 되살리는 대표 — 그 사람의 로그인은 되살린 뒤에도 이어진다(가정용 TODO 42). 그 밖에는 ""."""
+    user = getattr(request.state, "user", None)
+    if share.hosted() and user is not None and user.role == who.LEADER and user.name:
+        return user.name
+    return ""
+
+
 @router.post("")
-def apply(payload: ApplyRequest, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+def apply(payload: ApplyRequest, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """지금 데이터를 먼저 백업하고, 올린 백업으로 데이터 폴더를 바꾸고, 색인을 다시 만든다."""
     try:
-        return svc.apply(conn, payload.token)
+        return svc.apply(conn, payload.token, keeper=_keeper(request))
     except svc.RestoreError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -114,10 +123,10 @@ from ..services import restore_jobs as jobs  # noqa: E402
 
 
 @router.post("/jobs")
-def start_job(payload: ApplyRequest) -> dict:
+def start_job(payload: ApplyRequest, request: Request) -> dict:
     """되살리기를 뒤에서 시작한다 — 도는 것이 있으면 그것을 돌려준다(한 번에 하나)."""
     try:
-        return jobs.start(payload.token).as_dict()
+        return jobs.start(payload.token, keeper=_keeper(request)).as_dict()
     except svc.RestoreError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

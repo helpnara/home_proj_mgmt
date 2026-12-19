@@ -393,6 +393,99 @@ def test_leader_can_restore_while_logged_in(cloud):
     assert seen.status_code == 200 and seen.json()["ok"] is True
 
 
+def _home_backup(backup: bytes, drop: str) -> bytes:
+    """집 PC 의 백업처럼 — 그 사람의 비밀번호가 없는 zip(서버 PC 로만 써서 비밀번호를 정한 적이 없다)."""
+    import io
+    import json
+    import zipfile
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(backup)) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            data = source.read(info.filename)
+            if info.filename.endswith(".auth.json"):
+                auth_data = json.loads(data)
+                auth_data["users"].pop(drop, None)
+                auth_data["secret"] = "ab" * 32            # 다른 서버의 서명 열쇠
+                data = json.dumps(auth_data).encode()
+            target.writestr(info, data)
+    return out.getvalue()
+
+
+def test_restoring_leader_keeps_their_login(cloud):
+    """가정용 TODO 42 — 대표가 백업을 되살려도 **되살린 대표는 지금 비밀번호로 계속 들어온다**.
+
+    백업에는 비밀번호 파일도 있어 되살리면 그것까지 백업 시점으로 돌아간다. 집 PC 의 백업에는 대표의 비밀번호가 없어
+    (서버 PC 로만 썼다) 되살린 사람이 스스로를 잠갔다(2026-12-19 사용자: "백업 파일을 되돌리기 하니 아빠가 로그인이 안되는데?").
+    """
+    papa = _family(cloud)
+    papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"})
+    home = _home_backup(papa.get("/api/backup").content, drop="아빠")
+    papa.post("/api/projects", json={"title": "연습으로 만든 일", "owners": ["아빠"], "status": "in_progress"})
+    seen = papa.post("/api/backup/restore/inspect", content=home, headers={"x-filename": "home.zip"})
+    applied = papa.post("/api/backup/restore", json={"token": seen.json()["token"]})
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["kept_login"] == "아빠"
+    # 로그인이 이어지고(쿠키 그대로), 자료는 백업의 것
+    me = papa.get("/api/me").json()
+    assert me["role"] == "leader" and me["name"] == "아빠", me
+    assert [item["title"] for item in papa.get("/api/projects").json()] == ["욕실 수리"]
+    # 다른 기기에서도 지금 비밀번호로 들어온다 · 처음 설정이 다시 열리지 않는다
+    again = _login(cloud, "아빠", "papa-seoul-77", ip="203.0.113.77")
+    assert again.get("/api/me").json()["role"] == "leader"
+    assert cloud("203.0.113.78").get("/api/setup/state").json()["needed"] is False
+    # 다른 가족의 비밀번호는 백업의 것 그대로
+    assert _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.79").get("/api/me").json()["role"] == "family"
+
+
+def test_restoring_leader_stays_leader_even_if_backup_says_otherwise(cloud):
+    """백업 속에서 그 사람이 구성원이거나 목록에 없어도 — 되살린 대표는 대표로 남는다(아무도 못 들어오는 서버가 되지 않게)."""
+    papa = _family(cloud)
+    backup = papa.get("/api/backup").content
+    # 지금 서버에서는 새 대표 "삼촌"이 되살린다 — 백업 속에는 없는 이름
+    assert papa.put("/api/people", json={"people": [
+        {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "삼촌", "role": "admin"}]}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "삼촌", "password": "uncle-jeju-33"}).status_code == 200
+    uncle = _login(cloud, "삼촌", "uncle-jeju-33", ip="203.0.113.81")
+    seen = uncle.post("/api/backup/restore/inspect", content=backup, headers={"x-filename": "b.zip"})
+    applied = uncle.post("/api/backup/restore", json={"token": seen.json()["token"]})
+    assert applied.status_code == 200, applied.text
+    me = uncle.get("/api/me").json()
+    assert me["role"] == "leader" and me["name"] == "삼촌", me
+    names = {person["name"]: person["role"] for person in uncle.get("/api/people").json()["people"]}
+    assert names["삼촌"] == "admin" and names["아빠"] == "admin" and names["엄마"] == "member"
+
+
+def test_restore_job_keeps_the_leader_login_too(cloud):
+    """화면은 뒤에서 도는 작업(`/jobs`)으로 되살린다 — 그 길도 같다."""
+    import time
+
+    papa = _family(cloud)
+    home = _home_backup(papa.get("/api/backup").content, drop="아빠")
+    seen = papa.post("/api/backup/restore/inspect", content=home, headers={"x-filename": "home.zip"})
+    job = papa.post("/api/backup/restore/jobs", json={"token": seen.json()["token"]}).json()
+    for _ in range(100):
+        state = papa.get(f"/api/backup/restore/jobs/{job['id']}")
+        if state.status_code == 200 and state.json()["state"] != "running":
+            break
+        time.sleep(0.1)
+    assert state.json()["state"] == "done", state.text
+    assert state.json()["result"]["kept_login"] == "아빠"
+    assert papa.get("/api/me").json()["role"] == "leader"
+
+
+def test_setup_restore_has_no_one_to_keep(cloud):
+    """설치 열쇠로 되살릴 때는 로그인한 사람이 없다 — 아무것도 들고 가지 않는다(대표는 그다음 단계에서 정한다)."""
+    papa = _family(cloud)
+    home = _home_backup(papa.get("/api/backup").content, drop="아빠")
+    mover = cloud("203.0.113.90")
+    assert mover.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
+    seen = mover.post("/api/backup/restore/inspect", content=home, headers={"x-filename": "home.zip"})
+    applied = mover.post("/api/backup/restore", json={"token": seen.json()["token"]})
+    assert applied.status_code == 200 and applied.json()["kept_login"] is None
+    assert mover.get("/api/setup/state").json()["needed"] is True   # 대표(아빠)의 비밀번호가 없다 → 처음 설정이 열린다
+
+
 # ── 집 PC 판은 그대로 ──────────────────────────────────────────────────────
 def test_home_pc_mode_is_untouched(tmp_path, monkeypatch):
     monkeypatch.setenv("MD_MGMT_VAULT", str(tmp_path / "vault"))

@@ -325,11 +325,34 @@ def _swap(vault: Path, new: Path, old: Path) -> None:
         ) from exc
 
 
-def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
+def _keep_leader(name: str) -> None:
+    """되살린 대표는 되살린 뒤에도 대표다 (가정용 TODO 42) — 백업 속에서 구성원이거나 · 떠난 사람이거나 · 목록에 없어도.
+
+    그러지 않으면 "아무도 대표로 못 들어오는 서버"가 된다(설치 열쇠로만 풀린다).
+    """
+    from . import settings as settings_service
+
+    people = [dict(person) for person in settings_service.people()]
+    mine = next((person for person in people if person["name"] == name), None)
+    if mine is None:
+        people.append({"name": name, "role": "admin"})
+    elif (mine.get("role") or "") == "admin" and not settings_service.has_left(mine):
+        return
+    else:
+        mine["role"] = "admin"
+        mine["left_on"] = ""
+        mine["left_reason"] = ""
+    settings_service.save({"people": people})
+
+
+def apply(conn: sqlite3.Connection, token: str, stage=None, keeper: str = "") -> dict[str, Any]:
     """올린 백업으로 데이터 폴더를 바꾼다 — 먼저 지금 데이터를 백업하고, 다 푼 뒤 맞바꾸고, 색인을 다시 만든다.
 
     `stage(name)` 은 단계가 바뀔 때 부르고 그 단계의 `progress(files_done, files_total, bytes_done, bytes_total)` 를 돌려준다
     (TODO 268 진행 표시 — check · safety · extract · swap · index). progress 가 False 면 바꾸기 전까지는 멈춘다(`Cancelled`).
+
+    `keeper` — 인터넷 서버에서 되살리는 대표의 이름(가정용 TODO 42). 그 사람의 비밀번호 · 로그인 · 대표 역할은 백업의 것으로
+    바뀌지 않는다: 백업에는 비밀번호 파일도 있어, 되살린 사람이 스스로를 잠그던 것을 막는다. 집 PC 판(서버 PC 가 되살린다)은 "".
     """
     def enter(name: str):
         return stage(name) if stage is not None else None
@@ -337,6 +360,7 @@ def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
     from .. import readcache
     from ..db import reset_index
     from ..vault.indexer import reindex_all
+    from . import auth as auth_service
     from . import backup as backup_service
     from . import settings as settings_service
 
@@ -382,8 +406,10 @@ def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
         # 289 — 자동 백업 기록(.logs/backup-state.json)은 지금 것을 지킨다. 백업 안의 옛 기록으로 돌아가면
         # 홈의 "마지막 백업이 n일 전" 이 거짓으로 뜬다(백업 폴더에는 최근 zip 이 있는데)
         kept_state = backup_service.read_state_text()
+        kept_login = auth_service.keep_login(keeper) if keeper and share.hosted() else None
         _swap(vault, new, old)
         backup_service.write_state_text(kept_state)
+        auth_service.put_login(kept_login)
         shutil.rmtree(work, ignore_errors=True)
     discard_upload(token)
 
@@ -391,6 +417,8 @@ def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
     reset_index(conn)
     indexed, problems = reindex_all(conn, progress=index_progress)
     conn.commit()
+    if kept_login:
+        _keep_leader(kept_login["name"])
     readcache.bump()
 
     backup_dir = str(settings_service.load().get("backup_dir") or "").strip()
@@ -401,6 +429,7 @@ def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
         "files": report["files"],
         "problems": [{"path": item.rel_path, "reason": item.reason} for item in problems],
         "safety_backup": safety,
+        "kept_login": kept_login["name"] if kept_login else None,   # 이 사람은 지금 비밀번호로 계속 들어온다
         # 가정용 TODO 41 — 인터넷 서버는 백업 자리가 정해져 있다: 집 PC 의 폴더(D:\\백업)가 없다고 알릴 일이 아니다
         "backup_dir_missing": backup_dir if backup_dir and not share.hosted() and not Path(backup_dir).is_dir() else None,
     }

@@ -255,6 +255,42 @@ try {
   ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 내 비밀번호 창", JSON.stringify(seen));
   await shot(pp, "11-휴대폰-내비밀번호");
   await phone.close();
+
+  // ── ⑦ 대표가 로그인한 채 백업을 되살린다 — 되살린 대표는 잠기지 않는다 (가정용 TODO 42) ──────────
+  // 올리는 zip 은 다른 서버(one)의 것: 그 안의 아빠 비밀번호는 papa-seoul-99, 서명 열쇠도 다르다.
+  // 고치기 전에는 되살리는 순간 로그인이 끊기고(진행 화면이 "로그인해 주세요"), 백업의 비밀번호를 모르면 다시 들어올 수 없었다.
+  const keep = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR", deviceScaleFactor: OUT ? 2 : 1 });
+  const kp = await keep.newPage();
+  kp.on("dialog", (dialog) => void dialog.accept());
+  await kp.goto(two.base + "/");
+  await kp.getByTestId("login-name").fill("아빠");
+  await kp.getByLabel("비밀번호", { exact: true }).fill("papa-moved-2026");
+  await kp.getByRole("button", { name: "로그인" }).click();
+  await kp.locator("[data-role-chip]").first().waitFor();
+  await kp.goto(two.base + "/#/settings?tab=backup");
+  await kp.locator("[data-restore-card]").waitFor();
+  await kp.locator("[data-restore-card]").getByLabel("되살릴 백업 파일").setInputFiles({ name: "다른서버-전체백업.zip", mimeType: "application/zip", buffer: zip });
+  await kp.locator("[data-restore-keeper]").waitFor();
+  ok((await kp.locator("[data-restore-keeper]").innerText()).includes("아빠"), "되살리기 전에 — 비밀번호도 바뀌고 되살리는 사람 것만 남는다고 알린다");
+  await shot(kp, "12-되살리기전-안내");
+  await kp.locator("[data-restore-card]").getByRole("button", { name: "되살리기", exact: true }).click();
+  await kp.locator("[data-restore-done]").waitFor({ timeout: 60000 });
+  ok((await kp.locator("[data-restore-kept]").innerText()).includes("아빠"), "되살린 뒤 — 지금 비밀번호 그대로 들어온다고 알린다");
+  await shot(kp, "13-되살린뒤-안내");
+  await kp.getByRole("button", { name: "새로 불러오기" }).click();
+  await kp.locator("[data-role-chip]").first().waitFor();
+  ok((await kp.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "되살린 대표는 로그인이 이어진다", await kp.locator("[data-role-chip]").first().innerText());
+  const tryLogin = async (password) => {
+    const fresh = await browser.newContext();
+    const fp = await fresh.newPage();
+    await fp.goto(two.base + "/");
+    const status = await fp.evaluate(async (pw) => (await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "아빠", password: pw }) })).status, password);
+    await fresh.close();
+    return status;
+  };
+  ok(await tryLogin("papa-moved-2026") === 200, "다른 기기에서도 지금 비밀번호로 들어온다");
+  ok(await tryLogin("papa-seoul-99") === 401, "백업 속의 옛 비밀번호로는 못 들어온다");
+  await keep.close();
 } catch (error) {
   fail += 1;
   console.log(`  ✗ 시험이 멈췄습니다 — ${String(error).split("\n").slice(0, 4).join(" ")}`);

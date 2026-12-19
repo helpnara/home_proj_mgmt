@@ -1210,6 +1210,8 @@ export interface RestoreResult {
   problems: { path: string; reason: string }[];
   safety_backup: string | null;
   backup_dir_missing: string | null;
+  /** 가정용 TODO 42 — 인터넷 서버에서 되살린 대표. 이 사람의 비밀번호 · 로그인 · 대표 역할은 백업의 것으로 바뀌지 않았다 */
+  kept_login?: string | null;
 }
 
 // ── 구성원별 경험 (TODO 257 · 253 의 2단계) ─────────────────────────────────────

@@ -4,6 +4,7 @@ import type { RestoreJob, RestoreReport, RestoreResult, RestoreStage } from "../
 import { formatBytes, uploadRaw } from "../upload";
 import CardIntro from "./CardIntro";
 import { ArchiveRestore } from "lucide-react";
+import { getMe, isHosted } from "../me";
 import IconTitle from "./IconTitle";
 import { ProgressBar, progressText, seconds } from "./RunningLine";
 
@@ -28,6 +29,8 @@ type Upload = { name: string; loaded: number; total: number; started: number; ab
  * 다른 화면에 갔다 와도 이어 보인다.
  */
 export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
+  // 인터넷 서버에서 대표로 로그인해 되살릴 때만 — 서버가 이 사람의 로그인을 지킨다(처음 설정 · 집 PC 판은 "")
+  const keeper = isHosted() && getMe().role === "leader" ? getMe().name ?? "" : "";
   const input = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<RestoreReport | null>(null);
   const [result, setResult] = useState<RestoreResult | null>(null);
@@ -231,6 +234,13 @@ export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
               ))}
             </ul>
           )}
+          {report.ok && keeper && (
+            // 가정용 TODO 42 — 백업에는 비밀번호도 들어 있다. 되살리는 대표만 지금 것을 지킨다(스스로를 잠그지 않게)
+            <p className="hint" data-restore-keeper>
+              <b>구성원 목록과 가족의 비밀번호도 백업의 것으로 바뀝니다.</b> 되살리는 <b>{keeper}</b> 님의 비밀번호 · 로그인 · 대표 역할만
+              지금 그대로 둡니다 — 되살린 뒤에도 지금 비밀번호로 들어옵니다.
+            </p>
+          )}
           <div className="form-actions">
             {report.ok && (
               <button className="ghost danger" disabled={busy} onClick={() => void restore()}>
@@ -249,6 +259,12 @@ export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
           <p>
             <b>되살렸습니다</b> — 일 {result.projects}건 · 구성원 {result.people}명{result.intakes ? ` · 접수 ${result.intakes}건` : ""} (파일 {result.files}개).
           </p>
+          {result.kept_login && (
+            <p className="hint" data-restore-kept>
+              <b>{result.kept_login}</b> 님은 <b>지금 비밀번호 그대로</b> 대표로 들어옵니다. 다른 가족의 비밀번호는 백업 시점의 것입니다 —
+              비밀번호가 없는 가족은 설정 › 가족 구성원의 [고치기] 창에서 정해 주세요.
+            </p>
+          )}
           {result.safety_backup && (
             <p className="hint">
               바꾸기 전 데이터는 <code>{result.safety_backup}</code> 에 두었습니다.
