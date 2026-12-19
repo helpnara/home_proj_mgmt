@@ -141,7 +141,9 @@ try {
   ok(await page.locator("select").count() === 0, "로그인 화면에 이름 목록이 없다(직접 적는다)");
   ok(!(await page.locator("body").innerText()).includes("엄마"), "로그인 화면에 가족 이름이 보이지 않는다");
   await shot(page, "05-로그인");
-  await page.getByTestId("login-name").fill("엄마");
+  // 가정용 TODO 42 — 이름을 직접 적는 화면이라 무엇을 적는지 한 줄로 알려 주고, 띄어쓰기만 다른 이름은 같은 사람으로 받는다
+  ok((await page.getByTestId("login-name-hint").innerText()).includes("가족 구성원에 적힌 이름"), "이름 칸 아래에 무엇을 적는지 안내가 있다");
+  await page.getByTestId("login-name").fill("엄 마");
   await page.getByLabel("비밀번호", { exact: true }).fill("틀린비밀번호");
   await page.getByRole("button", { name: "로그인" }).click();
   await page.getByRole("alert").waitFor();
@@ -149,7 +151,15 @@ try {
   await page.getByLabel("비밀번호", { exact: true }).fill("mom-busan-88");
   await page.getByRole("button", { name: "로그인" }).click();
   await page.locator("[data-role-chip]").first().waitFor();
-  ok((await page.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원으로 로그인");
+  ok((await page.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원으로 로그인(띄어 적은 이름도 같은 사람)");
+  // 가정용 TODO 43 — 홈 [현황]: 우리 집 지금(숫자 한 줄) · 내 차례 | 우리 가족 소식
+  await page.goto(one.base + "/#/");
+  await page.locator("[data-my-work] h2").waitFor();
+  ok(await page.locator("[data-testid=home-now] .home-stat").count() === 5, "우리 집 지금에 숫자 다섯 칸", String(await page.locator("[data-testid=home-now] .home-stat").count()));
+  ok((await page.locator("[data-my-work] h2").innerText()).includes("내 차례"), "내 차례 카드가 선다", await page.locator("[data-my-work] h2").innerText());
+  ok((await page.locator(".home-week").innerText()).includes("우리 가족 소식"), "우리 가족 소식 카드가 선다");
+  ok((await page.locator(".home-tabs").innerText()).includes("현황") && (await page.locator(".home-tabs").innerText()).includes("한 해 통계"), "탭은 현황 · 한 해 통계");
+  await shot(page, "05b-홈-현황");
   await page.goto(one.base + "/#/projects");   // 홈은 "내 일"만 보인다 — 엄마가 담당이 아닌 일은 우리집일에서
   await page.getByText("겨울 김장").first().waitFor();
   ok(true, "구성원에게 일이 보인다");
@@ -161,6 +171,7 @@ try {
   await page.getByRole("button", { name: "로그인으로 돌아가기" }).click();
   await page.getByTestId("login-name").waitFor();
   ok(true, "로그인으로 돌아온다");
+  ok(await page.getByTestId("login-name").inputValue() === "엄마", "지난번에 들어온 이름(목록의 이름)을 미리 적어 둔다", await page.getByTestId("login-name").inputValue());
   ok(errors.length === 0, "화면 오류가 없다", errors.join(" | "));
   await context.close();
 
@@ -192,7 +203,9 @@ try {
   await mp.getByLabel("대표 비밀번호 한 번 더").fill("papa-moved-2026");
   await mp.getByRole("button", { name: "대표로 정하고 들어가기" }).click();
   await mp.locator("[data-role-chip]").first().waitFor();
-  await mp.getByText("겨울 김장").first().waitFor();
+  // 가정용 TODO 43 — 홈의 내 차례는 손댈 것만 세운다. 맡은 일 전체는 "내 진행 중인 일 N건 ▾"에 접혀 있다
+  await mp.getByTestId("my-projects-toggle").click();
+  await mp.getByTestId("my-projects").getByText("겨울 김장").first().waitFor();
   ok(true, "옮긴 자료가 보이고 대표로 들어온다");
   await mp.goto(two.base + "/#/settings?tab=check");
   await mp.getByTestId("build-line").waitFor();
