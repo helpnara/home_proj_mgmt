@@ -1,5 +1,5 @@
 /**
- * 겹침 전수 조사 (TODO 252 마무리) — 모든 화면 · 탭 · 연 상태(폼 · 창 · 메뉴) × 네 폭(900 · 1100 · 1440 · 1920)에서
+ * 겹침 전수 조사 (TODO 252 마무리) — 모든 화면 · 탭 · 연 상태(폼 · 창 · 메뉴) × 아홉 폭(아이폰 390 · 아이패드 744 · 820 · 1024 · 1180 · 데스크톱 900 · 1100 · 1440 · 1920)에서
  * 글자 겹침 · 부품 겹침 · 잘린 글자 · 카드 밖으로 나간 글자 · 가로 스크롤을 센다.
  *
  * 보이는 부분만 본다(overflow 로 잘린 조상 · 접힌 설명은 뺀다). 창 · 펼침 메뉴 · 고정 머리줄처럼 위에 뜨는 겹은 일부러 덮으므로
@@ -64,7 +64,12 @@ const AUDIT = () => {
   // 겹(layer) — 창 · 펼침 메뉴 · 고정 머리줄처럼 위에 뜨는 것은 일부러 덮는다. 같은 겹끼리만 비교한다
   const layerOf = (el) => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); if (s.position === "fixed" || s.position === "sticky" || (s.position === "absolute" && s.zIndex !== "auto")) return e; } return document.documentElement; };
   const modalOpen = document.querySelector(".modal-backdrop");
-  if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push({ kind: "가로스크롤", where: `${document.scrollingElement.scrollWidth} > ${innerWidth}` });
+  if (document.scrollingElement.scrollWidth > innerWidth + 1) {
+    // 가정용 TODO 56 — 무엇이 밀어냈는지도 적는다(가장 오른쪽으로 나간 것 셋)
+    const wide = [...document.querySelectorAll("main *, header *")].filter((el) => vis(el) && el.getBoundingClientRect().right > innerWidth + 1 && !scrollAnc(el, document.body))
+      .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right).slice(0, 3).map((el) => `${path(el)}:${Math.round(el.getBoundingClientRect().right)}`);
+    out.push({ kind: "가로스크롤", where: `${document.scrollingElement.scrollWidth} > ${innerWidth}`, text: wide.join(" · ") });
+  }
   // 글자 조각
   const texts = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
@@ -132,23 +137,40 @@ const actions = [
 ];
 const browser = await chromium.launch();
 const all = [];
-for (const width of [900, 1100, 1440, 1920]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+// 가정용 TODO 56 — **데스크톱 · 아이패드 · 아이폰 모두**(2026-12-20 사용자 지시 — 빌드 전에 늘):
+//   아이폰 390(휴대폰 배치) · 아이패드 미니 세로 744 · 세로 820 · 옛 가로 1024 · 가로 1180 · 데스크톱 900 · 1100 · 1440 · 1920.
+//   `UI_WIDTHS=390,820` 으로 골라 돌릴 수 있다. 720px 아래는 휴대폰처럼(터치 · 좁은 화면), 1199px 까지는 터치 화면으로 연다.
+const WIDTHS = (process.env.UI_WIDTHS ?? "390,744,820,900,1024,1100,1180,1440,1920").split(",").map(Number);
+for (const width of WIDTHS) {
+  const phone = width <= 720;
+  const context = await browser.newContext(phone
+    ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+    : { viewport: { width, height: 900 }, hasTouch: width < 1200 });
+  const page = await context.newPage();
   page.on("dialog", (d) => d.accept().catch(() => {}));
   for (const [name, hash] of routes) {
     await page.goto(`${BASE}/${hash}`); await page.waitForTimeout(1300);
     // 숨은 설명 펼치기는 하지 않는다 — 기본 화면 그대로
     const found = await page.evaluate(AUDIT);
     for (const f of found) all.push({ width, route: name, ...f });
+    // 휴대폰의 일 화면은 탭으로 나뉜다 — 탭마다 본다
+    if (phone && name.startsWith("detail")) {
+      for (const tab of ["overview", "people", "files", "reports"]) {
+        const button = page.locator(`.detail-tabs [data-tab=${tab}]`);
+        if (!(await button.count())) continue;
+        await button.click(); await page.waitForTimeout(500);
+        for (const f of await page.evaluate(AUDIT)) all.push({ width, route: `${name}/${tab}`, ...f });
+      }
+    }
   }
   for (const [name, hash, label] of actions) {
     await page.goto(`${BASE}/${hash}`); await page.reload(); await page.waitForTimeout(1300);
     const btn = (label === "수정" ? page.locator(".detail-left .card-head button", { hasText: /^수정$/ }) : page.getByRole("button", { name: new RegExp(label) })).first();
-    if (!(await btn.count())) { all.push({ width, route: name, kind: "단추없음", where: label }); continue; }
+    if (!(await btn.count())) { if (!phone) all.push({ width, route: name, kind: "단추없음", where: label }); continue; }   // 휴대폰은 들어가는 길이 다른 것이 있다(아래 탭 줄 · ⋯)
     await btn.click().catch(() => {}); await page.waitForTimeout(700);
     for (const f of await page.evaluate(AUDIT)) all.push({ width, route: name, ...f });
   }
-  await page.close();
+  await context.close();
 }
 const key = (f) => `${f.kind}|${f.route}|${f.where}|${f.text ?? ""}`;
 const uniq = new Map(); for (const f of all) { const k = key(f); const u = uniq.get(k) || { ...f, widths: [] }; u.widths.push(f.width); uniq.set(k, u); }

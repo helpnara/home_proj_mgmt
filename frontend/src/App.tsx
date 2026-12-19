@@ -369,6 +369,8 @@ export default function App() {
         }}>
         본문으로 건너뛰기
       </button>
+      {/* 가정용 TODO 57 — 휴대폰: 화면 맨 위의 붙박이 띠(머리 줄의 위 여백과 같은 높이 · 색). 아이폰이 맨 위에 씌우는 흐림이 찾기 칸에 걸리지 않게 */}
+      <div className="top-strip" aria-hidden="true" data-testid="top-strip" />
       <header className="app-header" ref={headerRef}>
         <a className="brand" href="#/">
           <img className="brand-mark" src="/favicon.svg" alt="" width="26" height="26" />

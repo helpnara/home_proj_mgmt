@@ -324,6 +324,16 @@ try {
   ok(headBox.authorRects === 1 && headBox.authorWrap === "nowrap", "일지 머리 — 이름 딱지는 두 줄로 쪼개지지 않는다", JSON.stringify(headBox));
   ok(headBox.partWrap.length > 0 && headBox.partWrap.every((w) => w === "nowrap"), "일지 머리 — 시각 조각은 가운데서 꺾이지 않는다", JSON.stringify(headBox));
   ok(/작성/.test(headBox.text), "일지 머리 — 작성 시각이 그대로 보인다", headBox.text);
+  // ── 가정용 TODO 57 — 맨 위 붙박이 띠: 머리 줄의 위 여백과 같은 높이 · 색, 일 화면의 탭 줄은 그 아래에 붙는다 ──
+  const strip = await phonePage.evaluate(() => {
+    const el = document.querySelector("[data-testid=top-strip]"); const header = document.querySelector(".app-header"); const tabs = document.querySelector(".detail-tabs");
+    const cs = getComputedStyle(el); const hs = getComputedStyle(header);
+    return { position: cs.position, top: el.getBoundingClientRect().top, height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width, vw: innerWidth,
+      color: cs.backgroundColor, headerColor: hs.backgroundColor, headerPad: parseFloat(hs.paddingTop), tabsTop: tabs ? getComputedStyle(tabs).top : "" };
+  });
+  ok(strip.position === "fixed" && strip.top === 0 && strip.width === strip.vw, "맨 위 붙박이 띠 — 화면 맨 위에 가로 전체로 고정", JSON.stringify(strip));
+  ok(strip.height > 0 && Math.abs(strip.height - strip.headerPad) < 1 && strip.color === strip.headerColor, "맨 위 붙박이 띠 — 머리 줄의 위 여백과 같은 높이 · 같은 색(찾기 칸의 자리는 그대로)", JSON.stringify(strip));
+  ok(parseFloat(strip.tabsTop) === strip.height, "일 화면의 탭 줄 — 띠 바로 아래에 붙는다", JSON.stringify(strip));
   await phoneCtx.close();
 
   // ── 가정용 TODO 54 — 아이패드: 세로는 메뉴를 접지 않고(두 줄 머리 · 본문 한 단), 가로는 데스크톱과 같은 두 단 ──
@@ -357,6 +367,13 @@ try {
   ok(Math.abs(landscape.searchTop - landscape.navTop) < 20 && landscape.toggle === 0, "아이패드 가로 — 머리 줄은 데스크톱처럼 한 줄", JSON.stringify(landscape));
   const old = await layout(1024, 768);
   ok(old.columns === 2 && old.nav === "flex" && old.overflow <= 0, "1024px(옛 아이패드 가로) — 두 단 · 메뉴 보임 · 넘침 없음", JSON.stringify(old));
+  // 넓은 화면에는 붙박이 띠가 없다
+  const deskCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const deskPage = await deskCtx.newPage();
+  await deskPage.goto(`${BASE}/#/`);
+  await deskPage.locator(".app-header").waitFor({ timeout: 10000 });
+  ok(await deskPage.locator("[data-testid=top-strip]").evaluate((el) => getComputedStyle(el).display) === "none", "PC — 맨 위 붙박이 띠가 없다");
+  await deskCtx.close();
   ok(pageErrors.length === 0, "화면 오류가 없다", pageErrors.slice(0, 3).join(" | "));
 } catch (error) {
   fail += 1;

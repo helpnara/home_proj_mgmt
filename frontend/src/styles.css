@@ -865,6 +865,8 @@ html:has(:is(.app-header, .bulk-bar, .exp-actionbar) :focus) { scroll-padding-to
 .history-date { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
 .history-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .history-project { font-weight: 500; }
+/* 가정용 TODO 56 — 긴 일 이름은 줄을 바꾼다. 줄이 단추라 글이 한 줄로만 서서, 좁은 폭(아이패드 미니 세로 744px)에서 오른쪽의 "확정 · 진행일지 N건"을 덮었다 */
+.history-list .history-row .history-project { white-space: normal; overflow-wrap: anywhere; }
 /* 마우스를 올리면 줄 바탕이 연한 파랑이 된다. 그 위에서도 읽혀야 한다. */
 .history-excerpt { color: var(--muted-strong); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); font-size: var(--fs-xs); }
@@ -3070,6 +3072,10 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
   .view-tab { flex: none; white-space: nowrap; }
   table.report-candidates-table { display: block; overflow-x: auto; }
 }
+/* 가정용 TODO 56 — 아이패드 미니 세로(744px)에서 정리 후보 표가 화면보다 넓어 쪽 전체가 옆으로 밀렸다: 좁은 태블릿 폭에서는 표만 안에서 민다 */
+@media (min-width: 721px) and (max-width: 899px) {
+  table.report-candidates-table { display: block; overflow-x: auto; }
+}
 
 /* ═════════════════════════════════════════════════════════════════════════════
    가정용 TODO 35 둘째 묶음 "덜어내기" (v124)
@@ -3224,6 +3230,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
    ③ 펼침 메뉴 = 아래 시트   ④ 창 = 화면 전체   ⑤ 표는 가로로 민다   ⑥ 화면마다
    ═════════════════════════════════════════════════════════════════════════════ */
 .sheet-backdrop { display: none; }
+.top-strip { display: none; }
 .pop-panel > a.pop-item {
   display: flex; align-items: center; min-height: 34px; padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-sm);
   color: var(--text); font-size: var(--fs-sm); font-weight: 500; text-decoration: none;
@@ -3231,7 +3238,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
 .pop-panel > a.pop-item:hover { background: var(--neutral-150); }
 .pop-who { margin: 0; padding: var(--sp-3) var(--sp-5) var(--sp-5); font-size: var(--fs-xs); color: var(--muted); }
 @media screen and (max-width: 720px) {
-  :root { --control-h: 44px; --control-h-sm: 36px; --tabs-h: 58px; --safe-b: env(safe-area-inset-bottom, 0px); }
+  :root { --control-h: 44px; --control-h-sm: 36px; --tabs-h: 58px; --safe-b: env(safe-area-inset-bottom, 0px); --top-strip: calc(var(--sp-4) + env(safe-area-inset-top, 0px)); }
   html.font-large { --control-h: 48px; --control-h-sm: 40px; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { overflow-wrap: break-word; }
@@ -3240,6 +3247,10 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
 
   /* ① 뼈대 */
   .app-header { flex-wrap: nowrap; row-gap: 0; padding: calc(var(--sp-4) + env(safe-area-inset-top, 0px)) var(--sp-7) var(--sp-4); }
+  /* 가정용 TODO 57 — 아이폰은 화면 맨 위(상태 표시줄 아래)에 흐림을 씌운다(스크롤 가장자리 효과). 머리 줄이 쪽과 함께 흘러가는 칸이라
+     찾기 칸의 윗부분이 그 흐림에 걸렸다. 맨 위에 **붙박이 띠**가 있으면 아이폰은 흐림 대신 그 띠의 색을 쓴다(일 화면의 탭 줄이 선명했던 까닭).
+     머리 줄의 위 여백과 같은 높이 · 같은 색의 띠를 맨 위에 고정한다 — 찾기 칸의 자리는 그대로다. 쪽을 내리면 글이 이 띠 아래로 지나간다 */
+  .top-strip { display: block; position: fixed; top: 0; left: 0; right: 0; height: var(--top-strip); z-index: 6; background: var(--surface); }
   .app-header :is(.brand-name, .nav-toggle, .nav, .font-toggle, .login-chip, .share-chip, .role-chip) { display: none; }
   .app-header .brand { flex: none; }
   .app-header .brand-mark { width: 32px; height: 32px; }
@@ -3631,7 +3642,7 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 
   /* 탭 줄 — 굴려도 위에 붙어 따라온다. 다섯 칸이 한 줄에 서게 고르게 나눈다 */
   .detail-tabs {
-    position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--sp-7)) var(--sp-6); padding: 0 var(--sp-7);
+    position: sticky; top: var(--top-strip, 0px); z-index: 5;   /* 가정용 TODO 57 — 맨 위 붙박이 띠 아래에 붙는다 */ margin: 0 calc(-1 * var(--sp-7)) var(--sp-6); padding: 0 var(--sp-7);
     background: var(--bg); gap: 0; overflow-x: auto;
   }
   .detail-tabs .view-tab { flex: 1 0 auto; padding-left: var(--sp-4); padding-right: var(--sp-4); text-align: center; }
@@ -3716,6 +3727,25 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   input[type="date"]::-webkit-datetime-edit { padding-top: 0; padding-bottom: 0; }
   .readonly-band { padding-left: var(--sp-7); padding-right: var(--sp-7); line-height: 1.5; }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 56 — 아이패드의 날짜 칸이 옆 칸과 겹쳤다(정리이력의 기간 시작 · 기간 끝 · [내 일만], 정리의 정리일 · 받는 사람)
+   아이폰 · 아이패드의 Safari 는 날짜 칸을 제 모양(기기 기본 단추)으로 그릴 때 **폭을 스스로 고정하고 여백을 폭 밖에 더한다**
+   (가장 긴 날짜 글자의 폭 + 여백, box-sizing: content-box — 우리가 준 폭 · 줄 맞춤을 듣지 않는다). 그래서 칸이 제 자리보다
+   14px 쯤 넓어져 옆 칸을 덮었다. 기기 기본 모양을 끄면(appearance: none) 다른 입력 칸처럼 준 폭을 따른다 — 눌러서 날짜를 고르는 것은 그대로.
+   TODO 49 는 이 규칙을 휴대폰 폭(720px 아래)에만 넣었다. 아이패드는 넓은 화면 배치라 빠져 있었다 —
+   `-webkit-touch-callout` 은 아이폰 · 아이패드의 Safari 만 아는 속성이라, 이 묶음은 그 기기에서만 폭과 상관없이 듣는다.
+   ═════════════════════════════════════════════════════════════════════════════ */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"]) {
+    -webkit-appearance: none; appearance: none; box-sizing: border-box;
+    min-width: 8.5em; max-width: 100%;
+    height: var(--control-h); padding-top: 0; padding-bottom: 0; text-align: left;
+    line-height: calc(var(--control-h) - 2px) !important;
+  }
+  input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"])::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  input:is([type="date"], [type="month"], [type="time"], [type="datetime-local"])::-webkit-datetime-edit { padding-top: 0; padding-bottom: 0; }
 }
 
 /* ── 가정용 TODO 48 — 최근 로그인(설정 › 보관과 백업, 대표만) ─────────────────────────── */
