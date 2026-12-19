@@ -3560,3 +3560,10 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .home-todo-cols { grid-template-columns: minmax(0, 1fr); }
   .my-project-write, [data-testid="my-projects-toggle"] { display: none; }
 }
+
+/* ── 가정용 TODO 45 — 비밀번호 규칙 목록: 새 비밀번호 칸 아래, 맞춘 것은 ✓ ─────────────── */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.pw-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); font-size: var(--fs-xs); font-weight: 400; color: var(--muted-strong); }
+.pw-rules li.ok { color: var(--success-600); }
+.pw-rules li.no { color: var(--warn); }
+.password-edit .pw-rules { margin-top: var(--sp-3); }

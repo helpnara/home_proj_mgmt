@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { SetupPerson, SetupState } from "../types";
 import RestoreCard from "./RestoreCard";
+import PasswordRules from "./PasswordRules";
+import { passwordHint, passwordOk } from "../passwordRule";
 
 const ROLE_WORD: Record<string, string> = { admin: "대표", member: "구성원", viewer: "보기만" };
 
@@ -23,7 +25,6 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
   const [restored, setRestored] = useState(false);
   const [key, setKey] = useState("");
   const [people, setPeople] = useState<SetupPerson[] | null>(null);
-  const [minLength, setMinLength] = useState(8);
   const [pick, setPick] = useState("");        // 목록에서 고른 이름("" = 새 이름을 적는다)
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -36,7 +37,6 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
       .then((data) => {
         setPeople(data.people);
         setNeeded(data.needed);
-        setMinLength(data.min_length);
         // 대표가 한 사람이면 그 사람을 미리 고른다(비밀번호를 잃은 대표)
         const leaders = data.people.filter((person) => person.role === "admin");
         setPick((now) => now || (leaders.length === 1 ? leaders[0].name : ""));
@@ -65,7 +65,7 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
 
   const chosen = pick || name.trim();
   const mismatch = again.length > 0 && password !== again;
-  const ready = Boolean(chosen) && password.length >= minLength && password === again;
+  const ready = Boolean(chosen) && passwordOk(password, true) && password === again;
 
   const finish = async () => {
     if (!ready) return;
@@ -152,7 +152,7 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
           {restored && (
             <p className="hint notice" data-testid="setup-restored-note">
               자료를 옮겼습니다. 이제 대표의 <b>새 비밀번호</b>를 정하면 끝납니다 — 다른 가족의 비밀번호는 집 PC 에서 쓰던 그대로 왔습니다
-              ({minLength}자보다 짧으면 처음 로그인할 때 새로 정하게 됩니다).
+(비밀번호 규칙에 맞지 않으면 처음 로그인할 때 새로 정하게 됩니다).
             </p>
           )}
           <p className="hint">
@@ -180,9 +180,10 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
           )}
           <label className="login-field">
             비밀번호
-            <input type="password" value={password} autoComplete="new-password" placeholder={`${minLength}자 이상`}
+            <input type="password" value={password} autoComplete="new-password" placeholder={passwordHint(true)}
               onChange={(event) => setPassword(event.target.value)} aria-label="대표 비밀번호" />
           </label>
+          <PasswordRules value={password} hosted />
           <label className="login-field">
             비밀번호 한 번 더
             <input type="password" value={again} autoComplete="new-password"

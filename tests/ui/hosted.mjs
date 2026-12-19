@@ -64,15 +64,17 @@ try {
   await page.getByLabel("대표 이름").fill("아빠");
   await page.getByLabel("대표 비밀번호", { exact: true }).fill("short");
   await page.getByLabel("대표 비밀번호 한 번 더").fill("short");
-  ok(await finish.isDisabled(), "8자보다 짧으면 정하기 단추가 꺼져 있다");
-  await page.getByLabel("대표 비밀번호", { exact: true }).fill("12345678");
-  await page.getByLabel("대표 비밀번호 한 번 더").fill("12345678");
-  await finish.click();
-  await page.getByTestId("setup-leader").getByRole("alert").waitFor();
-  ok((await page.getByTestId("setup-leader").getByRole("alert").innerText()).includes("쉬운"), "너무 쉬운 비밀번호는 서버가 받지 않는다");
-  await shot(page, "02-대표정하기");
+  ok(await finish.isDisabled(), "짧으면 정하기 단추가 꺼져 있다");
+  // 가정용 TODO 45 — 10자 이상 · 대소문자 · 숫자 · 특수문자. 적는 동안 무엇이 빠졌는지 칸 아래에 보인다
   await page.getByLabel("대표 비밀번호", { exact: true }).fill("papa-seoul-77");
   await page.getByLabel("대표 비밀번호 한 번 더").fill("papa-seoul-77");
+  const rule = async (key) => page.locator(`[data-testid=setup-leader] [data-rule=${key}]`).getAttribute("data-ok");
+  ok(await rule("upper") === "0" && await rule("lower") === "1" && await rule("digit") === "1" && await rule("special") === "1" && await rule("length") === "1",
+    "규칙 목록이 빠진 것(대문자)만 아직으로 보인다");
+  ok(await finish.isDisabled(), "규칙에 맞지 않으면 정하기 단추가 꺼져 있다");
+  await shot(page, "02-대표정하기");
+  await page.getByLabel("대표 비밀번호", { exact: true }).fill("Papa-seoul-77");
+  await page.getByLabel("대표 비밀번호 한 번 더").fill("Papa-seoul-77");
   await finish.click();
   await page.locator("[data-role-chip]").first().waitFor();
   ok((await page.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "대표로 로그인된다", await page.locator("[data-role-chip]").first().innerText());
@@ -103,7 +105,7 @@ try {
   };
   ok((await api("PUT", "/api/people", { people: [{ name: "아빠", role: "admin" }, { name: "엄마", role: "member" }] })).status === 200, "구성원 목록 저장");
   ok((await api("POST", "/api/people/password", { name: "엄마", password: "mom7" })).status === 400, "인터넷 서버에서는 4자 비밀번호를 정하지 못한다");
-  ok((await api("POST", "/api/people/password", { name: "엄마", password: "mom-busan-88" })).status === 200, "8자 이상은 된다");
+  ok((await api("POST", "/api/people/password", { name: "엄마", password: "Mom-busan-88" })).status === 200, "규칙에 맞으면 된다");
   const made = await api("POST", "/api/projects", { title: "겨울 김장", owners: ["아빠"], status: "in_progress" });
   await api("POST", `/api/projects/${made.body.id}/entries`, { date: "2026-11-03", title: "배추 주문", body: "## 내용\n\n20포기\n" });
 
@@ -115,9 +117,9 @@ try {
   // ── ③ 내 비밀번호 ───────────────────────────────────────────────────────
   await page.getByTestId("my-password-open").click();
   await page.getByTestId("my-password").waitFor();
-  await page.getByLabel("지금 비밀번호").fill("papa-seoul-77");
-  await page.getByLabel("새 비밀번호", { exact: true }).fill("papa-seoul-99");
-  await page.getByLabel("새 비밀번호 한 번 더").fill("papa-seoul-99");
+  await page.getByLabel("지금 비밀번호").fill("Papa-seoul-77");
+  await page.getByLabel("새 비밀번호", { exact: true }).fill("Papa-seoul-99");
+  await page.getByLabel("새 비밀번호 한 번 더").fill("Papa-seoul-99");
   await shot(page, "04-내비밀번호");
   await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
   await page.getByTestId("my-password-done").waitFor();
@@ -152,7 +154,7 @@ try {
   await page.getByRole("button", { name: "로그인" }).click();
   await page.getByRole("alert").waitFor();
   ok((await page.getByRole("alert").innerText()).includes("맞지 않습니다"), "틀린 비밀번호");
-  await page.getByLabel("비밀번호", { exact: true }).fill("mom-busan-88");
+  await page.getByLabel("비밀번호", { exact: true }).fill("Mom-busan-88");
   await page.getByRole("button", { name: "로그인" }).click();
   await page.locator("[data-role-chip]").first().waitFor();
   ok((await page.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원으로 로그인(띄어 적은 이름도 같은 사람)");
@@ -203,8 +205,8 @@ try {
   ok(options.some((text) => text.startsWith("아빠")) && options.some((text) => text.startsWith("엄마")), "옮겨 온 구성원이 대표 후보로 선다", options.join(" / "));
   ok(await picker.inputValue() === "아빠", "대표가 한 사람이면 미리 골라 둔다", await picker.inputValue());
   await shot(mp, "07-옮긴뒤-대표정하기");
-  await mp.getByLabel("대표 비밀번호", { exact: true }).fill("papa-moved-2026");
-  await mp.getByLabel("대표 비밀번호 한 번 더").fill("papa-moved-2026");
+  await mp.getByLabel("대표 비밀번호", { exact: true }).fill("Papa-moved-2026");
+  await mp.getByLabel("대표 비밀번호 한 번 더").fill("Papa-moved-2026");
   await mp.getByRole("button", { name: "대표로 정하고 들어가기" }).click();
   await mp.locator("[data-role-chip]").first().waitFor();
   // 가정용 TODO 43 — 홈의 내 차례는 손댈 것만 세운다. 맡은 일 전체는 "내 진행 중인 일 N건 ▾"에 접혀 있다
@@ -226,10 +228,10 @@ try {
   await mp.getByLabel("비밀번호", { exact: true }).fill("mom7");
   await mp.getByRole("button", { name: "로그인" }).click();
   await mp.getByTestId("login-change").waitFor();
-  ok((await mp.getByTestId("login-change").innerText()).includes("8자 이상으로 새로 정해야"), "짧은 비밀번호는 새로 정하게 한다");
+  ok((await mp.getByTestId("login-change").innerText()).includes("새로 정해야"), "규칙에 맞지 않는 비밀번호는 새로 정하게 한다");
   await shot(mp, "08-짧은비밀번호");
-  await mp.getByLabel("새 비밀번호", { exact: true }).fill("mom-moved-2026");
-  await mp.getByLabel("새 비밀번호 한 번 더").fill("mom-moved-2026");
+  await mp.getByLabel("새 비밀번호", { exact: true }).fill("Mom-moved-2026");
+  await mp.getByLabel("새 비밀번호 한 번 더").fill("Mom-moved-2026");
   await mp.getByRole("button", { name: "새 비밀번호로 들어가기" }).click();
   await mp.locator("[data-role-chip]").first().waitFor();
   ok((await mp.locator("[data-role-chip]").first().innerText()).includes("엄마"), "새 비밀번호로 들어온다");
@@ -262,7 +264,7 @@ try {
   ok(true, "그만두면 로그인으로 돌아온다");
   // 로그인한 휴대폰 — 더보기에 내 비밀번호
   await pp.getByTestId("login-name").fill("아빠");
-  await pp.getByLabel("비밀번호", { exact: true }).fill("papa-moved-2026");
+  await pp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
   await pp.getByRole("button", { name: "로그인" }).click();
   await pp.getByTestId("tab-more").waitFor();
   await pp.getByTestId("tab-more").click();
@@ -274,14 +276,14 @@ try {
   await phone.close();
 
   // ── ⑦ 대표가 로그인한 채 백업을 되살린다 — 되살린 대표는 잠기지 않는다 (가정용 TODO 42) ──────────
-  // 올리는 zip 은 다른 서버(one)의 것: 그 안의 아빠 비밀번호는 papa-seoul-99, 서명 열쇠도 다르다.
+  // 올리는 zip 은 다른 서버(one)의 것: 그 안의 아빠 비밀번호는 Papa-seoul-99, 서명 열쇠도 다르다.
   // 고치기 전에는 되살리는 순간 로그인이 끊기고(진행 화면이 "로그인해 주세요"), 백업의 비밀번호를 모르면 다시 들어올 수 없었다.
   const keep = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR", deviceScaleFactor: OUT ? 2 : 1 });
   const kp = await keep.newPage();
   kp.on("dialog", (dialog) => void dialog.accept());
   await kp.goto(two.base + "/");
   await kp.getByTestId("login-name").fill("아빠");
-  await kp.getByLabel("비밀번호", { exact: true }).fill("papa-moved-2026");
+  await kp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
   await kp.getByRole("button", { name: "로그인" }).click();
   await kp.locator("[data-role-chip]").first().waitFor();
   await kp.goto(two.base + "/#/settings?tab=backup");
@@ -305,8 +307,8 @@ try {
     await fresh.close();
     return status;
   };
-  ok(await tryLogin("papa-moved-2026") === 200, "다른 기기에서도 지금 비밀번호로 들어온다");
-  ok(await tryLogin("papa-seoul-99") === 401, "백업 속의 옛 비밀번호로는 못 들어온다");
+  ok(await tryLogin("Papa-moved-2026") === 200, "다른 기기에서도 지금 비밀번호로 들어온다");
+  ok(await tryLogin("Papa-seoul-99") === 401, "백업 속의 옛 비밀번호로는 못 들어온다");
   await keep.close();
 } catch (error) {
   fail += 1;

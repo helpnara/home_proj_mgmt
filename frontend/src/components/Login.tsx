@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { SetupState } from "../types";
 import Setup from "./Setup";
+import PasswordRules from "./PasswordRules";
+import { HOME_MIN_LENGTH, HOSTED_MIN_LENGTH, HOSTED_RULE_TEXT, passwordHint, passwordOk } from "../passwordRule";
 
 /**
  * 로그인 (가정용 TODO 5) — 다른 PC · 휴대폰에서 들어올 때. 서버 PC 는 이 화면이 뜨지 않는다(로그인 없이 관리자).
@@ -11,7 +13,7 @@ import Setup from "./Setup";
  *
  * **가정용 TODO 41 — 인터넷 서버 모드**에서는 셋이 다르다.
  * * 이름을 **직접 적는다**(누구나 여는 주소라 이름 목록을 내주지 않는다).
- * * 집 PC 판에서 정한 짧은 비밀번호(8자 미만)는 맞아도 그대로 못 들어온다 — 그 자리에서 **새로 정한다**.
+ * * 지금 규칙(가정용 TODO 45 — 10자 이상 · 대소문자 · 숫자 · 특수문자)에 맞지 않는 비밀번호는 맞아도 그대로 못 들어온다 — 그 자리에서 **새로 정한다**.
  * * 로그인할 수 있는 대표가 아직 없으면(처음) · 설치 열쇠를 넣었으면 로그인 대신 **처음 설정**(`Setup`)이 선다.
  *   대표가 비밀번호를 잃었을 때도 아래 [설치 열쇠로 대표 정하기]로 같은 화면에 간다.
  */
@@ -63,7 +65,7 @@ export default function Login() {
 function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void }) {
   const [names, setNames] = useState<string[] | null>(null);
   const [typed, setTyped] = useState(hosted);
-  const [minLength, setMinLength] = useState(hosted ? 8 : 4);
+  const [minLength, setMinLength] = useState(hosted ? HOSTED_MIN_LENGTH : HOME_MIN_LENGTH);
   // 가정용 TODO 42 — 이름을 직접 적는 화면(인터넷 서버)에서는 이 기기에서 마지막으로 들어온 이름을 미리 적어 둔다.
   // 이름 목록을 보여 주지 않으니 "아빠" 같은 호칭을 적어 틀리기 쉽다(2026-12-19 사용자). 이 기기에만 두고 서버로 보내지 않는다.
   const [name, setName] = useState(() => (hosted ? rememberedName() : ""));
@@ -88,7 +90,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   }, []);
 
   const mismatch = mustChange && again.length > 0 && next !== again;
-  const ready = Boolean(name.trim() && password) && (!mustChange || (next.length >= minLength && next === again));
+  const ready = Boolean(name.trim() && password) && (!mustChange || (next.length >= minLength && passwordOk(next, hosted) && next === again));
 
   const submit = async () => {
     if (!ready) return;
@@ -179,13 +181,14 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
         {mustChange && (
           <div className="login-change" data-testid="login-change">
             <p className="hint warn-text">
-              비밀번호는 맞습니다. 다만 인터넷에서 쓰기에는 너무 짧아 <b>{minLength}자 이상으로 새로 정해야</b> 들어올 수 있습니다.
+              비밀번호는 맞습니다. 다만 지금 비밀번호 규칙에 맞지 않아 <b>새로 정해야</b> 들어올 수 있습니다 — {HOSTED_RULE_TEXT} 넣습니다.
             </p>
             <label className="login-field">
               새 비밀번호
-              <input type="password" value={next} autoComplete="new-password" placeholder={`${minLength}자 이상`}
+              <input type="password" value={next} autoComplete="new-password" placeholder={passwordHint(hosted)}
                 onChange={(event) => setNext(event.target.value)} aria-label="새 비밀번호" autoFocus />
             </label>
+            <PasswordRules value={next} hosted={hosted} />
             <label className="login-field">
               새 비밀번호 한 번 더
               <input type="password" value={again} autoComplete="new-password"

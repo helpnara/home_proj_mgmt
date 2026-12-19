@@ -25,7 +25,9 @@ COOKIE = "nn_session"
 MAX_AGE = 30 * 24 * 3600
 ITERATIONS = 200_000
 MIN_LENGTH = 4
-HOSTED_MIN_LENGTH = 8      # 가정용 TODO 41 — 인터넷 서버에서는 8자 이상(2026-12-19 사용자 결정)
+HOSTED_MIN_LENGTH = 10     # 가정용 TODO 45 — 인터넷 서버에서는 10자 이상 · 대소문자 · 숫자 · 특수문자(2026-12-19 사용자 결정. TODO 41 에서는 8자)
+# 규칙 하나하나의 이름 — 화면(`frontend/src/passwordRule.ts`)과 같은 차례 · 같은 말
+RULE_LABELS = {"length": f"{HOSTED_MIN_LENGTH}자 이상", "upper": "영문 대문자", "lower": "영문 소문자", "digit": "숫자", "special": "특수문자"}
 MAX_LENGTH = 200
 FAIL_LIMIT = 5
 ACCOUNT_FAIL_LIMIT = 10    # 인터넷 서버 — 한 사람(이름)에게 10분에 10번 틀리면 그 사람의 로그인을 10분 쉰다(주소를 바꿔 가며 맞혀 보기 막기)
@@ -95,9 +97,34 @@ def min_length() -> int:
     return HOSTED_MIN_LENGTH if share.hosted() else MIN_LENGTH
 
 
-def too_short(password: object) -> bool:
-    """지금 규칙보다 짧은가 — 집 PC 판에서 정한 4~7자 비밀번호를 인터넷 서버로 옮겨 온 경우(로그인 때 새로 정하게 한다)."""
-    return len(str(password or "")) < min_length()
+def rule_gaps(password: object) -> list[str]:
+    """가정용 TODO 45 — 지금 규칙에서 **빠진 것**들(`RULE_LABELS` 의 열쇠). 다 맞으면 빈 목록.
+
+    인터넷 서버: 10자 이상 · 영문 대문자 · 영문 소문자 · 숫자 · 특수문자(글자 · 숫자 · 빈칸이 아닌 것) 하나 이상씩.
+    집 PC 판: 예전 그대로 4자 이상뿐."""
+    from .. import share
+
+    text = str(password or "")
+    if not share.hosted():
+        return ["length"] if len(text) < MIN_LENGTH else []
+    gaps = []
+    if len(text) < HOSTED_MIN_LENGTH:
+        gaps.append("length")
+    if not any("A" <= ch <= "Z" for ch in text):
+        gaps.append("upper")
+    if not any("a" <= ch <= "z" for ch in text):
+        gaps.append("lower")
+    if not any("0" <= ch <= "9" for ch in text):
+        gaps.append("digit")
+    if not any(not ch.isalnum() and not ch.isspace() for ch in text):
+        gaps.append("special")
+    return gaps
+
+
+def below_rule(password: object) -> bool:
+    """지금 규칙에 못 미치는가 — 규칙이 생기기 전에 정한 비밀번호 · 집 PC 판에서 옮겨 온 짧은 비밀번호.
+    맞는 비밀번호여도 로그인 때 그 자리에서 새로 정하게 한다(규칙에 맞으면 평소처럼 들어온다)."""
+    return bool(rule_gaps(password))
 
 
 def _too_simple(text: str, name: str) -> bool:
@@ -114,9 +141,12 @@ def check_password_rule(password: object, name: str = "") -> str:
     from .. import share
 
     text = str(password or "")
-    least = min_length()
-    if len(text) < least:
-        raise ValueError(f"비밀번호는 {least}자 이상으로 정해 주세요.")
+    gaps = rule_gaps(text)
+    if gaps and share.hosted():
+        missing = " · ".join(RULE_LABELS[key] for key in gaps)
+        raise ValueError(f"비밀번호는 {HOSTED_MIN_LENGTH}자 이상이고 영문 대문자 · 소문자 · 숫자 · 특수문자를 모두 넣어야 합니다 — 빠진 것: {missing}.")
+    if gaps:
+        raise ValueError(f"비밀번호는 {MIN_LENGTH}자 이상으로 정해 주세요.")
     if len(text) > MAX_LENGTH:
         raise ValueError(f"비밀번호가 너무 깁니다({MAX_LENGTH}자까지).")
     if share.hosted() and _too_simple(text, name):

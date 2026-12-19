@@ -72,9 +72,9 @@ def _check(name: str, password: str, request: Request) -> dict:
 def login(payload: LoginIn, request: Request, response: Response) -> dict:
     person = _check(payload.name.strip(), payload.password, request)
     name = person["name"]
-    if auth.too_short(payload.password):
-        # 가정용 TODO 41 — 집 PC 판에서 정한 짧은 비밀번호(4~7자)로는 인터넷 서버에 들어오지 못한다. 맞기는 하므로
-        # 그 자리에서 새로 정하게 한다(`/api/auth/password` — 지금 비밀번호를 한 번 더 확인한다)
+    if auth.below_rule(payload.password):
+        # 가정용 TODO 41 · 45 — 지금 규칙에 맞지 않는 비밀번호(집 PC 판의 짧은 것 · 규칙이 생기기 전에 정한 것)로는 들어오지 못한다.
+        # 맞기는 하므로 그 자리에서 새로 정하게 한다(`/api/auth/password` — 지금 비밀번호를 한 번 더 확인한다). 규칙에 맞으면 평소처럼
         return {"name": name, "change": True, "min_length": auth.min_length()}
     set_login_cookie(response, name)
     role = who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)

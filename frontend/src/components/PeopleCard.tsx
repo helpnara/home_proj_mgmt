@@ -10,6 +10,8 @@ import HandoverDialog from "./HandoverDialog";
 import Modal from "./Modal";
 import { enterToSave } from "./enterSave";
 import { isAdmin, isHosted } from "../me";
+import PasswordRules from "./PasswordRules";
+import { passwordHint, passwordOk } from "../passwordRule";
 import CardIntro from "./CardIntro";
 import { Users } from "lucide-react";
 import IconTitle from "./IconTitle";
@@ -71,15 +73,15 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
           value={value}
           autoFocus
           autoComplete="new-password"
-          placeholder={`${minPassword()}자 이상`}
+          placeholder={passwordHint(isHosted())}
           aria-label={`${name} 의 새 비밀번호`}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (value.length >= minPassword()) void submit(value); }
+            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (passwordOk(value, isHosted())) void submit(value); }
             if (e.key === "Escape") setOpen(false);
           }}
         />
-        <button type="button" className="small" disabled={busy || value.length < minPassword()} onClick={() => void submit(value)}>
+        <button type="button" className="small" disabled={busy || !passwordOk(value, isHosted())} onClick={() => void submit(value)}>
           정하기
         </button>
         {has && (
@@ -92,13 +94,12 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
           그만
         </button>
       </div>
+      <PasswordRules value={value} hosted={isHosted()} />
       {problem && <span className="field-error">{problem}</span>}
     </div>
   );
 }
 
-/** 가정용 TODO 41 — 인터넷 서버에서는 8자 이상(서버가 다시 검사한다) */
-const minPassword = () => (isHosted() ? 8 : 4);
 const LEADER_LOCKED = "서버 PC 를 쓰는 사람 줄의 이름 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
 const roleLabel = (person: Person) => ROLES.find(([value]) => value === (person.role || (person.leader ? "admin" : "member")))?.[1] ?? "구성원";

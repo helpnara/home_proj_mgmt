@@ -2,6 +2,8 @@ import { useState } from "react";
 import { api } from "../api";
 import { getMe } from "../me";
 import Modal from "./Modal";
+import PasswordRules from "./PasswordRules";
+import { passwordHint, passwordOk } from "../passwordRule";
 
 /**
  * 내 비밀번호 (가정용 TODO 41) — 로그인한 사람이 **스스로** 비밀번호를 바꾸고, 내 모든 기기에서 로그아웃한다.
@@ -11,7 +13,7 @@ import Modal from "./Modal";
  */
 export default function MyPassword({ onClose }: { onClose: () => void }) {
   const me = getMe();
-  const minLength = me.hosted ? 8 : 4;
+  const hosted = Boolean(me.hosted);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -19,7 +21,7 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const mismatch = again.length > 0 && next !== again;
-  const ready = Boolean(current) && next.length >= minLength && next === again;
+  const ready = Boolean(current) && passwordOk(next, hosted) && next === again;
 
   const save = async () => {
     if (!ready) return;
@@ -62,9 +64,10 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
         </label>
         <label className="login-field">
           새 비밀번호
-          <input type="password" value={next} autoComplete="new-password" placeholder={`${minLength}자 이상`}
+          <input type="password" value={next} autoComplete="new-password" placeholder={passwordHint(hosted)}
             onChange={(event) => setNext(event.target.value)} aria-label="새 비밀번호" />
         </label>
+        <PasswordRules value={next} hosted={hosted} />
         <label className="login-field">
           새 비밀번호 한 번 더
           <input type="password" value={again} autoComplete="new-password" onChange={(event) => setAgain(event.target.value)}

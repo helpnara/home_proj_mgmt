@@ -58,7 +58,7 @@ def cloud(tmp_path, monkeypatch):
     get_settings.cache_clear()
 
 
-def _setup(make, name="아빠", password="papa-seoul-77"):
+def _setup(make, name="아빠", password="Papa-seoul-77"):
     """설치 열쇠 → 대표 정하기. 대표로 로그인된 클라이언트를 돌려준다."""
     client = make()
     assert client.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
@@ -103,7 +103,7 @@ def test_names_are_not_listed(cloud):
     """누구나 여는 주소다 — 로그인 화면에 가족 이름을 내주지 않는다."""
     _setup(cloud)
     body = cloud().get("/api/auth/names").json()
-    assert body["names"] == [] and body["typed"] is True and body["min_length"] == 8
+    assert body["names"] == [] and body["typed"] is True and body["min_length"] == 10
 
 
 # ── 처음 설정 — 설치 열쇠 ──────────────────────────────────────────────────
@@ -114,7 +114,7 @@ def test_setup_state_and_wrong_key(cloud):
     wrong = guest.post("/api/setup/unlock", json={"key": "아무거나-열쇠-아님-1234"})
     assert wrong.status_code == 401 and "설치 열쇠" in wrong.json()["detail"]
     # 열쇠 없이는 대표를 정하지 못한다
-    assert guest.post("/api/setup/leader", json={"name": "몰래", "password": "sneaky-pass-1"}).status_code in (401, 403)
+    assert guest.post("/api/setup/leader", json={"name": "몰래", "password": "Sneaky-pass-1"}).status_code in (401, 403)
     assert guest.get("/api/setup/people").status_code in (401, 403)
 
 
@@ -153,14 +153,22 @@ def test_setup_role_reads_nothing(cloud):
 def test_setup_makes_the_first_leader(cloud):
     client = cloud()
     client.post("/api/setup/unlock", json={"key": KEY})
-    # 8자 이상 · 너무 쉬운 것은 안 된다
-    assert client.post("/api/setup/leader", json={"name": "아빠", "password": "1234567"}).status_code == 400
-    simple = client.post("/api/setup/leader", json={"name": "아빠", "password": "12345678"})
-    assert simple.status_code == 400 and "쉬운" in simple.json()["detail"]
-    assert client.post("/api/setup/leader", json={"name": "아빠", "password": "aaaaaaaa"}).status_code == 400
+    # 가정용 TODO 45 — 10자 이상 · 영문 대문자 · 소문자 · 숫자 · 특수문자를 모두. 빠진 것을 말해 준다
+    for password, missing, present in [
+        ("Pa-1", "10자 이상", "숫자"),                   # 짧다(나머지는 맞음)
+        ("papa-seoul-77", "영문 대문자", "특수문자"),      # 예전 규칙(8자 이상)으로는 됐던 것
+        ("PAPA-SEOUL-77", "영문 소문자", "영문 대문자"),
+        ("Papa-seoul-xx", "숫자", "영문 소문자"),
+        ("PapaSeoul1977", "특수문자", "10자 이상"),
+        ("12345678", "영문 대문자", None),
+    ]:
+        refused = client.post("/api/setup/leader", json={"name": "아빠", "password": password})
+        assert refused.status_code == 400, password
+        gaps = refused.json()["detail"].split("빠진 것:")[1]
+        assert missing in gaps and (present is None or present not in gaps), (password, gaps)
     assert client.get("/api/setup/state").json()["needed"] is True     # 실패한 시도는 아무것도 남기지 않는다
     assert client.get("/api/setup/people").json()["people"] == []
-    done = client.post("/api/setup/leader", json={"name": "아빠", "password": "papa-seoul-77"})
+    done = client.post("/api/setup/leader", json={"name": "아빠", "password": "Papa-seoul-77"})
     assert done.status_code == 200 and done.json() == {"name": "아빠", "role": "leader"}
     # 그 자리에서 대표로 로그인 — 설정 쿠키는 사라졌다
     me = client.get("/api/me").json()
@@ -178,10 +186,10 @@ def test_setup_key_resets_a_lost_leader_password(cloud):
     assert again.post("/api/setup/unlock", json={"key": KEY}).json() == {"unlocked": True, "needed": False}
     people = again.get("/api/setup/people").json()["people"]
     assert people == [{"name": "아빠", "role": "admin", "has_password": True}]
-    assert again.post("/api/setup/leader", json={"name": "아빠", "password": "new-papa-pass-9"}).status_code == 200
+    assert again.post("/api/setup/leader", json={"name": "아빠", "password": "New-papa-pass-9"}).status_code == 200
     fresh = cloud()
-    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 401
-    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "new-papa-pass-9"}).status_code == 200
+    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "Papa-seoul-77"}).status_code == 401
+    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "New-papa-pass-9"}).status_code == 200
 
 
 # ── 대표 · 구성원 · 보기만 ─────────────────────────────────────────────────
@@ -189,8 +197,8 @@ def _family(make):
     papa = _setup(make)
     assert papa.put("/api/people", json={"people": [
         {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "할머니", "role": "viewer"}]}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "엄마", "password": "mom-busan-88"}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "할머니", "password": "gm-daegu-99!"}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "엄마", "password": "Mom-busan-88"}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "할머니", "password": "Gm-daegu-99!"}).status_code == 200
     return papa
 
 
@@ -220,13 +228,13 @@ def test_leader_does_what_the_server_pc_did_but_not_server_things(cloud):
 def test_member_and_viewer_keep_their_limits(cloud):
     papa = _family(cloud)
     project = papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"}).json()["id"]
-    mom = _login(cloud, "엄마", "mom-busan-88")
+    mom = _login(cloud, "엄마", "Mom-busan-88")
     assert mom.get("/api/me").json()["role"] == "family"
     assert mom.post(f"/api/projects/{project}/entries", json={"title": "견적", "body": "받음"}).status_code == 201
     assert mom.patch(f"/api/projects/{project}", json={"status": "done"}).status_code == 403   # 담당이 아니다
     assert mom.put("/api/people", json={"people": []}).status_code == 403
     assert mom.post("/api/backup/restore/inspect", content=b"x").status_code == 403
-    grandma = _login(cloud, "할머니", "gm-daegu-99!", ip="203.0.113.30")
+    grandma = _login(cloud, "할머니", "Gm-daegu-99!", ip="203.0.113.30")
     assert grandma.get("/api/projects").status_code == 200
     assert grandma.post(f"/api/projects/{project}/entries", json={"title": "x", "body": "y"}).status_code == 403
     # 보기만 자격도 로그아웃은 된다
@@ -253,38 +261,63 @@ def test_short_password_from_home_pc_must_be_changed(cloud):
     auth._save(data)
     mom = cloud("203.0.113.40")
     first = mom.post("/api/auth/login", json={"name": "엄마", "password": "mom1"})
-    assert first.status_code == 200 and first.json() == {"name": "엄마", "change": True, "min_length": 8}
+    assert first.status_code == 200 and first.json() == {"name": "엄마", "change": True, "min_length": 10}
     assert "set-cookie" not in first.headers
     assert mom.get("/api/me").json()["role"] == "guest"
     # 새 비밀번호 — 지금 것을 한 번 더 확인한다
-    assert mom.post("/api/auth/password", json={"name": "엄마", "current": "틀림", "new": "mom-busan-88"}).status_code == 401
+    assert mom.post("/api/auth/password", json={"name": "엄마", "current": "틀림", "new": "Mom-busan-88"}).status_code == 401
     assert mom.post("/api/auth/password", json={"name": "엄마", "current": "mom1", "new": "short"}).status_code == 400
-    changed = mom.post("/api/auth/password", json={"name": "엄마", "current": "mom1", "new": "mom-busan-88"})
+    changed = mom.post("/api/auth/password", json={"name": "엄마", "current": "mom1", "new": "Mom-busan-88"})
     assert changed.status_code == 200 and changed.json()["role"] == "family"
     assert mom.get("/api/me").json()["name"] == "엄마"
 
 
+def test_password_from_before_the_rule_must_be_changed_but_a_good_one_logs_in(cloud):
+    """가정용 TODO 45 — 규칙이 생기기 전에 정한 비밀번호(8자 이상이지만 대문자가 없다)는 맞아도 그 자리에서 새로 정하게 한다.
+    규칙에 맞는 비밀번호는 평소처럼 들어온다(사용자 결정: "부합하지 않는 경우에 한해서 … 부합하는 경우는 평상시처럼")."""
+    _family(cloud)
+    from app.services import auth
+
+    data = auth._load()
+    data["users"]["엄마"] = {"hash": auth.hash_password("mom-busan-88"), "stamp": "옛도장"}
+    auth._save(data)
+    mom = cloud("203.0.113.61")
+    first = mom.post("/api/auth/login", json={"name": "엄마", "password": "mom-busan-88"})
+    assert first.status_code == 200 and first.json()["change"] is True
+    assert "set-cookie" not in first.headers and mom.get("/api/me").json()["role"] == "guest"   # 아직 들어온 것이 아니다
+    # 새 비밀번호도 규칙을 지켜야 한다
+    weak = mom.post("/api/auth/password", json={"name": "엄마", "current": "mom-busan-88", "new": "mom-busan-99"})
+    assert weak.status_code == 400 and "영문 대문자" in weak.json()["detail"]
+    assert mom.post("/api/auth/password", json={"name": "엄마", "current": "mom-busan-88", "new": "Mom-busan-99!"}).status_code == 200
+    assert mom.get("/api/me").json()["name"] == "엄마"
+    # 규칙에 맞는 비밀번호는 바로 들어온다
+    again = cloud("203.0.113.62").post("/api/auth/login", json={"name": "엄마", "password": "Mom-busan-99!"})
+    assert again.status_code == 200 and "change" not in again.json()
+    papa = cloud("203.0.113.63").post("/api/auth/login", json={"name": "아빠", "password": "Papa-seoul-77"})
+    assert papa.status_code == 200 and "change" not in papa.json()
+
+
 def test_change_my_password_logs_out_my_other_devices(cloud):
     _family(cloud)
-    phone = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.41")
-    laptop = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.42")
+    phone = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.41")
+    laptop = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.42")
     # 로그인한 사람은 이름을 보내도 자기 것만 바꾼다
-    sneaky = phone.post("/api/auth/password", json={"name": "아빠", "current": "mom-busan-88", "new": "takeover-pass-1"})
+    sneaky = phone.post("/api/auth/password", json={"name": "아빠", "current": "Mom-busan-88", "new": "Takeover-pass-1"})
     assert sneaky.status_code == 200 and sneaky.json()["name"] == "엄마"
     assert phone.get("/api/me").json()["name"] == "엄마"        # 바꾼 기기는 이어진다
     assert laptop.get("/api/me").json()["role"] == "guest"      # 다른 기기는 로그아웃
-    assert _login(cloud, "아빠", "papa-seoul-77", ip="203.0.113.43").get("/api/me").json()["role"] == "leader"
-    same = phone.post("/api/auth/password", json={"current": "takeover-pass-1", "new": "takeover-pass-1"})
+    assert _login(cloud, "아빠", "Papa-seoul-77", ip="203.0.113.43").get("/api/me").json()["role"] == "leader"
+    same = phone.post("/api/auth/password", json={"current": "Takeover-pass-1", "new": "Takeover-pass-1"})
     assert same.status_code == 400
 
 
 def test_logout_everywhere(cloud):
     _family(cloud)
-    phone = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.44")
-    laptop = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.45")
+    phone = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.44")
+    laptop = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.45")
     assert phone.post("/api/auth/logout-all").status_code == 200
     assert phone.get("/api/me").json()["role"] == "guest" and laptop.get("/api/me").json()["role"] == "guest"
-    assert _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.46").get("/api/me").json()["name"] == "엄마"   # 비밀번호는 그대로
+    assert _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.46").get("/api/me").json()["name"] == "엄마"   # 비밀번호는 그대로
     assert cloud().post("/api/auth/logout-all").status_code == 401
 
 
@@ -294,15 +327,15 @@ def test_login_name_forgives_spaces_and_letter_case(cloud):
     assert papa.put("/api/people", json={"people": [
         {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "할머니", "role": "viewer"},
         {"name": "Kim 서윤", "role": "member"}]}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "Kim 서윤", "password": "seoyun-jeju-55"}).status_code == 200
-    loose = cloud("203.0.113.31").post("/api/auth/login", json={"name": " kim서윤 ", "password": "seoyun-jeju-55"})
+    assert papa.post("/api/people/password", json={"name": "Kim 서윤", "password": "Seoyun-jeju-55"}).status_code == 200
+    loose = cloud("203.0.113.31").post("/api/auth/login", json={"name": " kim서윤 ", "password": "Seoyun-jeju-55"})
     assert loose.status_code == 200 and loose.json()["name"] == "Kim 서윤"      # 답 · 쿠키는 목록의 이름
     spaced = cloud("203.0.113.32")
-    assert spaced.post("/api/auth/login", json={"name": "엄 마", "password": "mom-busan-88"}).status_code == 200
+    assert spaced.post("/api/auth/login", json={"name": "엄 마", "password": "Mom-busan-88"}).status_code == 200
     assert spaced.get("/api/me").json()["name"] == "엄마"
     # 비밀번호가 틀리면 그대로 401, 다른 이름(호칭)은 없는 사람
-    assert cloud("203.0.113.33").post("/api/auth/login", json={"name": "KIM서윤", "password": "wrong-pass-00"}).status_code == 401
-    assert cloud("203.0.113.34").post("/api/auth/login", json={"name": "어머니", "password": "mom-busan-88"}).status_code == 401
+    assert cloud("203.0.113.33").post("/api/auth/login", json={"name": "KIM서윤", "password": "Wrong-pass-00"}).status_code == 401
+    assert cloud("203.0.113.34").post("/api/auth/login", json={"name": "어머니", "password": "Mom-busan-88"}).status_code == 401
 
 
 def test_login_name_that_fits_two_people_fits_nobody(cloud):
@@ -310,11 +343,11 @@ def test_login_name_that_fits_two_people_fits_nobody(cloud):
     papa = _family(cloud)
     assert papa.put("/api/people", json={"people": [
         {"name": "아빠", "role": "admin"}, {"name": "김 민", "role": "member"}, {"name": "김민", "role": "member"}]}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "김 민", "password": "kim-one-1111"}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "김민", "password": "kim-two-2222"}).status_code == 200
-    assert cloud("203.0.113.41").post("/api/auth/login", json={"name": "김민", "password": "kim-two-2222"}).status_code == 200
-    assert cloud("203.0.113.42").post("/api/auth/login", json={"name": "김 민", "password": "kim-one-1111"}).status_code == 200
-    assert cloud("203.0.113.43").post("/api/auth/login", json={"name": "김  민", "password": "kim-one-1111"}).status_code == 401
+    assert papa.post("/api/people/password", json={"name": "김 민", "password": "Kim-one-1111"}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "김민", "password": "Kim-two-2222"}).status_code == 200
+    assert cloud("203.0.113.41").post("/api/auth/login", json={"name": "김민", "password": "Kim-two-2222"}).status_code == 200
+    assert cloud("203.0.113.42").post("/api/auth/login", json={"name": "김 민", "password": "Kim-one-1111"}).status_code == 200
+    assert cloud("203.0.113.43").post("/api/auth/login", json={"name": "김  민", "password": "Kim-one-1111"}).status_code == 401
 
 
 def test_account_lockout_follows_the_name_not_the_address(cloud):
@@ -323,19 +356,19 @@ def test_account_lockout_follows_the_name_not_the_address(cloud):
     for attempt in range(10):
         wrong = cloud(f"198.51.100.{attempt + 1}").post("/api/auth/login", json={"name": "엄마", "password": f"guess-{attempt}-xx"})
         assert wrong.status_code == 401
-    locked = cloud("198.51.100.200").post("/api/auth/login", json={"name": "엄마", "password": "mom-busan-88"})
+    locked = cloud("198.51.100.200").post("/api/auth/login", json={"name": "엄마", "password": "Mom-busan-88"})
     assert locked.status_code == 429
-    assert cloud("198.51.100.201").post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 200
+    assert cloud("198.51.100.201").post("/api/auth/login", json={"name": "아빠", "password": "Papa-seoul-77"}).status_code == 200
 
 
 def test_address_lockout_uses_the_forwarded_address(cloud):
     _family(cloud)
     noisy = cloud("198.51.100.50")
     for attempt in range(5):
-        assert noisy.post("/api/auth/login", json={"name": f"없는이름{attempt}", "password": "whatever-123"}).status_code == 401
-    assert noisy.post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 429
+        assert noisy.post("/api/auth/login", json={"name": f"없는이름{attempt}", "password": "Whatever-123"}).status_code == 401
+    assert noisy.post("/api/auth/login", json={"name": "아빠", "password": "Papa-seoul-77"}).status_code == 429
     # 같은 프록시를 거친 다른 사람(연결 주소는 같다)은 막히지 않는다
-    assert cloud("198.51.100.51").post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 200
+    assert cloud("198.51.100.51").post("/api/auth/login", json={"name": "아빠", "password": "Papa-seoul-77"}).status_code == 200
 
 
 def test_writes_from_another_site_are_refused(cloud):
@@ -409,7 +442,7 @@ def test_move_from_home_pc_by_restoring_a_backup(cloud):
     names = {person["name"]: person for person in mover.get("/api/setup/people").json()["people"]}
     assert set(names) == {"아빠", "엄마", "할머니"} and names["엄마"]["role"] == "member"
     # 엄마를 대표로 정한다 — 구성원 목록의 역할이 바뀌고 그 이름으로 로그인된다
-    assert mover.post("/api/setup/leader", json={"name": "엄마", "password": "mom-leader-55"}).status_code == 200
+    assert mover.post("/api/setup/leader", json={"name": "엄마", "password": "Mom-leader-55"}).status_code == 200
     assert mover.get("/api/me").json()["role"] == "leader"
     titles = [item["title"] for item in mover.get("/api/projects").json()]
     assert titles == ["욕실 수리"]
@@ -460,11 +493,11 @@ def test_restoring_leader_keeps_their_login(cloud):
     assert me["role"] == "leader" and me["name"] == "아빠", me
     assert [item["title"] for item in papa.get("/api/projects").json()] == ["욕실 수리"]
     # 다른 기기에서도 지금 비밀번호로 들어온다 · 처음 설정이 다시 열리지 않는다
-    again = _login(cloud, "아빠", "papa-seoul-77", ip="203.0.113.77")
+    again = _login(cloud, "아빠", "Papa-seoul-77", ip="203.0.113.77")
     assert again.get("/api/me").json()["role"] == "leader"
     assert cloud("203.0.113.78").get("/api/setup/state").json()["needed"] is False
     # 다른 가족의 비밀번호는 백업의 것 그대로
-    assert _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.79").get("/api/me").json()["role"] == "family"
+    assert _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.79").get("/api/me").json()["role"] == "family"
 
 
 def test_restoring_leader_stays_leader_even_if_backup_says_otherwise(cloud):
@@ -474,8 +507,8 @@ def test_restoring_leader_stays_leader_even_if_backup_says_otherwise(cloud):
     # 지금 서버에서는 새 대표 "삼촌"이 되살린다 — 백업 속에는 없는 이름
     assert papa.put("/api/people", json={"people": [
         {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "삼촌", "role": "admin"}]}).status_code == 200
-    assert papa.post("/api/people/password", json={"name": "삼촌", "password": "uncle-jeju-33"}).status_code == 200
-    uncle = _login(cloud, "삼촌", "uncle-jeju-33", ip="203.0.113.81")
+    assert papa.post("/api/people/password", json={"name": "삼촌", "password": "Uncle-jeju-33"}).status_code == 200
+    uncle = _login(cloud, "삼촌", "Uncle-jeju-33", ip="203.0.113.81")
     seen = uncle.post("/api/backup/restore/inspect", content=backup, headers={"x-filename": "b.zip"})
     applied = uncle.post("/api/backup/restore", json={"token": seen.json()["token"]})
     assert applied.status_code == 200, applied.text
