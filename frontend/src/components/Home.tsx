@@ -1628,12 +1628,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {/* 구성원 PC 의 [할 일] 은 내 할 일 (TODO 242) — 대표 PC 는 지금처럼 가족 중심 */}
         {/* 가정용 TODO 31 — 이름으로 로그인한 가족(관리자 · 구성원)은 내 할 일(내 진행 중인 일 · 답할 메모 · 남긴 한 줄)을 위에, 가족 할 일을 아래에.
             예전에는 기업용 팀원(member)에게만 내 할 일이 떠, 가족 로그인은 답할 메모를 볼 곳이 없었다 */}
-        {tab === "status" ? status : isMember() ? <MyWorkCard meta={meta} /> : (
-          <>
-            {getMe().login && getMe().role !== "viewer" && <MyWorkCard meta={meta} />}
+        {/* 가정용 TODO 43 — 내 할 일과 가족 할 일을 넓은 화면에서는 나란히(두 단). 줄마다 왼쪽 끝에 이름, 오른쪽 끝에 날짜가 떨어져 가운데가 비던 것을 줄인다.
+            혼자 서는 카드(구성원의 내 할 일 · 집 PC 의 가족 할 일)는 한 줄을 다 쓰고 안에서 두 단으로 나눈다 */}
+        {tab === "status" ? status : isMember() ? <MyWorkCard meta={meta} solo /> : getMe().login && getMe().role !== "viewer" ? (
+          <div className="home-todo-cols" data-testid="home-todo-cols">
+            <MyWorkCard meta={meta} />
             {todo}
-          </>
-        )}
+          </div>
+        ) : todo}
       </div>
     </section>
   );

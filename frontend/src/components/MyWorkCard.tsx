@@ -6,6 +6,14 @@ import { listLink, projectLink } from "../nav";
 import type { Meta, MyWork, MyWorkProject } from "../types";
 import StatusBadge from "./StatusBadge";
 import { roleLabel } from "./ContributionsCard";
+import { usePhone } from "../phone";
+import { usePrinting } from "../usePrinting";
+
+/**
+ * 가정용 TODO 43 — 처음에 세우는 줄 수. 홈 첫 화면이 길어지지 않게 급한 것(일지 쓸 때가 된 일 → 마감이 가까운 일 순, 서버가 그 순서로 준다)부터
+ * 이만큼만 보이고 나머지는 "나머지 N건 ▾" 로 그 자리에서 편다. 휴대폰은 한 줄이 더 높아 3건, 혼자 넓게 서는 두 단 배치는 6건(3 + 3).
+ */
+const LINES = { phone: 3, half: 5, wide: 6 } as const;
 
 /**
  * 구성원의 내 할 일 (TODO 242 C1 · C2 · C3) — 구성원 PC 의 홈 [할 일] 자리. 대표 PC 는 지금처럼 가족 중심(242-3).
@@ -15,9 +23,12 @@ import { roleLabel } from "./ContributionsCard";
  * * 대표의 인정 한 줄 — 이 사람과 대표에게만 보인다. 2주 안의 것은 "새" 딱지.
  * * 순위 · 다른 구성원과의 비교는 만들지 않는다(242 지키는 선).
  */
-export default function MyWorkCard({ meta }: { meta: Meta }) {
+export default function MyWorkCard({ meta, solo = false }: { meta: Meta; /** 옆에 다른 카드 없이 혼자 한 줄을 다 쓴다(구성원의 홈) — 넓으면 안에서 두 단으로 나눈다 */ solo?: boolean }) {
   const [work, setWork] = useState<MyWork | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const phone = usePhone();
+  const printing = usePrinting();
   useEffect(() => {
     api.myWork().then(setWork).catch((err: Error) => setError(err.message));
   }, []);
@@ -28,9 +39,17 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
   const stale = work.projects.filter((item) => item.stale).length;
   const dueText = (days: number | null) =>
     days === null ? null : days < 0 ? `마감 ${-days}일 지남` : days === 0 ? "오늘 마감" : `D-${days}`;
+  // 가정용 TODO 43 — 옆 단(답할 메모 · 부탁 · 마친 일 · 돌아보기)이 있으면 일 목록과 나란히, 없으면 일 목록을 두 단으로
+  const hasSide =
+    (work.memos_open?.length ?? 0) > 0 || (work.feedback_open?.total ?? 0) > 0 || (work.recent_done?.length ?? 0) > 0 || work.retro_due.length > 0;
+  const limit = phone ? LINES.phone : solo && !hasSide ? LINES.wide : LINES.half;
+  const shown = all || printing ? work.projects : work.projects.slice(0, limit);
+  const rest = work.projects.length - limit;
+  const lastEntryText = (item: MyWorkProject) =>
+    item.last_entry ? `마지막 일지 ${item.days_since_entry === 0 ? "오늘" : `${item.days_since_entry}일 전`}` : "일지 없음";
 
   return (
-    <div className="card my-work" data-my-work>
+    <div className={["card my-work", solo ? "solo" : "", hasSide ? "has-side" : ""].filter(Boolean).join(" ")} data-my-work>
       <h2><TitleIcon icon={ListChecks} />
         {work.name} 님의 할 일
         {stale > 0 && <span className="hint"> · 일지를 쓸 때가 된 일 {stale}건</span>}
@@ -54,51 +73,66 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
         </div>
       )}
 
-      <p className="hint">
-        <b>내 진행 중인 일 {work.projects.length}건</b> — 지금 담당인 끝나지 않은 일. 진행중인데 일지가 {work.stale_days}일 넘게 없으면 알려 드립니다.
+      <div className="my-work-body">
+      <div className="my-work-main">
+      {/* 가정용 TODO 43 — 날마다 보는 줄이라 한 줄로. 풀이는 올리면 뜬다 */}
+      <p className="hint my-work-lead" title={`지금 담당인 끝나지 않은 일입니다. 진행중인데 일지가 ${work.stale_days}일 넘게 없으면 “일지를 쓸 때가 됐어요”로 알려 드립니다.`}>
+        <b>내 진행 중인 일 {work.projects.length}건</b>
         {/* 337 — 대표가 정리 초안을 쓰기 전에 일지를 채울 수 있게 */}
         {work.next_report_date && (
-          <> 다음 정리일은 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 정리할 내용을 일지에 남겨 주세요.</>
+          <> · 다음 정리 <b data-testid="my-next-report">{nextReportText(work.next_report_date)}</b> — 그 전에 일지를 남겨 주세요.</>
         )}
       </p>
       {work.projects.length === 0 ? (
-        <p className="muted">지금 맡은 진행 중인 일가 없습니다.</p>
+        <p className="muted">지금 맡은 진행 중인 일이 없습니다.</p>
       ) : (
-        <ul className="my-projects">
-          {work.projects.map((item) => (
+        <ul className="my-projects" data-testid="my-projects">
+          {shown.map((item) => (
             <li key={item.id} className={item.stale ? "my-project stale" : "my-project"} data-project={item.id}>
-              <StatusBadge status={item.status} meta={meta} />
-              <a href={projectLink(item.id)} className="my-project-title">{item.title}</a>
-              {item.role && <span className="muted">{roleLabel(item.role)}</span>}
-              <span className="grow" />
-              <span className="muted my-last-entry">
-                {item.last_entry ? `마지막 일지 ${item.days_since_entry === 0 ? "오늘" : `${item.days_since_entry}일 전`}` : "일지 없음"}
+              <span className="my-project-head">
+                <StatusBadge status={item.status} meta={meta} />
+                <a href={projectLink(item.id)} className="my-project-title">{item.title}</a>
+                {item.role && <span className="muted my-project-role">{roleLabel(item.role)}</span>}
               </span>
-              <span className="muted my-report-state" data-testid="my-report-state">{reportStateText(item.report)}</span>
-              {(item.open_tasks ?? 0) > 0 && (
-                <a className="muted my-open-tasks" href={projectLink(item.id)} title="일지 · 개요에 체크하지 않은 할 일 — 일의 머리의 [남은 할 일]에서 봅니다">
-                  남은 할 일 {item.open_tasks}
-                </a>
-              )}
-              {dueText(item.days_left) && (
+              {dueText(item.days_left) ? (
                 <span className={item.days_left !== null && item.days_left < 0 ? "due due-danger" : item.days_left !== null && item.days_left <= 7 ? "due due-warn" : "due"}>
                   {dueText(item.days_left)}
                 </span>
-              )}
-              <a className="button-link ghost small" href={projectLink(item.id, { draft: "entry-new" })}>
+              ) : <span className="due" aria-hidden="true" />}
+              <span className="my-project-meta">
+                {item.stale ? (
+                  <span className="my-stale-note">
+                    일지를 쓸 때가 됐어요 ·{" "}
+                    {item.last_entry ? `마지막 일지 ${item.days_since_entry}일 전` : `시작한 지 ${item.days_since_entry}일, 아직 일지 없음`}
+                  </span>
+                ) : (
+                  <span className="muted my-last-entry">{lastEntryText(item)}</span>
+                )}
+                {reportStateText(item.report) && (
+                  <span className="muted my-report-state" data-testid="my-report-state">{reportStateText(item.report)}</span>
+                )}
+                {(item.open_tasks ?? 0) > 0 && (
+                  <a className="muted my-open-tasks" href={projectLink(item.id)} title="일지 · 개요에 체크하지 않은 할 일 — 일의 머리의 [남은 할 일]에서 봅니다">
+                    남은 할 일 {item.open_tasks}
+                  </a>
+                )}
+              </span>
+              <a className="button-link ghost small my-project-write" href={projectLink(item.id, { draft: "entry-new" })}>
                 일지 쓰기
               </a>
-              {item.stale && (
-                <span className="my-stale-note">
-                  일지를 쓸 때가 됐어요 —{" "}
-                  {item.last_entry ? `마지막 일지가 ${item.days_since_entry}일 전입니다` : `시작한 지 ${item.days_since_entry}일, 아직 일지가 없습니다`}
-                </span>
-              )}
             </li>
           ))}
         </ul>
       )}
+      {rest > 0 && !printing && (
+        <button type="button" className="linkish home-more my-projects-more" data-testid="my-projects-more" aria-expanded={all} onClick={() => setAll((on) => !on)}>
+          {all ? "접기 ▴" : `나머지 ${rest}건 ▾`}
+        </button>
+      )}
+      </div>
 
+      {hasSide && (
+      <div className="my-work-side">
       {/* 370 · 가정용 TODO 38 — 내가 담당인 일의 일지 · 내가 쓴 일지에 달린 메모 가운데 답이 없는 것. 메모마다 [답글]로 답하면 내려간다 */}
       {(work.memos_open?.length ?? 0) > 0 && (
         <>
@@ -165,6 +199,10 @@ export default function MyWorkCard({ meta }: { meta: Meta }) {
           </ul>
         </>
       )}
+
+      </div>
+      )}
+      </div>
 
       <p className="my-work-links">
         <a href={listLink({ owner: work.name, year: "all" })}>내 우리집일 →</a>
