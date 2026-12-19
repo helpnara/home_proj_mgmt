@@ -108,12 +108,24 @@ SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 READONLY_DETAIL = "읽기 전용으로 공유 중입니다. 고치려면 서버 PC 에서 여세요."
 
 
+def hosted() -> bool:
+    """가정용 TODO 41 — **인터넷 서버 모드**(Render 같은 바깥 서버에 올려 늘 켜 둔다). `MD_MGMT_HOSTED=1` 일 때만.
+
+    집 PC 판과 다른 점은 하나다 — **서버 PC 가 없다.** 화면 앞에 앉아 로그인 없이 모든 것을 하던 관리자가 없으므로
+    모두 로그인하고(가장 높은 자격은 대표), 서버 PC 만 하던 일은 (가) 대표에게 넘기거나(백업에서 되살리기)
+    (나) 아예 닫는다(서버 폴더 훑기 · 업데이트 zip · 체험 모드 · PC 를 켜면 함께 켜기). 처음 한 번과 비밀번호를 잃었을 때는
+    서버 운영 화면(Render 대시보드)에만 보이는 **설치 열쇠**가 "서버 PC 앞에 앉는 것" 을 대신한다(`services/setup.py`)."""
+    return os.environ.get("MD_MGMT_HOSTED") == "1"
+
+
 def enabled() -> bool:
-    return os.environ.get("MD_MGMT_SHARE") == "1"
+    return hosted() or os.environ.get("MD_MGMT_SHARE") == "1"
 
 
 def is_remote(request: Request) -> bool:
     """바깥에서 온 요청인가. 공유를 켜지 않았으면 언제나 아니다. 보낸 쪽을 모르면(클라이언트 정보 없음) 바깥으로 본다."""
+    if hosted():
+        return True   # 인터넷 서버에는 "서버 PC 안" 이 없다 — 같은 기계에서 온 요청(상태 점검 · 프록시)도 바깥이다
     if not enabled():
         return False
     client = request.client
@@ -143,9 +155,41 @@ FOREIGN_ORIGIN = "다른 사이트에서 보낸 쓰기 요청은 받지 않습�
 _DEV_ORIGINS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
-def origin_ok(origin: str | None, host_header: str | None = None) -> bool:
+def hosted_names() -> set[str]:
+    """인터넷 서버 모드에서 이 서버의 이름들 — Render 가 알려 주는 주소(`RENDER_EXTERNAL_HOSTNAME`)와
+    따로 붙인 도메인(`MD_MGMT_ALLOWED_HOSTS`, 쉼표)."""
+    names = {item.strip().lower() for item in os.environ.get("MD_MGMT_ALLOWED_HOSTS", "").split(",") if item.strip()}
+    render = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+    if render:
+        names.add(render)
+    return names
+
+
+def client_ip(request: Request) -> str:
+    """보낸 쪽 주소. 인터넷 서버 모드에서는 연결의 주소가 프록시라, 프록시가 적어 준 머리글을 읽는다.
+
+    집 PC 판은 **연결의 실제 주소만** 본다(TODO 233 R6 — 머리글은 누구나 적어 보낸다). 인터넷 서버 모드에서는 주소에
+    권한이 붙지 않는다(모두 로그인) — 여기서 얻는 주소는 접속 기록과 "틀린 비밀번호 세기" 에만 쓰고, 꾸며 보낼 수 있음을 안다
+    (그래서 틀린 시도는 주소와 함께 **계정마다** 따로 센다 — `services/auth.py`)."""
+    direct = request.client.host if request.client else "?"
+    if not hosted():
+        return direct
+    for header in ("cf-connecting-ip", "true-client-ip"):
+        value = (request.headers.get(header) or "").strip()
+        if value:
+            return value[:64]
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return forwarded[:64] or direct
+
+
+def origin_ok(origin: str | None, host_header: str | None = None, forwarded_host: str | None = None) -> bool:
     if origin is None:
         return True
+    if hosted():
+        # 프록시가 Host 를 바꿔 넘기는 곳에서도 이 화면에서 보낸 쓰기를 알아보게 — 프록시가 적은 원래 이름 · 이 서버의 이름
+        asked = origin.split("://", 1)[-1].strip().lower()
+        if asked and (asked == (forwarded_host or "").split(",")[0].strip().lower() or asked in hosted_names()):
+            return True
     # 가정용 TODO 39 — 주소창(Host)과 글자 그대로 같으면 이 화면에서 보낸 것이다(Host 는 위 host_ok 를 이미 지났다)
     if host_header and origin.split("://", 1)[-1].strip().lower() == host_header.strip().lower():
         return True
@@ -175,6 +219,10 @@ _TEST_HOSTS = frozenset({"testserver", "testclient"})
 def host_ok(host_header: str | None) -> bool:
     if not host_header:
         return True   # HTTP/1.0 · 스크립트 — 브라우저는 늘 보낸다
+    if hosted():
+        # 이 검사가 막는 것은 "주소(IP)에 붙은 권한" 을 남의 이름으로 훔치는 것(DNS 리바인딩)이다. 인터넷 서버 모드는
+        # 주소에 권한이 없고(모두 로그인 — 쿠키는 이름마다 따로) 앞단 프록시의 상태 점검이 어떤 이름으로 올지 정해져 있지 않다
+        return True
     raw = host_header.strip().lower()
     if raw.startswith("["):
         host = raw[1:raw.find("]")] if "]" in raw else raw[1:]

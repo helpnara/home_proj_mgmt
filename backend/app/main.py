@@ -18,6 +18,7 @@ from . import deps
 from .api import (auth, presence, mode, update, attachments, dashboard, drafts, edits, entries, errors, export, folders, home,
                   linkfix, meta, people, projects, reports, restore, roadmap, search,
                   settings, trash, versions)
+from .api import setup as setup_api
 from . import mimefix, permissions, readcache, share, who
 from .db import connect
 from .services import attachments as attachments_service
@@ -123,6 +124,9 @@ DEMO_OPEN_PATHS = frozenset({"/api/me", "/api/mode", "/api/meta"})
 GUEST_OPEN_PATHS = frozenset({"/api/me", "/api/update/progress"})
 LOGIN_DETAIL = "로그인해 주세요 — 다른 PC · 휴대폰에서는 가족 구성원 이름과 비밀번호로 들어옵니다."
 SWITCH_OPEN_PATHS = frozenset({"/api/me", "/api/mode"})
+# 가정용 TODO 41 — 인터넷 서버 모드: 상태 점검 길 · 로그인 전에도 답하는 처음 설정 끝점(상태 · 설치 열쇠 넣기 · 그만두기)
+HEALTH_PATH = "/healthz"
+SETUP_GUEST_PATHS = frozenset({"/api/setup/state", "/api/setup/unlock", "/api/setup/lock"})
 SWITCHING_DETAIL = "체험 · 내 자료로 바꾸는 중입니다 — 끝나면 화면이 새로 열립니다."
 DEMO_DETAIL = "지금 서버 PC 가 체험 모드(연습용 가상 자료)입니다 — 체험이 끝나 '내 자료' 로 바꾼 뒤 다시 열어 주세요."
 
@@ -250,14 +254,19 @@ async def readonly_share(request: Request, call_next):
     * 그 밖(등록 안 한 사내 PC · 가상 PC · 공용 PC) — 읽기만 (191).
     * 누구든 — 다른 사이트에서 온 쓰기(Origin 이 이 서버가 아님)는 받지 않는다 (233 R5).
     """
+    path = request.url.path
+    if path == HEALTH_PATH:
+        # 가정용 TODO 41 — 서버 운영 쪽의 상태 점검(살아 있나). 자료 · 판 번호를 주지 않고, 접속 기록에도 남기지 않는다
+        return JSONResponse({"ok": True})
+    if path == "/robots.txt" and share.hosted():
+        return Response("User-agent: *\nDisallow: /\n", media_type="text/plain")   # 검색 로봇은 들이지 않는다
     user = who.identify(request)
     request.state.user = user
     who.request_author.set(user.author)
     request.state.readonly = not user.manages
-    path = request.url.path
     writing = request.method not in share.SAFE_METHODS
     started = time.perf_counter()
-    client_ip = request.client.host if request.client else "?"
+    client_ip = share.client_ip(request)
 
     def access(status: int, blocked: str = "") -> None:
         # 375 — 접속 기록 한 줄: 걸린 시간 · 역할 · 막힌 까닭과 함께(내용은 여전히 안 적는다)
@@ -297,12 +306,31 @@ async def readonly_share(request: Request, call_next):
             tempfile.tempdir = str(workspace.work_dir("upload"))
         except OSError:
             pass
-    if writing and not share.origin_ok(request.headers.get("origin"), request.headers.get("host")):
+    if writing and not share.origin_ok(request.headers.get("origin"), request.headers.get("host"),
+                                       request.headers.get("x-forwarded-host")):
         access(403, "origin")   # 375 — 다른 사이트에서 온 쓰기 — 서버 PC 여도 기록
         return JSONResponse({"detail": share.FOREIGN_ORIGIN}, status_code=403)
+    # 가정용 TODO 41 — 인터넷 서버에는 없는 것(서버 PC 의 일): 서버 폴더 훑기 · 업데이트 zip · 체험 모드 · PC 를 켜면 함께 켜기.
+    # 끝점마다 "서버 PC 만" 으로 막혀 있지만(서버 PC 가 없으니 아무도 못 한다), 길목에서 한 번 더 닫는다 — 누구에게든
+    if share.hosted() and permissions.hosted_closed(request.method, path):
+        access(404, "hosted")
+        return JSONResponse({"detail": permissions.HOSTED_CLOSED_DETAIL}, status_code=404)
+    # 가정용 TODO 41 — 설치 열쇠로 연 처음 설정: 설정 끝점 · 백업에서 되살리기만(자료는 읽지 못한다)
+    if user.role == who.SETUP:
+        if path.startswith("/api/") and not permissions.setup_open(path) and path not in GUEST_OPEN_PATHS:
+            access(403, "setup")
+            return JSONResponse({"detail": permissions.SETUP_ONLY_DETAIL, "login": True}, status_code=403)
+        if not path.startswith("/api/") and share.blocked_path(path):
+            access(403, "setup")
+            return JSONResponse({"detail": permissions.SETUP_ONLY_DETAIL}, status_code=403)
+        response = await call_next(request)
+        if path.startswith("/api/"):
+            access(response.status_code)
+        return response
     # 가정용 TODO 5 — 바깥에서 왔는데 로그인 전이면 로그인 화면에 필요한 것만(화면 파일 · 로그인 · 나는 누구)
     if user.role == who.GUEST:
-        if path.startswith("/api/") and not path.startswith("/api/auth/") and path not in GUEST_OPEN_PATHS:
+        if (path.startswith("/api/") and not path.startswith("/api/auth/") and path not in GUEST_OPEN_PATHS
+                and path not in SETUP_GUEST_PATHS):
             access(401, "login")
             return JSONResponse({"detail": LOGIN_DETAIL, "login": True}, status_code=401)
         if not path.startswith("/api/") and share.blocked_path(path):   # API 문서(/docs · /openapi.json)
@@ -358,6 +386,9 @@ async def readonly_share(request: Request, call_next):
         response = await call_next(request) if decision.allowed else JSONResponse({"detail": decision.reason}, status_code=403)
         if not decision.allowed:
             blocked = "permission"
+    elif path.startswith("/api/auth/"):
+        # 보기만 자격도 로그아웃 · 자기 비밀번호 바꾸기는 한다(예전에는 "읽기 전용" 403 이라 로그아웃이 안 됐다 — 가정용 TODO 41 에서 찾음)
+        response = await call_next(request)
     elif writing or share.blocked_path(path, member=member):
         response = JSONResponse({"detail": share.READONLY_DETAIL}, status_code=403)
         blocked = "readonly"
@@ -598,6 +629,7 @@ def validation_message(error: dict) -> str:
 
 app.include_router(meta.router)
 app.include_router(auth.router)   # 로그인 (가정용 TODO 5)
+app.include_router(setup_api.router)   # 처음 설정 · 설치 열쇠 (가정용 TODO 41 — 인터넷 서버 모드)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
 app.include_router(dashboard.router)
 app.include_router(home.router)
@@ -660,6 +692,30 @@ if FRONTEND_DIST.exists():
         # 들고 있으면 옛 묶음(assets/index-<해시>.js)을 계속 부른다 — "새 기능이 안 보인다".
         # 묶음 파일은 이름에 해시가 있어 캐시해도 안전하다. 진입점만 매번 확인하게 한다.
         return FileResponse(FRONTEND_DIST / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+# ── 가정용 TODO 41 — 인터넷 서버 모드의 보안 머리글 ───────────────────────────────────────────────
+# 집 PC 판(집 안 망 · http)에는 붙이지 않는다 — HSTS 는 http 주소에서 뜻이 없고, 나머지도 지금 화면을 바꾸지 않으려고.
+HOSTED_HEADERS = {
+    "Strict-Transport-Security": "max-age=31536000",          # 늘 https 로만
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",                                # 남의 페이지 안에 끼워 넣지 못하게(눌러 속이기)
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Referrer-Policy": "same-origin",                          # 바깥 링크를 눌러도 이 주소(일 번호 · 찾은 말)가 따라가지 않게
+    "X-Robots-Tag": "noindex, nofollow, noarchive",            # 검색에 걸리지 않게
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
+
+@app.middleware("http")
+async def hosted_headers(request: Request, call_next):
+    response = await call_next(request)
+    if share.hosted():
+        for key, value in HOSTED_HEADERS.items():
+            response.headers.setdefault(key, value)
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "private, no-cache")   # 사이의 저장소(프록시)에 가족 기록이 남지 않게 — 304 다시 묻기는 그대로
+    return response
 
 
 # ── 가정용 TODO 27 — API 답 압축(gzip) ─────────────────────────────────────────────────────────────

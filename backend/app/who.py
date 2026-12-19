@@ -33,6 +33,7 @@ MEMBER = "member"      # 기업용 구성원(담당 일만). 가정용 로그인
 FAMILY = "family"      # 가정용 — 로그인한 **구성원**: 일 · 기록 · 정리를 모두 고친다, 설정 · 구성원 목록 · 백업 · 업데이트는 아니다
 VIEWER = "viewer"      # 보기만
 GUEST = "guest"        # 가정용 — 바깥에서 왔는데 로그인하지 않았다: 로그인 화면만
+SETUP = "setup"        # 가정용 TODO 41 — 인터넷 서버에서 **설치 열쇠**로 연 처음 설정(백업 올리기 · 대표 정하기)만. 자료는 읽지 못한다
 ROLE_OF = {"admin": LEADER, "member": FAMILY, "viewer": VIEWER}
 NAMED = (LEADER, FAMILY, VIEWER)   # 가정용 TODO 28 — 이름으로 로그인한 사람("내 일" 표시 · [내 일만])
 
@@ -63,6 +64,7 @@ class User:
 THE_OWNER = User(OWNER)
 A_VIEWER = User(VIEWER)
 A_GUEST = User(GUEST)
+A_SETUP = User(SETUP)
 # 가정용 TODO 5 — 지금 요청의 작성자(로그인한 사람). 미들웨어가 정하고 settings.current_author 가 읽는다
 request_author: ContextVar[str] = ContextVar("request_author", default="")
 MAX_IPS = 5
@@ -142,12 +144,16 @@ def identify(request: Request) -> User:
     from .services import settings as settings_service
 
     name = auth.read_token(request.cookies.get(auth.COOKIE))
-    if not name:
-        return A_GUEST
-    person = next((p for p in settings_service.people() if p["name"] == name), None)
-    if person is None or settings_service.has_left(person):
-        return A_GUEST
-    return User(ROLE_OF.get(person.get("role") or "member", FAMILY), name)
+    person = next((p for p in settings_service.people() if p["name"] == name), None) if name else None
+    if person is not None and not settings_service.has_left(person):
+        return User(ROLE_OF.get(person.get("role") or "member", FAMILY), name)
+    if share.hosted():
+        # 가정용 TODO 41 — 설치 열쇠로 연 처음 설정(로그인한 사람이 아니다 — 설정 끝점만 열린다)
+        from .services import setup as setup_service
+
+        if setup_service.read_token(request.cookies.get(setup_service.COOKIE)):
+            return A_SETUP
+    return A_GUEST
 
 
 def identify_by_ip(request: Request) -> User:

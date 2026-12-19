@@ -1,0 +1,45 @@
+# 인터넷 서버용 이미지 확인 (가정용 TODO 41)
+#
+# release 가지에 올리면 Render 가 이미지를 지어 켠다. 그 전에(작업 가지에서) 같은 Dockerfile 로 지어 보고,
+# 켜서 /healthz 가 답하는지 · 로그인 없이는 자료가 안 나오는지만 본다. 서버에는 아무것도 올리지 않는다.
+name: 이미지 확인
+
+on:
+  push:
+    branches: ["release", "claude/**"]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "render.yaml"
+      - "backend/app/**"
+      - "backend/requirements.txt"
+      - "frontend/dist/**"
+      - "tools/releases.txt"
+      - ".github/workflows/image.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이미지 짓기
+        run: docker build -t slowfamily:ci .
+      - name: 켜서 확인
+        run: |
+          docker run -d --name sf -p 127.0.0.1:18080:10000 -e PORT=10000 \
+            -e MD_MGMT_SETUP_KEY=ci-only-key-0123456789abcdef slowfamily:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18080/healthz >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18080/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/projects)" = 401
+          curl -fsS http://127.0.0.1:18080/api/setup/state | grep -q '"needed":true'
+      - name: 서버 기록
+        if: always()
+        run: docker logs sf || true

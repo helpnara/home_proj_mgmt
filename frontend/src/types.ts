@@ -313,7 +313,10 @@ export interface Person {
 export interface Me {
   /** owner = 관리자(서버 PC) · leader = 대표(구성원 목록의 대표 IP, TODO 247) · member = 구성원 · viewer = 읽기 */
   /** 가정용 TODO 5 — leader = 로그인한 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전 */
-  role: "owner" | "leader" | "member" | "family" | "viewer" | "guest";
+  /** 가정용 TODO 41 — setup = 인터넷 서버에서 설치 열쇠로 연 처음 설정(로그인한 사람이 아니다) */
+  role: "owner" | "leader" | "member" | "family" | "viewer" | "guest" | "setup";
+  /** 가정용 TODO 41 — 인터넷 서버 모드(서버 PC 가 없다: 모두 로그인, 대표가 가장 높다) */
+  hosted?: boolean;
   /** 로그인해서 들어왔나 — 머리에 [로그아웃] */
   login?: boolean;
   name: string;
@@ -673,6 +676,26 @@ export interface BackupStatus {
     directory: string; reachable: boolean; count: number; same_disk: boolean;
     last: { ok: boolean; at: string; file?: string; error?: string } | null;
   } | null;
+  /** 가정용 TODO 41 — 인터넷 서버 모드: 백업 자리 · 벌 수가 고정이고, 서버 디스크의 남은 자리와 서버 밖 백업(내려받기) 현황이 온다 */
+  hosted?: boolean;
+  disk?: { free_bytes: number; total_bytes: number } | null;
+  download?: { downloaded_at: string | null; days: number | null; due: boolean; remind_days: number };
+}
+
+/** 가정용 TODO 41 — 처음 설정(인터넷 서버 모드) */
+export interface SetupState {
+  hosted: boolean;
+  /** 로그인할 수 있는 대표가 아직 없다 */
+  needed: boolean;
+  /** 서버에 설치 열쇠가 설정되어 있다 */
+  available: boolean;
+  /** 설치 열쇠를 넣었다(2시간) */
+  unlocked: boolean;
+}
+export interface SetupPerson {
+  name: string;
+  role: "admin" | "member" | "viewer";
+  has_password: boolean;
 }
 
 export interface BackupCheck { at: string; ok: boolean; reason?: string; file?: string; files?: number; docs?: number; message?: string }

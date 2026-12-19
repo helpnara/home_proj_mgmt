@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { api } from "../api";
+import { getMe } from "../me";
+import Modal from "./Modal";
+
+/**
+ * 내 비밀번호 (가정용 TODO 41) — 로그인한 사람이 **스스로** 비밀번호를 바꾸고, 내 모든 기기에서 로그아웃한다.
+ *
+ * 예전에는 대표(또는 서버 PC)가 정해 줘야 했다. 인터넷 서버에서는 서버 PC 가 없고 주소가 공개라, 본인이 바로 바꿀 수 있어야 한다
+ * (잃어버린 휴대폰 · 남의 PC 에 남긴 로그인). 바꾸면 다른 기기는 모두 로그아웃되고 이 기기는 이어진다.
+ */
+export default function MyPassword({ onClose }: { onClose: () => void }) {
+  const me = getMe();
+  const minLength = me.hosted ? 8 : 4;
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const mismatch = again.length > 0 && next !== again;
+  const ready = Boolean(current) && next.length >= minLength && next === again;
+
+  const save = async () => {
+    if (!ready) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await api.changePassword(current, next);
+      setDone(true);
+      setCurrent("");
+      setNext("");
+      setAgain("");
+    } catch (err) {
+      setProblem((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const logoutAll = async () => {
+    if (!window.confirm("이 기기를 포함해 내 모든 기기에서 로그아웃합니다. 비밀번호는 그대로입니다. 계속할까요?")) return;
+    setBusy(true);
+    try {
+      await api.logoutAll();
+      window.location.reload();
+    } catch (err) {
+      setProblem((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal label="내 비밀번호" onClose={onClose} busy={busy} testId="my-password">
+      <form className="my-password" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        <h2>내 비밀번호</h2>
+        <p className="hint"><b>{me.name}</b> 님의 비밀번호를 바꿉니다. 바꾸면 다른 기기는 모두 로그아웃되고, 이 기기는 그대로 이어집니다.</p>
+        <label className="login-field">
+          지금 비밀번호
+          <input type="password" value={current} autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)}
+            aria-label="지금 비밀번호" autoFocus />
+        </label>
+        <label className="login-field">
+          새 비밀번호
+          <input type="password" value={next} autoComplete="new-password" placeholder={`${minLength}자 이상`}
+            onChange={(event) => setNext(event.target.value)} aria-label="새 비밀번호" />
+        </label>
+        <label className="login-field">
+          새 비밀번호 한 번 더
+          <input type="password" value={again} autoComplete="new-password" onChange={(event) => setAgain(event.target.value)}
+            aria-label="새 비밀번호 한 번 더" />
+        </label>
+        {mismatch && <p className="field-error">두 칸이 서로 다릅니다.</p>}
+        {problem && <p className="field-error" role="alert">{problem}</p>}
+        {done && <p className="hint notice" role="status" data-testid="my-password-done">비밀번호를 바꿨습니다. 다른 기기는 로그아웃됐습니다.</p>}
+        <div className="form-actions">
+          <button type="submit" disabled={busy || !ready}>{busy ? "바꾸는 중…" : "비밀번호 바꾸기"}</button>
+          <button type="button" className="ghost" onClick={onClose} disabled={busy}>닫기</button>
+        </div>
+        <hr className="my-password-sep" />
+        <p className="hint">휴대폰을 잃어버렸거나 남의 PC 에 로그인을 남겼으면 —</p>
+        <div className="form-actions">
+          <button type="button" className="ghost danger" data-testid="logout-all" onClick={() => void logoutAll()} disabled={busy}>
+            내 모든 기기에서 로그아웃
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

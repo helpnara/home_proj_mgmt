@@ -65,12 +65,27 @@ def backup_everything(
         tmp_path.unlink(missing_ok=True)
         raise
     filename = svc.backup_all_filename(with_assets)
+    _note_download()
     return FileResponse(
         tmp_path,
         media_type="application/zip",
         headers={"Content-Disposition": _disposition(filename)},
         background=BackgroundTask(tmp_path.unlink, missing_ok=True),
     )
+
+
+def _note_download() -> None:
+    """가정용 TODO 41 — 전체 백업을 내려보낸 날을 적는다(인터넷 서버의 "서버 밖 백업 30일 알림"). 적지 못해도 내려받기는 한다."""
+    from .. import share
+
+    if not share.hosted():
+        return
+    try:
+        from ..services import backup as backup_service
+
+        backup_service.note_download()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ── 전체 백업 — 뒤에서 만들고 진행을 보인다 (TODO 266) ──────────────────────
@@ -135,6 +150,7 @@ def backup_job_file(job_id: str) -> Response:
         job = backup_jobs.take(job_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="아직 다 만들지 않았거나 이미 받은 백업입니다.") from exc
+    _note_download()
     return FileResponse(job.path, media_type="application/zip", headers={"Content-Disposition": _disposition(job.filename)},
                         background=BackgroundTask(backup_jobs.release, job_id))
 

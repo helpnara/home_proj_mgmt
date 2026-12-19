@@ -1,6 +1,6 @@
 import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, AutostartStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
-import type { RepeatTidyItem, Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, Visitor } from "./types";
+import type { RepeatTidyItem, Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
 import { isManager } from "./me";
 
@@ -291,10 +291,25 @@ export const api = {
   // 지금 누구인가 (TODO 233)
   me: () => request<Me>("/api/me"),
   // 가정용 TODO 5 — 로그인
-  loginNames: () => request<{ names: string[] }>("/api/auth/names"),
+  /** typed — 인터넷 서버 모드: 이름 목록을 주지 않는다(직접 적는다). min_length — 비밀번호 최소 길이 (가정용 TODO 41) */
+  loginNames: () => request<{ names: string[]; typed?: boolean; min_length?: number }>("/api/auth/names"),
+  /** change — 맞지만 지금 규칙보다 짧은 비밀번호라 로그인하지 않았다: 새로 정해야 한다 */
   login: (name: string, password: string) =>
-    request<{ name: string; role: string }>("/api/auth/login", { method: "POST", body: JSON.stringify({ name, password }) }),
+    request<{ name: string; role?: string; change?: boolean; min_length?: number }>("/api/auth/login", {
+      method: "POST", body: JSON.stringify({ name, password }),
+    }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  // 가정용 TODO 41 — 본인이 비밀번호 바꾸기 · 내 모든 기기에서 로그아웃 · 처음 설정(설치 열쇠)
+  changePassword: (current: string, next: string, name = "") =>
+    request<{ name: string; role: string }>("/api/auth/password", { method: "POST", body: JSON.stringify({ name, current, new: next }) }),
+  logoutAll: () => request<{ ok: boolean }>("/api/auth/logout-all", { method: "POST" }),
+  setupState: () => request<SetupState>("/api/setup/state"),
+  setupUnlock: (key: string) =>
+    request<{ unlocked: boolean; needed: boolean }>("/api/setup/unlock", { method: "POST", body: JSON.stringify({ key }) }),
+  setupPeople: () => request<{ people: SetupPerson[]; needed: boolean; min_length: number }>("/api/setup/people"),
+  setupLeader: (name: string, password: string) =>
+    request<{ name: string; role: string }>("/api/setup/leader", { method: "POST", body: JSON.stringify({ name, password }) }),
+  setupLock: () => request<{ ok: boolean }>("/api/setup/lock", { method: "POST" }),
   setPassword: (name: string, password: string | null) =>
     request<{ name: string; has_password: boolean }>("/api/people/password", { method: "POST", body: JSON.stringify({ name, password }) }),
   // 구성원이 고친 것 — 대표 홈 (TODO 233 ⑥)

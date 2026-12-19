@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
+from .. import share
 from ..config import get_settings
 
 WORK_DIR = ".restoring"
@@ -400,5 +401,6 @@ def apply(conn: sqlite3.Connection, token: str, stage=None) -> dict[str, Any]:
         "files": report["files"],
         "problems": [{"path": item.rel_path, "reason": item.reason} for item in problems],
         "safety_backup": safety,
-        "backup_dir_missing": backup_dir if backup_dir and not Path(backup_dir).is_dir() else None,
+        # 가정용 TODO 41 — 인터넷 서버는 백업 자리가 정해져 있다: 집 PC 의 폴더(D:\\백업)가 없다고 알릴 일이 아니다
+        "backup_dir_missing": backup_dir if backup_dir and not share.hosted() and not Path(backup_dir).is_dir() else None,
     }

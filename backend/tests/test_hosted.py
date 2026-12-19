@@ -1,0 +1,448 @@
+"""인터넷 서버 모드 (가정용 TODO 41) — `MD_MGMT_HOSTED=1`. 서버 PC 가 없다: 모두 로그인, 가장 높은 자격은 대표.
+
+처음 한 번과 대표가 비밀번호를 잃었을 때는 **설치 열쇠**(`MD_MGMT_SETUP_KEY`)가 서버 PC 앞에 앉는 것을 대신한다.
+집 PC 판(이 환경 변수가 없을 때)은 아무것도 달라지지 않는다 — 맨 아래 시험이 그것을 본다.
+"""
+from __future__ import annotations
+
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+
+pytestmark = pytest.mark.login
+
+KEY = "설치열쇠-0123456789abcdefghij"
+BASE = "https://slowfamily.onrender.com"
+
+
+def _client(app, ip="203.0.113.10"):
+    # 프록시 뒤 — 연결의 주소는 프록시(10.x), 실제 주소는 머리글에. https 로 불러야 Secure 쿠키가 돌아온다
+    client = TestClient(app, base_url=BASE, client=("10.20.0.5", 40000), headers={"x-forwarded-for": ip})
+    client.__enter__()
+    return client
+
+
+@pytest.fixture()
+def cloud(tmp_path, monkeypatch):
+    monkeypatch.setenv("MD_MGMT_VAULT", str(tmp_path / "data" / "vault"))
+    monkeypatch.setenv("MD_MGMT_HOSTED", "1")
+    monkeypatch.setenv("MD_MGMT_SETUP_KEY", KEY)
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "slowfamily.onrender.com")
+    monkeypatch.delenv("MD_MGMT_SHARE", raising=False)
+    monkeypatch.delenv("MD_MGMT_BACKUP_DIR", raising=False)
+    get_settings.cache_clear()
+    from app import readcache, who
+    from app.services import auth, setup
+
+    who.forget()
+    auth.forget_failures()
+    setup.forget_failures()
+    from app.main import app
+
+    made = []
+
+    def make(ip="203.0.113.10"):
+        made.append(_client(app, ip))
+        return made[-1]
+
+    yield make
+    for client in made:
+        client.__exit__(None, None, None)
+    auth.forget_failures()
+    setup.forget_failures()
+    who.forget()
+    readcache.bump()
+    get_settings.cache_clear()
+
+
+def _setup(make, name="아빠", password="papa-seoul-77"):
+    """설치 열쇠 → 대표 정하기. 대표로 로그인된 클라이언트를 돌려준다."""
+    client = make()
+    assert client.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
+    done = client.post("/api/setup/leader", json={"name": name, "password": password})
+    assert done.status_code == 200, done.text
+    return client
+
+
+# ── 서버 PC 가 없다 ────────────────────────────────────────────────────────
+def test_nobody_is_the_server_pc(cloud):
+    """같은 기계에서 온 요청도 손님이다 — 집 PC 판이라면 로그인 없이 관리자였을 자리."""
+    from app.main import app
+
+    local = TestClient(app, base_url=BASE, client=("127.0.0.1", 50000))
+    with local:
+        me = local.get("/api/me").json()
+        assert me["role"] == "guest" and me["hosted"] is True
+        assert local.get("/api/projects").status_code == 401
+        assert local.put("/api/people", json={"people": [{"name": "몰래", "role": "admin"}]}).status_code == 401
+
+
+def test_health_and_robots_need_no_login(cloud):
+    guest = cloud()
+    assert guest.get("/healthz").json() == {"ok": True}
+    robots = guest.get("/robots.txt")
+    assert robots.status_code == 200 and "Disallow: /" in robots.text
+    # 이름이 무엇으로 오든(앞단 프록시의 상태 점검) 살아 있다고 답한다
+    assert guest.get("/healthz", headers={"host": "10.20.0.9:10000"}).status_code == 200
+
+
+def test_security_headers(cloud):
+    guest = cloud()
+    page = guest.get("/api/me")
+    assert page.headers["strict-transport-security"].startswith("max-age=")
+    assert page.headers["x-content-type-options"] == "nosniff"
+    assert page.headers["x-frame-options"] == "DENY"
+    assert "noindex" in page.headers["x-robots-tag"]
+    assert "no-cache" in page.headers["cache-control"]
+
+
+def test_names_are_not_listed(cloud):
+    """누구나 여는 주소다 — 로그인 화면에 가족 이름을 내주지 않는다."""
+    _setup(cloud)
+    body = cloud().get("/api/auth/names").json()
+    assert body["names"] == [] and body["typed"] is True and body["min_length"] == 8
+
+
+# ── 처음 설정 — 설치 열쇠 ──────────────────────────────────────────────────
+def test_setup_state_and_wrong_key(cloud):
+    guest = cloud()
+    state = guest.get("/api/setup/state").json()
+    assert state == {"hosted": True, "needed": True, "available": True, "unlocked": False}
+    wrong = guest.post("/api/setup/unlock", json={"key": "아무거나-열쇠-아님-1234"})
+    assert wrong.status_code == 401 and "설치 열쇠" in wrong.json()["detail"]
+    # 열쇠 없이는 대표를 정하지 못한다
+    assert guest.post("/api/setup/leader", json={"name": "몰래", "password": "sneaky-pass-1"}).status_code in (401, 403)
+    assert guest.get("/api/setup/people").status_code in (401, 403)
+
+
+def test_setup_key_lockout(cloud):
+    guest = cloud("198.51.100.7")
+    for _ in range(5):
+        assert guest.post("/api/setup/unlock", json={"key": "틀린-열쇠-0123456789"}).status_code == 401
+    locked = guest.post("/api/setup/unlock", json={"key": KEY})
+    assert locked.status_code == 429          # 맞는 열쇠여도 10분은 받지 않는다
+    assert cloud("198.51.100.8").post("/api/setup/unlock", json={"key": KEY}).status_code == 200   # 다른 주소는 된다
+
+
+def test_short_setup_key_closes_setup(cloud, monkeypatch):
+    monkeypatch.setenv("MD_MGMT_SETUP_KEY", "short")
+    guest = cloud()
+    assert guest.get("/api/setup/state").json()["available"] is False
+    assert guest.post("/api/setup/unlock", json={"key": "short"}).status_code == 403
+
+
+def test_setup_role_reads_nothing(cloud):
+    client = cloud()
+    assert client.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
+    me = client.get("/api/me").json()
+    assert me["role"] == "setup" and me["login"] is False
+    assert client.get("/api/setup/state").json()["unlocked"] is True
+    # 설정 쿠키로는 자료를 읽지도 쓰지도 못한다 — 설정 끝점과 되살리기만
+    for path in ("/api/projects", "/api/meta", "/api/settings", "/api/people", "/api/home", "/api/backup"):
+        assert client.get(path).status_code == 403, path
+    assert client.post("/api/projects", json={"title": "몰래"}).status_code == 403
+    assert client.get("/api/setup/people").json()["people"] == []
+    # 되살리기 끝점에는 닿는다(zip 이 아니라서 400 — 403 이 아니다)
+    bad = client.post("/api/backup/restore/inspect", content=b"not a zip", headers={"x-filename": "x.zip"})
+    assert bad.status_code == 400
+
+
+def test_setup_makes_the_first_leader(cloud):
+    client = cloud()
+    client.post("/api/setup/unlock", json={"key": KEY})
+    # 8자 이상 · 너무 쉬운 것은 안 된다
+    assert client.post("/api/setup/leader", json={"name": "아빠", "password": "1234567"}).status_code == 400
+    simple = client.post("/api/setup/leader", json={"name": "아빠", "password": "12345678"})
+    assert simple.status_code == 400 and "쉬운" in simple.json()["detail"]
+    assert client.post("/api/setup/leader", json={"name": "아빠", "password": "aaaaaaaa"}).status_code == 400
+    assert client.get("/api/setup/state").json()["needed"] is True     # 실패한 시도는 아무것도 남기지 않는다
+    assert client.get("/api/setup/people").json()["people"] == []
+    done = client.post("/api/setup/leader", json={"name": "아빠", "password": "papa-seoul-77"})
+    assert done.status_code == 200 and done.json() == {"name": "아빠", "role": "leader"}
+    # 그 자리에서 대표로 로그인 — 설정 쿠키는 사라졌다
+    me = client.get("/api/me").json()
+    assert me["role"] == "leader" and me["name"] == "아빠" and me["login"] is True
+    assert client.get("/api/setup/state").json() == {"hosted": True, "needed": False, "available": True, "unlocked": False}
+    assert client.get("/api/projects").status_code == 200
+    cookie = done.headers["set-cookie"]
+    assert "Secure" in cookie and "HttpOnly" in cookie
+
+
+def test_setup_key_resets_a_lost_leader_password(cloud):
+    """대표가 비밀번호를 잃었다 — 설치 열쇠로 다시 정한다(집 PC 판의 "서버 PC 에서 새로 정해 주기")."""
+    _setup(cloud)
+    again = cloud()
+    assert again.post("/api/setup/unlock", json={"key": KEY}).json() == {"unlocked": True, "needed": False}
+    people = again.get("/api/setup/people").json()["people"]
+    assert people == [{"name": "아빠", "role": "admin", "has_password": True}]
+    assert again.post("/api/setup/leader", json={"name": "아빠", "password": "new-papa-pass-9"}).status_code == 200
+    fresh = cloud()
+    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 401
+    assert fresh.post("/api/auth/login", json={"name": "아빠", "password": "new-papa-pass-9"}).status_code == 200
+
+
+# ── 대표 · 구성원 · 보기만 ─────────────────────────────────────────────────
+def _family(make):
+    papa = _setup(make)
+    assert papa.put("/api/people", json={"people": [
+        {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "할머니", "role": "viewer"}]}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "엄마", "password": "mom-busan-88"}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "할머니", "password": "gm-daegu-99!"}).status_code == 200
+    return papa
+
+
+def _login(make, name, password, ip="203.0.113.20"):
+    client = make(ip)
+    answer = client.post("/api/auth/login", json={"name": name, "password": password})
+    assert answer.status_code == 200, answer.text
+    return client
+
+
+def test_leader_does_what_the_server_pc_did_but_not_server_things(cloud):
+    papa = _family(cloud)
+    project = papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"})
+    assert project.status_code == 201
+    # 서버 PC 의 일 — 인터넷 서버에는 없다(누구에게든 404)
+    for method, path in (("get", "/api/folders"), ("get", "/api/update"), ("post", "/api/update"),
+                         ("get", "/api/settings/autostart"), ("post", "/api/mode")):
+        answer = getattr(papa, method)(path, **({"json": {}} if method == "post" else {}))
+        assert answer.status_code == 404, (path, answer.status_code)
+        assert "인터넷 서버" in answer.json()["detail"]
+    assert papa.get("/api/update/progress").json() == {"phase": "idle"}
+    # 자동 백업 폴더 같은 서버 칸은 바꾸지 못한다(고정)
+    assert papa.put("/api/settings", json={"backup_keep": 30}).status_code == 403
+    assert papa.put("/api/settings", json={"report_cycle_days": 14}).status_code == 200
+
+
+def test_member_and_viewer_keep_their_limits(cloud):
+    papa = _family(cloud)
+    project = papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"}).json()["id"]
+    mom = _login(cloud, "엄마", "mom-busan-88")
+    assert mom.get("/api/me").json()["role"] == "family"
+    assert mom.post(f"/api/projects/{project}/entries", json={"title": "견적", "body": "받음"}).status_code == 201
+    assert mom.patch(f"/api/projects/{project}", json={"status": "done"}).status_code == 403   # 담당이 아니다
+    assert mom.put("/api/people", json={"people": []}).status_code == 403
+    assert mom.post("/api/backup/restore/inspect", content=b"x").status_code == 403
+    grandma = _login(cloud, "할머니", "gm-daegu-99!", ip="203.0.113.30")
+    assert grandma.get("/api/projects").status_code == 200
+    assert grandma.post(f"/api/projects/{project}/entries", json={"title": "x", "body": "y"}).status_code == 403
+    # 보기만 자격도 로그아웃은 된다
+    assert grandma.post("/api/auth/logout").status_code == 200
+    assert grandma.get("/api/me").json()["role"] == "guest"
+
+
+def test_last_leader_password_cannot_be_cleared(cloud):
+    papa = _family(cloud)
+    stuck = papa.post("/api/people/password", json={"name": "아빠", "password": None})
+    assert stuck.status_code == 400 and "대표" in stuck.json()["detail"]
+    assert papa.post("/api/people/password", json={"name": "엄마", "password": None}).status_code == 200
+
+
+# ── 비밀번호 ───────────────────────────────────────────────────────────────
+def test_short_password_from_home_pc_must_be_changed(cloud):
+    """집 PC 판에서 정한 4~7자 비밀번호 — 맞아도 그대로는 못 들어온다. 그 자리에서 새로 정한다."""
+    _family(cloud)
+    from app.services import auth
+
+    # 옮겨 온 자료에 든 짧은 비밀번호(집 PC 판의 규칙으로 저장된 것)를 흉내 낸다
+    data = auth._load()
+    data["users"]["엄마"] = {"hash": auth.hash_password("mom1"), "stamp": "옛도장"}
+    auth._save(data)
+    mom = cloud("203.0.113.40")
+    first = mom.post("/api/auth/login", json={"name": "엄마", "password": "mom1"})
+    assert first.status_code == 200 and first.json() == {"name": "엄마", "change": True, "min_length": 8}
+    assert "set-cookie" not in first.headers
+    assert mom.get("/api/me").json()["role"] == "guest"
+    # 새 비밀번호 — 지금 것을 한 번 더 확인한다
+    assert mom.post("/api/auth/password", json={"name": "엄마", "current": "틀림", "new": "mom-busan-88"}).status_code == 401
+    assert mom.post("/api/auth/password", json={"name": "엄마", "current": "mom1", "new": "short"}).status_code == 400
+    changed = mom.post("/api/auth/password", json={"name": "엄마", "current": "mom1", "new": "mom-busan-88"})
+    assert changed.status_code == 200 and changed.json()["role"] == "family"
+    assert mom.get("/api/me").json()["name"] == "엄마"
+
+
+def test_change_my_password_logs_out_my_other_devices(cloud):
+    _family(cloud)
+    phone = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.41")
+    laptop = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.42")
+    # 로그인한 사람은 이름을 보내도 자기 것만 바꾼다
+    sneaky = phone.post("/api/auth/password", json={"name": "아빠", "current": "mom-busan-88", "new": "takeover-pass-1"})
+    assert sneaky.status_code == 200 and sneaky.json()["name"] == "엄마"
+    assert phone.get("/api/me").json()["name"] == "엄마"        # 바꾼 기기는 이어진다
+    assert laptop.get("/api/me").json()["role"] == "guest"      # 다른 기기는 로그아웃
+    assert _login(cloud, "아빠", "papa-seoul-77", ip="203.0.113.43").get("/api/me").json()["role"] == "leader"
+    same = phone.post("/api/auth/password", json={"current": "takeover-pass-1", "new": "takeover-pass-1"})
+    assert same.status_code == 400
+
+
+def test_logout_everywhere(cloud):
+    _family(cloud)
+    phone = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.44")
+    laptop = _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.45")
+    assert phone.post("/api/auth/logout-all").status_code == 200
+    assert phone.get("/api/me").json()["role"] == "guest" and laptop.get("/api/me").json()["role"] == "guest"
+    assert _login(cloud, "엄마", "mom-busan-88", ip="203.0.113.46").get("/api/me").json()["name"] == "엄마"   # 비밀번호는 그대로
+    assert cloud().post("/api/auth/logout-all").status_code == 401
+
+
+def test_account_lockout_follows_the_name_not_the_address(cloud):
+    """주소를 바꿔 가며 한 사람의 비밀번호를 맞혀 보기 — 10번이면 그 이름은 10분 쉰다(다른 사람은 들어온다)."""
+    _family(cloud)
+    for attempt in range(10):
+        wrong = cloud(f"198.51.100.{attempt + 1}").post("/api/auth/login", json={"name": "엄마", "password": f"guess-{attempt}-xx"})
+        assert wrong.status_code == 401
+    locked = cloud("198.51.100.200").post("/api/auth/login", json={"name": "엄마", "password": "mom-busan-88"})
+    assert locked.status_code == 429
+    assert cloud("198.51.100.201").post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 200
+
+
+def test_address_lockout_uses_the_forwarded_address(cloud):
+    _family(cloud)
+    noisy = cloud("198.51.100.50")
+    for attempt in range(5):
+        assert noisy.post("/api/auth/login", json={"name": f"없는이름{attempt}", "password": "whatever-123"}).status_code == 401
+    assert noisy.post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 429
+    # 같은 프록시를 거친 다른 사람(연결 주소는 같다)은 막히지 않는다
+    assert cloud("198.51.100.51").post("/api/auth/login", json={"name": "아빠", "password": "papa-seoul-77"}).status_code == 200
+
+
+def test_writes_from_another_site_are_refused(cloud):
+    papa = _family(cloud)
+    evil = papa.post("/api/projects", json={"title": "남의 사이트에서"}, headers={"origin": "https://evil.example"})
+    assert evil.status_code == 403
+    mine = papa.post("/api/projects", json={"title": "이 화면에서"}, headers={"origin": BASE})
+    assert mine.status_code == 201
+    # 프록시가 Host 를 안쪽 이름으로 바꿔 넘겨도 이 서버의 이름이면 받는다
+    inner = papa.post("/api/projects", json={"title": "프록시 뒤"}, headers={"origin": BASE, "host": "srv-abc:10000"})
+    assert inner.status_code == 201
+
+
+# ── 백업 ───────────────────────────────────────────────────────────────────
+def test_backup_place_is_fixed_and_download_is_remembered(cloud, tmp_path):
+    papa = _family(cloud)
+    papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"})
+    status = papa.get("/api/settings/backup/status").json()
+    assert status["hosted"] is True and status["enabled"] is True
+    assert status["directory"] == str((tmp_path / "data" / "backups").resolve())
+    assert status["keep"] == 3 and status["second"] is None
+    assert status["disk"]["free_bytes"] > 0
+    assert status["download"]["downloaded_at"] is None and status["download"]["due"] is False   # 옮긴 지 7일 안
+    assert papa.post("/api/settings/backup/run").status_code == 200
+    assert papa.get("/api/settings/backup/status").json()["count"] == 1
+    # 전체 백업을 내려받으면 그날이 적힌다
+    got = papa.get("/api/backup")
+    assert got.status_code == 200 and got.content[:2] == b"PK"
+    after = papa.get("/api/settings/backup/status").json()["download"]
+    assert after["downloaded_at"] and after["days"] == 0 and after["due"] is False
+
+
+def test_download_reminder_after_30_days(cloud):
+    _family(cloud)
+    from datetime import datetime, timedelta
+
+    from app.services import backup
+
+    now = datetime.now()
+    assert backup.download_status(now)["due"] is False                          # 오늘 옮겨 왔다(이날부터 센다)
+    assert backup.download_status(now + timedelta(days=6))["due"] is False
+    assert backup.download_status(now + timedelta(days=8))["due"] is True       # 한 번도 안 받았으면 7일 뒤부터
+    backup.note_download(now)
+    assert backup.download_status(now + timedelta(days=29))["due"] is False
+    assert backup.download_status(now + timedelta(days=31))["due"] is True
+
+
+def test_move_from_home_pc_by_restoring_a_backup(cloud):
+    """집 PC 의 전체 백업 zip 을 설치 열쇠로 올려 옮긴다 — 자료 · 구성원이 그대로 오고, 그 가운데 한 사람을 대표로 정한다."""
+    papa = _family(cloud)
+    papa.post("/api/projects", json={"title": "욕실 수리", "owners": ["아빠"], "status": "in_progress"})
+    backup = papa.get("/api/backup").content
+    # 서버를 비운 셈 치고(자료와 로그인 정보를 지운다) 처음 설정부터 — 같은 zip 을 올린다
+    import shutil
+
+    vault = get_settings().vault_dir
+    shutil.rmtree(vault / "projects")
+    (vault / ".auth.json").unlink()
+    (vault / "settings.json").unlink()
+    from app import readcache, who
+
+    who.forget()
+    readcache.bump()
+    mover = cloud("203.0.113.60")
+    assert mover.get("/api/setup/state").json()["needed"] is True
+    assert mover.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
+    seen = mover.post("/api/backup/restore/inspect", content=backup, headers={"x-filename": "home-backup.zip"})
+    assert seen.status_code == 200 and seen.json()["ok"] is True, seen.text
+    applied = mover.post("/api/backup/restore", json={"token": seen.json()["token"]})
+    assert applied.status_code == 200, applied.text
+    names = {person["name"]: person for person in mover.get("/api/setup/people").json()["people"]}
+    assert set(names) == {"아빠", "엄마", "할머니"} and names["엄마"]["role"] == "member"
+    # 엄마를 대표로 정한다 — 구성원 목록의 역할이 바뀌고 그 이름으로 로그인된다
+    assert mover.post("/api/setup/leader", json={"name": "엄마", "password": "mom-leader-55"}).status_code == 200
+    assert mover.get("/api/me").json()["role"] == "leader"
+    titles = [item["title"] for item in mover.get("/api/projects").json()]
+    assert titles == ["욕실 수리"]
+
+
+def test_leader_can_restore_while_logged_in(cloud):
+    papa = _family(cloud)
+    backup = papa.get("/api/backup").content
+    seen = papa.post("/api/backup/restore/inspect", content=backup, headers={"x-filename": "b.zip"})
+    assert seen.status_code == 200 and seen.json()["ok"] is True
+
+
+# ── 집 PC 판은 그대로 ──────────────────────────────────────────────────────
+def test_home_pc_mode_is_untouched(tmp_path, monkeypatch):
+    monkeypatch.setenv("MD_MGMT_VAULT", str(tmp_path / "vault"))
+    monkeypatch.setenv("MD_MGMT_SHARE", "1")
+    monkeypatch.delenv("MD_MGMT_HOSTED", raising=False)
+    monkeypatch.setenv("MD_MGMT_SETUP_KEY", KEY)        # 열쇠가 있어도 인터넷 서버 모드가 아니면 뜻이 없다
+    get_settings.cache_clear()
+    from app import who
+    from app.services import auth
+
+    who.forget()
+    auth.forget_failures()
+    from app.main import app
+
+    with TestClient(app, client=("127.0.0.1", 52001)) as server, TestClient(app, client=("10.0.0.11", 52002)) as mom:
+        me = server.get("/api/me").json()
+        assert me["role"] == "owner" and me["hosted"] is False
+        assert server.put("/api/people", json={"people": [{"name": "엄마", "role": "admin"}]}).status_code == 200
+        assert server.post("/api/people/password", json={"name": "엄마", "password": "mom1"}).status_code == 200   # 4자 그대로
+        assert mom.get("/api/auth/names").json() == {"names": ["엄마"], "typed": False, "min_length": 4}
+        logged = mom.post("/api/auth/login", json={"name": "엄마", "password": "mom1"})
+        assert logged.status_code == 200 and "change" not in logged.json()
+        assert "Secure" not in logged.headers["set-cookie"]
+        assert "strict-transport-security" not in logged.headers
+        assert mom.get("/api/setup/state").json() == {"hosted": False, "needed": False, "available": False, "unlocked": False}
+        assert mom.post("/api/setup/unlock", json={"key": KEY}).status_code == 404
+        assert server.get("/api/folders").status_code == 200
+        assert server.get("/healthz").json() == {"ok": True}
+        # 집 PC 판에서도 본인이 비밀번호를 바꿀 수 있다
+        assert mom.post("/api/auth/password", json={"current": "mom1", "new": "mom2"}).status_code == 200
+        assert server.get("/api/settings/backup/status").json()["hosted"] is False
+    auth.forget_failures()
+    who.forget()
+    get_settings.cache_clear()
+
+
+def test_backup_state_keeps_download_day_and_no_fake_last(cloud):
+    """내려받은 날만 적힌 기록을 "마지막 백업"으로 읽지 않고, 백업 결과를 새로 적어도 내려받은 날은 남는다."""
+    from app.services import backup
+
+    papa = _setup(cloud)
+    backup.note_download()
+    status = backup.status()
+    assert status["last"] is None                      # 화면이 last.at 을 읽다 깨지던 자리
+    assert status["download"]["downloaded_at"]
+    backup._fail("test", "일부러 낸 실패")
+    status = backup.status()
+    assert status["last"]["ok"] is False and status["last"]["at"]
+    assert status["download"]["downloaded_at"]         # 실패 기록이 내려받은 날을 지우지 않는다
+    assert papa.post("/api/settings/backup/run").status_code == 200
+    status = backup.status()
+    assert status["last"]["ok"] is True
+    assert status["download"]["downloaded_at"]         # 성공 기록도 지우지 않는다

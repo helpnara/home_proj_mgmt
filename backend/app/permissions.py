@@ -180,7 +180,35 @@ ADMIN_SETTINGS_KEYS = frozenset({"backup_dir", "backup_dir2", "backup_keep", "ba
 
 
 def admin_only(path: str) -> bool:
-    return any(path == prefix or path.startswith(prefix + "/") for prefix in ADMIN_ONLY_PREFIXES)
+    from . import share
+
+    # 가정용 TODO 41 — 인터넷 서버에는 서버 PC 가 없다: 백업에서 되살리기는 **대표**가 한다(서버 폴더 훑기는 아예 닫는다 — hosted_closed)
+    prefixes = ("/api/folders",) if share.hosted() else ADMIN_ONLY_PREFIXES
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in prefixes)
+
+
+# ── 가정용 TODO 41 — 인터넷 서버 모드 ─────────────────────────────────────
+HOSTED_CLOSED_DETAIL = "인터넷 서버에는 없는 기능입니다 — 서버 폴더 고르기 · 업데이트 · 체험 모드 · PC 를 켜면 함께 켜기는 집 PC 판의 것입니다."
+HOSTED_CLOSED_PREFIXES = ("/api/folders", "/api/update", "/api/settings/autostart")
+SETUP_ONLY_DETAIL = "처음 설정 중에는 백업 올리기와 대표 정하기만 할 수 있습니다 — 대표를 정하면 그 이름으로 로그인됩니다."
+SETUP_OPEN_PREFIXES = ("/api/setup", "/api/auth", "/api/backup/restore")
+
+
+def _under(path: str, prefixes: tuple[str, ...]) -> bool:
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in prefixes)
+
+
+def hosted_closed(method: str, path: str) -> bool:
+    """인터넷 서버에서 누구에게도 열지 않는 끝점. 체험 모드는 보기(GET)는 두고 바꾸기만 닫는다(화면이 지금 모드를 읽는다)."""
+    if path == "/api/update/progress":      # 화면의 "서버가 돌아왔나" — 배포로 다시 켜질 때도 쓴다
+        return False
+    if _under(path, HOSTED_CLOSED_PREFIXES):
+        return True
+    return path == "/api/mode" and method not in ("GET", "HEAD", "OPTIONS")
+
+
+def setup_open(path: str) -> bool:
+    return _under(path, SETUP_OPEN_PREFIXES)
 
 
 def settings_change_denied(changes: dict, stored: dict) -> bool:
@@ -251,7 +279,7 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("DELETE", re.compile(r"^/api/reports/(?P<report>\d+)$"), _F_REPORT),
     ("POST", re.compile(r"^/api/reports/(?P<report>\d+)/(freeze|unfreeze|attachments|feedback-done)$"), _F_REPORT),
 ]
-_FAMILY_OPEN = re.compile(r"^/api/(auth/(login|logout)|drafts(/[^/]+)?|presence/(beat|leave))$")
+_FAMILY_OPEN = re.compile(r"^/api/(auth/(login|logout|logout-all|password)|drafts(/[^/]+)?|presence/(beat|leave))$")
 
 
 def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:

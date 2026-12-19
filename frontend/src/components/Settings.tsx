@@ -5,7 +5,7 @@ import { api } from "../api";
 import { backTarget, useAddressBar } from "../nav";
 import type { Health, Meta } from "../types";
 import { formatBytes } from "../upload";
-import { isAdmin } from "../me";
+import { canServerCare, isHosted, isAdmin } from "../me";
 import { useEditedUnsaved } from "../util";
 import AiPromptCard from "./AiPromptCard";
 import ReportTemplateCard from "./ReportTemplateCard";
@@ -23,6 +23,7 @@ import PasteCheckCard from "./PasteCheckCard";
 import VersionsCard from "./VersionsCard";
 import AutostartCard from "./AutostartCard";
 import BackupCard from "./BackupCard";
+import HostedCard from "./HostedCard";
 import RestoreCard from "./RestoreCard";
 import LoadError from "./LoadError";
 import EffectConfirmCard from "./EffectConfirmCard";
@@ -230,7 +231,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
       {(tab === "" || searching) && (
         <div className="settings-grid" data-group-label="기본">
           {/* 가정용 TODO 14 (기업용 419) — 대표를 고르면 작성자 카드(가로 전체에 한 줄)를 따로 세우지 않고 구성원 목록 카드 맨 위 한 줄로 */}
-          {!leader && (
+          {/* 가정용 TODO 41 — 인터넷 서버에서는 모두 로그인해 쓴다: 기록의 작성자는 늘 로그인한 사람이라 이 카드가 설 까닭이 없다 */}
+          {!leader && !isHosted() && (
           <div className="card author-card settings-wide" onKeyDown={enterToSave(() => void save(), canSaveAuthor)}>
             <IconTitle icon={UserPen}>작성자</IconTitle>
             <CardIntro id="author">
@@ -288,7 +290,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           </div>
           )}
 
-          <PeopleCard onChanged={() => { onSaved(); load(); }} note={leader ? (
+          <PeopleCard onChanged={() => { onSaved(); load(); }} note={leader && !isHosted() ? (
             <p className="leader-author author-note" data-testid="author-note">
               작성자 — 이 PC(서버 PC)에서 쓴 기록에는 <b>{leader}</b> 의 이름이 붙습니다
               <span className="hint"> (아래 구성원 목록의 [서버 PC 를 쓰는 사람]을 따라감 · 로그인해서 쓴 기록에는 그 사람 이름)</span>
@@ -334,7 +336,9 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {isAdmin() && <UpdateCard />}
           {/* 가정용 TODO 35 S1 — PC 를 켜면 함께 켜기(윈도우 서버 PC 에만 선다) */}
           {isAdmin() && <AutostartCard />}
-          {!isAdmin() && (
+          {/* 가정용 TODO 41 — 인터넷 서버: 서버 디스크 · 자동 백업 · 서버 밖 백업 현황 */}
+          {isHosted() && <HostedCard build={meta.build?.name ?? ""} />}
+          {!isAdmin() && !isHosted() && (
             // 대표 PC (TODO 247) — 서버 운영 칸은 서버 PC 에만 선다
             <div className="card admin-only-note" data-admin-note>
               <IconTitle icon={Server}>서버 운영은 서버 PC 에서</IconTitle>
@@ -362,9 +366,10 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {/* 키가 비슷한 것끼리 한 줄 — 자동 백업 · 이전 버전 / 되살리기 · 삭제 보관함 */}
           {isAdmin() && <BackupCard />}
           <VersionsCard />
-          {isAdmin() && <RestoreCard />}
+          {/* 가정용 TODO 41 — 인터넷 서버에는 서버 PC 가 없다: 되살리기는 대표가 한다 */}
+          {canServerCare() && <RestoreCard />}
           {/* 371 — 일 하나만 되살리기 */}
-          {isAdmin() && <RestoreProjectCard />}
+          {canServerCare() && <RestoreProjectCard />}
           <TrashCard />
         </div>
       )}
@@ -383,7 +388,9 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           ) : (
             <>저장소에서 바로 실행 중입니다 (빌드한 판 아님).</>
           )}
-          {" "}업데이트(또는 덮어쓰기)한 뒤에도 이 이름이 그대로면 도구를 껐다 켜고 브라우저를 Ctrl+F5 로 새로고침하세요.
+          {" "}{isHosted()
+            ? "인터넷 서버에서 돌고 있습니다 — 새 판은 서버에 저절로 올라옵니다(그동안 1분쯤 끊깁니다). 올린 뒤에도 이 이름이 그대로면 화면을 새로 고쳐 주세요."
+            : "업데이트(또는 덮어쓰기)한 뒤에도 이 이름이 그대로면 도구를 껐다 켜고 브라우저를 Ctrl+F5 로 새로고침하세요."}
         </p>
         {/* 읽기 전용 공유 (TODO 192) — 켜져 있으면 주소와 오늘 접속 수, 아니면 켜는 법 */}
         <p className="hint share-line" data-testid="share-line">
@@ -393,6 +400,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               구성원은 읽기만 할 수 있고, 이 PC 의 브라우저는 그대로 씁니다. 접속 기록은 데이터 폴더의 <code>.logs/access-날짜.jsonl</code> 에
               주소 · 시각 · 끝점만 남습니다.
             </>
+          ) : isHosted() ? (
+            <>인터넷 서버 — 가족은 이 주소(<code>{window.location.origin}</code>)로 들어와 자기 이름으로 로그인합니다.</>
           ) : !isAdmin() ? (
             <>다른 PC 에서 로그인해 접속 중입니다 — 공유 주소 · 오늘 접속 수는 서버 PC 의 이 자리에 보입니다.</>
           ) : (

@@ -25,13 +25,16 @@ COOKIE = "nn_session"
 MAX_AGE = 30 * 24 * 3600
 ITERATIONS = 200_000
 MIN_LENGTH = 4
+HOSTED_MIN_LENGTH = 8      # 가정용 TODO 41 — 인터넷 서버에서는 8자 이상(2026-12-19 사용자 결정)
 MAX_LENGTH = 200
 FAIL_LIMIT = 5
+ACCOUNT_FAIL_LIMIT = 10    # 인터넷 서버 — 한 사람(이름)에게 10분에 10번 틀리면 그 사람의 로그인을 10분 쉰다(주소를 바꿔 가며 맞혀 보기 막기)
 FAIL_WINDOW = 600
 FILE_NAME = ".auth.json"
 
 WRONG = "이름이나 비밀번호가 맞지 않습니다."
 LOCKED = "비밀번호가 여러 번 틀려 10분 동안 로그인을 받지 않습니다. 잠시 뒤에 다시 해 주세요."
+TOO_SIMPLE = "너무 쉬운 비밀번호입니다 — 같은 글자만 되풀이하거나 차례로 이어지는 숫자 · 이름 그대로는 피해 주세요."
 
 _lock = threading.Lock()
 _fails: dict[str, list[float]] = {}
@@ -86,12 +89,38 @@ def _matches(password: str, stored: str) -> bool:
     return hmac.compare_digest(again.hex(), digest)
 
 
-def check_password_rule(password: object) -> str:
+def min_length() -> int:
+    from .. import share
+
+    return HOSTED_MIN_LENGTH if share.hosted() else MIN_LENGTH
+
+
+def too_short(password: object) -> bool:
+    """지금 규칙보다 짧은가 — 집 PC 판에서 정한 4~7자 비밀번호를 인터넷 서버로 옮겨 온 경우(로그인 때 새로 정하게 한다)."""
+    return len(str(password or "")) < min_length()
+
+
+def _too_simple(text: str, name: str) -> bool:
+    lowered = text.lower()
+    if len(set(lowered)) <= 2:                       # 11111111 · abababab
+        return True
+    if name and lowered.replace(" ", "") == name.lower().replace(" ", ""):
+        return True
+    steps = {ord(b) - ord(a) for a, b in zip(lowered, lowered[1:])}
+    return steps in ({1}, {-1})                      # 12345678 · 87654321 · abcdefgh
+
+
+def check_password_rule(password: object, name: str = "") -> str:
+    from .. import share
+
     text = str(password or "")
-    if len(text) < MIN_LENGTH:
-        raise ValueError(f"비밀번호는 {MIN_LENGTH}자 이상으로 정해 주세요.")
+    least = min_length()
+    if len(text) < least:
+        raise ValueError(f"비밀번호는 {least}자 이상으로 정해 주세요.")
     if len(text) > MAX_LENGTH:
         raise ValueError(f"비밀번호가 너무 깁니다({MAX_LENGTH}자까지).")
+    if share.hosted() and _too_simple(text, name):
+        raise ValueError(TOO_SIMPLE)
     return text
 
 
@@ -104,7 +133,7 @@ def names_with_password() -> set[str]:
 
 
 def set_password(name: str, password: str) -> None:
-    text = check_password_rule(password)
+    text = check_password_rule(password, name)
     with _lock:
         data = _load()
         data["users"][name] = {"hash": hash_password(text), "stamp": secrets.token_hex(8)}
@@ -119,6 +148,27 @@ def clear_password(name: str) -> bool:
         data["users"].pop(name)
         _save(data)
         return True
+
+
+def bump_stamp(name: str) -> bool:
+    """가정용 TODO 41 — 모든 기기에서 로그아웃: 도장만 새로(비밀번호는 그대로). 이 사람의 쿠키가 모두 무효가 된다."""
+    with _lock:
+        data = _load()
+        item = data["users"].get(name)
+        if not isinstance(item, dict) or not item.get("hash"):
+            return False
+        item["stamp"] = secrets.token_hex(8)
+        _save(data)
+        return True
+
+
+def leader_ready() -> bool:
+    """로그인할 수 있는 대표가 있나 — 지금 있는 사람 · 역할이 대표 · 비밀번호를 정함. 인터넷 서버의 "처음 설정이 끝났나"."""
+    from . import settings as settings_service
+
+    have = names_with_password()
+    return any(person["name"] in have and (person.get("role") or "") == "admin" and not settings_service.has_left(person)
+               for person in settings_service.people())
 
 
 def rename(old: str, new: str) -> None:
@@ -199,12 +249,44 @@ def read_token(token: str | None, now: float | None = None) -> str | None:
     return name
 
 
+_DUMMY_HASH: str | None = None
+
+
+def _account_key(name: str) -> str:
+    return f"name:{name}"
+
+
+def _account_locked(name: str) -> bool:
+    with _lock:
+        return len(_recent(_account_key(name), time.time())) >= ACCOUNT_FAIL_LIMIT
+
+
+def verify(name: str, password: str, ip: str) -> None:
+    """이름과 비밀번호가 맞는지만 — 틀리면 ValueError(WRONG), 잠겼으면 PermissionError(LOCKED). 틀린 시도를 센다."""
+    from .. import share
+
+    global _DUMMY_HASH
+    hosted = share.hosted()
+    if locked(ip) or (hosted and name and _account_locked(name)):
+        raise PermissionError(LOCKED)
+    item = _load()["users"].get(name) if name else None
+    stored = item.get("hash") if isinstance(item, dict) else None
+    if not stored:
+        # 없는 이름도 같은 만큼 걸리게(걸린 시간으로 "있는 이름" 을 가려내지 못하게)
+        if _DUMMY_HASH is None:
+            _DUMMY_HASH = hash_password(secrets.token_hex(8))
+        _matches(str(password or ""), _DUMMY_HASH)
+        ok = False
+    else:
+        ok = _matches(str(password or ""), stored)
+    if not ok:
+        _failed(ip)
+        if hosted and name:
+            _failed(_account_key(name))
+        raise ValueError(WRONG)
+
+
 def login(name: str, password: str, ip: str) -> str:
     """맞으면 쿠키 값을 준다. 틀리면 ValueError(WRONG · LOCKED). 이름이 구성원 목록에 있는지는 부르는 쪽이 본다."""
-    if locked(ip):
-        raise PermissionError(LOCKED)
-    item = _load()["users"].get(name)
-    if not isinstance(item, dict) or not item.get("hash") or not _matches(str(password or ""), item["hash"]):
-        _failed(ip)
-        raise ValueError(WRONG)
+    verify(name, password, ip)
     return make_token(name)

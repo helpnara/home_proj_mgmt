@@ -36,6 +36,7 @@ RECENT_LIMIT = 5
 PART_SUFFIX = ".part"
 # 수동 백업(설정 화면)과 자동 백업이 겹치지 않게 (TODO 202).
 _run_lock = threading.Lock()
+_state_lock = threading.Lock()   # 가정용 TODO 41 — 내려받은 날 적기(읽고 고쳐 쓰기)
 
 
 class Keep(NamedTuple):
@@ -115,7 +116,14 @@ def _read_state() -> dict[str, Any]:
         return {}
 
 
+CARRIED_KEYS = ("downloaded_at", "hosted_since")   # 가정용 TODO 41 — 백업 결과를 새로 적어도 남아야 하는 것
+
+
 def _write_state(data: dict[str, Any]) -> None:
+    previous = _read_state()
+    for key in CARRIED_KEYS:   # 백업이 성공 · 실패할 때마다 "서버 밖으로 내려받은 날"이 지워지면 알림이 틀린다
+        if key not in data and previous.get(key):
+            data = {**data, key: previous[key]}
     path = _state_path()
     tmp = path.with_name(path.name + ".tmp")
     try:
@@ -167,7 +175,7 @@ def _last(state: dict[str, Any], files: list[Path]) -> dict[str, Any] | None:
         return state   # 336 — 그 기록이 가장 새 백업이면 기록 그대로(빠진 파일 수 등이 함께 간다)
     if newest and (at is None or newest > at):
         return {"at": newest.isoformat(timespec="seconds"), "ok": True, "reason": "file", "file": files[-1].name}
-    return state or None
+    return state if state.get("at") else None   # 가정용 TODO 41 — 내려받은 날만 적힌 기록은 "마지막 백업"이 아니다
 
 
 def _fail(reason: str, message: str) -> None:
@@ -189,9 +197,69 @@ def _files(directory: Path) -> list[Path]:
     )
 
 
+# ── 가정용 TODO 41 — 인터넷 서버 모드의 자동 백업 ──────────────────────────────────────────────────
+# 백업 자리는 **고정**이다(서버 디스크 안, 데이터 폴더 옆) — 집 PC 에서 옮겨 온 설정의 `D:\\백업` 같은 경로는 거기 없다.
+# 벌 수도 고정(하루 한 벌 · 3벌) — 서버 디스크는 작고(1GB 부터) 설정의 보관 개수 칸은 서버 PC 의 것이라 고칠 사람이 없다.
+# 디스크가 통째로 사라지는 사고는 서버 쪽의 디스크 스냅샷과 **서버 밖으로 내려받기**(30일마다 알림)가 막는다.
+HOSTED_KEEP = 3
+HOSTED_EVERY_HOURS = 24
+DOWNLOAD_REMIND_DAYS = 30
+DOWNLOAD_FIRST_DAYS = 7      # 한 번도 내려받지 않았으면 옮긴 지 7일 뒤부터 알린다
+
+
+def hosted_dir() -> str:
+    """인터넷 서버 모드의 백업 폴더 — `MD_MGMT_BACKUP_DIR` 이 없으면 데이터 폴더 옆 `backups`. 없으면 만든다."""
+    raw = os.environ.get("MD_MGMT_BACKUP_DIR", "").strip()
+    path = Path(raw).expanduser() if raw else get_settings().vault_dir.resolve().parent / "backups"
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return ""
+    return str(path.resolve())
+
+
+def _hosted() -> bool:
+    from .. import share
+
+    return share.hosted()
+
+
+def note_download(now: datetime | None = None) -> None:
+    """전체 백업을 내려받았다 — 서버 밖에 한 벌이 생긴 날을 적어 둔다(30일 알림의 기준)."""
+    with _state_lock:
+        state = _read_state()
+        state["downloaded_at"] = (now or datetime.now()).isoformat(timespec="seconds")
+        state.setdefault("hosted_since", state["downloaded_at"])
+        _write_state(state)
+
+
+def download_status(now: datetime | None = None) -> dict[str, Any]:
+    """서버 밖 백업 — 마지막으로 내려받은 날 · 며칠 지났나 · 알릴 때인가. 인터넷 서버 모드에서만 뜻이 있다."""
+    now = now or datetime.now()
+    state = _read_state()
+    if not state.get("hosted_since"):
+        with _state_lock:
+            state = _read_state()
+            state.setdefault("hosted_since", now.isoformat(timespec="seconds"))
+            _write_state(state)
+
+    def days_since(key: str) -> int | None:
+        try:
+            return max(0, (now - datetime.fromisoformat(str(state.get(key)))).days)
+        except (TypeError, ValueError):
+            return None
+
+    last = days_since("downloaded_at")
+    since = days_since("hosted_since") or 0
+    due = last >= DOWNLOAD_REMIND_DAYS if last is not None else since >= DOWNLOAD_FIRST_DAYS
+    return {"downloaded_at": state.get("downloaded_at") or None, "days": last, "due": due, "remind_days": DOWNLOAD_REMIND_DAYS}
+
+
 def _settings_values() -> tuple[str, Keep, int]:
     from . import settings as settings_service
 
+    if _hosted():
+        return hosted_dir(), Keep(daily=HOSTED_KEEP, weekly=0, monthly=0), HOSTED_EVERY_HOURS
     data = settings_service.load()
     return (
         str(data.get("backup_dir") or "").strip(),
@@ -207,6 +275,8 @@ def _settings_values() -> tuple[str, Keep, int]:
 def _second_dir() -> str:
     from . import settings as settings_service
 
+    if _hosted():
+        return ""   # 둘째 위치는 "다른 디스크" 라는 뜻인데 서버에는 디스크가 하나다 — 서버 밖 내려받기가 그 몫
     return str(settings_service.load().get("backup_dir2") or "").strip()
 
 
@@ -587,7 +657,22 @@ def status() -> dict[str, Any]:
         "check_every_days": CHECK_EVERY_DAYS,
         "same_disk": bool(directory) and Path(directory).is_dir() and same_disk(directory, get_settings().vault_dir),
         "second": _second_status(state),
+        **_hosted_status(),
     }
+
+
+def _hosted_status() -> dict[str, Any]:
+    """인터넷 서버 모드에서만 — 서버 디스크의 남은 자리 · 서버 밖 백업(내려받기) 현황. 집 PC 판은 `hosted: False` 뿐."""
+    if not _hosted():
+        return {"hosted": False}
+    import shutil
+
+    try:
+        usage = shutil.disk_usage(get_settings().vault_dir)
+        disk = {"free_bytes": usage.free, "total_bytes": usage.total}
+    except OSError:
+        disk = None
+    return {"hosted": True, "disk": disk, "download": download_status()}
 
 
 def _second_status(state: dict[str, Any]) -> dict[str, Any] | None:

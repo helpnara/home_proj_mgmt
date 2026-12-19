@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Paperclip } from "lucide-react";
 import { api } from "../api";
+import { isHosted } from "../me";
 import CardIntro from "./CardIntro";
 import IconTitle from "./IconTitle";
 import { useNotifyError } from "../notify";
@@ -47,8 +48,8 @@ export default function AttachLimitCard() {
     <div className="card" data-testid="attach-limit-card">
       <IconTitle icon={Paperclip}>첨부 최대 크기</IconTitle>
       <CardIntro id="attach-limit">
-        첨부 <b>한 개</b>의 최대 크기입니다. 넘는 파일은 올리기 전에 거절합니다 — 큰 파일 하나로 서버 PC 의 저장 공간이
-        차서 멈추지 않게. 올리는 동안의 임시 파일은 데이터 폴더가 있는 드라이브에 씁니다.
+        첨부 <b>한 개</b>의 최대 크기입니다. 넘는 파일은 올리기 전에 거절합니다 — 큰 파일 하나로 {isHosted() ? "서버 디스크가" : "서버 PC 의 저장 공간이"}
+        차서 멈추지 않게.{!isHosted() && " 올리는 동안의 임시 파일은 데이터 폴더가 있는 드라이브에 씁니다."}
       </CardIntro>
       <div className="form-row">
         <label>

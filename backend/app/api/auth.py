@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from .. import who
+from .. import share, who
 from ..services import auth
 from ..services import settings as settings_service
 
@@ -23,30 +23,83 @@ def _people_who_can_log_in() -> list[dict]:
 
 @router.get("/names")
 def names() -> dict:
-    """로그인 화면의 이름 고르기 — 비밀번호를 정한 지금 있는 사람만. 가족끼리 쓰는 도구라 이름은 보여 준다(사용자 결정)."""
-    return {"names": [p["name"] for p in _people_who_can_log_in()]}
+    """로그인 화면의 이름 고르기 — 비밀번호를 정한 지금 있는 사람만. 가족끼리 쓰는 도구라 이름은 보여 준다(사용자 결정).
+
+    가정용 TODO 41 — **인터넷 서버에서는 내주지 않는다**(누구나 여는 주소다 — 이름은 직접 적는다). `typed` 로 화면이 안다."""
+    if share.hosted():
+        return {"names": [], "typed": True, "min_length": auth.min_length()}
+    return {"names": [p["name"] for p in _people_who_can_log_in()], "typed": False, "min_length": auth.min_length()}
+
+
+def set_login_cookie(response: Response, name: str) -> None:
+    # 인터넷 서버는 https 뿐이다 — 쿠키도 https 로만 보내게(Secure). 집 PC 판은 http 라 붙이면 로그인이 안 된다
+    response.set_cookie(auth.COOKIE, auth.make_token(name), max_age=auth.MAX_AGE, httponly=True, samesite="lax", path="/",
+                        secure=share.hosted())
+
+
+def _check(name: str, password: str, request: Request) -> dict:
+    """이름 · 비밀번호가 맞으면 그 사람(구성원 목록의 줄). 틀리면 401, 잠겼으면 429."""
+    ip = share.client_ip(request)
+    person = next((p for p in _people_who_can_log_in() if p["name"] == name), None)
+    try:
+        # 없는 이름 · 비밀번호를 안 정한 이름도 틀린 시도로 센다(이름 찾기 막기)
+        auth.verify(name if person is not None else "", password, ip)
+    except PermissionError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return person  # type: ignore[return-value]
 
 
 @router.post("/login")
 def login(payload: LoginIn, request: Request, response: Response) -> dict:
     name = payload.name.strip()
-    ip = request.client.host if request.client else "?"
-    person = next((p for p in _people_who_can_log_in() if p["name"] == name), None)
-    try:
-        if person is None:
-            auth.login("", payload.password, ip)   # 없는 이름도 틀린 시도로 센다(이름 찾기 막기)
-        token = auth.login(name, payload.password, ip)
-    except PermissionError as exc:
-        raise HTTPException(status_code=429, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=401, detail=str(exc)) from exc
-    response.set_cookie(auth.COOKIE, token, max_age=auth.MAX_AGE, httponly=True, samesite="lax", path="/")
-    role = who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)  # type: ignore[union-attr]
+    person = _check(name, payload.password, request)
+    if auth.too_short(payload.password):
+        # 가정용 TODO 41 — 집 PC 판에서 정한 짧은 비밀번호(4~7자)로는 인터넷 서버에 들어오지 못한다. 맞기는 하므로
+        # 그 자리에서 새로 정하게 한다(`/api/auth/password` — 지금 비밀번호를 한 번 더 확인한다)
+        return {"name": name, "change": True, "min_length": auth.min_length()}
+    set_login_cookie(response, name)
+    role = who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)
     return {"name": name, "role": role}
+
+
+class PasswordChangeIn(BaseModel):
+    name: str = ""          # 로그인한 사람은 비워도 된다(자기 것만 바꾼다)
+    current: str
+    new: str
+
+
+@router.post("/password")
+def change_password(payload: PasswordChangeIn, request: Request, response: Response) -> dict:
+    """가정용 TODO 41 — **본인이** 비밀번호를 바꾼다(지금 비밀번호를 알아야 한다). 바꾸면 다른 기기는 모두 로그아웃되고
+    이 기기는 새 쿠키로 이어진다. 로그인 전(짧은 비밀번호를 새로 정할 때)에도 쓴다 — 그래서 이름을 받는다."""
+    user = who.of(request)
+    name = user.name if user.role in who.NAMED and user.name else payload.name.strip()
+    person = _check(name, payload.current, request)
+    if payload.new == payload.current:
+        raise HTTPException(status_code=400, detail="지금 비밀번호와 다른 것으로 정해 주세요.")
+    try:
+        auth.set_password(name, payload.new)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    set_login_cookie(response, name)
+    return {"name": name, "role": who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)}
+
+
+@router.post("/logout-all")
+def logout_all(request: Request, response: Response) -> dict:
+    """가정용 TODO 41 — 내 모든 기기에서 로그아웃(잃어버린 휴대폰 · 남의 PC 에 남긴 로그인). 비밀번호는 그대로다."""
+    user = who.of(request)
+    if user.role not in who.NAMED or not user.name:
+        raise HTTPException(status_code=401, detail="로그인한 사람만 할 수 있습니다.")
+    auth.bump_stamp(user.name)
+    response.delete_cookie(auth.COOKIE, path="/", secure=share.hosted(), httponly=True, samesite="lax")
+    return {"ok": True}
 
 
 @router.post("/logout")
 def logout(response: Response) -> dict:
-    response.delete_cookie(auth.COOKIE, path="/")
+    response.delete_cookie(auth.COOKIE, path="/", secure=share.hosted(), httponly=True, samesite="lax")
     return {"ok": True}
 

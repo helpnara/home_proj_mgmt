@@ -29,6 +29,7 @@ import { setLeftPeople } from "./people";
 import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
 import MobileTabs from "./components/MobileTabs";
+import MyPassword from "./components/MyPassword";
 import { usePhone } from "./phone";
 
 type Route =
@@ -106,6 +107,7 @@ export default function App() {
   const [meInfo, setMeInfo] = useState<Me>(getMe());
   // 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인하기 전(또는 로그인이 풀림)
   const [needLogin, setNeedLogin] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);   // 가정용 TODO 41 — 내 비밀번호 창
   useEffect(() => {
     const ask = () => setNeedLogin(true);
     window.addEventListener("login-required", ask);
@@ -257,7 +259,7 @@ export default function App() {
     api.me().catch(() => null)
       .then((who) => {
         // 가정용 TODO 5 — 로그인 전이면 로그인 화면만(다른 끝점은 401)
-        if (who?.role === "guest") {
+        if (who?.role === "guest" || who?.role === "setup") {   // setup — 가정용 TODO 41: 설치 열쇠로 연 처음 설정
           setNeedLogin(true);
           return null;
         }
@@ -434,6 +436,11 @@ export default function App() {
             <span className={`role-chip role-${meInfo.role}`} data-role-chip title={ROLE_TITLES[meInfo.role] ?? ""}>
               {ROLE_NAMES[meInfo.role] ?? meInfo.role} · {meInfo.name}
             </span>
+            {/* 가정용 TODO 41 — 본인이 비밀번호를 바꾼다 · 내 모든 기기에서 로그아웃 */}
+            <button type="button" className="ghost small" data-testid="my-password-open" title="내 비밀번호 바꾸기 · 내 모든 기기에서 로그아웃"
+              onClick={() => setPasswordOpen(true)}>
+              비밀번호
+            </button>
             <button
               type="button"
               className="ghost small"
@@ -470,7 +477,7 @@ export default function App() {
         </div>
       ) : meta.readonly && meInfo.login ? (
         <div className="readonly-band" role="status">
-          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 대표나 관리자에게 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
+          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 {meInfo.hosted ? "대표에게" : "대표나 관리자에게"} 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
         </div>
       ) : meta.readonly ? (
         <div className="readonly-band" role="status">
@@ -545,10 +552,12 @@ export default function App() {
             <a className="pop-item" href="#/help">도움말</a>
             <div className="pop-sep" />
             <FontSizeToggle item />
+            {meInfo.login && <button type="button" className="pop-item" data-testid="more-password" onClick={() => setPasswordOpen(true)}>내 비밀번호</button>}
             {meInfo.login && <button type="button" className="pop-item" data-testid="more-logout" onClick={logout}>로그아웃</button>}
           </>}
         />
       )}
+      {passwordOpen && <MyPassword onClose={() => setPasswordOpen(false)} />}
       <Toast />
       {/* 화면마다 따로 두지 않는다 — 요청의 핵심이 "어디서나 같은 자리"다. */}
       <ScrollTop />

@@ -144,6 +144,16 @@ def set_password(payload: PasswordIn, request: Request, conn: sqlite3.Connection
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"name": name, "has_password": True}
+    from .. import share
+
+    if share.hosted():
+        # 가정용 TODO 41 — 인터넷 서버에는 서버 PC 가 없다: 로그인할 수 있는 대표가 하나도 남지 않으면 아무도 못 들어온다
+        # (그때는 설치 열쇠로 다시 정해야 한다). 마지막 대표의 비밀번호는 지우지 못하게 한다
+        people = {person["name"]: person for person in settings_service.people()}
+        others = [other for other in auth.names_with_password() if other != name and (people.get(other) or {}).get("role") == "admin"
+                  and not settings_service.has_left(people[other])]
+        if (people.get(name) or {}).get("role") == "admin" and auth.has_password(name) and not others:
+            raise HTTPException(status_code=400, detail="로그인할 수 있는 대표가 한 명은 있어야 합니다 — 다른 대표의 비밀번호를 먼저 정한 뒤 지워 주세요.")
     auth.clear_password(name)
     return {"name": name, "has_password": False}
 

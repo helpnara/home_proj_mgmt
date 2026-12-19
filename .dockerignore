@@ -1,0 +1,13 @@
+# 이미지에는 서버 코드 · 지어 둔 화면 · 판 이름 목록만 넣는다 (가정용 TODO 41)
+*
+!backend
+!frontend
+!tools
+backend/tests
+backend/.pytest_cache
+frontend/*
+!frontend/dist
+tools/*
+!tools/releases.txt
+**/__pycache__
+**/*.pyc

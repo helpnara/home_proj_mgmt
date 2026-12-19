@@ -27,7 +27,7 @@ type Upload = { name: string; loaded: number; total: number; started: number; ab
  * ② 되살리기: 서버가 뒤에서 하고 단계(먼저 백업 → 풀기 → 바꾸기 → 색인)마다 n / N · 크기 · 남은 시간, 바꾸기 전에는 [그만두기].
  * 다른 화면에 갔다 와도 이어 보인다.
  */
-export default function RestoreCard() {
+export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
   const input = useRef<HTMLInputElement>(null);
   const [report, setReport] = useState<RestoreReport | null>(null);
   const [result, setResult] = useState<RestoreResult | null>(null);
@@ -58,6 +58,7 @@ export default function RestoreCard() {
       setResult(job.result);
       setReport(null);
       setNotice(null);
+      onDone?.();   // 가정용 TODO 41 — 처음 설정 화면이 옮겨 온 구성원 목록을 다시 읽는다
       if (input.current) input.current.value = "";
     }
     if (job.state === "cancelled") setNotice("되살리기를 그만두었습니다 — 지금 데이터는 그대로이고, 만들던 파일은 지웠습니다.");

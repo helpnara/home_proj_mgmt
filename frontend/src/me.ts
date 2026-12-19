@@ -68,6 +68,16 @@ export function isAdmin(me: Me = current): boolean {
   return me.role === "owner";
 }
 
+/** 가정용 TODO 41 — 인터넷 서버 모드인가(서버 PC 가 없다) */
+export function isHosted(me: Me = current): boolean {
+  return Boolean(me.hosted);
+}
+
+/** 백업에서 되살리기 · 자동 백업 현황을 다루나 — 서버 PC, 인터넷 서버에서는 대표 (가정용 TODO 41) */
+export function canServerCare(me: Me = current): boolean {
+  return me.role === "owner" || (Boolean(me.hosted) && me.role === "leader");
+}
+
 export function isMember(): boolean {
   return current.role === "member";
 }

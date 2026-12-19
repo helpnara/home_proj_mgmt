@@ -9,7 +9,7 @@ import NameDialog, { changeCounts } from "./NameDialog";
 import HandoverDialog from "./HandoverDialog";
 import Modal from "./Modal";
 import { enterToSave } from "./enterSave";
-import { isAdmin } from "../me";
+import { isAdmin, isHosted } from "../me";
 import CardIntro from "./CardIntro";
 import { Users } from "lucide-react";
 import IconTitle from "./IconTitle";
@@ -71,15 +71,15 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
           value={value}
           autoFocus
           autoComplete="new-password"
-          placeholder="4자 이상"
+          placeholder={`${minPassword()}자 이상`}
           aria-label={`${name} 의 새 비밀번호`}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (value.length >= 4) void submit(value); }
+            if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (value.length >= minPassword()) void submit(value); }
             if (e.key === "Escape") setOpen(false);
           }}
         />
-        <button type="button" className="small" disabled={busy || value.length < 4} onClick={() => void submit(value)}>
+        <button type="button" className="small" disabled={busy || value.length < minPassword()} onClick={() => void submit(value)}>
           정하기
         </button>
         {has && (
@@ -97,6 +97,8 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
   );
 }
 
+/** 가정용 TODO 41 — 인터넷 서버에서는 8자 이상(서버가 다시 검사한다) */
+const minPassword = () => (isHosted() ? 8 : 4);
 const LEADER_LOCKED = "서버 PC 를 쓰는 사람 줄의 이름 · 떠난 날은 서버 PC(관리자)에서만 바꿉니다 (TODO 247)";
 
 const roleLabel = (person: Person) => ROLES.find(([value]) => value === (person.role || (person.leader ? "admin" : "member")))?.[1] ?? "구성원";
@@ -163,6 +165,8 @@ function PersonDialog({
           ))}
         </select>
       </label>
+      {/* 가정용 TODO 41 — 인터넷 서버에는 서버 PC 가 없다: 이 칸을 세우지 않는다(값은 그대로 둔다) */}
+      {!isHosted() && (
       <label className="check-label person-leader-pick">
         <input
           type="checkbox"
@@ -181,6 +185,7 @@ function PersonDialog({
           </span>
         </span>
       </label>
+      )}
       <div className="stack-label person-login">
         <span className="field-name">로그인 비밀번호 <span className="hint">정한 사람만 다른 기기에서 로그인합니다 · 바로 적용</span></span>
         <PasswordCell
@@ -385,8 +390,8 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       <CardIntro id="people">
         집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 사람마다 <b>[고치기]</b>를 누르면 이름 · 역할 · 로그인 비밀번호 · 떠난 날을 고치는 창이 열립니다.
         <br />
-        <b>역할</b> — 다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).{" "}
-        <b>대표</b>: 설정 · 가족 구성원까지 모두(서버 관리만 서버 PC 에서) · <b>구성원</b>: 어느 일에나 일지 · 메모를 쓰고, <b>본인이 쓴 것과 담당인 일만</b> 고침 ·{" "}
+        <b>역할</b> — {isHosted() ? <><b>로그인</b>했을 때 할 수 있는 것입니다.</> : <>다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).</>}{" "}
+        <b>대표</b>: 설정 · 가족 구성원{isHosted() ? " · 백업과 되살리기까지 모두" : "까지 모두(서버 관리만 서버 PC 에서)"} · <b>구성원</b>: 어느 일에나 일지 · 메모를 쓰고, <b>본인이 쓴 것과 담당인 일만</b> 고침 ·{" "}
         <b>보기만</b>: 읽기만.
         <br />
         <b>로그인</b> — 비밀번호를 정한 사람만 로그인할 수 있습니다. 비밀번호를 바꾸거나 지우면 그 사람의 다른 기기는 로그아웃됩니다.
@@ -394,14 +399,14 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         집을 떠난 사람(독립 · 이사)은 <b>빼지 말고 [떠난 날]을 적어 주세요.</b> 그 사람이 했던 일이 &ldquo;구성원 목록에 없는 이름&rdquo;이 되지 않고,
         떠난 날부터는 로그인할 수 없습니다.
         <br />
-        <b>서버 PC 를 쓰는 사람</b> — <b>한 명</b>입니다. 서버 PC(관리자)에서 쓴 기록의 작성자가 그 이름이 됩니다. 목록에 없는 이름도 담당으로 <b>쓸 수는 있고</b>,
+        {!isHosted() && <><b>서버 PC 를 쓰는 사람</b> — <b>한 명</b>입니다. 서버 PC(관리자)에서 쓴 기록의 작성자가 그 이름이 됩니다. </>}목록에 없는 이름도 담당으로 <b>쓸 수는 있고</b>,
         오른쪽 <b>구성원 목록에 없는 이름</b>에 모여 보입니다(좁은 화면에서는 아래).
       </CardIntro>
 
 
       {/* 가정용 TODO 14 (기업용 419) — 대표를 고른 뒤에는 작성자 카드 대신 여기 한 줄 */}
       {note}
-      {people.length > 0 && !leaderRow && (
+      {people.length > 0 && !leaderRow && !isHosted() && (
         <p className="hint warn-text leader-missing">아직 서버 PC 를 쓰는 사람을 고르지 않았습니다 — 한 사람의 [고치기] 창에서 <b>서버 PC 를 쓰는 사람</b>을 고르면 작성자가 따라갑니다.</p>
       )}
       {/* 278 · 355 — 첫 줄 두 단: 왼쪽 구성원 목록(칸 폭이 글자에 맞음 — 277), 오른쪽 구성원 목록에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
@@ -441,7 +446,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                   <div className="person-info">
                     <div className="person-line">
                       <b className="person-name">{person.name}</b>
-                      {person.leader && <span className="person-chip leader" title="서버 PC 를 쓰는 사람 — 서버 PC(관리자)에서 쓴 기록의 작성자">서버 PC</span>}
+                      {person.leader && !isHosted() && <span className="person-chip leader" title="서버 PC 를 쓰는 사람 — 서버 PC(관리자)에서 쓴 기록의 작성자">서버 PC</span>}
                       <span className="person-chip" data-testid="person-role-chip" title="다른 PC · 휴대폰에서 로그인했을 때의 역할">{roleLabel(person)}</span>
                       {departed && <span className="person-chip left">떠남</span>}
                       {leaving && <span className="person-chip leaving">떠날 예정</span>}

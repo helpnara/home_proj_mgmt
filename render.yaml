@@ -1,0 +1,28 @@
+# 느린 가족 — Render Blueprint (가정용 TODO 41)
+#
+# Render › New › Blueprint 에서 이 저장소의 **release 가지**를 고르면 아래 서비스 하나가 만들어진다.
+# release 가지에는 시험이 끝난 판만 올린다 — 올라오면 Render 가 저절로 새 판을 지어 켠다(그동안 1분쯤 끊긴다).
+# 자세한 순서는 docs/배포-Render.md.
+services:
+  - type: web
+    name: slowfamily
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    branch: release
+    plan: starter
+    region: singapore
+    healthCheckPath: /healthz
+    disk:
+      name: slowfamily-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: MD_MGMT_HOSTED
+        value: "1"
+      - key: MD_MGMT_VAULT
+        value: /data/vault
+      - key: TZ
+        value: Asia/Seoul
+      # 설치 열쇠 — Render 가 만들어 준다. 값은 Render 대시보드 › slowfamily › Environment 에서만 본다(다른 곳에 적어 두지 않는다)
+      - key: MD_MGMT_SETUP_KEY
+        generateValue: true

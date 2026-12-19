@@ -201,8 +201,10 @@ def me(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     mine = permissions.member_projects(conn, user.name) if named else []
     joined = permissions.joined_projects(conn, user.name) if named else []
     # 가정용 TODO 5 — 로그인으로 알아본다. IP 는 보이지 않는다. login: 로그인해서 들어왔나(로그아웃 단추)
+    # 가정용 TODO 41 — hosted: 인터넷 서버 모드(서버 PC 가 없다 — 화면이 서버 PC 의 카드를 감추고 대표에게 되살리기를 연다)
     return {"role": user.role, "name": user.name, "projects": projects, "mine": mine, "joined": joined, "ip": "",
-            "share": share.enabled(), "login": user.role in (who.LEADER, who.FAMILY, who.VIEWER) and bool(user.name)}
+            "share": share.enabled(), "login": user.role in (who.LEADER, who.FAMILY, who.VIEWER) and bool(user.name),
+            "hosted": share.hosted()}
 
 
 @router.post("/reindex")

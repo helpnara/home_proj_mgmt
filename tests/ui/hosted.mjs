@@ -1,0 +1,266 @@
+/**
+ * 인터넷 서버 모드 화면 시험 (가정용 TODO 41) — `MD_MGMT_HOSTED=1` 로 켠 서버에서
+ * 처음 설정(설치 열쇠 → 백업 올리기 → 대표 정하기) · 로그인(이름 직접 입력 · 짧은 비밀번호 새로 정하기) ·
+ * 내 비밀번호 · 설정 화면(서버 PC 의 카드가 없고 인터넷 서버 카드가 선다)을 본다.
+ *
+ * 실행:  node tests/ui/hosted.mjs [사진 폴더]      (약 1분)
+ * 다른 화면 시험은 집 PC 판으로만 돈다 — 인터넷 서버 모드(로그인 · 처음 설정 · share.hosted 갈림)를 건드렸으면 이것을 따로 돌린다.
+ */
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+const require = createRequire(import.meta.url);
+const { chromium, devices } = (() => { for (const name of ["playwright", "/opt/node22/lib/node_modules/playwright", "/usr/lib/node_modules/playwright"]) { try { return require(name); } catch { /* 다음 */ } } throw new Error("playwright 가 없습니다"); })();
+const REPO = fileURLToPath(new URL("../..", import.meta.url));
+const OUT = process.argv[2] || "";
+const PORT = Number(process.env.UI_TEST_PORT || 8773);
+const KEY = "ui-test-setup-key-0123456789";
+if (OUT) await mkdir(OUT, { recursive: true });
+
+const servers = [];
+async function startServer(port) {
+  const root = await mkdtemp(join(tmpdir(), "hosted-"));
+  const vault = join(root, "vault");
+  const child = spawn(join(REPO, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"),
+    ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--port", String(port)],
+    { cwd: REPO, env: { ...process.env, MD_MGMT_VAULT: vault, MD_MGMT_HOSTED: "1", MD_MGMT_SETUP_KEY: KEY, MD_MGMT_TODAY: "2026-11-09" }, stdio: "ignore" });
+  servers.push(child);
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 80; i++) { try { const r = await fetch(`${base}/healthz`); if (r.ok) break; } catch { /* 아직 */ } await new Promise((r) => setTimeout(r, 300)); }
+  return { base, vault };
+}
+
+let pass = 0, fail = 0;
+const ok = (cond, name, detail = "") => { if (cond) pass += 1; else { fail += 1; console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ""}`); } };
+const shot = async (page, name) => { if (OUT) await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true }); };
+
+const browser = await chromium.launch();
+try {
+  // ── ① 빈 서버에서 처음 설정 ─────────────────────────────────────────────
+  const one = await startServer(PORT);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR", deviceScaleFactor: OUT ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(one.base + "/");
+  await page.getByTestId("setup-key").waitFor();
+  ok(await page.getByText("처음 설정부터 합니다").count() === 1, "처음이면 로그인 대신 처음 설정이 선다");
+  ok(await page.locator("select").count() === 0, "처음 설정 화면에 이름 목록이 없다");
+  await shot(page, "01-설치열쇠");
+  await page.getByLabel("설치 열쇠").fill("틀린-열쇠-0123456789");
+  await page.getByRole("button", { name: "열기" }).click();
+  await page.getByRole("alert").waitFor();
+  ok((await page.getByRole("alert").innerText()).includes("설치 열쇠가 맞지 않습니다"), "틀린 설치 열쇠는 까닭을 말한다");
+  await page.getByLabel("설치 열쇠").fill(KEY);
+  await page.getByRole("button", { name: "열기" }).click();
+  await page.getByTestId("setup-leader").waitFor();
+  ok(await page.getByTestId("setup-restore").count() === 1, "처음이면 자료 옮기기 단계가 선다");
+  ok(await page.getByLabel("대표로 정할 사람").count() === 0, "구성원이 없으면 이름을 적는다");
+  const finish = page.getByRole("button", { name: "대표로 정하고 들어가기" });
+  await page.getByLabel("대표 이름").fill("아빠");
+  await page.getByLabel("대표 비밀번호", { exact: true }).fill("short");
+  await page.getByLabel("대표 비밀번호 한 번 더").fill("short");
+  ok(await finish.isDisabled(), "8자보다 짧으면 정하기 단추가 꺼져 있다");
+  await page.getByLabel("대표 비밀번호", { exact: true }).fill("12345678");
+  await page.getByLabel("대표 비밀번호 한 번 더").fill("12345678");
+  await finish.click();
+  await page.getByTestId("setup-leader").getByRole("alert").waitFor();
+  ok((await page.getByTestId("setup-leader").getByRole("alert").innerText()).includes("쉬운"), "너무 쉬운 비밀번호는 서버가 받지 않는다");
+  await shot(page, "02-대표정하기");
+  await page.getByLabel("대표 비밀번호", { exact: true }).fill("papa-seoul-77");
+  await page.getByLabel("대표 비밀번호 한 번 더").fill("papa-seoul-77");
+  await finish.click();
+  await page.locator("[data-role-chip]").first().waitFor();
+  ok((await page.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "대표로 로그인된다", await page.locator("[data-role-chip]").first().innerText());
+  ok(await page.locator(".share-chip").count() === 0, "공유 주소 칩이 없다");
+
+  // ── ② 설정 — 서버 PC 의 카드가 없고 인터넷 서버 카드가 선다 ──────────────
+  await page.goto(one.base + "/#/settings?tab=backup");
+  await page.getByTestId("hosted-card").waitFor();
+  const backupTab = await page.locator(".settings-grid").innerText();
+  ok(!backupTab.includes("이 판으로 업데이트") && !backupTab.includes("PC 를 켜면 함께 켜기"), "업데이트 · 함께 켜기 카드가 없다");
+  ok(!backupTab.includes("데이터 위치") && !backupTab.includes("서버 운영은 서버 PC 에서"), "데이터 위치 · 서버 PC 안내가 없다");
+  ok(await page.locator("[data-restore-card]").count() === 1, "대표에게 백업에서 되살리기가 선다");
+  await page.waitForFunction(() => document.querySelector('[data-testid="hosted-disk"]')?.textContent?.includes("남은 자리"), null, { timeout: 8000 }).catch(() => {});
+  ok((await page.getByTestId("hosted-disk").innerText()).includes("남은 자리"), "서버 디스크의 남은 자리가 보인다", await page.getByTestId("hosted-disk").innerText());
+  ok((await page.getByTestId("hosted-download").innerText()).includes("아직 내려받은 적이 없습니다"), "서버 밖 백업 현황이 보인다");
+  await page.getByTestId("hosted-backup-now").click();
+  await page.getByText("백업했습니다").waitFor();
+  ok(true, "[지금 서버 안에 백업]이 된다");
+  await shot(page, "03-설정-인터넷서버");
+
+  // 가족 더하기 — API 로(화면은 다른 시험이 본다). 일 하나와 일지 하나
+  const api = async (method, path, body) => {
+    // 브라우저 안에서 부른다 — 로그인 쿠키가 Secure 라, 시험 도구의 요청(http)에는 실리지 않는다(브라우저는 127.0.0.1 을 믿는다)
+    return page.evaluate(async ([m, url, data]) => {
+      const r = await fetch(url, { method: m, headers: data ? { "content-type": "application/json" } : {}, body: data ? JSON.stringify(data) : undefined });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    }, [method, path, body ?? null]);
+  };
+  ok((await api("PUT", "/api/people", { people: [{ name: "아빠", role: "admin" }, { name: "엄마", role: "member" }] })).status === 200, "구성원 목록 저장");
+  ok((await api("POST", "/api/people/password", { name: "엄마", password: "mom7" })).status === 400, "인터넷 서버에서는 4자 비밀번호를 정하지 못한다");
+  ok((await api("POST", "/api/people/password", { name: "엄마", password: "mom-busan-88" })).status === 200, "8자 이상은 된다");
+  const made = await api("POST", "/api/projects", { title: "겨울 김장", owners: ["아빠"], status: "in_progress" });
+  await api("POST", `/api/projects/${made.body.id}/entries`, { date: "2026-11-03", title: "배추 주문", body: "## 내용\n\n20포기\n" });
+
+  await page.goto(one.base + "/#/settings?tab=people");
+  await page.locator(".person-cards, .people-main").first().waitFor();
+  const peopleText = await page.locator(".settings-grid").first().innerText();
+  ok(!peopleText.includes("서버 PC"), "가족 구성원 카드에 서버 PC 이야기가 없다", peopleText.match(/.{0,20}서버 PC.{0,20}/)?.[0] ?? "");
+
+  // ── ③ 내 비밀번호 ───────────────────────────────────────────────────────
+  await page.getByTestId("my-password-open").click();
+  await page.getByTestId("my-password").waitFor();
+  await page.getByLabel("지금 비밀번호").fill("papa-seoul-77");
+  await page.getByLabel("새 비밀번호", { exact: true }).fill("papa-seoul-99");
+  await page.getByLabel("새 비밀번호 한 번 더").fill("papa-seoul-99");
+  await shot(page, "04-내비밀번호");
+  await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
+  await page.getByTestId("my-password-done").waitFor();
+  ok(true, "본인이 비밀번호를 바꾼다");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.locator("[data-role-chip]").first().waitFor();
+  ok((await page.locator("[data-role-chip]").first().innerText()).includes("아빠"), "바꾼 기기는 로그인이 이어진다");
+
+  // 옮길 백업을 받아 둔다(④에서 다른 빈 서버에 올린다)
+  const zip = Buffer.from(await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch("/api/backup")).arrayBuffer()))));
+  ok(zip.length > 200 && zip[0] === 0x50 && zip[1] === 0x4b, "전체 백업을 내려받는다");
+  await page.goto(one.base + "/#/settings?tab=backup");
+  await page.getByTestId("hosted-download").waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-testid="hosted-download"]')?.textContent?.includes("마지막으로 내려받은 날"));
+  ok(true, "내려받은 날이 적힌다");
+
+  // ── ④ 로그아웃 → 로그인 화면 ────────────────────────────────────────────
+  await page.getByTestId("logout").click();
+  await page.getByTestId("login-name").waitFor();
+  ok(await page.locator("select").count() === 0, "로그인 화면에 이름 목록이 없다(직접 적는다)");
+  ok(!(await page.locator("body").innerText()).includes("엄마"), "로그인 화면에 가족 이름이 보이지 않는다");
+  await shot(page, "05-로그인");
+  await page.getByTestId("login-name").fill("엄마");
+  await page.getByLabel("비밀번호", { exact: true }).fill("틀린비밀번호");
+  await page.getByRole("button", { name: "로그인" }).click();
+  await page.getByRole("alert").waitFor();
+  ok((await page.getByRole("alert").innerText()).includes("맞지 않습니다"), "틀린 비밀번호");
+  await page.getByLabel("비밀번호", { exact: true }).fill("mom-busan-88");
+  await page.getByRole("button", { name: "로그인" }).click();
+  await page.locator("[data-role-chip]").first().waitFor();
+  ok((await page.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원으로 로그인");
+  await page.goto(one.base + "/#/projects");   // 홈은 "내 일"만 보인다 — 엄마가 담당이 아닌 일은 우리집일에서
+  await page.getByText("겨울 김장").first().waitFor();
+  ok(true, "구성원에게 일이 보인다");
+  // 설치 열쇠로 가는 길
+  await page.getByTestId("logout").click();
+  await page.getByTestId("login-to-setup").click();
+  await page.getByTestId("setup-key").waitFor();
+  ok(await page.getByText("대표를 다시 정합니다").count() === 1, "대표가 비밀번호를 잃었을 때의 길이 있다");
+  await page.getByRole("button", { name: "로그인으로 돌아가기" }).click();
+  await page.getByTestId("login-name").waitFor();
+  ok(true, "로그인으로 돌아온다");
+  ok(errors.length === 0, "화면 오류가 없다", errors.join(" | "));
+  await context.close();
+
+  // ── ⑤ 빈 서버로 옮기기 — 설치 열쇠 → 백업 올리기 → 대표 정하기 ──────────
+  const two = await startServer(PORT + 1);
+  const move = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR", deviceScaleFactor: OUT ? 2 : 1 });
+  const mp = await move.newPage();
+  const errors2 = [];
+  mp.on("pageerror", (error) => errors2.push(String(error)));
+  mp.on("dialog", (dialog) => void dialog.accept());
+  await mp.goto(two.base + "/");
+  await mp.getByLabel("설치 열쇠").fill(KEY);
+  await mp.getByRole("button", { name: "열기" }).click();
+  await mp.getByTestId("setup-restore").waitFor();
+  await mp.getByLabel("되살릴 백업 파일").setInputFiles({ name: "느린가족-전체백업.zip", mimeType: "application/zip", buffer: zip });
+  await mp.locator("[data-restore-report]").waitFor();
+  ok((await mp.locator("[data-restore-report]").innerText()).includes("일 1건"), "올린 백업을 살펴본다", await mp.locator("[data-restore-report]").innerText());
+  await shot(mp, "06-백업올리기");
+  await mp.getByRole("button", { name: "되살리기", exact: true }).click();
+  await mp.locator("[data-restore-done]").waitFor({ timeout: 60000 });
+  ok(true, "설치 열쇠로 백업을 되살린다");
+  const picker = mp.getByLabel("대표로 정할 사람");
+  await picker.waitFor();
+  const options = await picker.locator("option").allInnerTexts();
+  ok(options.some((text) => text.startsWith("아빠")) && options.some((text) => text.startsWith("엄마")), "옮겨 온 구성원이 대표 후보로 선다", options.join(" / "));
+  ok(await picker.inputValue() === "아빠", "대표가 한 사람이면 미리 골라 둔다", await picker.inputValue());
+  await shot(mp, "07-옮긴뒤-대표정하기");
+  await mp.getByLabel("대표 비밀번호", { exact: true }).fill("papa-moved-2026");
+  await mp.getByLabel("대표 비밀번호 한 번 더").fill("papa-moved-2026");
+  await mp.getByRole("button", { name: "대표로 정하고 들어가기" }).click();
+  await mp.locator("[data-role-chip]").first().waitFor();
+  await mp.getByText("겨울 김장").first().waitFor();
+  ok(true, "옮긴 자료가 보이고 대표로 들어온다");
+  await mp.goto(two.base + "/#/settings?tab=check");
+  await mp.getByTestId("build-line").waitFor();
+  ok((await mp.getByTestId("build-line").innerText()).includes("느린가족-"), "지금 판 이름이 보인다", await mp.getByTestId("build-line").innerText());
+
+  // 집 PC 판에서 정한 짧은 비밀번호(4자) — 맞아도 새로 정해야 들어온다
+  const authPath = join(two.vault, ".auth.json");
+  const auth = JSON.parse(await readFile(authPath, "utf8"));
+  const salt = randomBytes(16).toString("hex");
+  auth.users["엄마"] = { hash: `pbkdf2_sha256$200000$${salt}$${pbkdf2Sync("mom7", Buffer.from(salt, "hex"), 200000, 32, "sha256").toString("hex")}`, stamp: "old" };
+  await writeFile(authPath, JSON.stringify(auth), "utf8");
+  await mp.getByTestId("logout").click();
+  await mp.getByTestId("login-name").fill("엄마");
+  await mp.getByLabel("비밀번호", { exact: true }).fill("mom7");
+  await mp.getByRole("button", { name: "로그인" }).click();
+  await mp.getByTestId("login-change").waitFor();
+  ok((await mp.getByTestId("login-change").innerText()).includes("8자 이상으로 새로 정해야"), "짧은 비밀번호는 새로 정하게 한다");
+  await shot(mp, "08-짧은비밀번호");
+  await mp.getByLabel("새 비밀번호", { exact: true }).fill("mom-moved-2026");
+  await mp.getByLabel("새 비밀번호 한 번 더").fill("mom-moved-2026");
+  await mp.getByRole("button", { name: "새 비밀번호로 들어가기" }).click();
+  await mp.locator("[data-role-chip]").first().waitFor();
+  ok((await mp.locator("[data-role-chip]").first().innerText()).includes("엄마"), "새 비밀번호로 들어온다");
+  ok(errors2.length === 0, "화면 오류가 없다(옮기기)", errors2.join(" | "));
+  await move.close();
+
+  // ── ⑥ 휴대폰 — 로그인 · 처음 설정 화면이 옆으로 밀리지 않고 입력 글자가 16px 이상 ──
+  const phone = await browser.newContext({ ...devices["iPhone 13"], locale: "ko-KR" });
+  const pp = await phone.newPage();
+  const audit = () => {
+    const width = document.documentElement.clientWidth;
+    const small = [...document.querySelectorAll("input, select, textarea")].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).length;
+    return { overflow: document.documentElement.scrollWidth - width, small };
+  };
+  await pp.goto(two.base + "/");
+  await pp.getByTestId("login-name").waitFor();
+  let seen = await pp.evaluate(audit);
+  ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 로그인 화면", JSON.stringify(seen));
+  await shot(pp, "09-휴대폰-로그인");
+  await pp.getByTestId("login-to-setup").click();
+  await pp.getByLabel("설치 열쇠").fill(KEY);
+  await pp.getByRole("button", { name: "열기" }).click();
+  await pp.getByTestId("setup-leader").waitFor();
+  seen = await pp.evaluate(audit);
+  ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 대표 정하기 화면", JSON.stringify(seen));
+  ok(await pp.getByTestId("setup-restore").count() === 0, "대표가 이미 있으면 자료 옮기기 단계는 서지 않는다");
+  await shot(pp, "10-휴대폰-대표다시정하기");
+  await pp.getByRole("button", { name: "그만두기" }).click();
+  await pp.getByTestId("login-name").waitFor();
+  ok(true, "그만두면 로그인으로 돌아온다");
+  // 로그인한 휴대폰 — 더보기에 내 비밀번호
+  await pp.getByTestId("login-name").fill("아빠");
+  await pp.getByLabel("비밀번호", { exact: true }).fill("papa-moved-2026");
+  await pp.getByRole("button", { name: "로그인" }).click();
+  await pp.getByTestId("tab-more").waitFor();
+  await pp.getByTestId("tab-more").click();
+  await pp.getByTestId("more-password").click();
+  await pp.getByTestId("my-password").waitFor();
+  seen = await pp.evaluate(audit);
+  ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 내 비밀번호 창", JSON.stringify(seen));
+  await shot(pp, "11-휴대폰-내비밀번호");
+  await phone.close();
+} catch (error) {
+  fail += 1;
+  console.log(`  ✗ 시험이 멈췄습니다 — ${String(error).split("\n").slice(0, 4).join(" ")}`);
+} finally {
+  await browser.close();
+  for (const child of servers) child.kill();
+}
+console.log(`인터넷 서버 모드 화면 ${pass}건 통과, ${fail}건 실패`);
+process.exit(fail ? 1 : 0);

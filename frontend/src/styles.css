@@ -2692,6 +2692,23 @@ input.task-box:disabled { cursor: default; }
 .login-field select, .login-field input { width: 100%; font-size: 1rem; padding: var(--sp-4) var(--sp-5); }
 .login-card button[type="submit"] { padding: var(--sp-5); font-size: 1rem; }
 .login-foot { margin: 0; }
+/* 가정용 TODO 41 — 인터넷 서버 모드: 짧은 비밀번호 새로 정하기 · 처음 설정 · 내 비밀번호 · 인터넷 서버 카드 */
+.login-change { display: flex; flex-direction: column; gap: var(--sp-7); }
+.login-change .hint { margin: 0; }
+.setup-page { align-items: flex-start; }
+.setup-steps { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: var(--sp-8); }
+.setup-steps .login-card { max-width: none; }
+.setup-step { display: flex; flex-direction: column; gap: var(--sp-5); }
+.setup-step > .hint { margin: 0; }
+.setup-head { display: flex; align-items: center; gap: var(--sp-4); margin: 0; font-size: var(--fs-lg); }
+.setup-no { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: var(--fs-sm); flex: none; }
+.setup-tag { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.my-password { display: flex; flex-direction: column; gap: var(--sp-6); min-width: min(360px, 80vw); }
+.my-password h2, .my-password .hint { margin: 0; }
+.my-password-sep { width: 100%; border: 0; border-top: 1px solid var(--border); margin: var(--sp-3) 0; }
+.hosted-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-3) var(--sp-7); margin: var(--sp-5) 0; }
+.hosted-facts dt { font-weight: 600; color: var(--muted); }
+.hosted-facts dd { margin: 0; }
 .login-chip { display: inline-flex; align-items: center; gap: var(--sp-3); margin-left: var(--sp-5); white-space: nowrap; }
 .login-chip .role-chip { margin-left: 0; }
 .role-chip.role-family { background: var(--primary-100); color: var(--primary-700); border: 1px solid var(--primary-200); }

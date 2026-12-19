@@ -21,7 +21,7 @@ import ViewTabs from "./ViewTabs";
 import Explain from "./Explain";
 import MyWorkCard from "./MyWorkCard";
 import { changeLinkParams, loadSeen, saveSeen } from "./EditChanges";
-import { getMe, isManager, isMember } from "../me";
+import { canServerCare, getMe, isManager, isMember } from "../me";
 import { isReadonly } from "../readonly";
 import LeftTag from "./LeftTag";
 import { usePrinting } from "../usePrinting";
@@ -306,8 +306,21 @@ function SliceTable({
  */
 function backupWarning(status: BackupStatus | null): string | null {
   if (!status || !status.enabled) return null;
+  if (status.hosted) {
+    // 가정용 TODO 41 — 인터넷 서버: 폴더 · 둘째 위치는 없다. 실패 · 디스크가 차 감 · 서버 밖 백업을 받은 지 오래됨만 알린다
+    if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${(status.last.at ?? "").slice(0, 16)}).`;
+    if (status.disk && status.disk.total_bytes > 0 && status.disk.free_bytes / status.disk.total_bytes < 0.15) {
+      return `서버 디스크가 거의 찼습니다 — 남은 자리 ${Math.round(status.disk.free_bytes / 1048576)}MB. 첨부가 많다면 서버 디스크를 늘려야 합니다.`;
+    }
+    if (status.download?.due) {
+      return status.download.days === null
+        ? "서버 밖에 둔 백업이 아직 없습니다 — [전체 백업 내려받기]로 한 벌 받아 PC 에 보관해 주세요."
+        : `서버 밖 백업을 받은 지 ${status.download.days}일 됐습니다 — [전체 백업 내려받기]로 새로 받아 PC 에 보관해 주세요.`;
+    }
+    return null;
+  }
   if (!status.reachable) return "폴더에 닿지 않습니다 — 네트워크 드라이브가 끊겼거나 폴더가 사라졌을 수 있습니다.";
-  if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${status.last.at.slice(0, 16)}).`;
+  if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${(status.last.at ?? "").slice(0, 16)}).`;
   if (status.last && status.last.ok) {
     const hours = (Date.now() - new Date(status.last.at).getTime()) / 36e5;
     if (hours > status.every_hours * 2) {
@@ -396,7 +409,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     // 읽기 전용 공유(191)에는 설정이 닫혀 있다
     if (document.body.classList.contains("readonly")) return;
     // 자동 백업 띠는 관리자(서버 PC)만 (TODO 289) — 서버를 돌보는 일은 서버 PC 몫(247), 대표는 띠를 봐도 고칠 것이 없다
-    if (getMe().role === "owner") api.backupStatus().then(setBackup).catch(() => setBackup(null));
+    if (canServerCare()) api.backupStatus().then(setBackup).catch(() => setBackup(null));   // 가정용 TODO 41 — 인터넷 서버에서는 대표에게
     // 가정용 TODO 37 — 자기 답을 고치거나 지운 것은 뒷정리라 소식에서 뺀다("그 밖 — 답 지우기" 로 보였다)
     api.recentEdits().then((data) => setTeamEdits(data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기"))).catch(() => setTeamEdits([]));
   }, []);
@@ -1527,7 +1540,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       />
       {backupWarning(backup) && (
         <div className="home-backup-warn">
-          <b>자동 백업</b> {backupWarning(backup)}
+          <b>{backup?.hosted ? "백업" : "자동 백업"}</b> {backupWarning(backup)}
           <a href={screenLink("settings", { tab: "backup" })}>설정에서 보기 →</a>
         </div>
       )}
