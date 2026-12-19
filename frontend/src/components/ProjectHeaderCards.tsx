@@ -16,7 +16,8 @@ import CarriedTasks from "./CarriedTasks";
 import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { YearFixNote } from "./ProjectYearFixNote";
 import { jumpTo, stageYears } from "./ProjectDetailParts";
-import ProjectFacts from "./ProjectFacts";
+import ProjectFacts, { createdText } from "./ProjectFacts";
+import TagLink from "./TagLink";
 import PopMenu from "./PopMenu";
 import { usePhone } from "../phone";
 
@@ -63,11 +64,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               <StatusBadge status={project.status} meta={meta} />
               {project.type && <TypeBadge type={project.type} meta={meta} />}
               {project.group && <span className="chip">{project.group}</span>}
-              {project.tags.map((tag) => (
-                <span key={tag} className="tag">
-                  {tag}
-                </span>
-              ))}
+              {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
+              {project.tags.map((tag) => <TagLink key={tag} tag={tag} />)}
             </div>
             <div className="meta-line muted">
               <span>{periodText(project.start_date, project.due_date)}</span>
@@ -101,6 +99,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 </span>
               )}
               <span className="meta-updated">최근 업데이트 {formatDate(project.updated_at)}</span>
+              {/* 가정용 TODO 53 — 누가 언제 만든 일인지. 저장만 되고 내보내기에서만 보이던 값 */}
+              {createdText(project) && <span className="meta-updated meta-created" data-testid="project-created">{createdText(project)}</span>}
             </div>
             {/* 가정용 TODO 47 — 휴대폰: 개요의 첫 글줄 두 줄까지. 누르면 [개요] 탭 */}
             {phone && excerpt && (

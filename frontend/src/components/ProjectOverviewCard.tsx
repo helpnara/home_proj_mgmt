@@ -19,7 +19,8 @@ import PreviewToggle from "./PreviewToggle";
 import { UploadMeter } from "./RunningLine";
 import { MarkdownBody } from "./ProjectDetailParts";
 
-import ProjectFacts from "./ProjectFacts";
+import ProjectFacts, { createdText } from "./ProjectFacts";
+import { formatDate } from "../util";
 
 import type { DetailView } from "./ProjectDetailState";
 
@@ -112,6 +113,10 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
         </div>
         {/* 가정용 TODO 47 — 휴대폰은 분류 한 줄(성격 · 분류 · 하는 방법 · 돈 구분)이 머리 카드 대신 여기 선다. 넓은 화면에서는 CSS 가 숨긴다 */}
         <ProjectFacts project={project} meta={meta} where="overview" />
+        {/* 가정용 TODO 53 — 휴대폰은 요약 카드에서 뺀 날짜 둘(만든 사람 · 최근 업데이트)을 개요 탭에서 */}
+        <p className="hint overview-stamp" data-testid="overview-stamp">
+          {[createdText(project), `최근 업데이트 ${formatDate(project.updated_at)}`].filter(Boolean).join(" · ")}
+        </p>
         {editGate.noticeFor(overviewKey)}
         <UploadMeter meter={overviewMeter.meter} />
         {showOverviewVersions && (

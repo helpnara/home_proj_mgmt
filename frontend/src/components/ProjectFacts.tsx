@@ -1,6 +1,6 @@
 import { listLink, projectLink } from "../nav";
 import type { Meta, Project } from "../types";
-import { repeatLabel } from "../util";
+import { formatDate, repeatLabel } from "../util";
 
 /**
  * 일의 분류 한 줄 — 성격 · 분류 · 하는 방법 · 돈 구분 · 지난 번 · 다음 번 (가정용 TODO 35 U3). 값을 누르면 같은 분류의 일만 걸러 본다 (TODO 136).
@@ -36,4 +36,12 @@ export default function ProjectFacts({ project, meta, where = "head" }: { projec
       )}
     </div>
   );
+}
+
+/** 가정용 TODO 53 — "김민호 만듦 · 12월 5일". 만든 사람이 없는 옛 일은 날짜만, 둘 다 없으면 빈 글 */
+export function createdText(project: Pick<Project, "created_by" | "created_at">): string {
+  const who = (project.created_by ?? "").trim();
+  const day = project.created_at ? formatDate(project.created_at) : "";
+  if (who) return day ? `${who} 만듦 · ${day}` : `${who} 만듦`;
+  return day ? `만든 날 ${day}` : "";
 }

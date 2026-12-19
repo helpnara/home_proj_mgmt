@@ -81,13 +81,18 @@ def _refs_for(
             "                WHERE pp.project_id = p.id"
             "                  AND (pp.team LIKE ? OR pp.person LIKE ?))"
         ),
-        "entry": "SELECT CAST(id AS TEXT) AS ref_id FROM entry WHERE title LIKE ? OR body LIKE ?",
+        # 가정용 TODO 53 — 일지의 태그도(FTS 색인이 본문 뒤에 덧붙인 것과 같은 자리)
+        "entry": (
+            "SELECT CAST(e.id AS TEXT) AS ref_id FROM entry e WHERE e.title LIKE ? OR e.body LIKE ?"
+            "    OR EXISTS (SELECT 1 FROM entry_tag et JOIN tag t ON t.id = et.tag_id"
+            "                WHERE et.entry_id = e.id AND t.name LIKE ?)"
+        ),
         "report": (
             "SELECT CAST(id AS TEXT) AS ref_id FROM report"
             " WHERE title LIKE ? OR body LIKE ? OR audience LIKE ?"
         ),
     }[kind]
-    params = [pattern] * {"project": 6, "entry": 2, "report": 3}[kind]
+    params = [pattern] * {"project": 6, "entry": 3, "report": 3}[kind]
     rows = conn.execute(f"{sql} LIMIT ?", (*params, limit + 1)).fetchall()
     return [row["ref_id"] for row in rows[:limit]], len(rows) > limit
 
@@ -242,6 +247,14 @@ def _project_facts(conn: sqlite3.Connection) -> dict[str, dict]:
     return facts
 
 
+def _entry_tags(conn: sqlite3.Connection) -> dict[int, list[str]]:
+    """일지마다 붙은 태그 (가정용 TODO 53) — `태그:` 칸이 일지의 태그도 보게."""
+    out: dict[int, list[str]] = {}
+    for row in conn.execute("SELECT et.entry_id, t.name FROM entry_tag et JOIN tag t ON t.id = et.tag_id ORDER BY t.name"):
+        out.setdefault(row["entry_id"], []).append(row["name"])
+    return out
+
+
 def _project_ok(fact: dict | None, fields: dict[str, list[str]], year: str | None = None) -> bool:
     if fact is None:
         return False
@@ -322,10 +335,22 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
                 "snippet": "" if overview_is_blank(row["body"]) else make_snippet(row["body"], first),
             })
 
-    # 진행일지 · 정리 — 낱말이 있을 때만(칸만으로 찾으면 너무 많다)
+    # 진행일지 · 정리 — 낱말이 있을 때만(칸만으로 찾으면 너무 많다).
+    # 가정용 TODO 53 — `태그:` 는 일지에 붙인 태그도 본다: 낱말 없이 `태그:병원` 만 쳐도 그 태그의 일지가 나온다
     entries = []
-    if "entries" in wanted and words:
-        refs = _matching(conn, "entry", words, excludes, groups)
+    tag_values = [v.lower() for v in fields.get("tag", [])]
+    entry_tags = _entry_tags(conn) if "entries" in wanted and (words or tag_values) else {}
+
+    def _tagged(entry_id: int) -> bool:
+        own = [t.lower() for t in entry_tags.get(entry_id, [])]
+        return all(any(v in t for t in own) for v in tag_values)
+
+    if "entries" in wanted and (words or tag_values):
+        if words:
+            refs = _matching(conn, "entry", words, excludes, groups)
+        else:
+            drop = {r for w in excludes for r in _refs_for(conn, w, "entry", BIG)[0]}
+            refs = [str(eid) for eid in entry_tags if _tagged(eid) and str(eid) not in drop]
         rows = []
         if refs:
             marks = ",".join("?" * len(refs))
@@ -333,11 +358,15 @@ def search(conn: sqlite3.Connection, query: str, limit: int | None = None, sort:
                 f"SELECT e.id, e.project_id, e.date, e.title, e.body, e.author, p.title AS project_title FROM entry e"
                 f" JOIN project p ON p.id = e.project_id WHERE e.id IN ({marks}) ORDER BY e.date DESC, COALESCE(e.created_at, '') DESC, e.id DESC",
                 [int(r) for r in refs]).fetchall()
-        rows = [r for r in rows if _project_ok(facts.get(r["project_id"]), {**fields, "owner": []}, (r["date"] or "")[:4])
+        # 태그 조건은 일지 자신의 태그나 그 일의 태그 가운데 한쪽이 맞으면 된다(낱말 없이 칸만 쓰면 일지 자신의 태그만)
+        rows = [r for r in rows
+                if (_tagged(r["id"]) and _project_ok(facts.get(r["project_id"]), {**fields, "owner": [], "tag": []}, (r["date"] or "")[:4])
+                    or (bool(words) and _project_ok(facts.get(r["project_id"]), {**fields, "owner": []}, (r["date"] or "")[:4])))
                 and all(v in (r["author"] or "") or any(v in o for o in facts[r["project_id"]]["owners"]) for v in fields.get("owner", []))]
         truncated["entries"] = len(rows) > caps["entry"]
         entries = [{"id": r["id"], "project_id": r["project_id"], "project_title": r["project_title"], "date": r["date"],
-                    "title": r["title"], "snippet": make_snippet(r["body"], first)} for r in rows[: caps["entry"]]]
+                    "title": r["title"], "snippet": make_snippet(r["body"], first),
+                    "tags": entry_tags.get(r["id"], [])} for r in rows[: caps["entry"]]]
 
     # 정리 문서. "그 회의체에 뭘 정리했더라" 를 상단 검색 하나로 답한다 (TODO 53).
     reports = []

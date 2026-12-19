@@ -775,10 +775,18 @@ def _rebuild_search(conn: sqlite3.Connection, project_id: str) -> None:
             "INSERT INTO search_fts(kind, ref_id, project_id, title, body) VALUES ('project', ?, ?, ?, ?)",
             (project_id, project_id, project["title"], body),
         )
+    # 가정용 TODO 53 — 일지에 붙인 태그도 찾기에 걸린다(일의 태그처럼 본문 뒤에 덧붙인다).
+    # 예전에는 일지의 태그가 그 일 화면의 찾기 · 내보내기에서만 쓰여, 위의 찾기 칸으로는 나오지 않았다
+    entry_tags: dict[int, list[str]] = {}
+    for row in conn.execute(
+        "SELECT et.entry_id, t.name FROM entry_tag et JOIN tag t ON t.id = et.tag_id"
+        " JOIN entry e ON e.id = et.entry_id WHERE e.project_id = ? ORDER BY t.name", (project_id,)
+    ):
+        entry_tags.setdefault(row["entry_id"], []).append(row["name"])
     for row in conn.execute("SELECT id, title, body FROM entry WHERE project_id = ?", (project_id,)):
         conn.execute(
             "INSERT INTO search_fts(kind, ref_id, project_id, title, body) VALUES ('entry', ?, ?, ?, ?)",
-            (str(row["id"]), project_id, row["title"], row["body"] or ""),
+            (str(row["id"]), project_id, row["title"], "\n".join([row["body"] or "", *entry_tags.get(row["id"], [])])),
         )
     # 정리 문서. 받는 사람("전사 주요업무 정리")로 찾는 일이 잦아 제목 쪽에 함께 넣는다.
     for row in conn.execute(

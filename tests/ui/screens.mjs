@@ -6694,6 +6694,41 @@ async function main() {
     }
   });
 
+  await check("적어 둔 값을 더 넓게 — 태그로 찾기 · 만든 사람 · 하는 방법별 (가정용 TODO 53)", async () => {
+    const made = await api.post("/api/projects", { title: "값 흐름 시험", status: "in_progress", tags: ["흐름시험"], delivery: "맡김" });
+    try {
+      await api.post(`/api/projects/${made.id}/entries`, { title: "태그 붙인 일지", body: "- 시험", tags: ["병원영수증"] });
+      await go(`#/projects/${made.id}`);
+      // 만든 사람 · 만든 날 — 머리 카드에
+      const created = page.getByTestId("project-created");
+      await created.waitFor({ timeout: 8000 });
+      expect(/만듦|만든 날/.test(await created.innerText()), `만든 사람 줄: ${await created.innerText()}`);
+      // 일의 태그 · 일지의 태그는 찾기로 가는 링크
+      const head = page.locator(".detail-header a.tag-link", { hasText: "흐름시험" });
+      expect((decodeURIComponent(await head.getAttribute("href"))).endsWith("#/search?q=태그:흐름시험"), "일의 태그는 찾기 링크");
+      const link = page.locator("a.tag-link", { hasText: "병원영수증" }).first();
+      await link.waitFor({ timeout: 8000 });
+      await link.click();
+      await page.waitForFunction(() => location.hash.startsWith("#/search"), null, { timeout: 5000 });
+      const results = page.locator(".search-results");
+      await results.getByText("태그 붙인 일지").first().waitFor({ timeout: 8000 });
+      expect((await results.innerText()).includes("진행일지 1건"), "낱말 없이 태그만으로 그 일지가 나온다");
+      equal(await results.locator(".result-tags a.tag-link", { hasText: "병원영수증" }).count(), 1, "결과에 일지의 태그가 보인다");
+      // 위 찾기 칸에 태그 이름만 쳐도(두 글자 넘는 낱말) 그 일지가 나온다
+      await go(`#/search?q=${encodeURIComponent("병원영수증")}`);
+      await page.locator(".search-results").getByText("태그 붙인 일지").first().waitFor({ timeout: 8000 });
+      // 홈 [한 해 통계] — 하는 방법별 표
+      await go("#/?tab=status");
+      const table = page.locator(".home-slice-delivery");
+      await table.waitFor({ timeout: 8000 });
+      expect((await table.innerText()).includes("맡김"), "하는 방법별 표에 적어 둔 값이 선다");
+      const href = await table.locator("tbody a", { hasText: "맡김" }).first().getAttribute("href");
+      expect(decodeURIComponent(href).includes("delivery=맡김"), `줄을 누르면 그 방법의 일만: ${href}`);
+    } finally {
+      await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);

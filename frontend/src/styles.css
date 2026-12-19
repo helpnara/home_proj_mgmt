@@ -275,6 +275,11 @@ main { max-width: 1180px; margin: 0 auto; padding: var(--sp-12) var(--sp-14) 64p
 .status-dropped { background: var(--danger-100); color: var(--danger-600); }
 
 .tag { display: inline-block; padding: 1px var(--sp-4); margin-right: var(--sp-2); border-radius: var(--radius-pill); font-size: var(--fs-xs); background: var(--accent-soft); color: var(--primary-600); }
+/* 가정용 TODO 53 — 누르면 그 태그로 찾는 태그. 모양은 태그 그대로, 올리면 테두리만 */
+a.tag.tag-link { text-decoration: none; color: var(--primary-600); box-shadow: inset 0 0 0 1px transparent; }
+a.tag.tag-link:hover, a.tag.tag-link:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); text-decoration: none; }
+.result-tags { margin: var(--sp-2) 0 0; }
+.result-list .result-tags a.tag-link { display: inline-block; color: var(--primary-600); }
 .chip { display: inline-block; padding: 1px var(--sp-4); border-radius: var(--radius-control); font-size: var(--fs-xs); background: var(--neutral-150); color: var(--neutral-800); }
 
 .due { font-weight: 600; margin-right: var(--sp-3); }
@@ -3574,7 +3579,10 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
    넓은 화면은 탭 줄을 그리지 않고(`data-tab` 도 없다) 두 단 그대로다.
    ═════════════════════════════════════════════════════════════════════════════ */
 .facts-overview { display: none; }
+/* 가정용 TODO 53 — 만든 사람 · 최근 업데이트: 넓은 화면은 머리 카드에, 휴대폰은 개요 탭에 */
+.overview-stamp { display: none; }
 @media (max-width: 720px) {
+  .overview-stamp { display: block; margin: 0 0 var(--sp-5); }
   /* 요약 카드 — 탭이 대신하는 것을 뺀다 */
   .detail-header .facts-head, .detail-header .meta-updated, .summary-bar .sb-tabbed { display: none; }
   .facts-overview { display: flex; margin: 0 0 var(--sp-5); }

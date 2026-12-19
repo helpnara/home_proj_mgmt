@@ -17,6 +17,7 @@ import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
 import MemoThread, { openMemoCount } from "./MemoThread";
+import TagLink from "./TagLink";
 
 import type { DetailView } from "./ProjectDetailState";
 
@@ -126,11 +127,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       {entry.spent < 0 ? `들어온 돈 ${formatMoney(-entry.spent)}만원` : `쓴 돈 ${formatMoney(entry.spent)}만원`}
                     </span>
                   )}
-                  {entry.tags.map((tag) => (
-                    <span key={tag} className="tag">
-                      {tag}
-                    </span>
-                  ))}
+                  {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
+                  {entry.tags.map((tag) => <TagLink key={tag} tag={tag} />)}
                 </div>
                 <div className="entry-actions">
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}

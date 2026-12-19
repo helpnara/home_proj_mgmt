@@ -725,6 +725,8 @@ def summary(conn: sqlite3.Connection, year: str | None = None, period: str | Non
         # 일의 분류 넷 중 표로 세우는 둘 · 예산의 비용구분 (TODO 136)
         "natures": _classified(conn, year, "nature"),
         "categories": _classified(conn, year, "category"),
+        # 가정용 TODO 53 — '하는 방법'(직접 · 맡김 …)도 같은 모양의 표로. 적어만 두고 머리 줄 · 목록 거르기에만 쓰이던 값
+        "deliveries": _classified(conn, year, "delivery"),
         # 스마트과제가 아닌데 성격 · 분류가 적힌 일의 수 (TODO 229)
         "classified_outside": _classified_outside(conn, year),
         "effect_by_cost": _effect_by_cost(conn, year),

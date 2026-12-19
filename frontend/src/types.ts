@@ -203,6 +203,8 @@ export interface SearchResults {
     date: string;
     title: string;
     snippet: string;
+    /** 일지에 붙인 태그 (가정용 TODO 53) — 옛 서버는 보내지 않는다 */
+    tags?: string[];
   }[];
   /** 정리 문서 (제목·본문·받는 사람로 찾는다) */
   reports: {
@@ -818,6 +820,8 @@ export interface Home {
   /** 스마트과제가 아닌데 성격 · 분류가 적힌 일의 수 (TODO 229) */
   classified_outside?: { nature: number; category: number };
   categories: HomeClassSlice[];
+  /** 하는 방법별 (가정용 TODO 53) — 옛 서버는 보내지 않는다 */
+  deliveries?: HomeClassSlice[];
   /** 예산을 비용구분으로 나눈 것 — 적힌 일만 (TODO 136) */
   effect_by_cost: { key: string; count: number; effect_expected: number; effect_verified: number }[];
 }

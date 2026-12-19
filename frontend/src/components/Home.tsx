@@ -158,7 +158,7 @@ function MoreLines({ rest, open, onToggle, unit = "건" }: { rest: number; open:
 }
 
 /** 카드 제목의 아이콘 (TODO 252) — 속성 = 딱지들 · 그룹 = 겹 · 성격 = 나침반 · 분류 = 폴더 나무 */
-const SLICE_ICONS = { type: Tags, group: Layers, nature: Compass, category: FolderTree } as const;
+const SLICE_ICONS = { type: Tags, group: Layers, nature: Compass, category: FolderTree, delivery: Compass } as const;
 
 
 /** 그룹 표는 자유 입력이라 길어질 수 있다. 이만큼만 세우고 나머지는 접는다. */
@@ -187,7 +187,7 @@ function SliceTable({
   column: string;
   rows: (HomeSlice & { filter?: Record<string, string> })[];
   /** 목록을 거를 때 쓸 질의 이름 */
-  param: "type" | "group" | "nature" | "category";
+  param: "type" | "group" | "nature" | "category" | "delivery";
   yearParam: string;
   /** 표 아래 설명의 첫 문장 — 늘 보인다 */
   note: ReactNode;
@@ -461,7 +461,9 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const outside = data.classified_outside ?? { nature: 0, category: 0 };
   // 가정용 TODO 12 — 스마트일의 속성이 없으면 성격 · 분류는 모든 일의 칸이다. 값이 하나라도 적힌 일이 있을 때만 표를 세운다
   const allTyped = !meta.classified_type;
-  const anyClassed = [...data.natures, ...data.categories].some((row) => row.key !== "none");
+  // 가정용 TODO 53 — 하는 방법별 표는 값이 적힌 일이 하나라도 있을 때만 세운다(미지정 한 줄뿐인 표는 뜻이 없다)
+  const deliveries = (data.deliveries ?? []).some((row) => row.key !== "none") ? data.deliveries ?? [] : [];
+  const anyClassed = [...data.natures, ...data.categories, ...deliveries].some((row) => row.key !== "none");
   const outsideNote = outside.nature || outside.category ? (
     <> 다른 속성인데 성격이 적힌 일 {outside.nature}건 · 분류가 적힌 일 {outside.category}건도 그 줄에 셉니다.</>
   ) : null;
@@ -1528,7 +1530,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {(allTyped ? anyClassed : smartCount + outside.nature + outside.category > 0) && (data.natures.length > 0 || data.categories.length > 0) && (
         <div className="home-smart">
           {allTyped ? (
-            <h2>성격 · 분류</h2>
+            <h2>{deliveries.length > 0 ? "성격 · 분류 · 하는 방법" : "성격 · 분류"}</h2>
           ) : (
             <h2>
               {smartLabel} · 성격 · 분류
@@ -1560,6 +1562,17 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               yearParam={yearParam}
               note={<>어느 분야에 일이 몰려 있는지 봅니다. 목록은 설정에서 고칩니다.</>}
             />
+            {deliveries.length > 0 && (
+              <SliceTable
+                meta={meta}
+                title="하는 방법별"
+                column="하는 방법"
+                rows={deliveries}
+                param="delivery"
+                yearParam={yearParam}
+                note={<>직접 하는 일과 맡기는 일이 얼마나 되는지 봅니다. 미지정은 하는 방법이 비어 있는 일입니다.</>}
+              />
+            )}
           </div>
         </div>
       )}

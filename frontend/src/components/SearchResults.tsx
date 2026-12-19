@@ -11,6 +11,7 @@ import StageBand from "./StageBand";
 import LoadError from "./LoadError";
 import LeftTag from "./LeftTag";
 import { roleLabel } from "./ContributionsCard";
+import TagLink from "./TagLink";
 
 /** 검색어와 일치하는 부분을 강조한다 — 낱말이 여럿이면 모두(TODO 254). */
 function Highlight({ text, query }: { text: string; query: string | string[] }) {
@@ -168,6 +169,10 @@ export default function SearchResults({ query, meta, back }: { query: string; me
                 <p className="snippet">
                   <Highlight text={entry.snippet} query={words} />
                 </p>
+                {/* 가정용 TODO 53 — 일지에 붙인 태그. 태그로 걸린 줄이 왜 나왔는지 보이고, 누르면 그 태그로 다시 찾는다 */}
+                {(entry.tags ?? []).length > 0 && (
+                  <p className="result-tags">{(entry.tags ?? []).map((tag) => <TagLink key={tag} tag={tag} />)}</p>
+                )}
               </li>
             ))}
           </ul>
