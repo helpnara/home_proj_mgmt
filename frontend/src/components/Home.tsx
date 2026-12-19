@@ -25,6 +25,7 @@ import { canServerCare, getMe, isManager, isMember } from "../me";
 import { isReadonly } from "../readonly";
 import LeftTag from "./LeftTag";
 import { usePrinting } from "../usePrinting";
+import { saveFile } from "../saveFile";
 
 /** 기준 연도 옆의 기간 (TODO 110). 서버 home.py 의 PERIODS 와 같은 열쇠다. */
 const PERIODS: [string, string][] = [
@@ -1631,6 +1632,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {/* 가정용 TODO 20 — 한 해 돌아보기 묶음(.md 한 파일): 끝낸 일 · 쓴 돈 · 달별 표 · 돌아보기 · 내년으로 넘어가는 일 */}
         {year !== ALL_YEARS && tab === "status" && (
           <a className="button-link home-year-review" href={`/api/year-review/${year}`} download data-testid="year-review"
+            onClick={(event) => { if (saveFile(`/api/year-review/${year}`)) event.preventDefault(); }}
             title="그 해에 끝낸 일 · 쓴 돈 · 달별 표 · 돌아보기 · 내년으로 넘어가는 일을 마크다운 한 파일로 내려받습니다">
             {year}년 돌아보기 내려받기 (.md)
           </a>

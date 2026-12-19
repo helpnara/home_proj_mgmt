@@ -6,6 +6,7 @@ import type { BackupEstimate, BackupJob } from "../types";
 import { formatBytes } from "../upload";
 import CardIntro from "./CardIntro";
 import IconTitle from "./IconTitle";
+import { saveFile } from "../saveFile";
 
 function seconds(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—";
@@ -46,6 +47,11 @@ export default function BackupDownloadCard() {
   useEffect(() => {
     if (job?.state === "done" && fetched.current !== job.id) {
       fetched.current = job.id;
+      // 가정용 TODO 50 — 홈 화면 앱(아이폰)에서는 화면을 옮기지 않는다: 파일 주소로 가면 미리보기 화면에서 돌아올 단추가 없다
+      if (saveFile(`/api/backup/jobs/${job.id}/file`, { size: job.size })) {
+        setMessage(`다 만들었습니다(${formatBytes(job.size)}) — 뜬 창에서 [저장하기]를 눌러 주세요.`);
+        return;
+      }
       // 파일 이름은 서버의 Content-Disposition(UTF-8)을 따른다 — a.download 에 한글 이름을 주면 "download" 로 받는 브라우저가 있다
       const link = document.createElement("a");
       link.href = `/api/backup/jobs/${job.id}/file`;

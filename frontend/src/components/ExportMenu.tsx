@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { RunningTask } from "../types";
 import { ProgressBar, progressText, seconds } from "./RunningLine";
+import { saveFile } from "../saveFile";
 
 interface Props {
   projectId: string;
@@ -113,6 +114,8 @@ export default function ExportMenu({ projectId }: Props) {
                       event.preventDefault();   // 만드는 중에 또 누르지 않게
                       return;
                     }
+                    // 가정용 TODO 50 — 홈 화면 앱(아이폰): 링크를 따라가지 않고 앱 안에 받아 [저장하기] 창을 띄운다
+                    if (saveFile(event.currentTarget.getAttribute("href") ?? "")) event.preventDefault();
                     // 표는 여기서 바꾸지 않는다 — 바꾸면 브라우저가 따라가기 전에 링크가 새 표로 다시 그려져, 화면이 다른 표를 본다
                     setMaking({ job: nextJob, label: option.label, started: Date.now(), task: null, seen: false, finished: false });
                   }}

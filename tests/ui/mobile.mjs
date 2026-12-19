@@ -224,6 +224,42 @@ try {
   const editBox = await edit.boundingBox();
   ok(!!editBox && editBox.x + editBox.width <= page.viewportSize().width, "설정 › 구성원 카드의 [고치기]가 잘리지 않는다");
 
+  // 가정용 TODO 50 — 홈 화면에 추가한 앱(아이폰)에서 파일 받기: 화면을 옮기지 않고 [저장하기] 창으로(파일 주소로 가면 돌아올 단추가 없다)
+  {
+    const appCtx = await browser.newContext({ ...devices["iPhone 13"], locale: "ko-KR" });
+    await appCtx.addInitScript(() => {
+      Object.defineProperty(navigator, "standalone", { value: true });   // 아이폰의 홈 화면 앱만 이 표시를 준다
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = async (data) => { window.__shared.push((data.files || []).map((file) => [file.name, file.size])); };
+    });
+    const app = await appCtx.newPage();
+    app.on("pageerror", (e) => pageErrors.push(e.message));
+    await app.goto(`${BASE}/#/projects/${ids[0]}`);
+    await app.locator("li.entry").first().waitFor({ timeout: 10000 });
+    const before = app.url();
+    await app.getByRole("button", { name: "내보내기" }).click();
+    await app.locator(".export-panel a[href*='/export?']").first().click();
+    await app.getByTestId("save-file-share").waitFor({ timeout: 20000 });
+    ok(app.url() === before, "홈 화면 앱 — 내보내기를 눌러도 화면이 파일 주소로 넘어가지 않는다", app.url());
+    const exportName = await app.getByTestId("save-file-name").innerText();
+    ok(/\.(zip|md|html)/.test(exportName), "받은 파일 창에 파일 이름 · 크기가 보인다", exportName);
+    await app.getByTestId("save-file-share").click();
+    await app.getByTestId("save-file").waitFor({ state: "detached", timeout: 5000 });
+    let shared = await app.evaluate(() => window.__shared);
+    ok(shared.length === 1 && shared[0].length === 1 && shared[0][0][1] > 0, "[저장하기] — 아이폰의 공유 창으로 파일이 넘어간다", JSON.stringify(shared));
+    // 전체 백업 — 다 만들면 저절로 창이 뜨고, 닫으면 보던 화면 그대로
+    await app.goto(`${BASE}/#/settings?tab=backup`);
+    await app.getByRole("button", { name: /전체 백업 내려받기/ }).click();
+    await app.getByTestId("save-file-share").waitFor({ timeout: 30000 });
+    ok((await app.getByTestId("save-file-name").innerText()).includes(".zip") && app.url().includes("#/settings"), "홈 화면 앱 — 전체 백업도 창으로 받는다", await app.getByTestId("save-file-name").innerText());
+    await app.getByTestId("save-file-close").click();
+    ok(await app.getByTestId("save-file").count() === 0 && await app.locator(".settings-grid").first().isVisible(), "닫으면 보던 화면 그대로");
+    await appCtx.close();
+    // 브라우저(홈 화면 앱이 아님)에서는 예전처럼 — 창이 뜨지 않는다
+    ok(await page.getByTestId("save-file").count() === 0, "브라우저에서는 받은 파일 창을 쓰지 않는다");
+  }
+
   // 홈 화면에 추가 — 앱처럼 열리게 하는 표시
   const head = await page.evaluate(() => ({ viewport: document.querySelector("meta[name=viewport]")?.getAttribute("content") || "", manifest: document.querySelector("link[rel=manifest]")?.getAttribute("href") || "" }));
   ok(head.viewport.includes("viewport-fit=cover"), "화면 아래 여백(홈 막대)을 쓸 수 있게 viewport-fit=cover");

@@ -30,6 +30,7 @@ import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
 import MobileTabs from "./components/MobileTabs";
 import MyPassword from "./components/MyPassword";
+import SaveFileDialog from "./components/SaveFileDialog";
 import { usePhone } from "./phone";
 
 type Route =
@@ -576,6 +577,8 @@ export default function App() {
         />
       )}
       {passwordOpen && <MyPassword onClose={() => setPasswordOpen(false)} />}
+      {/* 가정용 TODO 50 — 홈 화면 앱(아이폰)에서 받은 파일: 화면을 옮기지 않고 여기서 저장한다 */}
+      <SaveFileDialog />
       <Toast />
       {/* 화면마다 따로 두지 않는다 — 요청의 핵심이 "어디서나 같은 자리"다. */}
       <ScrollTop />
