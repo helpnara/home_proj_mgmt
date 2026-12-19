@@ -144,6 +144,9 @@ try {
   await page.getByTestId("logout").click();
   await page.getByTestId("login-name").waitFor();
   ok(!page.url().includes("settings"), "로그아웃하면 주소가 홈으로 돌아간다", page.url());
+  // 가정용 TODO 48 — 로그인 전에는 일 폴더의 파일 길(/files/…)도 닫혀 있다(있는 폴더인지도 알려 주지 않는다)
+  const closedFile = await page.evaluate(async (path) => (await fetch(path)).status, `/files/${encodeURIComponent(made.dir_name ?? "2026-001-겨울-김장")}/index.md`);
+  ok(closedFile === 401, "로그인 전에는 일 폴더의 파일을 읽지 못한다", String(closedFile));
   ok(await page.locator("select").count() === 0, "로그인 화면에 이름 목록이 없다(직접 적는다)");
   ok(!(await page.locator("body").innerText()).includes("엄마"), "로그인 화면에 가족 이름이 보이지 않는다");
   await shot(page, "05-로그인");

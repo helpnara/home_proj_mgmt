@@ -74,6 +74,23 @@ def test_guest_sees_only_the_login_screen(home):
     assert stranger.get("/api/auth/names").json()["names"] == ["아이", "엄마", "할머니"]   # 명부 순서(이름순)
 
 
+def test_guest_cannot_read_project_files(home):
+    """가정용 TODO 48 — 일 폴더의 파일 길(`/files/…`, `/api/` 밖)도 로그인 전에는 닫혀 있다. 폴더 · 파일 이름을 짐작해도 읽지 못한다."""
+    server, stranger, mom = home["server"], home["stranger"], home["mom"]
+    made = server.post("/api/projects", json={"title": "통장 정리", "status": "in_progress"}).json()
+    assert server.post(f"/api/projects/{made['id']}/entries", json={"title": "비밀번호 메모", "body": "1234"}).status_code == 201
+    folder = server.get(f"/api/projects/{made['id']}").json()["dir_name"]
+    log = next((get_settings().projects_dir / folder / "logs").glob("*.md")).name
+    assert server.get(f"/files/{folder}/index.md").status_code == 200          # 서버 PC 는 본다
+    closed = stranger.get(f"/files/{folder}/index.md")
+    assert closed.status_code == 401 and closed.json()["login"] is True and "통장" not in closed.text
+    assert server.get(f"/files/{folder}/logs/{log}").status_code == 200
+    assert stranger.get(f"/files/{folder}/logs/{log}").status_code == 401
+    assert stranger.get("/files/없는-폴더/index.md").status_code == 401         # 있는지 없는지도 알려 주지 않는다
+    assert _login(mom, "엄마", "mom-1234").status_code == 200
+    assert mom.get(f"/files/{folder}/index.md").status_code == 200               # 로그인하면 본다
+
+
 def test_login_with_wrong_password_and_lockout(home):
     stranger = home["stranger"]
     assert _login(stranger, "엄마", "틀림").status_code == 401

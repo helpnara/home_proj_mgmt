@@ -127,6 +127,14 @@ SWITCH_OPEN_PATHS = frozenset({"/api/me", "/api/mode"})
 # 가정용 TODO 41 — 인터넷 서버 모드: 상태 점검 길 · 로그인 전에도 답하는 처음 설정 끝점(상태 · 설치 열쇠 넣기 · 그만두기)
 HEALTH_PATH = "/healthz"
 SETUP_GUEST_PATHS = frozenset({"/api/setup/state", "/api/setup/unlock", "/api/setup/lock"})
+# 가정용 TODO 48 — `/api/` 밖에 있는 **자료 길**: 일 폴더의 파일(개요 · 일지 md, 첨부)을 그대로 내준다(본문의 상대 링크 · 그림이 여기로 온다).
+# 로그인 전 · 설치 열쇠만 넣은 사람에게는 닫는다. 예전에는 "/api/ 가 아니면 화면 파일" 로 보아, 폴더 · 파일 이름을 아는(짐작한) 사람이
+# 로그인 없이 일지와 첨부를 읽을 수 있었다(2026-12-19 보안 점검에서 찾음)
+DATA_PREFIXES = ("/files/",)
+
+
+def _data_path(path: str) -> bool:
+    return path.startswith(DATA_PREFIXES)
 SWITCHING_DETAIL = "체험 · 내 자료로 바꾸는 중입니다 — 끝나면 화면이 새로 열립니다."
 DEMO_DETAIL = "지금 서버 PC 가 체험 모드(연습용 가상 자료)입니다 — 체험이 끝나 '내 자료' 로 바꾼 뒤 다시 열어 주세요."
 
@@ -320,7 +328,7 @@ async def readonly_share(request: Request, call_next):
         if path.startswith("/api/") and not permissions.setup_open(path) and path not in GUEST_OPEN_PATHS:
             access(403, "setup")
             return JSONResponse({"detail": permissions.SETUP_ONLY_DETAIL, "login": True}, status_code=403)
-        if not path.startswith("/api/") and share.blocked_path(path):
+        if not path.startswith("/api/") and (share.blocked_path(path) or _data_path(path)):
             access(403, "setup")
             return JSONResponse({"detail": permissions.SETUP_ONLY_DETAIL}, status_code=403)
         response = await call_next(request)
@@ -336,6 +344,9 @@ async def readonly_share(request: Request, call_next):
         if not path.startswith("/api/") and share.blocked_path(path):   # API 문서(/docs · /openapi.json)
             access(403, "readonly")
             return JSONResponse({"detail": LOGIN_DETAIL, "login": True}, status_code=403)
+        if _data_path(path):   # 가정용 TODO 48 — 일 폴더의 파일은 로그인한 사람에게만
+            access(401, "login")
+            return JSONResponse({"detail": LOGIN_DETAIL, "login": True}, status_code=401)
         response = await call_next(request)
         if path.startswith("/api/"):
             access(response.status_code)

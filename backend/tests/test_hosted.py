@@ -89,6 +89,28 @@ def test_health_and_robots_need_no_login(cloud):
     assert guest.get("/healthz", headers={"host": "10.20.0.9:10000"}).status_code == 200
 
 
+def test_project_files_need_a_login(cloud):
+    """가정용 TODO 48 — 인터넷 서버: 일 폴더의 파일(`/files/…`)은 로그인한 사람만. 로그인 전 · 설치 열쇠만 넣은 사람에게는 닫힌다.
+
+    예전에는 `/api/` 밖이라 화면 파일처럼 누구에게나 나갔다 — 폴더 이름(번호 + 일 이름)과 파일 이름(index.md · 날짜-제목.md)을
+    짐작하면 로그인 없이 일지와 첨부를 읽을 수 있었다."""
+    papa = _setup(cloud)
+    made = papa.post("/api/projects", json={"title": "통장 정리", "owners": ["아빠"], "status": "in_progress"}).json()
+    assert papa.post(f"/api/projects/{made['id']}/entries", json={"title": "비밀번호 메모", "body": "1234-5678"}).status_code == 201
+    folder = papa.get(f"/api/projects/{made['id']}").json()["dir_name"]
+    log = next((get_settings().projects_dir / folder / "logs").glob("*.md")).name
+    assert "1234-5678" in papa.get(f"/files/{folder}/logs/{log}").text      # 로그인한 사람은 본다(본문의 링크 · 그림)
+    guest = cloud("198.51.100.77")
+    for path in (f"/files/{folder}/index.md", f"/files/{folder}/logs/{log}", "/files/없는-폴더/index.md"):
+        answer = guest.get(path)
+        assert answer.status_code == 401 and answer.json()["login"] is True, path
+        assert "1234-5678" not in answer.text and "통장" not in answer.text
+    keyed = cloud("198.51.100.78")
+    assert keyed.post("/api/setup/unlock", json={"key": KEY}).status_code == 200
+    assert keyed.get(f"/files/{folder}/index.md").status_code == 403                    # 설치 열쇠는 자료를 읽지 못한다
+    assert guest.get("/").status_code == 200                                             # 화면 파일(로그인 화면)은 그대로 열린다
+
+
 def test_security_headers(cloud):
     guest = cloud()
     page = guest.get("/api/me")
