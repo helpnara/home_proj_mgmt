@@ -95,6 +95,7 @@ def is_local_host(host: str | None) -> bool:
 
 # 읽기(GET)여도 바깥에는 열지 않는 끝점 — 앞부분이 맞으면 막는다
 BLOCKED_PREFIXES = (
+    "/api/logins",  # 로그인 기록 — 대표만 (가정용 TODO 48)
     "/api/folders", "/api/backup", "/api/settings", "/api/errors", "/api/trash",
     "/api/versions", "/api/drafts", "/api/maintenance", "/api/health", "/api/people",  # maintenance = 링크 점검 (TODO 220)
     "/api/edits",  # 누가 무엇을 고쳤나 — 대표의 홈 (TODO 233)
@@ -174,10 +175,12 @@ def client_ip(request: Request) -> str:
     direct = request.client.host if request.client else "?"
     if not hosted():
         return direct
-    for header in ("cf-connecting-ip", "true-client-ip"):
-        value = (request.headers.get(header) or "").strip()
-        if value:
-            return value[:64]
+    # 가정용 TODO 48 — `true-client-ip` 는 뺐다: 앞단이 덮어쓰지 않는 곳에서는 보내는 쪽이 마음대로 적는다(주소별 잠금을 피한다).
+    # `cf-connecting-ip` 는 앞단(Cloudflare)이 늘 덮어쓴다. 그것도 없으면 프록시가 이어 적는 머리글의 첫 주소 — 꾸며 보낼 수 있음을
+    # 알고 쓴다(잠금의 뒷받침은 이름별로 세는 쪽이다 — `services/auth.py`)
+    value = (request.headers.get("cf-connecting-ip") or "").strip()
+    if value:
+        return value[:64]
     forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
     return forwarded[:64] or direct
 
@@ -190,6 +193,8 @@ def origin_ok(origin: str | None, host_header: str | None = None, forwarded_host
         asked = origin.split("://", 1)[-1].strip().lower()
         if asked and (asked == (forwarded_host or "").split(",")[0].strip().lower() or asked in hosted_names()):
             return True
+        # 가정용 TODO 48 — 인터넷 서버에서는 여기까지다: 주소창(Host)과 같은 것만 더 받고, 집 PC 판의 "이 PC · 개발 서버 · PC 이름" 은 받지 않는다
+        return bool(host_header) and asked == host_header.strip().lower()
     # 가정용 TODO 39 — 주소창(Host)과 글자 그대로 같으면 이 화면에서 보낸 것이다(Host 는 위 host_ok 를 이미 지났다)
     if host_header and origin.split("://", 1)[-1].strip().lower() == host_header.strip().lower():
         return True

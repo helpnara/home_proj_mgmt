@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from .. import share, who
 from ..services import auth
+from ..services import logins
 from ..services import settings as settings_service
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -58,12 +59,16 @@ def _check(name: str, password: str, request: Request) -> dict:
     """이름 · 비밀번호가 맞으면 그 사람(구성원 목록의 줄 — 쿠키 · 답에는 **그 줄의 이름**을 쓴다). 틀리면 401, 잠겼으면 429."""
     ip = share.client_ip(request)
     person = _find(name)
+    known = person["name"] if person is not None else ""
+    agent = request.headers.get("user-agent")
     try:
         # 없는 이름 · 비밀번호를 안 정한 이름도 틀린 시도로 센다(이름 찾기 막기)
-        auth.verify(person["name"] if person is not None else "", password, ip)
+        auth.verify(known, password, ip)
     except PermissionError as exc:
+        logins.record("locked", known, ip, agent)   # 가정용 TODO 48 — 로그인 기록(적어 넣은 이름은 목록에 있을 때만 적는다)
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
+        logins.record("fail", known, ip, agent)
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return person  # type: ignore[return-value]
 
@@ -75,8 +80,10 @@ def login(payload: LoginIn, request: Request, response: Response) -> dict:
     if auth.below_rule(payload.password):
         # 가정용 TODO 41 · 45 — 지금 규칙에 맞지 않는 비밀번호(집 PC 판의 짧은 것 · 규칙이 생기기 전에 정한 것)로는 들어오지 못한다.
         # 맞기는 하므로 그 자리에서 새로 정하게 한다(`/api/auth/password` — 지금 비밀번호를 한 번 더 확인한다). 규칙에 맞으면 평소처럼
+        logins.record("change", name, share.client_ip(request), request.headers.get("user-agent"))
         return {"name": name, "change": True, "min_length": auth.min_length()}
     set_login_cookie(response, name)
+    logins.record("ok", name, share.client_ip(request), request.headers.get("user-agent"))
     role = who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)
     return {"name": name, "role": role}
 
@@ -102,6 +109,7 @@ def change_password(payload: PasswordChangeIn, request: Request, response: Respo
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     set_login_cookie(response, name)
+    logins.record("password", name, share.client_ip(request), request.headers.get("user-agent"))
     return {"name": name, "role": who.ROLE_OF.get(person.get("role") or "member", who.FAMILY)}
 
 
@@ -112,12 +120,27 @@ def logout_all(request: Request, response: Response) -> dict:
     if user.role not in who.NAMED or not user.name:
         raise HTTPException(status_code=401, detail="로그인한 사람만 할 수 있습니다.")
     auth.bump_stamp(user.name)
+    logins.record("logout-all", user.name, share.client_ip(request), request.headers.get("user-agent"))
     response.delete_cookie(auth.COOKIE, path="/", secure=share.hosted(), httponly=True, samesite="lax")
     return {"ok": True}
 
 
 @router.post("/logout")
-def logout(response: Response) -> dict:
+def logout(request: Request, response: Response) -> dict:
+    # 가정용 TODO 48 — 쿠키만 지우면 같은 값(베껴 간 쿠키)은 만료일까지 통한다. 이 기기의 표를 서버에서도 버린다
+    auth.revoke(request.cookies.get(auth.COOKIE))
     response.delete_cookie(auth.COOKIE, path="/", secure=share.hosted(), httponly=True, samesite="lax")
     return {"ok": True}
 
+
+# ── 로그인 기록 (가정용 TODO 48) — `/api/auth/` 는 로그인 전에도 열려 있어 따로 둔다 ─────────────────
+logins_router = APIRouter(prefix="/api/logins", tags=["auth"])
+
+
+@logins_router.get("")
+def recent_logins(request: Request) -> dict:
+    """최근 로그인 기록 — 대표(인터넷 서버) · 관리자(서버 PC)만. 길목(`main.readonly_share`)이 구성원 · 보기만 · 로그인 전을 먼저 막는다."""
+    user = who.of(request)
+    if user.role not in (who.OWNER, who.LEADER):
+        raise HTTPException(status_code=403, detail="대표만 볼 수 있습니다.")
+    return {"items": logins.recent(50)}

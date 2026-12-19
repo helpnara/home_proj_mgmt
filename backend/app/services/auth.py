@@ -23,7 +23,9 @@ from ..config import get_settings
 
 COOKIE = "nn_session"
 MAX_AGE = 30 * 24 * 3600
-ITERATIONS = 200_000
+ITERATIONS = 600_000        # 가정용 TODO 48 — 20만 → 60만(PBKDF2-HMAC-SHA256 권고). 예전 값으로 저장된 것은 맞게 로그인한 순간 다시 저장한다
+# 로그인 서명 열쇠를 한 번 새로 만든 표시 — 예전 전체 백업 zip 에는 열쇠가 들어 있었다(그 zip 을 가진 사람은 비밀번호 없이 로그인 표를 만들 수 있었다)
+SECRET_NOTE = "2026-12-out-of-backups"
 MIN_LENGTH = 4
 HOSTED_MIN_LENGTH = 10     # 가정용 TODO 45 — 인터넷 서버에서는 10자 이상 · 대소문자 · 숫자 · 특수문자(2026-12-19 사용자 결정. TODO 41 에서는 8자)
 # 규칙 하나하나의 이름 — 화면(`frontend/src/passwordRule.ts`)과 같은 차례 · 같은 말
@@ -78,6 +80,13 @@ def hash_password(password: str, salt: str | None = None) -> str:
     salt = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), ITERATIONS)
     return f"pbkdf2_sha256${ITERATIONS}${salt}${digest.hex()}"
+
+
+def _rounds(stored: str) -> int:
+    try:
+        return int(stored.split("$")[1])
+    except (IndexError, ValueError):
+        return 0
 
 
 def _matches(password: str, stored: str) -> bool:
@@ -244,6 +253,9 @@ def rename(old: str, new: str) -> None:
 def _recent(ip: str, now: float) -> list[float]:
     times = [t for t in _fails.get(ip, []) if now - t < FAIL_WINDOW]
     _fails[ip] = times
+    if len(_fails) > 2000:   # 가정용 TODO 48 — 이름 · 주소를 바꿔 가며 두드려도 이 표가 끝없이 자라지 않게, 비어 있는 것은 버린다
+        for key in [key for key, kept in _fails.items() if key != ip and not any(now - t < FAIL_WINDOW for t in kept)]:
+            _fails.pop(key, None)
     return times
 
 
@@ -277,32 +289,62 @@ def _sign(secret: bytes, body: str) -> str:
 
 
 def make_token(name: str, now: float | None = None) -> str:
+    """로그인 표(쿠키 값) — 이름 · 만료 · 도장 · **기기 번호** · 서명.
+
+    가정용 TODO 48 — 기기 번호(sid)는 로그인할 때마다 새로 뽑는다. 로그아웃하면 그 번호를 "버린 표"에 적어, 쿠키를 지운 뒤에도
+    같은 값(누가 베껴 간 쿠키)이 만료일까지 통하던 것을 막는다."""
     data = _load()
     stamp = data["users"].get(name, {}).get("stamp", "")
     expires = int((now or time.time()) + MAX_AGE)
-    body = f"{_b64(name.encode('utf-8'))}.{expires}.{stamp}"
+    body = f"{_b64(name.encode('utf-8'))}.{expires}.{stamp}-{secrets.token_hex(6)}"
     return f"{body}.{_sign(_secret(data), body)}"
+
+
+def _open_token(token: str | None, data: dict, now: float) -> tuple[str, int, str, str] | None:
+    """서명 · 만료가 맞으면 (이름, 만료, 도장, 기기 번호). 기기 번호는 예전 표(번호 없음)면 ""."""
+    if not token or token.count(".") != 3 or not data.get("secret"):
+        return None
+    body, _, signature = token.rpartition(".")
+    if not hmac.compare_digest(signature, _sign(bytes.fromhex(data["secret"]), body)):
+        return None
+    try:
+        encoded, expires, mark = body.split(".")
+        name = _unb64(encoded).decode("utf-8")
+        if int(expires) < now:
+            return None
+    except (ValueError, UnicodeDecodeError):
+        return None
+    stamp, _, sid = mark.partition("-")
+    return name, int(expires), stamp, sid
+
+
+def revoke(token: str | None, now: float | None = None) -> bool:
+    """로그아웃 — 이 표를 버린다(만료일까지 "버린 표"에 적어 둔다). 서명이 맞는 표만 받는다. 번호 없는 예전 표는 버릴 수 없다(False)."""
+    moment = now or time.time()
+    with _lock:
+        data = _load()
+        opened = _open_token(token, data, moment)
+        if opened is None or not opened[3]:
+            return False
+        _name, expires, _stamp, sid = opened
+        revoked = {key: until for key, until in (data.get("revoked") or {}).items() if isinstance(until, int) and until >= moment}
+        revoked[sid] = expires
+        data["revoked"] = revoked
+        _save(data)
+        return True
 
 
 def read_token(token: str | None, now: float | None = None) -> str | None:
     """쿠키가 맞으면 이름, 아니면 None — 서명 · 만료 · 도장(비밀번호를 바꾸면 옛 쿠키는 무효)."""
-    if not token or token.count(".") != 3:
-        return None
-    body, _, signature = token.rpartition(".")
     data = _load()
-    if not data.get("secret"):
+    opened = _open_token(token, data, now or time.time())
+    if opened is None:
         return None
-    if not hmac.compare_digest(signature, _sign(bytes.fromhex(data["secret"]), body)):
-        return None
-    try:
-        encoded, expires, stamp = body.split(".")
-        name = _unb64(encoded).decode("utf-8")
-        if int(expires) < (now or time.time()):
-            return None
-    except (ValueError, UnicodeDecodeError):
-        return None
+    name, _expires, stamp, sid = opened
     item = data["users"].get(name)
     if not isinstance(item, dict) or not item.get("hash") or item.get("stamp") != stamp:
+        return None
+    if sid and sid in (data.get("revoked") or {}):   # 로그아웃한 기기의 표 (가정용 TODO 48)
         return None
     return name
 
@@ -337,11 +379,60 @@ def verify(name: str, password: str, ip: str) -> None:
         ok = False
     else:
         ok = _matches(str(password or ""), stored)
+        if ok and _rounds(stored) != ITERATIONS:
+            _rehash(name, str(password or ""), stored)
     if not ok:
         _failed(ip)
         if hosted and name:
             _failed(_account_key(name))
         raise ValueError(WRONG)
+
+
+def _rehash(name: str, password: str, old: str) -> None:
+    """가정용 TODO 48 — 예전 반복 횟수로 저장된 해시를 지금 횟수로 다시 적는다. 도장은 그대로라 로그인(다른 기기 포함)은 이어진다."""
+    with _lock:
+        data = _load()
+        item = data["users"].get(name)
+        if isinstance(item, dict) and item.get("hash") == old:
+            item["hash"] = hash_password(password)
+            _save(data)
+
+
+# ── 서명 열쇠와 백업 (가정용 TODO 48) ────────────────────────────────────────
+def backup_copy() -> str:
+    """전체 백업 zip 에 넣을 `.auth.json` — **사람마다의 해시와 도장만**. 로그인 서명 열쇠 · 버린 표는 넣지 않는다.
+
+    예전에는 파일을 그대로 넣어, 백업 zip 을 손에 넣은 사람이 비밀번호를 몰라도 서명 열쇠로 아무 이름의 로그인 표를 만들 수 있었다.
+    해시는 남긴다 — 새 서버로 옮길 때 가족이 비밀번호를 다시 정하지 않게."""
+    users = {name: {"hash": item.get("hash"), "stamp": item.get("stamp", "")}
+             for name, item in _load()["users"].items() if isinstance(item, dict) and item.get("hash")}
+    return json.dumps({"users": users}, ensure_ascii=False, indent=1)
+
+
+def after_restore() -> None:
+    """되살린 뒤 — 백업에 실려 온 서명 열쇠 · 버린 표는 쓰지 않는다(예전 백업에는 열쇠가 들어 있다). 열쇠는 다음에 쓸 때 새로 만든다.
+    되살린 사람의 로그인은 `put_login` 이 지금 열쇠를 되돌려 놓아 이어진다."""
+    with _lock:
+        data = _load()
+        data.pop("secret", None)
+        data.pop("revoked", None)
+        data["secret_note"] = SECRET_NOTE
+        _save(data)
+
+
+def rotate_secret_once() -> bool:
+    """인터넷 서버를 이 판으로 처음 켤 때 한 번 — 서명 열쇠를 새로 만든다. 예전 백업 zip 에 실려 나간 열쇠를 못 쓰게 한다.
+    모두 한 번 다시 로그인한다(비밀번호는 그대로). 이미 했으면 False."""
+    with _lock:
+        data = _load()
+        if data.get("secret_note") == SECRET_NOTE:
+            return False
+        had = bool(data.get("secret"))
+        data["secret"] = secrets.token_hex(32)
+        data.pop("revoked", None)
+        data["secret_note"] = SECRET_NOTE
+        _save(data)
+        return had
 
 
 def login(name: str, password: str, ip: str) -> str:

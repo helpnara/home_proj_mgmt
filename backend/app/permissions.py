@@ -237,7 +237,7 @@ def leader_signature(people: list[dict]) -> tuple | None:
 # (TODO 38 로 바뀜 — 일 · 진행일지 · 정리 · 첨부는 **본인이 쓴 것 · 담당인 일만**, 위 family_check.) 집의 설정 · 가족 구성원(구성원 목록 · 비밀번호) · 백업 · 업데이트 ·
 # 체험 모드 · 서버 폴더는 관리자의 일이다. 읽기도 막는 곳(서버 폴더 · 백업 · 오류 기록)과 쓰기만 막는 곳(설정 · 구성원 목록)이 있다.
 FAMILY_DETAIL = "구성원은 설정 · 가족 구성원 · 백업 · 업데이트를 바꿀 수 없습니다 — 대표나 관리자에게 말해 주세요."
-FAMILY_BLOCKED_PREFIXES = ("/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",
+FAMILY_BLOCKED_PREFIXES = ("/api/logins", "/api/folders", "/api/backup", "/api/update", "/api/maintenance", "/api/errors",
                            "/openapi.json", "/docs", "/redoc")
 FAMILY_READONLY_PREFIXES = ("/api/settings", "/api/people", "/api/mode", "/api/reindex")
 

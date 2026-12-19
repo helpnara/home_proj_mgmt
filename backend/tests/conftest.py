@@ -17,6 +17,17 @@ FIXED_TODAY = "2026-10-20"
 os.environ["MD_MGMT_TODAY"] = FIXED_TODAY
 
 
+@pytest.fixture(autouse=True)
+def _quick_password_hash(monkeypatch):
+    """가정용 TODO 48 — 비밀번호 해시의 반복 횟수(60만)를 시험에서는 줄인다. 시험마다 사람 서넛의 비밀번호를 정하고 로그인해
+    그대로 두면 서버 시험이 몇 분 늘어난다. 횟수 자체와 "옛 횟수 → 다시 저장"은 `test_hosted.py` 가 따로 본다."""
+    from app.services import auth
+
+    monkeypatch.setattr(auth, "ITERATIONS", 2_000)
+    monkeypatch.setattr(auth, "_DUMMY_HASH", None)
+    yield
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "family_types: 가정용 기본 속성(집안일 · 수리 …)으로 — 표시가 없으면 기업용 옛 기본 속성")
     config.addinivalue_line("markers", "login: 가정용 로그인(쿠키)으로 사람을 알아본다 — 표시가 없으면 기업용의 IP 방식")

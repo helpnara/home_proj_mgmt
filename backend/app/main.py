@@ -56,6 +56,13 @@ async def lifespan(app: FastAPI):
         print("\n  프로그램이 새 버전으로 바뀌어 검색 색인을 다시 만듭니다.")
         print("  (색인은 md 파일에서 다시 만들어지므로 작성한 내용은 그대로입니다)")
     _money_unit_once()
+    # 가정용 TODO 48 — 인터넷 서버: 예전 전체 백업 zip 에는 로그인 서명 열쇠가 들어 있었다. 이 판으로 처음 켤 때 한 번 새로 만든다
+    # (모두 한 번 다시 로그인한다 — 비밀번호는 그대로)
+    if share.hosted():
+        from .services import auth as auth_service
+
+        if auth_service.rotate_secret_once():
+            print("  로그인 서명 열쇠를 새로 만들었습니다 — 모두 한 번 다시 로그인합니다(비밀번호는 그대로).")
     # 외부 편집기로 바뀐 내용을 기동 시점에 반영한다.
     indexed, problems = _startup_reindex(conn)
     readcache.bump()
@@ -175,13 +182,21 @@ async def _backup_loop() -> None:
 
 app = FastAPI(title="느린 가족 — 가족 일 관리 도구", version="0.1.0", lifespan=lifespan)
 
-# 로컬 개발 시 Vite 개발 서버(5173)에서 API를 호출할 수 있게 한다.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+class _DevCors:
+    """로컬 개발 시 Vite 개발 서버(5173)에서 API 를 호출할 수 있게 한다 — **집 PC 판에서만**.
+
+    가정용 TODO 48 — 인터넷 서버에는 개발 서버가 없다. 다른 출처에 답을 읽게 해 주는 머리글을 아예 내보내지 않는다."""
+
+    def __init__(self, app) -> None:
+        self.plain = app
+        self.cors = CORSMiddleware(app, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                                   allow_methods=["*"], allow_headers=["*"])
+
+    async def __call__(self, scope, receive, send) -> None:
+        await (self.plain if share.hosted() else self.cors)(scope, receive, send)
+
+
+app.add_middleware(_DevCors)
 
 _inflight: dict[tuple, asyncio.Event] = {}
 
@@ -640,6 +655,7 @@ def validation_message(error: dict) -> str:
 
 app.include_router(meta.router)
 app.include_router(auth.router)   # 로그인 (가정용 TODO 5)
+app.include_router(auth.logins_router)   # 로그인 기록 — 대표만 (가정용 TODO 48)
 app.include_router(setup_api.router)   # 처음 설정 · 설치 열쇠 (가정용 TODO 41 — 인터넷 서버 모드)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
 app.include_router(dashboard.router)
@@ -711,11 +727,58 @@ HOSTED_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",          # 늘 https 로만
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",                                # 남의 페이지 안에 끼워 넣지 못하게(눌러 속이기)
-    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Content-Security-Policy": "",   # 아래 `_content_policy()` 가 채운다(화면 파일에 끼워 넣은 스크립트의 해시가 들어간다)
     "Referrer-Policy": "same-origin",                          # 바깥 링크를 눌러도 이 주소(일 번호 · 찾은 말)가 따라가지 않게
     "X-Robots-Tag": "noindex, nofollow, noarchive",            # 검색에 걸리지 않게
     "Cross-Origin-Opener-Policy": "same-origin",
 }
+
+
+_POLICY: dict[str, str] = {}
+
+
+def _content_policy() -> str:
+    """가정용 TODO 48 — 무엇을 어디서 불러올 수 있나(CSP). 스크립트는 **이 서버의 파일**과 화면 파일(index.html)에 끼워 넣은 한 토막만.
+
+    글(마크다운)에는 HTML 을 넣지 못하게 이미 막고 있지만, 그 막이 뚫려도 끼워 넣은 스크립트가 돌지 않게 하는 둘째 막이다.
+    * script-src — 'self' + index.html 의 끼워 넣은 스크립트(흰 화면 안내, TODO 245)의 해시. 'unsafe-inline' · 'unsafe-eval' 없음.
+    * style-src — 화면이 요소마다 style 속성을 쓴다(막대 폭 · 색) → 'unsafe-inline'.
+    * img-src — 이 서버 · 붙여 넣은 그림(data · blob) · 글에 넣은 바깥 그림 주소(https).
+    * 그 밖 — 바깥으로 보내는 것(connect · form) · 끼워 넣기(frame · object)는 이 서버뿐이거나 없음."""
+    index = FRONTEND_DIST / "index.html"
+    try:
+        stamp = str(index.stat().st_mtime_ns)
+    except OSError:
+        stamp = ""
+    if _POLICY.get("stamp") != stamp:
+        import base64
+        import hashlib
+        import re as _re
+
+        try:
+            page = index.read_text(encoding="utf-8")
+        except OSError:
+            page = ""
+        hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'"
+                          for body in _re.findall(r"<script>(.*?)</script>", page, flags=_re.S))
+        _POLICY["stamp"] = stamp
+        _POLICY["value"] = "; ".join([
+            "default-src 'self'",
+            f"script-src 'self'{' ' + hashes if hashes else ''}",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "media-src 'self' blob:",
+            "object-src 'none'",
+            "frame-src 'none'",
+            "worker-src 'self' blob:",
+            "manifest-src 'self'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ])
+    return _POLICY["value"]
 
 
 @app.middleware("http")
@@ -723,7 +786,7 @@ async def hosted_headers(request: Request, call_next):
     response = await call_next(request)
     if share.hosted():
         for key, value in HOSTED_HEADERS.items():
-            response.headers.setdefault(key, value)
+            response.headers.setdefault(key, value or _content_policy())
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "private, no-cache")   # 사이의 저장소(프록시)에 가족 기록이 남지 않게 — 304 다시 묻기는 그대로
     return response

@@ -409,6 +409,7 @@ def apply(conn: sqlite3.Connection, token: str, stage=None, keeper: str = "") ->
         kept_login = auth_service.keep_login(keeper) if keeper and share.hosted() else None
         _swap(vault, new, old)
         backup_service.write_state_text(kept_state)
+        auth_service.after_restore()   # 가정용 TODO 48 — 백업에 실려 온 서명 열쇠는 쓰지 않는다(예전 백업에는 들어 있다)
         auth_service.put_login(kept_login)
         shutil.rmtree(work, ignore_errors=True)
     discard_upload(token)

@@ -39,14 +39,20 @@ class KeyIn(BaseModel):
 @router.post("/unlock")
 def unlock(payload: KeyIn, request: Request, response: Response) -> dict:
     _hosted()
+    from ..services import logins
+
+    ip, agent = share.client_ip(request), request.headers.get("user-agent")
     try:
-        token = svc.unlock(payload.key, share.client_ip(request))
+        token = svc.unlock(payload.key, ip)
     except LookupError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except PermissionError as exc:
+        logins.record("setup-fail", "", ip, agent)   # 가정용 TODO 48 — 설치 열쇠를 두드린 것도 로그인 기록에
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
+        logins.record("setup-fail", "", ip, agent)
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    logins.record("setup-ok", "", ip, agent)
     response.set_cookie(svc.COOKIE, token, max_age=svc.MAX_AGE, httponly=True, samesite="strict", path="/", secure=True)
     return {"unlocked": True, "needed": svc.needed()}
 

@@ -10,6 +10,7 @@ import mimetypes
 import posixpath
 import re
 import sqlite3
+import time
 import zipfile
 from pathlib import Path
 from typing import BinaryIO
@@ -364,6 +365,7 @@ def backup_zip(conn: sqlite3.Connection, project_id: str) -> tuple[str, bytes]:
 # 백업에 넣지 않는 것 (TODO 202 ㉜) — 저장 도중의 임시 파일(`markdown.save` 의 `.tmp`, 업로드 · 백업의 `.part`).
 # 반쯤 쓴 파일이 백업에 섞이면 되살릴 때 원본과 구별이 안 된다.
 TEMP_SUFFIXES = (".tmp", ".part")
+AUTH_FILE = ".auth.json"   # 데이터 폴더 맨 위의 비밀번호 파일(`services/auth.py`) — 백업에는 추린 것만 넣는다 (가정용 TODO 48)
 # 첨부 제외 백업 (TODO 197 ③ · 202) 에서 건너뛰는 폴더 이름 — 일 · 정리 · 접수의 첨부가 모두 `assets/` 아래에 있다.
 ASSETS_DIR = "assets"
 
@@ -435,7 +437,13 @@ def write_backup_all(destination: Path | BinaryIO, assets: bool = True, progress
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
         for index, ((path, name), size) in enumerate(zip(files, sizes), start=1):
             try:
-                archive.write(path, name)
+                if name == AUTH_FILE:
+                    # 가정용 TODO 48 — 비밀번호 파일은 해시 · 도장만 추려 넣는다(로그인 서명 열쇠는 백업에 넣지 않는다)
+                    from . import auth as auth_service
+
+                    archive.writestr(zipfile.ZipInfo(name, date_time=time.localtime()[:6]), auth_service.backup_copy(), zipfile.ZIP_DEFLATED)
+                else:
+                    archive.write(path, name)
             except FileNotFoundError:
                 # 훑은 뒤 사라진 파일 (저장 도중의 이름 바꾸기 등) — 건너뛴다 (TODO 202 ㉜). 336 — 몇 개인지 센다
                 skipped += 1
