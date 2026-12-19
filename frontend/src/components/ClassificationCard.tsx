@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePhone } from "../phone";
 import { api } from "../api";
 import type { ClassificationKey, Meta } from "../types";
 import { RHYTHMS, useEditedUnsaved } from "../util";
@@ -26,6 +27,7 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
     cost_kind: "",
   }));
   const [busy, setBusy] = useState(false);
+  const phone = usePhone();   // 가정용 TODO 46 — 휴대폰에서는 줄을 줄인다
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 값 — 이것과 다르면 "저장 안 함" (TODO 211 ②)
@@ -119,7 +121,7 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
             <textarea
               value={lists[info.key] ?? ""}
               onChange={(e) => setLists((prev) => ({ ...prev, [info.key]: e.target.value }))}
-              rows={6}
+              rows={phone ? Math.min(8, Math.max(2, (lists[info.key] ?? "").split("\n").length + 1)) : 6}
               spellCheck={false}
               aria-invalid={listProblems[info.key] ? true : undefined}
             />

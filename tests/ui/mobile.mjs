@@ -47,6 +47,9 @@ const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { repo
 if (draft && draft.id) await call("POST", `/api/reports/${draft.id}/freeze`);
 await call("POST", `/api/projects/${ids[1]}/reports/draft`, { report_date: "2026-11-10", audience: "가족회의" });
 
+// 가정용 TODO 46 — 로드맵에 줄기가 하나 서게: 앞선 일로 이은 다음 단계
+const next = await call("POST", "/api/projects", { title: "집안일 1 — 다음 해", status: "planned", owners: [names[0]], start_date: "2027-01-01", due_date: "2027-06-30", predecessors: [ids[0]] });
+
 let pass = 0, fail = 0;
 const ok = (cond, name, detail = "") => { if (cond) pass += 1; else { fail += 1; console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ""}`); } };
 
@@ -147,6 +150,25 @@ try {
   const table = item.locator(".markdown table").first();
   ok(await table.evaluate((el) => el.scrollWidth > el.clientWidth + 1), "넓은 표는 표 안에서 옆으로 민다");
   await check("detail");
+  // 가정용 TODO 47 — 휴대폰의 일 화면은 요약 카드 + 탭. 진행일지가 요약 바로 밑에서 시작하고, 나머지는 탭 한 번에
+  const dtabs = page.locator(".detail-tabs [role=tab]");
+  ok(await dtabs.count() === 5, "일 화면에 탭 다섯(진행일지 · 개요 · 담당 · 첨부 · 정리)", String(await dtabs.count()));
+  ok(await page.locator(".detail-tabs [data-tab=entries]").getAttribute("aria-selected") === "true", "처음에는 진행일지 탭");
+  const firstEntry = await page.locator("#detail-entries").boundingBox();
+  ok(!!firstEntry && firstEntry.y < page.viewportSize().height * 1.6, "진행일지가 요약 바로 밑에서 시작한다(화면 1.6장 안)", firstEntry ? String(Math.round(firstEntry.y)) : "없음");
+  ok(await page.locator("#detail-overview").isHidden() && await page.locator("#detail-people").isHidden() && await page.locator("#detail-reports").isHidden(), "다른 구역은 탭 뒤에 있다");
+  for (const [key, target] of [["overview", "#detail-overview"], ["people", "#detail-people"], ["files", "#detail-files"], ["reports", "#detail-reports"]]) {
+    await page.locator(`.detail-tabs [data-tab=${key}]`).click();
+    await page.waitForTimeout(250);
+    ok(await page.locator(target).isVisible() && await page.locator("#detail-entries").isHidden(), `[${key}] 탭 — 그 구역만 보인다`);
+    await check(`detail-${key}`);
+  }
+  // 요약 카드의 [⋯] — 덜 쓰는 단추(이 일로 새 일 · 삭제)
+  await page.locator("[data-testid=detail-more]").click();
+  ok(await page.locator(".pop-item", { hasText: "삭제" }).isVisible() && await page.locator(".pop-item", { hasText: "이 일로 새 일" }).isVisible(), "요약 카드 [⋯] 에 이 일로 새 일 · 삭제");
+  await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });
+  // 요약 한 줄(개요의 첫 글줄)을 누르면 [개요] 탭, 정리를 열면 [정리] 탭
+  await page.locator(".detail-tabs [data-tab=entries]").click();
   // 처음 문제가 된 곳 — 일지의 [⋯] 메뉴가 화면 밖에 떴다
   ok(await item.locator("[data-testid=entry-memo]").isVisible(), "일지 머리줄에 [메모] 단추가 보인다");
   await item.locator("[data-testid=entry-more]").click();
@@ -175,15 +197,29 @@ try {
   await page.getByRole("button", { name: "정보 수정" }).click();
   await check("project-form");
 
-  await go("#/roadmap"); await check("roadmap");
+  await go("#/roadmap");
+  // 가정용 TODO 46 — 휴대폰의 로드맵은 줄기 카드 + 단계 목록(막대 그림 없음)
+  ok(await page.locator("[data-testid=roadmap-list] .rm-card").count() >= 1 && await page.locator(".roadmap-grid").count() === 0, "로드맵 — 줄기 카드로 서고 막대 그림은 없다",
+    `${await page.locator("[data-testid=roadmap-list] .rm-card").count()} / ${await page.locator(".roadmap-grid").count()}`);
+  ok(await page.locator(".rm-card-rows a.rm-card-row").count() >= 2, "로드맵 — 단계마다 한 줄, 누르면 그 일로");
+  await check("roadmap");
   await go("#/reports");
   ok(await page.locator(".report-candidates-table > tbody > tr").first().evaluate((el) => getComputedStyle(el).display) === "flex", "정리 후보도 카드로 보인다");
   await check("reports");
-  await go("#/history"); await check("history");
+  await go("#/history");
+  // 가정용 TODO 46 — 일 × 월 표의 이름 칸을 줄여 달 칸이 잘리지 않게 · 찾을 조건의 날짜 두 칸이 같은 폭으로 나란히
+  const nameCol = await page.locator(".month-grid th.month-name").first().boundingBox();
+  ok(!!nameCol && nameCol.width <= 150, "정리이력 표 — 이름 칸이 화면의 절반을 넘지 않는다", nameCol ? String(Math.round(nameCol.width)) : "없음");
+  const dates = await page.locator(".history-filters input[type=date]").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }));
+  ok(dates.length === 2 && dates[0][1] === dates[1][1] && Math.abs(dates[0][2] - dates[1][2]) <= 2 && dates[1][0] >= dates[0][0] + dates[0][2] + 6, "정리이력 찾을 조건 — 날짜 두 칸이 같은 폭으로 떨어져 선다", JSON.stringify(dates));
+  await check("history");
   await go(`#/search?q=${encodeURIComponent("집안일")}`); await check("search");
   await go("#/help"); await check("help");
   for (const tab of ["", "class", "report", "forms", "backup", "check"]) { await go(`#/settings${tab ? `?tab=${tab}` : ""}`); await check(`settings-${tab || "basic"}`); }
   await go("#/settings");
+  // 가정용 TODO 46 — 속성 줄은 한 줄(색 점 · 이름 · 건수 · ↑ ↓ · ✕)
+  const typeRow = await page.locator(".type-rows li").first().boundingBox();
+  ok(!!typeRow && typeRow.height <= 64, "설정 › 속성 줄이 한 줄에 선다", typeRow ? String(Math.round(typeRow.height)) : "없음");
   const edit = page.locator("[data-testid=person-edit]").first();
   const editBox = await edit.boundingBox();
   ok(!!editBox && editBox.x + editBox.width <= page.viewportSize().width, "설정 › 구성원 카드의 [고치기]가 잘리지 않는다");
@@ -204,6 +240,7 @@ try {
   await desk.goto(`${BASE}/#/projects/${ids[0]}`);
   await desk.locator("li.entry").first().waitFor({ timeout: 10000 });
   ok(await desk.locator("[data-testid=mobile-tabs]").count() === 0, "PC — 아래 탭 줄이 없다");
+  ok(await desk.locator(".detail-tabs").count() === 0 && await desk.locator("#detail-overview").isVisible() && await desk.locator("#detail-reports").isVisible(), "PC — 일 화면은 탭 없이 두 단 그대로");
   ok(await desk.locator(".app-header .nav").isVisible(), "PC — 머리줄 메뉴가 보인다");
   await desk.locator("li.entry", { hasText: "숙소 후보 비교" }).locator("[data-testid=entry-more]").click();
   const pop = desk.locator("[data-testid=entry-more-panel]");
@@ -211,6 +248,9 @@ try {
   ok(await pop.evaluate((el) => getComputedStyle(el).position) === "absolute", "PC — 펼침 메뉴는 단추 옆에 뜬다(시트 아님)");
   ok(await desk.locator(".sheet-backdrop").first().isHidden(), "PC — 시트 뒤 가림막이 없다");
   await desk.keyboard.press("Escape");
+  await desk.goto(`${BASE}/#/roadmap`);
+  await desk.locator(".roadmap-grid").waitFor({ timeout: 10000 });
+  ok(await desk.locator("[data-testid=roadmap-list]").count() === 0, "PC — 로드맵은 막대 그림 그대로");
   await desk.goto(`${BASE}/#/projects`);
   await desk.locator(".project-table > tbody > tr").first().waitFor({ timeout: 10000 });
   ok(await desk.locator(".project-table > tbody > tr").first().evaluate((el) => getComputedStyle(el).display) === "table-row", "PC — 우리집일은 표 그대로");

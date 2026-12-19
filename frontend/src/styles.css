@@ -3606,3 +3606,58 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .project-detail[data-tab="people"] .detail-left > :not(#detail-people),
   .project-detail[data-tab="files"] .detail-left > :not(#detail-files) { display: none; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 46 — 휴대폰 화면 점검(사용자가 보낸 다섯 화면)
+   ═════════════════════════════════════════════════════════════════════════════ */
+/* 로드맵 — 휴대폰은 줄기 카드 + 단계 목록(막대 그림은 넓은 화면만) */
+.roadmap-list { display: flex; flex-direction: column; gap: var(--sp-6); }
+.rm-card { margin: 0; padding: var(--sp-7); }
+.rm-card.focused { border-color: var(--accent); }
+.rm-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-md); }
+.rm-card-now { font-size: var(--fs-xs); color: var(--accent-strong); font-weight: 600; }
+.rm-card-sub { margin: var(--sp-1) 0 var(--sp-4); font-size: var(--fs-xs); }
+.rm-card-rows { list-style: none; margin: 0; padding: 0; }
+.rm-card-rows > li { border-top: 1px solid var(--border); }
+.rm-card-rows > li:is(.mine-owner, .mine-member) { box-shadow: inset 3px 0 0 var(--accent); }
+.rm-card-rows > li.here { background: var(--primary-50); }
+.rm-card-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) var(--sp-3); color: inherit; text-decoration: none; }
+.rm-card-stage { font-size: var(--fs-xs); font-weight: 700; color: var(--indigo-500); padding-top: var(--sp-1); white-space: nowrap; }
+.rm-card-main { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.rm-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.rm-card-name { font-weight: 600; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.rm-card-meta, .rm-card-mark { font-size: var(--fs-xs); }
+.rm-card-meta .project-id { display: inline; }
+.roadmap-legend.phone-off { display: none; }
+
+@media (max-width: 720px) {
+  /* 정리이력의 일 × 월 표 — 이름 칸이 화면의 2/3 를 먹어 달 칸이 잘렸다. 이름 칸을 줄여 두 달이 온전히 보이게 */
+  .month-grid th.month-name, .month-grid td.month-name { min-width: 128px; max-width: 128px; }
+  .month-grid td.month-name a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: keep-all; overflow-wrap: anywhere; }
+  .month-grid td.month-name .project-id { display: block; font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .month-grid th, .month-grid td { padding: var(--sp-4) var(--sp-3); }
+  .month-cell { min-width: 80px; }
+
+  /* 정리이력의 찾을 조건 — 두 칸 격자: 받는 사람 / 기간 시작 · 끝 / 내 일만 · 빠른 기간 / 검색어 / 상태 · 부탁만 */
+  .history-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5) var(--sp-5); align-items: end; }
+  .history-filters label { min-width: 0; }
+  .history-filters :is(.hf-wide, .field-error, .history-clear) { grid-column: 1 / -1; }
+  .history-filters :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+  /* 아이폰의 빈 날짜 칸은 폭 · 높이가 내용만큼 줄어든다 — 다른 칸과 같은 상자로 */
+  .history-filters input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: var(--control-h); text-align: left; }
+  .history-filters .mine-toggle { justify-self: start; }
+  .history-quick { padding-bottom: 0; justify-content: flex-end; }
+
+  /* 설정 › 분류 — 두 열이면 높이가 어긋난다. 한 열로, 고정 값 딱지는 옆으로 */
+  .class-lists { grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
+  .class-lists .rhythm-fixed { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .class-lists textarea { font-size: 16px; min-height: 0; height: auto; }
+
+  /* 설정 › 속성 — 한 줄에: 색 점 · 이름 칸 · 건수 · ↑ ↓ · ✕ (전에는 줄마다 두 줄로 꺾였다) */
+  .type-rows li { flex-wrap: nowrap; gap: var(--sp-3); }
+  .type-rows .type-badge { min-width: 0; width: 14px; height: 14px; padding: 0; border-radius: 50%; font-size: 0; overflow: hidden; flex: none; }
+  .type-rows li > input { flex: 1 1 0; }
+  .type-rows .type-used { flex: none; font-size: var(--fs-xs); min-width: 30px; text-align: right; }
+  .type-rows .type-move { display: inline-flex; gap: var(--sp-1); flex: none; }
+  .type-rows :is(.type-move button, li > button) { min-width: 40px; padding-left: 0; padding-right: 0; justify-content: center; }
+}

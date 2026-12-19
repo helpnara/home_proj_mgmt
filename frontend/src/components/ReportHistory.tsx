@@ -158,7 +158,7 @@ export default function ReportHistory({ meta, query }: Props) {
         </div>
 
         <div className="history-filters">
-          <label>
+          <label className="hf-wide">
             받는 사람 · 모임
             <input
               list="history-audiences"
@@ -210,7 +210,7 @@ export default function ReportHistory({ meta, query }: Props) {
               </button>
             ))}
           </div>
-          <label>
+          <label className="hf-wide">
             검색어
             <input
               type="search"
@@ -238,7 +238,7 @@ export default function ReportHistory({ meta, query }: Props) {
           </label>
           {filtered && (
             <button
-              className="ghost small"
+              className="ghost small history-clear"
               onClick={() => {
                 setAudience("");
                 setFrom("");

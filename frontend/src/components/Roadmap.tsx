@@ -9,6 +9,8 @@ import { effectNumber } from "../util";
 import CopyTableButton from "./CopyTableButton";
 import LoadError from "./LoadError";
 import { withLeftMark } from "../people";
+import StatusBadge from "./StatusBadge";
+import { usePhone } from "../phone";
 
 /**
  * 다년도 일 로드맵 (TODO 174).
@@ -77,6 +79,7 @@ export default function Roadmap({ meta, query }: Props) {
   const [data, setData] = useState<RoadmapData | null>(null);
   // 마우스를 올린 일 — 그 일의 앞 · 뒤 일만 선으로 잇고 나머지는 흐리게 (TODO 180)
   const [active, setActive] = useState<string | null>(null);
+  const phone = usePhone();
   const [error, setError] = useState<string | null>(null);
 
   const load = () =>
@@ -311,7 +314,7 @@ export default function Roadmap({ meta, query }: Props) {
             <span className="summary-chip">
               다음 단계 미정 <b>{warnings.filter((entry) => entry.item.kind === "next_open").length}</b>
             </span>
-            <span className="roadmap-legend">
+            <span className={phone ? "roadmap-legend phone-off" : "roadmap-legend"}>
               {["planned", "reviewing", "in_progress", "on_hold", "done", "dropped"].map((key) => (
                 <span key={key} className="legend-item">
                   <i className={`rm-swatch rm-status-${key}`} />
@@ -360,6 +363,11 @@ export default function Roadmap({ meta, query }: Props) {
             </div>
           ) : lineages.length === 0 ? (
             <p className="hint">조건에 맞는 줄기가 없습니다.</p>
+          ) : phone ? (
+            // 가정용 TODO 46 — 휴대폰: 막대 그림 대신 줄기마다 카드, 단계마다 한 줄. 연도 가로축을 390px 에 넣으면 이름과 막대가 겹쳤다
+            <div className="roadmap-list" data-testid="roadmap-list">
+              {lineages.map((lineage) => <LineageCard key={lineage.key} lineage={lineage} meta={meta} focus={focus} today={data?.today ?? ""} />)}
+            </div>
           ) : (
             <div className="roadmap-scroll">
               {/* 한 단계에 일이 여럿인 줄기가 있으면 이름 칸에 "← 앞선 일" 를 적을 자리를 더 준다 (TODO 180) */}
@@ -410,6 +418,59 @@ export default function Roadmap({ meta, query }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+/** 가정용 TODO 46 — 휴대폰의 줄기 카드: 머리(이름 · 몇 단계 · 기간 · 돈) + 단계마다 한 줄(단계 · 상태 · 이름 · 기간 · 살펴볼 것). 줄을 누르면 그 일로 */
+function LineageCard({ lineage, meta, focus, today }: { lineage: RoadmapLineage; meta: Meta; focus: string | null; today: string }) {
+  const effect = lineage.effect_verified > 0 ? lineage.effect_verified : lineage.effect_expected;
+  const heavy = lineage.warnings.filter((item) => item.level === "warn").length;
+  const rows = lineage.projects;
+  return (
+    <div className={rows.some((item) => item.id === focus) ? "card rm-card focused" : "card rm-card"} data-lineage={lineage.key}>
+      <div className="rm-card-head">
+        <b>{lineage.title}</b>
+        <span className="stage-band">{lineage.stage_count}단계</span>
+        {lineage.state === "ended" ? <span className="muted">끝난 줄기</span> : lineage.current_stage && <span className="rm-card-now">지금 {lineage.current_stage}단계</span>}
+      </div>
+      <p className="rm-card-sub muted">
+        {periodText(lineage.start_date, lineage.end_date)}
+        {effect > 0 && <> · {lineage.effect_verified > 0 ? "쓴 돈" : "예산"} 합 {effectNumber(effect)}만원</>}
+        {heavy > 0 && <span className="warn-text"> · 늦음 · 끊김 {heavy}</span>}
+      </p>
+      <ul className="rm-card-rows">
+        {rows.map((item, index) => {
+          const firstOfStage = index === 0 || rows[index - 1].stage !== item.stage;
+          const marks = lineage.warnings.filter((w) => w.project_id === item.id);
+          const late = Boolean(today) && Boolean(item.due_date) && item.due_date! < today && !["done", "dropped"].includes(item.status ?? "");
+          const body = (
+            <>
+              <span className="rm-card-stage">{firstOfStage ? `${item.stage}단계` : ""}</span>
+              <span className="rm-card-main">
+                <span className="rm-card-title">
+                  {item.status && <StatusBadge status={item.status} meta={meta} />}
+                  <span className="rm-card-name">{item.missing ? "찾을 수 없음" : item.title}</span>
+                  <MineTag id={item.id} />
+                </span>
+                <span className="rm-card-meta muted">
+                  <span className="project-id">{item.id}</span>
+                  {(item.start_date || item.end_date) && <> · {periodText(item.start_date ?? null, item.end_date ?? item.due_date ?? null)}</>}
+                  {late && <span className="warn-text"> · 마감 지남</span>}
+                </span>
+                {marks.map((mark) => (
+                  <span key={mark.kind} className={mark.level === "warn" ? "rm-card-mark warn-text" : "rm-card-mark muted"}>{mark.text}</span>
+                ))}
+              </span>
+            </>
+          );
+          return (
+            <li key={item.id} className={`${item.id === focus ? "here " : ""}${myPart(item.id) ? `mine-${myPart(item.id)}` : ""}`.trim() || undefined} data-project={item.id}>
+              {item.missing ? <span className="rm-card-row">{body}</span> : <a className="rm-card-row" href={projectLink(item.id)}>{body}</a>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

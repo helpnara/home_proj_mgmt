@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { usePhone } from "../phone";
 import { api } from "../api";
 import type { ProjectTypeRow } from "../types";
 import { typeClass } from "./StatusBadge";
@@ -25,6 +26,7 @@ import { useNotifyError } from "../notify";
 export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
   const [rows, setRows] = useState<ProjectTypeRow[] | null>(null);
   const [saved, setSaved] = useState<ProjectTypeRow[]>([]);
+  const phone = usePhone();   // 가정용 TODO 46 — 휴대폰에서는 줄을 줄인다
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
@@ -121,7 +123,7 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
               maxLength={20}
             />
             <span className={row.count > 0 ? "type-used" : "muted type-used"}>
-              {row.count > 0 ? `${row.count}건` : "쓰는 일 없음"}
+              {row.count > 0 ? `${row.count}건` : phone ? "0건" : "쓰는 일 없음"}
             </span>
             <span className="type-move">
               <button
@@ -150,8 +152,9 @@ export default function ProjectTypeCard({ onSaved }: { onSaved: () => void }) {
                   : "이 속성을 뺍니다"
               }
               onClick={() => setRows(rows.filter((_, at) => at !== index))}
+              aria-label={phone ? `${row.label || "이름 없는 속성"} 빼기` : undefined}
             >
-              빼기
+              {phone ? "✕" : "빼기"}
             </button>
           </li>
         ))}
