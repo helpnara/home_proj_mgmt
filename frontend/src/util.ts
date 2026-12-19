@@ -293,10 +293,14 @@ export function stampText(iso: string | null | undefined): string {
  * 고친 적이 없으면(분까지 같으면) "수정" 은 빼 줄을 짧게. 작성 시각이 없는 옛 기록(바깥에서 만든 파일)은 수정만, 둘 다 없으면 "".
  */
 export function stampLine(createdAt: string | null | undefined, updatedAt: string | null | undefined): string {
+  return stampParts(createdAt, updatedAt).join(" / ");
+}
+
+/** 가정용 TODO 54 — 위의 한 줄을 조각으로("… 작성" · "… 수정"). 조각 안에서는 줄이 꺾이지 않게 그리려고 나눈다 */
+export function stampParts(createdAt: string | null | undefined, updatedAt: string | null | undefined): string[] {
   const made = stampText(createdAt);
   const changed = stampText(updatedAt);
-  const parts = [made && `${made} 작성`, changed && changed !== made && `${changed} 수정`].filter(Boolean);
-  return parts.join(" / ");
+  return [made && `${made} 작성`, changed && changed !== made && `${changed} 수정`].filter(Boolean) as string[];
 }
 
 /** 가정용 TODO 20 · 26 — 반복 간격 열쇠와 화면 이름(서버 projects.REPEATS 와 같다). 간격은 성격이 정한다 */

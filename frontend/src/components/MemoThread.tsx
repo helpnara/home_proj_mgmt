@@ -3,6 +3,7 @@ import { api } from "../api";
 import { attempt } from "../notify";
 import { canEditMemo, canWrite } from "../me";
 import { isReadonly } from "../readonly";
+import { formatDate } from "../util";
 import type { MemoMark } from "./ProjectDetailParts";
 
 /** 메모 하나와 그 답들 — 파일의 줄 차례가 곧 묶음이다(답은 위로 가장 가까운 메모의 것, 서버 entry_memos.threads 와 같은 규칙) */
@@ -71,7 +72,8 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
     return (
       <div className={`memo-line memo-${mark.kind}`}>
         <span className="memo-kind">{mark.kind === "memo" ? "💬 메모" : "↳ 답"}</span>
-        <span className="muted">{mark.date} · {mark.by}</span>
+        {/* 가정용 TODO 54 — 날짜는 일지와 같은 꼴("12월 19일")로, 날짜 · 이름은 각각 한 덩어리 */}
+        <span className="muted"><span className="nowrap" title={mark.date}>{formatDate(mark.date)}</span> · <span className="nowrap">{mark.by}</span></span>
         {editing ? (
           <MemoInput label={mark.kind === "memo" ? "메모 고치기" : "답 고치기"} initial={mark.text} testid="memo-edit-form"
             submit={(text) => api.editEntryMemo(entryId, mark.index, text, mark.text)} onDone={done} />

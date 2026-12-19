@@ -123,7 +123,6 @@ export default function App() {
   const [author, setAuthor] = useState<string | null>(null);
   const [authorNoticeClosed, setAuthorNoticeClosed] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false); // 373 — 좁은 창의 접힌 메뉴
   // 검색 단축키 `/` (TODO 254 D) — 글 칸에서 친 / 는 그대로 둔다
   const searchRef = useRef<HTMLInputElement>(null);
   const previewKeys: PreviewKeys = useRef(null); // 358 — 미리보기가 ↑↓ · Enter 를 받는 자리
@@ -375,12 +374,9 @@ export default function App() {
           <img className="brand-mark" src="/favicon.svg" alt="" width="26" height="26" />
           <span className="brand-name">느린 가족</span>
         </a>
-        {/* 373 (C15) — 좁은 창(1100px 아래)에서는 메뉴를 [메뉴 ▾] 하나로 접는다. 넓으면 이 단추는 숨는다 */}
-        <button type="button" className="ghost nav-toggle" aria-expanded={menuOpen} aria-controls="main-nav"
-          data-testid="nav-toggle" onClick={() => setMenuOpen((open) => !open)}>
-          메뉴 {menuOpen ? "▴" : "▾"}
-        </button>
-        <nav className={menuOpen ? "nav open" : "nav"} id="main-nav" onClick={() => setMenuOpen(false)}>
+        {/* 가정용 TODO 54 — 태블릿 폭(721~1099px)에서도 메뉴를 접지 않는다: 첫 줄에 메뉴, 둘째 줄에 찾기 · 계정.
+            (전에는 [메뉴 ▾] 하나로 접어, 아이패드 세로에서 데스크톱과 다른 화면처럼 보였다) */}
+        <nav className="nav" id="main-nav">
           <a href="#/" className={route.name === "home" ? "active" : undefined}>
             홈
           </a>

@@ -557,7 +557,8 @@ button { white-space: nowrap; }
 .detail-columns { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(420px, 6fr); gap: var(--sp-8); align-items: start; }
 .detail-left, .detail-right { min-width: 0; }
 .detail-right .timeline-head { margin-top: 0; }
-@media (max-width: 1200px) {
+/* 가정용 TODO 54 — 두 단은 1024px(아이패드 가로)부터. 전에는 1200px 부터라 아이패드 가로(1180)가 한 단이었다 */
+@media (max-width: 1023px) {
   .detail-columns { grid-template-columns: 1fr; }
 }
 /* 넓은 화면에서 늘어난 폭은 수행 이력 쪽에 더 준다 */
@@ -1231,7 +1232,7 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
    세로로 쌓으면 오른쪽이 통째로 비고, 정작 매일 보는 "이번 주 할 일"을 보려고
    스크롤해야 한다. 좁은 화면에서는 다시 한 줄씩 선다. */
 .home-top { display: grid; gap: var(--sp-7); align-items: start; }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .home-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
 }
 /* 두 칸으로 나뉘면 칸이 좁아지므로 수 카드도 함께 줄인다 */
@@ -1645,10 +1646,6 @@ button.linkish.on { font-weight: 600; text-decoration: underline; }
 .brand, .nav a { white-space: nowrap; }
 .brand { flex: none; }
 .search-box { min-width: 180px; }
-@media (max-width: 1000px) {
-  .app-header { flex-wrap: wrap; row-gap: var(--sp-5); }
-  .search-box { order: 3; flex: 1 1 100%; max-width: none; }
-}
 /* 홈의 넓은 표가 칸(격자)을 밀어내지 않게 — 표만 안에서 가로로 민다 */
 .home-members, .home-slices > *, .home-top > * { min-width: 0; }
 
@@ -1997,12 +1994,12 @@ a.bar-col.on .bar { box-shadow: 0 0 0 2px var(--text); }
 /* [할 일] 은 한 칸을 가득 — 숫자 칸은 줄을 나눠 채우고, 목록은 넓으면 두 단(일정 · 보고)으로 */
 .home-week-row > .home-stat { flex: 1 1 140px; }
 .home-week-cols { display: grid; }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .home-week-cols.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .home-week-col { min-width: 0; }
 /* 가정용 TODO 22 — 한 단일 때 넓으면 상자를 두 단으로 흘린다(높이가 맞게). 상자는 쪼개지지 않고, 단 이름은 두 단에 걸친다 */
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .home-week-col.flow { columns: 2; column-gap: var(--sp-10); }
   .home-week-col.flow > .wk-col-title { column-span: all; }
   .home-week-col.flow > .wk-box { break-inside: avoid; display: inline-block; width: 100%; }
@@ -2071,6 +2068,13 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
   .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) 60px; }
   .contrib-main .retro-state { grid-column: 2 / 4; grid-row: 3; }
   .contrib-main .contrib-period { grid-column: 2 / 4; }
+}
+/* 가정용 TODO 54 — 두 단이 1024px 부터라 왼쪽 단이 좁다(430px 안팎): 위의 좁은 폭 모양을 그대로 쓴다("맡은 부분"이 두 줄로 꺾였다) */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .detail-left .contrib-retro, .detail-left .contrib-retro-fields { grid-template-columns: 1fr; }
+  .detail-left .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) 60px; }
+  .detail-left .contrib-main .retro-state { grid-column: 2 / 4; grid-row: 3; }
+  .detail-left .contrib-main .contrib-period { grid-column: 2 / 4; }
 }
 
 /* ── 이름 옆 [이력] 알약 · 기술 · 도구 딱지 · 다듬기 프롬프트 (TODO 239) ─────────────── */
@@ -2629,12 +2633,20 @@ input.task-box:disabled { cursor: default; }
 .settings-searching .settings-grid[data-group-label]::before { content: attr(data-group-label); grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-sm); color: var(--neutral-700); }
 
 /* 373 (C15) — 좁은 창(1100px 아래): 메뉴를 [메뉴 ▾] 하나로 접고, 머리 고정을 푼다(머리가 화면의 1/4 을 가리던 것) */
-.app-header .nav-toggle { display: none; }   /* 375 때 고침 — .ghost 의 display 가 덮어 넓은 창에도 보였다 */
+/* 가정용 TODO 54 — 머리 줄이 한 줄에 안 들어가는 폭(1100px 아래): 붙박이를 풀고 두 줄로.
+   태블릿(721~1099px — 아이패드 세로 · 좁힌 창)은 **메뉴를 접지 않는다**: 첫 줄 = 이름 + 메뉴, 둘째 줄 = 찾기 · 글자 크게 · 계정.
+   (전에는 [메뉴 ▾] 하나로 접어 데스크톱과 다른 화면처럼 보였다. 휴대폰(720px 아래)은 아래 탭 줄이 메뉴라 따로 그린다) */
 @media (max-width: 1099px) {
   .app-header { position: static; flex-wrap: wrap; row-gap: var(--sp-5); }
-  .app-header .nav-toggle { display: inline-flex; align-items: center; gap: var(--sp-2); order: 1; }
-  .nav { display: none; order: 4; flex: 1 1 100%; flex-wrap: wrap; }
-  .nav.open { display: flex; }
+}
+@media (min-width: 721px) and (max-width: 1099px) {
+  .app-header { justify-content: flex-start; column-gap: var(--sp-6); padding-inline: var(--sp-10); }
+  .app-header .nav { order: 1; flex: 1 1 calc(100% - 200px); min-width: 0; flex-wrap: wrap; }
+  .app-header .search-box { order: 3; flex: 1 1 220px; max-width: none; margin: 0; }
+  .app-header .font-toggle { order: 4; }
+  .app-header .share-chip { order: 5; }
+  .app-header .login-chip { order: 6; }
+  main { padding-inline: var(--sp-10); }
 }
 
 /* 379 — 홈 "이번 주 할 일": 업무마다 상자 하나. 왼쪽 띠 색 + 말 딱지로 급한 정도(색만으로 말하지 않는다),
@@ -2682,6 +2694,17 @@ input.task-box:disabled { cursor: default; }
 /* 394 — 진행일지 · 검토기록의 작성 · 수정 일시 */
 .entry-stamp { margin-left: var(--sp-3); color: var(--muted); }
 .entry-stamp::before { content: "· "; }
+/* 가정용 TODO 54 — 날짜 · 시각 조각 · 이름 딱지는 한 덩어리(안에서 줄이 꺾이지 않는다) */
+.nowrap { white-space: nowrap; }
+.entry-day, .stamp-part { white-space: nowrap; }
+.entry-author { display: inline-block; white-space: nowrap; }
+/* 휴대폰: 첫 줄 = 날짜 + 쓴 사람, 둘째 줄 = 작성 · 수정 시각. 한 줄에 다 넣으면 시각 가운데나 이름 딱지에서 꺾였다 */
+@media (max-width: 720px) {
+  .entry-date { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
+  .entry-date .entry-author { order: 1; margin-left: 0; }
+  .entry-date .entry-stamp { order: 2; flex: 1 1 100%; margin-left: 0; }
+  .entry-date .entry-stamp::before { content: none; }
+}
 /* 395 — 확정 보고는 2단의 왼쪽 단(반쪽 폭)에서 읽는다: 제목은 한 줄, 단추는 그 아래로 줄바꿈해 카드 밖으로 넘치지 않게 */
 .report-editor > .card-head { flex-wrap: wrap; row-gap: var(--sp-4); }
 .report-editor > .card-head h2 { white-space: nowrap; }
@@ -3513,7 +3536,7 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .home-now .home-week-row { margin-top: var(--sp-2); }
 .home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .home-todo-cols .home-week-cols.two { grid-template-columns: minmax(0, 1fr); }
   .home-todo-cols .home-week-col.flow { columns: 1; }

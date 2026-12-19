@@ -10,7 +10,7 @@ import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
-import { formatDate, formatMoney, stampLine } from "../util";
+import { formatDate, formatMoney, stampParts } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
@@ -91,9 +91,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
               <div className="entry-head" onClick={() => toggleEntry(entry.id)}>
                 <div>
                   <span className="entry-date" title={entry.date}>
-                    {formatDate(entry.date, true)}
-                    {/* 394 — 기록 날짜(그 일을 한 날 · 정렬 기준) 옆에 작성 · 최종 수정 일시 */}
-                    {stampLine(entry.created_at, entry.updated_at) && <span className="entry-stamp">{stampLine(entry.created_at, entry.updated_at)}</span>}
+                    <span className="entry-day">{formatDate(entry.date, true)}</span>
+                    {/* 394 — 기록 날짜(그 일을 한 날 · 정렬 기준) 옆에 작성 · 최종 수정 일시.
+                        가정용 TODO 54 — 조각("… 작성" · "… 수정")마다 한 덩어리로: 좁은 화면에서 시각 한가운데나 이름 딱지 안에서 줄이 꺾였다 */}
+                    {stampParts(entry.created_at, entry.updated_at).length > 0 && (
+                      <span className="entry-stamp">
+                        {stampParts(entry.created_at, entry.updated_at).map((part, i) => (
+                          <Fragment key={part}>{i > 0 && " / "}<span className="stamp-part">{part}</span></Fragment>
+                        ))}
+                      </span>
+                    )}
                     {entry.author && <span className="entry-author">{entry.author}</span>}
                   </span>
                   {/* 접고 펴기를 키보드로도 — 제목이 단추다 (TODO 212). 머리 아무 데나 눌러도 되는 것은 그대로 */}
@@ -340,7 +347,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 그 아래에서 개별 기록의 정리 여부는 각 기록의 [아직 정리 전] 딱지가 말해 준다. */}
             {entry.id === latestReportBoundary && (
               <li className="report-marker" aria-hidden="true">
-                <span>여기까지 {entry.reported_on} 정리함</span>
+                <span title={entry.reported_on ?? undefined}>여기까지 {formatDate(entry.reported_on)} 정리함</span>
               </li>
             )}
             {renderEntry(entry, index)}

@@ -52,7 +52,7 @@ export default function HostedCard({ build }: { build: string }) {
           하루 한 벌 · 가장 새 {status?.keep ?? 3}벌을 둡니다
           {status?.last?.at && (
             <span className={status.last.ok ? "muted" : "warn-text"}>
-              {" "}— 마지막 {status.last.at.slice(0, 16).replace("T", " ")} {status.last.ok ? "성공" : `실패(${status.last.error ?? "까닭 모름"})`}
+              {" "}— 마지막 <span className="nowrap">{status.last.at.slice(0, 16).replace("T", " ")}</span> {status.last.ok ? "성공" : `실패(${status.last.error ?? "까닭 모름"})`}
             </span>
           )}
           {status && !status.last?.at && <span className="muted"> — 아직 없음(하루 안에 처음 만듭니다)</span>}

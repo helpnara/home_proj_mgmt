@@ -25,7 +25,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
           <h2><TitleIcon icon={History} />
             정리이력 {reports.length}건
             {project.last_reported_at && (
-              <span className="muted"> · 마지막 정리 {formatDate(project.last_reported_at)}</span>
+              <span className="muted nowrap"> · 마지막 정리 {formatDate(project.last_reported_at)}</span>
             )}
           </h2>
           {/* 초안 만들기는 쓰기 — 읽기 전용 공유에서는 날짜 칸만 덩그러니 남지 않게 묶음째 숨긴다 (TODO 208) */}
