@@ -15,6 +15,24 @@ import Setup from "./Setup";
  * * 로그인할 수 있는 대표가 아직 없으면(처음) · 설치 열쇠를 넣었으면 로그인 대신 **처음 설정**(`Setup`)이 선다.
  *   대표가 비밀번호를 잃었을 때도 아래 [설치 열쇠로 대표 정하기]로 같은 화면에 간다.
  */
+const NAME_KEY = "nn-login-name";
+
+function rememberedName(): string {
+  try {
+    return window.localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function rememberName(name: string): void {
+  try {
+    window.localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // 저장소를 못 쓰는 브라우저(사생활 보호 창 등) — 다음에 다시 적으면 된다
+  }
+}
+
 export default function Login() {
   const [setup, setSetup] = useState<SetupState | null | undefined>(undefined);
   const [wantSetup, setWantSetup] = useState(false);
@@ -35,7 +53,9 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   const [names, setNames] = useState<string[] | null>(null);
   const [typed, setTyped] = useState(hosted);
   const [minLength, setMinLength] = useState(hosted ? 8 : 4);
-  const [name, setName] = useState("");
+  // 가정용 TODO 42 — 이름을 직접 적는 화면(인터넷 서버)에서는 이 기기에서 마지막으로 들어온 이름을 미리 적어 둔다.
+  // 이름 목록을 보여 주지 않으니 "아빠" 같은 호칭을 적어 틀리기 쉽다(2026-12-19 사용자). 이 기기에만 두고 서버로 보내지 않는다.
+  const [name, setName] = useState(() => (hosted ? rememberedName() : ""));
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -70,6 +90,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
         return;
       }
       const answer = await api.login(name.trim(), password);
+      if (typed) rememberName(answer.name ?? name.trim());
       if (answer.change) {
         if (answer.min_length) setMinLength(answer.min_length);
         setMustChange(true);
@@ -115,7 +136,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
               onChange={(event) => setName(event.target.value)}
               aria-label="이름"
               data-testid="login-name"
-              autoFocus
+              autoFocus={!name}
             />
           ) : (
             <select value={name} onChange={(event) => setName(event.target.value)} disabled={!names?.length} aria-label="이름">
@@ -127,6 +148,11 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
               ))}
             </select>
           )}
+          {typed && !mustChange && (
+            <span className="hint" data-testid="login-name-hint">
+              설정 › 가족 구성원에 적힌 <b>이름 그대로</b> 적습니다(호칭 · 별명이 아니라 목록의 이름).
+            </span>
+          )}
         </label>
         <label className="login-field">
           {mustChange ? "지금 비밀번호" : "비밀번호"}
@@ -137,7 +163,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
             disabled={mustChange}
             onChange={(event) => setPassword(event.target.value)}
             aria-label="비밀번호"
-            autoFocus={!typed}
+            autoFocus={!typed || Boolean(name)}
           />
         </label>
         {mustChange && (
