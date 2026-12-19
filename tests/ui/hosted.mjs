@@ -137,8 +137,12 @@ try {
     return new Promise((resolve) => setTimeout(() => resolve(window.__sneaked ?? 0), 400));
   });
   ok(ran === 0 && blocked.length >= 1, "끼워 넣은 스크립트 · 속성 스크립트는 돌지 않는다", `${ran} / 막힌 것 ${blocked.length}`);
-  await page.goto(one.base + "/#/");   // 쓰던 글은 버린다(다음 단계가 새로 연다)
-  page.once("dialog", (dialog) => dialog.accept().catch(() => undefined));
+  // 쓰던 글은 버린다 — 화면을 옮길 때 "저장하지 않은 글" 확인 창이 뜨면 받아 준다(먼저 걸어 두어야 한다: 안 받으면 옮기지 않고 그 화면에 남는다)
+  const leave = (dialog) => { dialog.accept().catch(() => undefined); };
+  page.on("dialog", leave);
+  await page.goto(one.base + "/#/");
+  await page.locator(".home-tabs").waitFor();
+  page.off("dialog", leave);
   // 최근 로그인 — 대표만 보는 카드. 처음 설정(설치 열쇠)이 맨 먼저 적혀 있다
   await page.goto(one.base + "/#/settings?tab=backup");
   await page.getByTestId("logins-list").waitFor();
