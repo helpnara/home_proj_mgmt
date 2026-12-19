@@ -126,12 +126,22 @@ export function stageYears(items: { start_date?: string | null; end_date?: strin
 
 /** 340 — 머리 숫자를 누르면 그 부분으로(주소는 #/… 라 링크 대신 굴린다). 머리가 고정이라 그만큼 띄운다 */
 export function jumpTo(id: string) {
-  const target = document.getElementById(id);
-  if (!target) return;
-  const header = document.querySelector(".app-header") as HTMLElement | null;
-  const top = target.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12;
-  window.scrollTo({ top, behavior: "smooth" });
+  // 가정용 TODO 47 — 휴대폰은 구역이 탭 뒤에 있다. 먼저 그 탭을 열어 달라고 알리고(일 화면이 듣는다), 그려진 뒤에 굴린다
+  window.dispatchEvent(new CustomEvent(DETAIL_SECTION_EVENT, { detail: id }));
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const tabs = document.querySelector(".detail-tabs") as HTMLElement | null;
+    const header = document.querySelector(".app-header") as HTMLElement | null;
+    // 휴대폰은 머리가 따라오지 않고 탭 줄이 위에 붙는다 — 그 높이만큼 띄운다
+    const lead = tabs ? tabs.offsetHeight : header?.offsetHeight ?? 0;
+    const top = target.getBoundingClientRect().top + window.scrollY - lead - 12;
+    window.scrollTo({ top, behavior: "smooth" });
+  }));
 }
+
+/** 일 화면의 구역으로 가 달라는 알림 — `detail` 은 구역 id(detail-entries · detail-overview · detail-people · detail-files · detail-reports) */
+export const DETAIL_SECTION_EVENT = "detail-section";
 
 /** 383 — 일지 본문을 "본문" 과 끝의 메모 · 답 덩어리로 나눈다. 메모 줄이 본문 중간에 섞여 있으면 나누지 않는다(그대로 그림) */
 export type MemoMark = { kind: "memo" | "answer"; date: string; by: string; text: string; index: number };

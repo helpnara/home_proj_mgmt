@@ -3567,3 +3567,42 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .pw-rules li.ok { color: var(--success-600); }
 .pw-rules li.no { color: var(--warn); }
 .password-edit .pw-rules { margin-top: var(--sp-3); }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 47 — 휴대폰의 일 화면: 요약 카드 + 탭(진행일지 · 개요 · 담당 · 첨부 · 정리)
+   개요 · 담당과 역할 · 첨부 · 정리이력을 다 지나야 진행일지가 나오던 것(화면 2.6장 아래)을, 요약 바로 밑에서 시작하게.
+   넓은 화면은 탭 줄을 그리지 않고(`data-tab` 도 없다) 두 단 그대로다.
+   ═════════════════════════════════════════════════════════════════════════════ */
+.facts-overview { display: none; }
+@media (max-width: 720px) {
+  /* 요약 카드 — 탭이 대신하는 것을 뺀다 */
+  .detail-header .facts-head, .detail-header .meta-updated, .summary-bar .sb-tabbed { display: none; }
+  .facts-overview { display: flex; margin: 0 0 var(--sp-5); }
+  .summary-bar { gap: var(--sp-5) var(--sp-10); margin-top: var(--sp-5); padding-top: var(--sp-5); }
+  .summary-bar:not(:has(> div:not(.sb-tabbed))) { display: none; }
+  .detail-header .detail-actions { flex-wrap: nowrap; gap: var(--sp-3); }
+  .detail-excerpt {
+    display: block; width: 100%; height: auto; min-height: 0; margin: var(--sp-3) 0 0; padding: 0; border: 0; background: none; text-align: left;
+    font: inherit; font-size: var(--fs-sm); font-weight: 400; line-height: 1.5; color: var(--text); white-space: normal;
+  }
+  .detail-excerpt > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .detail-excerpt:is(:hover, :focus-visible) { background: none; color: var(--accent-strong); }
+
+  /* 탭 줄 — 굴려도 위에 붙어 따라온다. 다섯 칸이 한 줄에 서게 고르게 나눈다 */
+  .detail-tabs {
+    position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--sp-7)) var(--sp-6); padding: 0 var(--sp-7);
+    background: var(--bg); gap: 0; overflow-x: auto;
+  }
+  .detail-tabs .view-tab { flex: 1 0 auto; padding-left: var(--sp-4); padding-right: var(--sp-4); text-align: center; }
+  .tab-count { font-size: var(--fs-xs); font-weight: 400; color: var(--muted-strong); font-variant-numeric: tabular-nums; }
+
+  /* 고른 탭의 구역만 — 진행일지는 오른쪽 단의 정리 카드를 뺀 나머지 전부 */
+  .project-detail[data-tab="entries"] .detail-left,
+  .project-detail[data-tab="entries"] #detail-reports,
+  .project-detail[data-tab="reports"] .detail-left,
+  .project-detail[data-tab="reports"] .detail-right > :not(#detail-reports),
+  .project-detail:is([data-tab="overview"], [data-tab="people"], [data-tab="files"]) .detail-right,
+  .project-detail[data-tab="overview"] .detail-left > :not(#detail-overview),
+  .project-detail[data-tab="people"] .detail-left > :not(#detail-people),
+  .project-detail[data-tab="files"] .detail-left > :not(#detail-files) { display: none; }
+}

@@ -4,7 +4,7 @@ import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { MineTag } from "../mine";
 import { formatBytes } from "../upload";
-import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, repeatLabel, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -16,14 +16,39 @@ import CarriedTasks from "./CarriedTasks";
 import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { YearFixNote } from "./ProjectYearFixNote";
 import { jumpTo, stageYears } from "./ProjectDetailParts";
+import ProjectFacts from "./ProjectFacts";
+import PopMenu from "./PopMenu";
+import { usePhone } from "../phone";
 
 import type { DetailView } from "./ProjectDetailState";
 
 /** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectHeaderCards({ v }: { v: DetailView }) {
   const {
-    meta, onMetaChange, back, changed, project, change, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, editingProject, setEditingProject, setRetroFor, setJustCompleted, overviewRef, cloneDraft, setCloneDraft, switchReport, openTasks, showTasks, setShowTasks, onlyUnreported, setOnlyUnreported, load, due, sinceLastReport,
+    meta, onMetaChange, back, changed, project, change, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, editingProject, setEditingProject, setRetroFor, setJustCompleted, cloneDraft, setCloneDraft, switchReport, openTasks, showTasks, setShowTasks, onlyUnreported, setOnlyUnreported, load, due, sinceLastReport,
   } = v;
+
+  const phone = usePhone();
+  // 가정용 TODO 47 — 휴대폰의 요약 카드에 "왜 하나" 한두 줄(개요의 첫 글줄). 서식 그대로면(아직 작성 전) 세우지 않는다
+  const excerpt = project.overview_blank ? "" : overviewExcerpt(project.body);
+  const cloneStart = async () => {
+    if (cloneDraft) {
+      setCloneDraft(null);
+      return;
+    }
+    // 실패는 알림으로 — 불러오기 오류(error)에 넣으면 화면 전체가 "일을 불러오지 못했습니다" 가 됐다 (TODO 209 ①)
+    try {
+      setCloneDraft(await api.cloneDraft(project.id));
+    } catch (err) {
+      notifyError((err as Error).message);
+    }
+  };
+  const removeProject = async () => {
+    if (!window.confirm("이 일을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
+    if (!(await attempt(() => api.archiveProject(project.id)))) return;
+    // 보관한 일은 사라진다. 온 곳이 목록 성격이면 그리로 돌려보낸다.
+    window.location.hash = backTarget(back).href;
+  };
 
   return (
     <>
@@ -75,42 +100,19 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                   ))}
                 </span>
               )}
-              <span>최근 업데이트 {formatDate(project.updated_at)}</span>
+              <span className="meta-updated">최근 업데이트 {formatDate(project.updated_at)}</span>
             </div>
+            {/* 가정용 TODO 47 — 휴대폰: 개요의 첫 글줄 두 줄까지. 누르면 [개요] 탭 */}
+            {phone && excerpt && (
+              <button type="button" className="detail-excerpt" data-testid="detail-excerpt" onClick={() => jumpTo("detail-overview")} title="개요 보기">
+                <span>{excerpt}</span>
+              </button>
+            )}
             {/* 가정용 TODO 19 — 필요 역량 한 줄은 뺐다(칸이 없으니 고칠 수도 없다) */}
             {/* 가정용 TODO 35 U3 — 분류 넷(성격 · 분류 · 하는 방법 · 돈 구분)과 지난 번 · 다음 번을 **한 줄 요약**으로.
                 전에는 회색 덩이 넷이 상태 딱지 곁에 서고, 성격("반기별 반복")이 아래 줄에 한 번 더 나왔다.
                 값을 누르면 같은 분류의 일만 걸러 본다 (TODO 136). */}
-            {(() => {
-              const facts = meta.classifications.filter((info) => project[info.key]);
-              const hasNature = facts.some((info) => info.key === "nature");
-              const repeatText = !hasNature && project.repeat ? repeatLabel(project.repeat) : "";
-              if (!facts.length && !repeatText && !project.repeat_from && !project.repeat_next) return null;
-              return (
-                <div className="meta-line facts-line" data-testid="repeat-line">
-                  {facts.map((info) => (
-                    <span key={info.key} className="fact">
-                      <span className="fact-label">{info.label}</span>{" "}
-                      <a href={listLink({ [info.key]: project[info.key] as string, year: "all" })}
-                         title={`같은 ${info.label}의 일 보기`}>{project[info.key]}</a>
-                    </span>
-                  ))}
-                  {repeatText && <span className="fact"><span className="fact-label">성격</span> {repeatText}</span>}
-                  {project.repeat_from && (
-                    <span className="fact">
-                      <span className="fact-label">지난 번</span>{" "}
-                      <a href={projectLink(project.repeat_from)}>{project.repeat_from}</a>
-                    </span>
-                  )}
-                  {project.repeat_next && (
-                    <span className="fact">
-                      <span className="fact-label">다음 번</span>{" "}
-                      <a href={projectLink(project.repeat_next)}>{project.repeat_next}</a>
-                    </span>
-                  )}
-                </div>
-              );
-            })()}
+            <ProjectFacts project={project} meta={meta} />
             {/* 다년도 일의 줄기 (TODO 172) — 이어진 일을 단계별로. 한 단계에 여럿일 수 있다 */}
             {/* 함께하는 곳 (TODO 92). 누르면 그 곳·사람과 함께 하는 일만 걸러 본다 —
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
@@ -166,40 +168,38 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               {editingProject ? "닫기" : "정보 수정"}
             </button>
             {/* 끝난 일의 이어지는 일 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다.
-                누르면 **미리 채운 새 일 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173). */}
-            <button data-write data-owner-only
-              className={cloneDraft ? "ghost on" : "ghost"}
-              title="이 일의 개요·담당자·태그를 가져와 새 일 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
-              onClick={async () => {
-                if (cloneDraft) {
-                  setCloneDraft(null);
-                  return;
-                }
-                // 실패는 알림으로 — 불러오기 오류(error)에 넣으면 화면 전체가 "일을 불러오지 못했습니다" 가 됐다 (TODO 209 ①)
-                try {
-                  setCloneDraft(await api.cloneDraft(project.id));
-                } catch (err) {
-                  notifyError((err as Error).message);
-                }
-              }}
-            >
-              이 일로 새 일
-            </button>
-            <button
-              className="ghost danger"
-              data-owner-only
-              data-lead-only
-              title="일을 삭제 보관함으로 옮깁니다 — 대표 · 관리자만"
-              onClick={async () => {
-                if (!window.confirm("이 일을 삭제 보관함으로 옮길까요?\n\n설정 → [보관과 백업] → 삭제 보관함에서 되돌릴 수 있습니다.")) return;
-                if (!(await attempt(() => api.archiveProject(project.id)))) return;
-                // 보관한 일은 사라진다. 온 곳이 목록 성격이면 그리로 돌려보낸다.
-                window.location.hash = backTarget(back).href;
-              }}
-            >
-              {/* 이름은 **삭제** — 기록·접수·첨부의 삭제와 같은 말. 모두 보관함으로 옮길 뿐이다 (TODO 147) */}
-              삭제
-            </button>
+                누르면 **미리 채운 새 일 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173).
+                가정용 TODO 47 — 휴대폰은 덜 쓰는 둘(이 일로 새 일 · 삭제)을 [⋯] 에 넣어 단추 줄을 한 줄로 */}
+            {phone ? (
+              <PopMenu label="⋯" title="더 보기 — 이 일로 새 일 · 삭제" buttonClass="ghost detail-more" testid="detail-more">
+                <button type="button" data-write data-owner-only className="pop-item" onClick={() => void cloneStart()}>
+                  {cloneDraft ? "새 일 칸 닫기" : "이 일로 새 일"}
+                </button>
+                <button type="button" className="pop-item danger" data-owner-only data-lead-only onClick={() => void removeProject()}>
+                  삭제
+                </button>
+              </PopMenu>
+            ) : (
+              <>
+                <button data-write data-owner-only
+                  className={cloneDraft ? "ghost on" : "ghost"}
+                  title="이 일의 개요·담당자·태그를 가져와 새 일 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
+                  onClick={() => void cloneStart()}
+                >
+                  이 일로 새 일
+                </button>
+                <button
+                  className="ghost danger"
+                  data-owner-only
+                  data-lead-only
+                  title="일을 삭제 보관함으로 옮깁니다 — 대표 · 관리자만"
+                  onClick={() => void removeProject()}
+                >
+                  {/* 이름은 **삭제** — 기록·접수·첨부의 삭제와 같은 말. 모두 보관함으로 옮길 뿐이다 (TODO 147) */}
+                  삭제
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -343,11 +343,11 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               </dd>
             </div>
           )}
-          <div>
+          <div className="sb-tabbed">
             <dt>진행일지</dt>
             <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-entries")} title="진행일지로 내려가기">{project.entry_count}건</button></dd>
           </div>
-          <div>
+          <div className={(project.unreported_entries ?? 0) > 0 ? undefined : "sb-tabbed"}>
             <dt>정리 전</dt>
             <dd className={(project.unreported_entries ?? 0) > 0 ? "accent" : undefined}>
               {(project.unreported_entries ?? 0) > 0 ? (
@@ -363,11 +363,11 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               )}
             </dd>
           </div>
-          <div>
+          <div className="sb-tabbed">
             <dt>정리이력</dt>
             <dd><button type="button" className="linkish" onClick={() => jumpTo("detail-reports")} title="정리이력으로 내려가기">{project.report_count ?? 0}건</button></dd>
           </div>
-          <div>
+          <div className="sb-tabbed">
             <dt>마지막 정리</dt>
             <dd>
               {project.last_reported_at ? (
@@ -380,7 +380,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               )}
             </dd>
           </div>
-          <div>
+          <div className={project.effect_expected == null && project.effect_verified == null && !project.outcome ? "sb-tabbed" : undefined}>
             <dt>예산 <span className="muted">{EFFECT_UNIT}</span></dt>
             <dd>
               {(() => {
@@ -441,7 +441,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
               )}
             </dd>
           </div>
-          <div>
+          <div className="sb-tabbed">
             <dt>첨부</dt>
             <dd>
               <button type="button" className="linkish" onClick={() => jumpTo("detail-files")} title="첨부 자료로 내려가기">{project.attachment_count ?? 0}건</button>
@@ -457,7 +457,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 {task.entry_id ? (
                   <a href={projectLink(project.id, { entry: String(task.entry_id) })} title={`${task.entry_title} — 그 일지로`}>☐ {task.text}</a>
                 ) : (
-                  <button type="button" className="linkish" onClick={() => overviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>☐ {task.text}</button>
+                  <button type="button" className="linkish" onClick={() => jumpTo("detail-overview")}>☐ {task.text}</button>
                 )}
               </li>
             ))}
@@ -525,4 +525,18 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
       )}
     </>
   );
+}
+
+/** 가정용 TODO 47 — 개요(마크다운)의 첫 글줄. 제목 줄 · 빈 줄 · 주석은 건너뛰고, 줄 머리의 목록 표시와 굵게 표시는 걷어 낸다 */
+function overviewExcerpt(body: string | null | undefined): string {
+  const out: string[] = [];
+  for (const raw of (body ?? "").replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || line.startsWith("|") || line.startsWith("```") || /^[-*_]{3,}$/.test(line)) continue;
+    const text = line.replace(/^>\s?/, "").replace(/^[-*+]\s+(\[[ xX]\]\s+)?/, "").replace(/^\d+[.)]\s+/, "").replace(/[*_`]{1,3}/g, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+    if (!text) continue;
+    out.push(text);
+    if (out.join(" ").length > 120 || out.length >= 3) break;
+  }
+  return out.join(" · ");
 }

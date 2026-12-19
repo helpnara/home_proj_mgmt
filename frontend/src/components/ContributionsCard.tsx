@@ -96,7 +96,7 @@ export default function ContributionsCard({
     || (me.role === "family" && me.projects.includes(project.id));   // 가정용 TODO 38 — 구성원은 담당인 일이면
 
   return (
-    <div className="card contributions-card" ref={card} data-contributions>
+    <div className="card contributions-card" id="detail-people" ref={card} data-contributions>
       <div className="card-head">
         <h2><TitleIcon icon={Users} />담당과 역할</h2>
       </div>

@@ -19,6 +19,8 @@ import PreviewToggle from "./PreviewToggle";
 import { UploadMeter } from "./RunningLine";
 import { MarkdownBody } from "./ProjectDetailParts";
 
+import ProjectFacts from "./ProjectFacts";
+
 import type { DetailView } from "./ProjectDetailState";
 
 /** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
@@ -31,7 +33,8 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
     <>
 
       <div
-        className="card"
+        className="card overview-card"
+        id="detail-overview"
         ref={overviewRef}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
@@ -107,6 +110,8 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
             </button>
           </div>
         </div>
+        {/* 가정용 TODO 47 — 휴대폰은 분류 한 줄(성격 · 분류 · 하는 방법 · 돈 구분)이 머리 카드 대신 여기 선다. 넓은 화면에서는 CSS 가 숨긴다 */}
+        <ProjectFacts project={project} meta={meta} where="overview" />
         {editGate.noticeFor(overviewKey)}
         <UploadMeter meter={overviewMeter.meter} />
         {showOverviewVersions && (

@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import { usePhone } from "../phone";
+import { DETAIL_SECTION_EVENT } from "./ProjectDetailParts";
+import ViewTabs from "./ViewTabs";
 import { backTarget } from "../nav";
 import { attempt } from "../notify";
 
@@ -13,9 +17,42 @@ import ProjectTimeline from "./ProjectTimeline";
 /**
  * 일 화면 (381 — 본체를 나눴다: 상태 · 동작은 `ProjectDetailState`, 화면은 머리 · 개요 · 정리 · 첨부 · 진행일지 조각).
  */
+type DetailTab = "entries" | "overview" | "people" | "files" | "reports";
+/** 구역 id → 탭 (머리의 숫자 · 남은 할 일 · 요약 한 줄이 `jumpTo` 로 보낸다) */
+const TAB_OF: Record<string, DetailTab> = {
+  "detail-entries": "entries", "detail-overview": "overview", "detail-people": "people", "detail-files": "files", "detail-reports": "reports",
+};
+
 export default function ProjectDetail(props: Props) {
   const d = useProjectDetail(props);
   const { error, back, projectId, load, project } = d;
+  // 가정용 TODO 47 — 휴대폰의 일 화면은 요약 카드 + 탭. 처음에는 진행일지(가장 자주 보는 것), 나머지는 탭 한 번.
+  // 넓은 화면에는 탭 줄을 그리지 않고 CSS 도 손대지 않는다(두 단 그대로)
+  const phone = usePhone();
+  const [tab, setTab] = useState<DetailTab>("entries");
+  // 다른 일로 가면 처음 탭으로 — 받은 주소가 가리키는 곳이 있으면 그리로
+  useEffect(() => {
+    const what = props.changed?.what ?? "";
+    setTab(props.openReportId != null ? "reports"
+      : props.openDraft === "overview" ? "overview"
+      : props.changed && !props.changed.entry ? (what.startsWith("역할") || what.startsWith("돌아보기") ? "people" : what.startsWith("첨부") ? "files" : "overview")
+      : "entries");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+  // 화면 안에서 열리는 것을 따라간다 — 정리를 열면 [정리], 돌아보기 양식이 열리면 [담당], 개요를 고치면 [개요], 일지를 쓰면 [진행일지]
+  useEffect(() => { if (d.openReport !== null) setTab("reports"); }, [d.openReport]);
+  useEffect(() => { if (d.retroFor) setTab("people"); }, [d.retroFor]);
+  useEffect(() => { if (d.editingOverview) setTab("overview"); }, [d.editingOverview]);
+  useEffect(() => { if (d.creatingEntry || d.editingEntryId !== null) setTab("entries"); }, [d.creatingEntry, d.editingEntryId]);
+  useEffect(() => { if (props.openEntryId != null) setTab("entries"); }, [props.openEntryId]);
+  useEffect(() => {
+    const onSection = (event: Event) => {
+      const next = TAB_OF[(event as CustomEvent<string>).detail];
+      if (next) setTab(next);
+    };
+    window.addEventListener(DETAIL_SECTION_EVENT, onSection);
+    return () => window.removeEventListener(DETAIL_SECTION_EVENT, onSection);
+  }, []);
   if (error) {
     // 일 번호를 일괄로 바꾸면 예전 주소(즐겨찾기·열어 둔 탭)가 없는 일을 가리킨다.
     // 빈 오류만 띄우면 사용자는 자료가 사라진 줄 안다. 무슨 일이 있었는지 알려 준다.
@@ -72,7 +109,7 @@ export default function ProjectDetail(props: Props) {
   const v = deriveView(d, project);
   const { editingSide } = v;
   return (
-    <section className="project-detail">
+    <section className="project-detail" data-tab={phone ? tab : undefined}>
       {/* 온 곳이 주소에 실려 있으면 그리로, 없으면 지금까지처럼 우리집일로. */}
       <a className="back" href={backTarget(back).href}>
         ← {backTarget(back).label}
@@ -80,6 +117,21 @@ export default function ProjectDetail(props: Props) {
 
       <ProjectHeaderCards v={v} />
 
+      {phone && (
+        <ViewTabs
+          label="일의 구역"
+          className="detail-tabs"
+          value={tab}
+          onChange={(key) => setTab(key as DetailTab)}
+          tabs={[
+            { key: "entries", label: <>진행일지 <span className="tab-count">{project.entry_count}</span></> },
+            { key: "overview", label: "개요" },
+            { key: "people", label: <>담당 <span className="tab-count">{(project.contributions ?? []).length || project.owners.length}</span></> },
+            { key: "files", label: <>첨부 <span className="tab-count">{project.attachment_count ?? 0}</span></> },
+            { key: "reports", label: <>정리 <span className="tab-count">{project.report_count ?? 0}</span></> },
+          ]}
+        />
+      )}
 
       <div className={`detail-columns${editingSide ? ` editing editing-${editingSide}` : ""}`}>
       <div className="detail-left">
