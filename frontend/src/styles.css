@@ -3693,3 +3693,8 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 
 /* ── 가정용 TODO 50 — 받은 파일 창(홈 화면 앱) ─────────────────────────────── */
 .save-file-name { margin: var(--sp-4) 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+
+/* ── 가정용 TODO 51 — 휴대폰의 우리집일 카드: 빈 칸(속성 · 담당 · 마감이 없는 일)은 `-` 대신 통째로 뺀다 ── */
+@media (max-width: 720px) {
+  .project-table > tbody > tr > td[data-empty] { display: none; }
+}

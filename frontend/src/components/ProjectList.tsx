@@ -668,7 +668,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                   {/* 연도를 고르면 그 해의 상태 — 숫자 · 거르기와 같은 기준 (TODO 184) */}
                   <YearStatusBadge project={project} meta={meta} year={filters.year === ALL_YEARS ? undefined : filters.year} />
                 </td>
-                <td className="one-line" data-col="type">
+                {/* 가정용 TODO 51 — 빈 칸에는 `data-empty` 를 단다: 표에서는 `-` 로 자리를 지키지만, 휴대폰 카드에서는 그 칸을 통째로 뺀다
+                    (전에는 속성이 없는 일의 카드에 `-` 하나가 딱지처럼 떠 있고 "담당 -" · "마감 -" 이 줄을 차지했다) */}
+                <td className="one-line" data-col="type" data-empty={project.type || project.no_effect ? undefined : ""}>
                   {/* 속성이 없으면 표의 빈 값 `-` (158) — 딱지 부품의 `—` 는 표 밖의 규칙이다 (TODO 169) */}
                   {project.type ? <TypeBadge type={project.type} meta={meta} /> : <span className="muted">{DASH}</span>}
                   {/* 금액으로 재지 않는 일 (TODO 125) */}
@@ -682,7 +684,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                 {col("nature") && <td data-col="nature" className={project.nature ? "one-line" : "one-line muted"}>{project.nature || DASH}</td>}
                 {/* 그룹은 말줄임 없이 끝까지 — 중요한 정보라 바로 보여야 한다 (TODO 160 결정) */}
                 {col("group") && <td className="one-line" data-col="group">{project.group || DASH}</td>}
-                {col("owners") && <td className="owners col-owners" data-col="owners">
+                {col("owners") && <td className="owners col-owners" data-col="owners" data-empty={project.owners.length > 0 ? undefined : ""}>
                   {project.owners.length > 0
                     ? project.owners.map((name, i) => (
                         // 쉼표 **뒤의 빈칸은 이름 밖에** — 줄은 이름 사이에서만 바뀐다 (TODO 160)
@@ -709,7 +711,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                       ))
                     : <span className="muted">{DASH}</span>}
                 </td>}
-                {col("due") && <td className="one-line" data-col="due">
+                {col("due") && <td className="one-line" data-col="due" data-empty={project.due_date || due ? undefined : ""}>
                   {/* 끝난 일은 남은 날짜 없이 마감일만 보여 준다. 남은 날과 날짜는 한 줄에 나란히 (TODO 160) */}
                   {due && <span className={`due due-${due.tone}`}>{due.text}</span>}
                   <span className="due-date" title={project.due_date ?? undefined}>{project.due_date ? formatDate(project.due_date) : DASH}</span>

@@ -47,6 +47,8 @@ const draft = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { repo
 if (draft && draft.id) await call("POST", `/api/reports/${draft.id}/freeze`);
 await call("POST", `/api/projects/${ids[1]}/reports/draft`, { report_date: "2026-11-10", audience: "가족회의" });
 
+// 가정용 TODO 51 — 속성 · 담당 · 마감이 모두 빈 일(휴대폰 카드에 `-` 가 뜨면 안 된다)
+const bare = await call("POST", "/api/projects", { title: "빈 칸 많은 일", status: "in_progress", type: "" });
 // 가정용 TODO 46 — 로드맵에 줄기가 하나 서게: 앞선 일로 이은 다음 단계
 const next = await call("POST", "/api/projects", { title: "집안일 1 — 다음 해", status: "planned", owners: [names[0]], start_date: "2027-01-01", due_date: "2027-06-30", predecessors: [ids[0]] });
 
@@ -138,6 +140,13 @@ try {
   ok(await page.locator(".project-table > thead").isHidden(), "우리집일 카드에는 표 머리줄이 없다");
   ok(await page.locator("[data-testid=cols-toggle]").count() === 0 || await page.locator("[data-testid=cols-toggle]").isHidden(), "칸 고르기는 휴대폰에서 숨는다");
   await check("projects");
+  // 가정용 TODO 51 — 빈 칸은 카드에서 통째로 빠진다: 속성 · 담당 · 마감이 없는 일의 카드에 `-` 가 없다
+  const bareRow = page.locator(".project-table > tbody > tr", { hasText: "빈 칸 많은 일" });
+  ok(await bareRow.count() === 1, "빈 칸 많은 일이 목록에 있다", bare && bare.id ? bare.id : JSON.stringify(bare).slice(0, 80));
+  const bareShown = await bareRow.locator("td").evaluateAll((cells) => cells.filter((td) => getComputedStyle(td).display !== "none").map((td) => (td.getAttribute("data-col") || "title") + ":" + td.innerText.trim().replace(/\s+/g, " ")));
+  ok(bareShown.every((text) => !/:-$|: -$| -$/.test(text)) && !bareShown.some((text) => text.startsWith("owners:") || text.startsWith("due:") || text.startsWith("type:")), "빈 칸(속성 · 담당 · 마감)은 카드에 서지 않는다", JSON.stringify(bareShown));
+  const fullRow = page.locator(".project-table > tbody > tr", { hasText: "집안일 2" }).first();
+  ok(await fullRow.locator("td[data-col=owners]").isVisible() && await fullRow.locator("td[data-col=due]").isVisible(), "값이 있는 칸은 그대로 보인다");
   await page.locator(".view-switch button", { hasText: "보드" }).click();
   await check("board");
   await page.locator(".view-switch button", { hasText: "표" }).click();
@@ -290,6 +299,8 @@ try {
   await desk.goto(`${BASE}/#/projects`);
   await desk.locator(".project-table > tbody > tr").first().waitFor({ timeout: 10000 });
   ok(await desk.locator(".project-table > tbody > tr").first().evaluate((el) => getComputedStyle(el).display) === "table-row", "PC — 우리집일은 표 그대로");
+  const deskBare = desk.locator(".project-table > tbody > tr", { hasText: "빈 칸 많은 일" });
+  ok((await deskBare.locator("td[data-col=type]").innerText()).trim() === "-" && await deskBare.locator("td[data-col=type]").isVisible(), "PC — 표의 빈 칸은 `-` 로 자리를 지킨다");
   await wide.close();
   ok(pageErrors.length === 0, "화면 오류가 없다", pageErrors.slice(0, 3).join(" | "));
 } catch (error) {
