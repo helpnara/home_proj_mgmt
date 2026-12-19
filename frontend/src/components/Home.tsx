@@ -4,11 +4,11 @@ import SortHeader from "./SortHeader";
 import { useLocalSort } from "../localSort";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ChartColumn, Compass, FolderTree, Layers, ListChecks, Tags, TrendingUp, Users } from "lucide-react";
+import { ChartColumn, Compass, FolderTree, House, Layers, Tags, TrendingUp, Users } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
-import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, StatusInfo } from "../types";
+import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, MyWork, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
 import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest } from "../util";
 import LoadError from "./LoadError";
@@ -19,7 +19,7 @@ import ProblemsBanner from "./ProblemsBanner";
 import { isLeader } from "../people";
 import ViewTabs from "./ViewTabs";
 import Explain from "./Explain";
-import MyWorkCard from "./MyWorkCard";
+import MyWorkCard, { turnsOf } from "./MyWorkCard";
 import { changeLinkParams, loadSeen, saveSeen } from "./EditChanges";
 import { canServerCare, getMe, isManager, isMember } from "../me";
 import { isReadonly } from "../readonly";
@@ -394,6 +394,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   });
   // 회고를 적을 일 — 내 것, 끝난 지 1년 안 (TODO 237 A3). 구성원 PC 에서도 본다(그 사람 것)
   const [retroDue, setRetroDue] = useState<RetroDue["items"]>([]);
+  // 가정용 TODO 43 — 내 차례(이름으로 로그인한 가족). 가족 카드에서 같은 줄을 빼려고 홈이 읽어 카드에 넘긴다
+  const showMine = isMember() || (Boolean(getMe().login) && getMe().role !== "viewer");
+  const [mine, setMine] = useState<MyWork | null>(null);
+  const [mineError, setMineError] = useState<string | null>(null);
+  useEffect(() => {
+    if (showMine) api.myWork().then(setMine).catch((err: Error) => setMineError(err.message));
+  }, [showMine]);
   // [할 일] 목록 펼침 (TODO 249 ④) — 목록마다 따로
   const [openLists, setOpenLists] = useState<Record<string, boolean>>({});
   // 가정용 TODO 36 — 인쇄할 때는 접어 둔 "나머지 N건"까지 다 찍는다
@@ -526,19 +533,33 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   // 0 인 숫자 칸은 흐리게 — 자리는 그대로 둔다(위치로 기억하므로, TODO 232 B)
   const statClass = (count: number, alert = "") => ["home-stat go", count ? alert : "zero-stat"].filter(Boolean).join(" ");
 
-  // ── [할 일] 탭 — 매일 여는 이유 (TODO 232 ①) ─────────────────────────────
   const scheduleSide = teamEdits.length > 0;
-  const reportSide = retroDue.length > 0 || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || (week.feedback_open?.total ?? 0) > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || (week.upcoming?.total ?? 0) > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
-  const todo = (
-    <div className="card home-week">
-      <IconTitle icon={ListChecks}>
-        이번 주 할 일
+  // 가정용 TODO 43 — 내 차례에 이미 선 줄(내 마감 임박 · 내가 받은 부탁 · 내 돌아보기)은 가족 카드에서 뺀다. 같은 일이 두 카드에 나오지 않게
+  const turns = mine ? turnsOf(mine) : [];
+  const myDue = new Set(turns.filter((item) => item.kind === "due").map((item) => item.ref));
+  const myAsk = new Set(turns.filter((item) => item.kind === "ask").map((item) => item.ref));
+  const upcomingAll = week.upcoming?.items ?? [];
+  const upcoming = upcomingAll.filter((item) => !(item.kind === "due" && myDue.has(item.id)));
+  const upcomingCut = upcomingAll.length - upcoming.length;
+  const upcomingTotal = Math.max(0, (week.upcoming?.total ?? 0) - upcomingCut);
+  const feedbackAll = week.feedback_open?.items ?? [];
+  const feedback = feedbackAll.filter((item) => !myAsk.has(String(item.id)));
+  const feedbackCut = feedbackAll.length - feedback.length;
+  const feedbackTotal = Math.max(0, (week.feedback_open?.total ?? 0) - feedbackCut);
+  const retroBox = !showMine && retroDue.length > 0;
+  const reportSide = retroBox || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || feedbackTotal > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || upcomingTotal > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
+  // ── [현황] 탭 — 매일 여는 이유 (TODO 232 ① · 가정용 TODO 43) ─────────────────
+  // 가정용 TODO 43 — 맨 위 한 줄: 우리 집 지금. 숫자는 가족 전체이고 누르면 그 목록으로 간다
+  const now = (
+    <div className="card home-now" data-testid="home-now">
+      <IconTitle icon={House}>
+        우리 집 지금
         <span className="hint"> · 정리 예정일 {formatDate(week.report_date, true)}</span>
       </IconTitle>
       <div className="home-week-row">
-        <a className={statClass(week.candidates)} href={screenLink("reports")}>
-          <span className="home-stat-label">함께 돌아볼 일</span>
-          <strong>{week.candidates}건</strong>
+        <a className={statClass(team.in_progress)} href={listLink({ status: "in_progress", year: yearParam })}>
+          <span className="home-stat-label">진행 중인 일</span>
+          <strong>{team.in_progress}건</strong>
         </a>
         <a className={statClass(week.overdue, "danger")} href={listLink({ due: "overdue", year: yearParam })}>
           <span className="home-stat-label">날짜가 지난 일</span>
@@ -547,6 +568,10 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         <a className={statClass(week.due_soon, "warn")} href={listLink({ due: "7", year: yearParam })}>
           <span className="home-stat-label">곧 다가오는 일 (7일)</span>
           <strong>{week.due_soon}건</strong>
+        </a>
+        <a className={statClass(week.candidates)} href={screenLink("reports")}>
+          <span className="home-stat-label">함께 돌아볼 일</span>
+          <strong>{week.candidates}건</strong>
         </a>
         {/* 쓰다 만 정리 (TODO 101). 배너는 정리하는 날에만 뜨므로, 지난주에 쓰다 만
             것은 다음 정리일까지 아무 데도 보이지 않았다. 여기서 계속 들고 있는다. */}
@@ -559,6 +584,17 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <strong>{week.drafts}건</strong>
         </a>
       </div>
+    </div>
+  );
+  const todo = (
+    <div className="card home-week">
+      <IconTitle icon={Users}>
+        우리 가족 소식
+        <span className="hint"> · 가족이 올린 것과 함께 살펴볼 것</span>
+      </IconTitle>
+      {!scheduleSide && !reportSide && (
+        <p className="muted home-week-empty" data-testid="home-week-empty">새 소식도, 따로 살펴볼 것도 없습니다 — 평온한 한 주입니다.</p>
+      )}
 
       {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 정리 · 일 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
       <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
@@ -718,7 +754,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {reportSide && <div className={scheduleSide ? "home-week-col" : "home-week-col flow"}>
       <h3 className="wk-col-title">살펴볼 것</h3>
       {/* 회고를 적을 일 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
-      {retroDue.length > 0 && (
+      {retroBox && (
         <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
             <b>돌아보기를 적을 일 {retroDue.length}건</b> 내가 담당한 끝난 일(1년 안)에서 돌아보기(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 일의 양식이 열립니다.
@@ -903,14 +939,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         </section>
       )}
       {/* 가정용 TODO 20 — 다가오는 일: 30일 안에 마감 · 시작하는 일(되풀이 일의 다음 번이 여기서 미리 보인다) */}
-      {(week.upcoming?.total ?? 0) > 0 && (
+      {upcomingTotal > 0 && (
         <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>다가오는 일 {week.upcoming!.total}건</b> 앞으로 {week.upcoming!.days}일 안에 마감이거나 시작하는 일입니다
-            {week.upcoming!.week > 0 && <> — 그중 <b>7일 안 {week.upcoming!.week}건</b></>}.
+            <b>다가오는 일 {upcomingTotal}건</b> 앞으로 {week.upcoming!.days}일 안에 마감이거나 시작하는 일입니다
+            {week.upcoming!.week - upcomingCut > 0 && <> — 그중 <b>7일 안 {week.upcoming!.week - upcomingCut}건</b></>}
+            {upcomingCut > 0 && <> (내 차례에 올린 {upcomingCut}건은 빼고)</>}.
           </p>
           <ul className="home-stale home-upcoming" data-testid="home-upcoming">
-            {lines("upcoming", week.upcoming!.items).map((item) => (
+            {lines("upcoming", upcoming).map((item) => (
               <li key={`${item.kind}-${item.id}`} className={item.days <= 7 ? "soon" : undefined}>
                 <span className={`due${item.days <= 7 ? " due-warn" : ""}`} title={item.date}>
                   {item.days === 0 ? "오늘" : `${item.days}일 뒤`}
@@ -923,7 +960,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </li>
             ))}
           </ul>
-          {more("upcoming", week.upcoming!.items.length)}
+          {more("upcoming", upcoming.length)}
         </section>
       )}
       {/* 가정용 TODO 13 — 예산을 거의 다 쓴 일(80% 넘음, 끝나지 않은 것) */}
@@ -942,14 +979,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         </section>
       )}
       {/* 334 — 답하지 않은 지시사항. 예전에는 정리 이력에서 [답하지 않은 지시만]을 켜야만 보였다 */}
-      {(week.feedback_open?.total ?? 0) > 0 && (
+      {feedbackTotal > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>답하지 않은 부탁 {week.feedback_open!.total}건</b> 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
+            <b>답하지 않은 부탁 {feedbackTotal}건</b>{feedbackCut > 0 && <> (내 차례에 올린 {feedbackCut}건은 빼고)</>} 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
             <a href={screenLink("history", { feedback: "open" })}>정리이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
-            {lines("feedback", week.feedback_open!.items).map((item) => (
+            {lines("feedback", feedback).map((item) => (
               <li key={item.id}>
                 <span className="due">{item.report_date}</span>
                 <a href={projectLink(item.project_id, { report: item.id })} title="그 정리 열기">{item.project_title}</a>
@@ -957,7 +994,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               </li>
             ))}
           </ul>
-          {more("feedback", week.feedback_open!.items.length)}
+          {more("feedback", feedback.length)}
         </section>
       )}
       {/* 떠난 담당자가 그대로 남아 있는 끝나지 않은 일 (TODO 122).
@@ -1551,7 +1588,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           {/* 가정용 TODO 35 D7 — 설명은 탭마다(전에는 [할 일]에서도 [가족 현황]의 설명이 보였다) */}
           <p className="hint page-desc">{tab === "status"
             ? "우리 집 한 해 — 그 해 우리 가족이 무엇을 했는지 봅니다. 숫자를 누르면 그 조건의 목록으로 갑니다."
-            : "오늘 살펴볼 것을 모았습니다. 숫자를 누르면 그 조건의 목록으로 갑니다."}</p>
+            : "우리 집이 지금 어떤지 한 장으로 봅니다. 숫자를 누르면 그 조건의 목록으로 갑니다."}</p>
         </div>
         {/* 가정용 TODO 35 U4 — 가장 잦은 일을 홈 맨 위에. [할 일] 탭에서만(가족 현황은 보는 화면이다) */}
         {tab !== "status" && !isReadonly() && <QuickWrite />}
@@ -1603,7 +1640,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
 
       {/* 가정용 TODO 36 — 종이에는 탭 · 고르기 상자 대신 "무엇을 찍은 것인지" 한 줄 */}
       <p className="print-only print-note" data-testid="print-note">
-        <b>{tab === "status" ? "가족 현황" : "할 일"}</b>
+        <b>{tab === "status" ? "한 해 통계" : "현황"}</b>
         {" · "}{year === ALL_YEARS ? "연도 전체" : `${year}년`}
         {tab === "status" && data.period ? ` · ${PERIODS.find(([key]) => key === data.period)?.[1] ?? ""}` : ""}
       </p>
@@ -1614,8 +1651,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "", label: "할 일", title: "이번 주 할 일 · 한동안 돌아보지 못한 일" },
-          { key: "status", label: "가족 현황", title: "가족 현황 · 연도별 추이 · 구성원별 · 속성별 · 그룹별 표" },
+          { key: "", label: "현황", title: "우리 집 지금 · 내 차례 · 우리 가족 소식" },
+          { key: "status", label: "한 해 통계", title: "그 해 가족 현황 · 연도별 추이 · 구성원별 · 속성별 · 그룹별 표" },
         ]}
       />
       {tab === "status" && data.period && (
@@ -1628,14 +1665,20 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         {/* 구성원 PC 의 [할 일] 은 내 할 일 (TODO 242) — 대표 PC 는 지금처럼 가족 중심 */}
         {/* 가정용 TODO 31 — 이름으로 로그인한 가족(관리자 · 구성원)은 내 할 일(내 진행 중인 일 · 답할 메모 · 남긴 한 줄)을 위에, 가족 할 일을 아래에.
             예전에는 기업용 팀원(member)에게만 내 할 일이 떠, 가족 로그인은 답할 메모를 볼 곳이 없었다 */}
-        {/* 가정용 TODO 43 — 내 할 일과 가족 할 일을 넓은 화면에서는 나란히(두 단). 줄마다 왼쪽 끝에 이름, 오른쪽 끝에 날짜가 떨어져 가운데가 비던 것을 줄인다.
-            혼자 서는 카드(구성원의 내 할 일 · 집 PC 의 가족 할 일)는 한 줄을 다 쓰고 안에서 두 단으로 나눈다 */}
-        {tab === "status" ? status : isMember() ? <MyWorkCard meta={meta} solo /> : getMe().login && getMe().role !== "viewer" ? (
-          <div className="home-todo-cols" data-testid="home-todo-cols">
-            <MyWorkCard meta={meta} />
-            {todo}
-          </div>
-        ) : todo}
+        {/* 가정용 TODO 43 — [현황]: 맨 위에 우리 집 지금(숫자 한 줄), 그 아래 내 차례 | 우리 가족 소식을 넓은 화면에서는 나란히.
+            예전에는 "○○ 님의 할 일" · "이번 주 할 일" 두 카드가 둘 다 일 이름 + 마감 목록이라 같은 일이 두 번 나왔다.
+            이름 없이 보는 사람(집 PC 의 관리자 · 보기만)에게는 내 차례가 없어 가족 카드가 한 줄을 다 쓴다 */}
+        {tab === "status" ? status : (
+          <>
+            {now}
+            {showMine ? (
+              <div className="home-todo-cols" data-testid="home-todo-cols">
+                <MyWorkCard meta={meta} work={mine} error={mineError} />
+                {todo}
+              </div>
+            ) : todo}
+          </>
+        )}
       </div>
     </section>
   );

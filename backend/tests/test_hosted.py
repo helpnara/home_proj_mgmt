@@ -288,6 +288,35 @@ def test_logout_everywhere(cloud):
     assert cloud().post("/api/auth/logout-all").status_code == 401
 
 
+def test_login_name_forgives_spaces_and_letter_case(cloud):
+    """가정용 TODO 42 — 손으로 적는 이름: 띄어쓰기 · 영문 대소문자만 다르면 같은 사람. 호칭 · 별명은 여전히 아니다."""
+    papa = _family(cloud)
+    assert papa.put("/api/people", json={"people": [
+        {"name": "아빠", "role": "admin"}, {"name": "엄마", "role": "member"}, {"name": "할머니", "role": "viewer"},
+        {"name": "Kim 서윤", "role": "member"}]}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "Kim 서윤", "password": "seoyun-jeju-55"}).status_code == 200
+    loose = cloud("203.0.113.31").post("/api/auth/login", json={"name": " kim서윤 ", "password": "seoyun-jeju-55"})
+    assert loose.status_code == 200 and loose.json()["name"] == "Kim 서윤"      # 답 · 쿠키는 목록의 이름
+    spaced = cloud("203.0.113.32")
+    assert spaced.post("/api/auth/login", json={"name": "엄 마", "password": "mom-busan-88"}).status_code == 200
+    assert spaced.get("/api/me").json()["name"] == "엄마"
+    # 비밀번호가 틀리면 그대로 401, 다른 이름(호칭)은 없는 사람
+    assert cloud("203.0.113.33").post("/api/auth/login", json={"name": "KIM서윤", "password": "wrong-pass-00"}).status_code == 401
+    assert cloud("203.0.113.34").post("/api/auth/login", json={"name": "어머니", "password": "mom-busan-88"}).status_code == 401
+
+
+def test_login_name_that_fits_two_people_fits_nobody(cloud):
+    """띄어쓰기만 다른 이름이 둘이면 글자 그대로 적은 사람만 들어온다 — 느슨한 맞춤으로 남의 계정을 건드리지 않는다."""
+    papa = _family(cloud)
+    assert papa.put("/api/people", json={"people": [
+        {"name": "아빠", "role": "admin"}, {"name": "김 민", "role": "member"}, {"name": "김민", "role": "member"}]}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "김 민", "password": "kim-one-1111"}).status_code == 200
+    assert papa.post("/api/people/password", json={"name": "김민", "password": "kim-two-2222"}).status_code == 200
+    assert cloud("203.0.113.41").post("/api/auth/login", json={"name": "김민", "password": "kim-two-2222"}).status_code == 200
+    assert cloud("203.0.113.42").post("/api/auth/login", json={"name": "김 민", "password": "kim-one-1111"}).status_code == 200
+    assert cloud("203.0.113.43").post("/api/auth/login", json={"name": "김  민", "password": "kim-one-1111"}).status_code == 401
+
+
 def test_account_lockout_follows_the_name_not_the_address(cloud):
     """주소를 바꿔 가며 한 사람의 비밀번호를 맞혀 보기 — 10번이면 그 이름은 10분 쉰다(다른 사람은 들어온다)."""
     _family(cloud)

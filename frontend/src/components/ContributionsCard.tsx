@@ -278,7 +278,7 @@ export function ContributionForm({
     >
       {justDone && (
         <p className="contrib-done-note">
-          일이 끝났습니다 — 기억이 생생할 때 <b>돌아보기</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [할 일]에 1년 동안 남습니다).
+          일이 끝났습니다 — 기억이 생생할 때 <b>돌아보기</b>(내가 한 일 · 결과)를 남겨 두세요. 비워 두고 닫아도 됩니다(홈 [현황]에 1년 동안 남습니다).
         </p>
       )}
       <div className="contrib-form-row">

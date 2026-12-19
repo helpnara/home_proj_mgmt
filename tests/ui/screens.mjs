@@ -2125,7 +2125,8 @@ async function main() {
     try {
       await go("#/");
       const card = page.locator(".home-week");
-      const tile = card.locator(".home-stat").filter({ hasText: "쓰고 있는 정리" });
+      // 가정용 TODO 43 — 숫자 칸은 맨 위 "우리 집 지금"으로 올라갔다
+      const tile = page.locator(".home-now .home-stat").filter({ hasText: "쓰고 있는 정리" });
       equal(await tile.count(), 1, "쓰고 있는 정리 칸");
       expect((await tile.innerText()).includes("1건"), `건수가 다릅니다: ${await tile.innerText()}`);
 
@@ -2155,7 +2156,7 @@ async function main() {
     try {
       await go("#/");
       const card = page.locator(".home-week");
-      expect((await card.locator(".home-stat").filter({ hasText: "쓰고 있는 정리" }).innerText())
+      expect((await page.locator(".home-now .home-stat").filter({ hasText: "쓰고 있는 정리" }).innerText())
         .includes("3건"), "건수가 3건이 아닙니다");
       equal(await card.locator(".home-drafts li").count(), 3, "세운 줄 수");
 
@@ -5741,7 +5742,7 @@ async function main() {
       await go("#/");
       await page.locator(".home-tabs").waitFor({ timeout: 8000 });
       await page.emulateMedia({ media: "print" });
-      expect((await page.locator("[data-testid=print-note]").innerText()).includes("할 일"), "홈의 한 줄");
+      expect((await page.locator("[data-testid=print-note]").innerText()).includes("현황"), "홈의 한 줄");
       expect(!(await page.locator(".home-tabs").isVisible()), "탭은 빠진다");
     } finally {
       await page.emulateMedia({ media: "screen" });

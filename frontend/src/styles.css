@@ -3500,22 +3500,22 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
-   가정용 TODO 43 — 홈 [할 일]: 내 할 일 카드를 반으로 · 줄은 두 줄짜리로 촘촘하게
-   · 넓은 화면(1100px~) — 내 할 일 | 이번 주 할 일 두 단. 이번 주 카드 안의 두 단은 한 단으로 편다.
-   · 일 한 줄 — 윗줄: 상태 · 이름 · 역할 … 마감, 아랫줄: 마지막 일지 · 정리 상태. [일지 쓰기]는 오른쪽에 한 번.
-   · 휴대폰 — 같은 두 줄. [일지 쓰기]는 아랫줄 오른쪽(이름이 길어도 밀리지 않게).
+   가정용 TODO 43 — 홈 [현황]: 우리 집 지금(숫자 한 줄) + 내 차례 | 우리 가족 소식
+   · 넓은 화면(1100px~) — 내 차례 | 우리 가족 소식 두 단. 가족 카드 안의 두 단은 한 단으로 편다.
+   · 줄 하나 — 윗줄: 딱지(무엇 때문에) · 일 이름 … 마감, 아랫줄: 한 마디. 누를 곳은 오른쪽에 하나.
+   · 휴대폰 — 숫자 줄은 옆으로 민다(한 줄). 줄은 같은 두 줄, 누를 곳은 아랫줄 오른쪽.
    ═════════════════════════════════════════════════════════════════════════════ */
-.home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
+.home-now .home-week-row { margin-top: var(--sp-2); }
+.home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
+.home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 @media (min-width: 1100px) {
-  .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--sp-8); align-items: start; }
+  .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .home-todo-cols .home-week-cols.two { grid-template-columns: minmax(0, 1fr); }
   .home-todo-cols .home-week-col.flow { columns: 1; }
 }
-@media (min-width: 1100px) and (max-width: 1560px) {
-  .home-todo-cols .home-week-row > .home-stat { flex-basis: 40%; }
-}
+.home-week-empty { margin: var(--sp-2) 0 0; }
 
-.my-work-lead { margin-bottom: var(--sp-3); }
+.my-work-lead { margin: var(--sp-2) 0 var(--sp-3); }
 .my-projects { gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .my-project {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "head due write" "meta meta write";
@@ -3527,23 +3527,29 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .my-project-role { font-size: var(--fs-xs); }
 .my-project > .due { grid-area: due; margin-right: 0; font-variant-numeric: tabular-nums; }
 /* 아랫줄은 글처럼 흘린다 — 가운뎃점이 줄 끝에 붙어, 줄이 넘어가도 다음 줄이 점으로 시작하지 않는다 */
-.my-project-meta { grid-area: meta; min-width: 0; font-size: var(--fs-xs); line-height: 1.5; }
+.my-project-meta { grid-area: meta; min-width: 0; font-size: var(--fs-xs); line-height: 1.5; overflow-wrap: anywhere; }
 .my-project-meta > :not(:last-child)::after { content: " · "; color: var(--muted); white-space: pre; }
 .my-project-meta .my-open-tasks { text-decoration: none; }
 .my-project-meta .my-open-tasks:hover { text-decoration: underline; }
 .my-stale-note { flex-basis: auto; }
 .my-project-write { grid-area: write; }
-.my-projects-more { margin-bottom: var(--sp-6); }
+.my-projects-more { margin-bottom: var(--sp-4); }
 
-/* 혼자 서는 카드(구성원의 홈) — 옆 단이 있으면 일 목록 | 메모 · 부탁 · 마친 일, 없으면 일 목록을 두 단으로 */
-@media (min-width: 1100px) {
-  .my-work.solo.has-side .my-work-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--sp-12); align-items: start; }
-  .my-work.solo:not(.has-side) .my-projects { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3) var(--sp-8); }
-}
-.my-work-side > .hint:first-child { margin-top: 0; }
+/* 내 차례 — 딱지가 "왜 내 차례인지"를 말한다. 색은 급한 정도(날짜)에만 쓴다 */
+.my-turn { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head write" "meta write"; }
+.turn-chip { margin-right: 0; white-space: nowrap; }
+.turn-chip.warn { background: var(--warning-50); color: var(--warn); box-shadow: inset 0 0 0 1px var(--warning-200); }
+.turn-chip.danger { background: var(--danger-50); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger-100); }
+.my-turn-empty { margin: var(--sp-2) 0 var(--sp-4); }
+.my-done-line { margin: var(--sp-2) 0; }
+.my-work-links { align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); }
 
 @media (max-width: 720px) {
+  /* 숫자 줄 — 2×3 으로 쌓으면 첫 화면을 다 먹는다. 한 줄로 두고 옆으로 민다 */
+  .home-now .home-week-row { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--sp-2); }
+  .home-now .home-week-row > .home-stat { flex: 0 0 auto; min-width: 116px; scroll-snap-align: start; }
   .my-project { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head due" "meta write"; gap: var(--sp-2) var(--sp-5); }
+  .my-turn { grid-template-areas: "head head" "meta write"; }
   /* 좁은 화면은 한 줄에 하나씩만 — 역할 · 정리 상태는 일을 열면 보인다 */
   .my-project-role, .my-project-meta .my-report-state { display: none; }
   .my-project-meta > :not(:last-child)::after { content: none; }
@@ -3552,5 +3558,5 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 }
 @media print {
   .home-todo-cols { grid-template-columns: minmax(0, 1fr); }
-  .my-project-write { display: none; }
+  .my-project-write, [data-testid="my-projects-toggle"] { display: none; }
 }

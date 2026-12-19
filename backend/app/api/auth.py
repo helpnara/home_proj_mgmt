@@ -37,13 +37,30 @@ def set_login_cookie(response: Response, name: str) -> None:
                         secure=share.hosted())
 
 
+def _loose(text: str) -> str:
+    """띄어쓰기 · 영문 대소문자를 뺀 이름 — 손으로 적는 로그인에서 "권 경락" · "KIM"처럼 적어도 같은 사람으로 본다."""
+    return "".join(text.split()).casefold()
+
+
+def _find(name: str) -> dict | None:
+    """가정용 TODO 42 — 적은 이름의 사람. 글자 그대로 맞는 사람이 먼저고, 없으면 띄어쓰기 · 대소문자만 다른 **한 사람**.
+    둘 이상이 걸리면(이름이 그만큼 비슷한 가족) 아무도 아니다 — 엉뚱한 사람의 틀린 횟수를 올리지 않게."""
+    people = _people_who_can_log_in()
+    exact = next((p for p in people if p["name"] == name), None)
+    if exact is not None:
+        return exact
+    key = _loose(name)
+    near = [p for p in people if key and _loose(p["name"]) == key]
+    return near[0] if len(near) == 1 else None
+
+
 def _check(name: str, password: str, request: Request) -> dict:
-    """이름 · 비밀번호가 맞으면 그 사람(구성원 목록의 줄). 틀리면 401, 잠겼으면 429."""
+    """이름 · 비밀번호가 맞으면 그 사람(구성원 목록의 줄 — 쿠키 · 답에는 **그 줄의 이름**을 쓴다). 틀리면 401, 잠겼으면 429."""
     ip = share.client_ip(request)
-    person = next((p for p in _people_who_can_log_in() if p["name"] == name), None)
+    person = _find(name)
     try:
         # 없는 이름 · 비밀번호를 안 정한 이름도 틀린 시도로 센다(이름 찾기 막기)
-        auth.verify(name if person is not None else "", password, ip)
+        auth.verify(person["name"] if person is not None else "", password, ip)
     except PermissionError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
@@ -53,8 +70,8 @@ def _check(name: str, password: str, request: Request) -> dict:
 
 @router.post("/login")
 def login(payload: LoginIn, request: Request, response: Response) -> dict:
-    name = payload.name.strip()
-    person = _check(name, payload.password, request)
+    person = _check(payload.name.strip(), payload.password, request)
+    name = person["name"]
     if auth.too_short(payload.password):
         # 가정용 TODO 41 — 집 PC 판에서 정한 짧은 비밀번호(4~7자)로는 인터넷 서버에 들어오지 못한다. 맞기는 하므로
         # 그 자리에서 새로 정하게 한다(`/api/auth/password` — 지금 비밀번호를 한 번 더 확인한다)
@@ -77,6 +94,7 @@ def change_password(payload: PasswordChangeIn, request: Request, response: Respo
     user = who.of(request)
     name = user.name if user.role in who.NAMED and user.name else payload.name.strip()
     person = _check(name, payload.current, request)
+    name = person["name"]
     if payload.new == payload.current:
         raise HTTPException(status_code=400, detail="지금 비밀번호와 다른 것으로 정해 주세요.")
     try:
