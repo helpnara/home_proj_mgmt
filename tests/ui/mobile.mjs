@@ -302,6 +302,61 @@ try {
   const deskBare = desk.locator(".project-table > tbody > tr", { hasText: "빈 칸 많은 일" });
   ok((await deskBare.locator("td[data-col=type]").innerText()).trim() === "-" && await deskBare.locator("td[data-col=type]").isVisible(), "PC — 표의 빈 칸은 `-` 로 자리를 지킨다");
   await wide.close();
+
+  // ── 가정용 TODO 54 — 휴대폰의 일지 머리 줄: 첫 줄 = 날짜 + 쓴 사람, 둘째 줄 = 작성 · 수정 시각 ──
+  const phoneCtx = await browser.newContext({ ...devices["iPhone 13"], locale: "ko-KR" });
+  const phonePage = await phoneCtx.newPage();
+  phonePage.on("pageerror", (error) => pageErrors.push(String(error)));
+  await fetch(`${BASE}/api/projects/${ids[0]}/entries`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "머리 줄 시험 — 제주도 여행 후 27년 해외 여행 계획 재수립", body: "- 시험", author: "권경락" }) });
+  await phonePage.goto(`${BASE}/#/projects/${ids[0]}`);
+  const entryHead = phonePage.locator("li.entry", { hasText: "머리 줄 시험" }).locator(".entry-date");
+  await entryHead.waitFor({ timeout: 10000 });
+  const headBox = await entryHead.evaluate((el) => {
+    const top = (sel) => { const n = el.querySelector(sel); return n ? Math.round(n.getBoundingClientRect().top) : null; };
+    const author = el.querySelector(".entry-author");
+    return { day: top(".entry-day"), author: top(".entry-author"), stamp: top(".entry-stamp"),
+      authorRects: author ? author.getClientRects().length : 0, authorWrap: author ? getComputedStyle(author).whiteSpace : "",
+      partWrap: [...el.querySelectorAll(".stamp-part")].map((n) => getComputedStyle(n).whiteSpace), text: el.innerText.replace(/\s+/g, " ") };
+  });
+  ok(headBox.author !== null && Math.abs(headBox.author - headBox.day) <= 6, "일지 머리 — 날짜와 쓴 사람이 같은 줄", JSON.stringify(headBox));
+  ok(headBox.stamp !== null && headBox.stamp > headBox.day + 8, "일지 머리 — 작성 · 수정 시각은 둘째 줄", JSON.stringify(headBox));
+  ok(headBox.authorRects === 1 && headBox.authorWrap === "nowrap", "일지 머리 — 이름 딱지는 두 줄로 쪼개지지 않는다", JSON.stringify(headBox));
+  ok(headBox.partWrap.length > 0 && headBox.partWrap.every((w) => w === "nowrap"), "일지 머리 — 시각 조각은 가운데서 꺾이지 않는다", JSON.stringify(headBox));
+  ok(/작성/.test(headBox.text), "일지 머리 — 작성 시각이 그대로 보인다", headBox.text);
+  await phoneCtx.close();
+
+  // ── 가정용 TODO 54 — 아이패드: 세로는 메뉴를 접지 않고(두 줄 머리 · 본문 한 단), 가로는 데스크톱과 같은 두 단 ──
+  const layout = async (width, height) => {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, locale: "ko-KR" });
+    const tab = await ctx.newPage();
+    tab.on("pageerror", (error) => pageErrors.push(String(error)));
+    await tab.goto(`${BASE}/#/projects/${ids[0]}`);
+    await tab.locator("li.entry").first().waitFor({ timeout: 10000 });
+    const seen = await tab.evaluate(() => {
+      const top = (sel) => Math.round(document.querySelector(sel)?.getBoundingClientRect().top ?? -1);
+      const nav = document.querySelector(".app-header .nav");
+      return { nav: nav ? getComputedStyle(nav).display : "", navLinks: nav ? [...nav.querySelectorAll("a")].filter((a) => a.getBoundingClientRect().width > 0).length : 0,
+        toggle: document.querySelectorAll("[data-testid=nav-toggle]").length, navTop: top(".app-header .nav"), searchTop: top(".app-header .search-box"),
+        columns: getComputedStyle(document.querySelector(".detail-columns")).gridTemplateColumns.split(" ").length,
+        tabs: document.querySelectorAll("[data-testid=mobile-tabs]").length, overflow: document.documentElement.scrollWidth - window.innerWidth,
+        wide: [...document.querySelectorAll("main *, header *")].filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1 && el.getBoundingClientRect().width > 0)
+          .slice(0, 6).map((el) => { const chain = []; for (let n = el; n && chain.length < 5; n = n.parentElement) chain.push(`${n.tagName.toLowerCase()}.${String(n.className).split(" ")[0]}`); return `${chain.reverse().join(">")} “${(el.innerText || "").slice(0, 30)}” ${Math.round(el.getBoundingClientRect().right)}`; }) };
+    });
+    await ctx.close();
+    return seen;
+  };
+  const portrait = await layout(820, 1180);
+  ok(portrait.nav === "flex" && portrait.navLinks >= 6 && portrait.toggle === 0, "아이패드 세로 — 메뉴가 접히지 않고 늘 보인다([메뉴▾] 없음)", JSON.stringify(portrait));
+  ok(portrait.searchTop > portrait.navTop + 20, "아이패드 세로 — 머리 줄은 메뉴 한 줄 + 찾기 한 줄", JSON.stringify(portrait));
+  ok(portrait.columns === 1 && portrait.tabs === 0 && portrait.overflow <= 0, "아이패드 세로 — 본문은 한 단, 아래 탭 줄 없음, 가로 넘침 없음", JSON.stringify(portrait));
+  const mini = await layout(744, 1133);
+  ok(mini.nav === "flex" && mini.navLinks >= 6 && mini.overflow <= 0, "아이패드 미니 세로(744px) — 메뉴가 한 줄에 들어가고 넘치지 않는다", JSON.stringify(mini));
+  const landscape = await layout(1180, 820);
+  ok(landscape.columns === 2, "아이패드 가로(1180px) — 일 화면이 데스크톱처럼 두 단", JSON.stringify(landscape));
+  ok(Math.abs(landscape.searchTop - landscape.navTop) < 20 && landscape.toggle === 0, "아이패드 가로 — 머리 줄은 데스크톱처럼 한 줄", JSON.stringify(landscape));
+  const old = await layout(1024, 768);
+  ok(old.columns === 2 && old.nav === "flex" && old.overflow <= 0, "1024px(옛 아이패드 가로) — 두 단 · 메뉴 보임 · 넘침 없음", JSON.stringify(old));
   ok(pageErrors.length === 0, "화면 오류가 없다", pageErrors.slice(0, 3).join(" | "));
 } catch (error) {
   fail += 1;

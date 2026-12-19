@@ -1866,6 +1866,10 @@ body.readonly button:not([class]), body.readonly button.commit, body.readonly bu
   font: inherit; font-weight: inherit; text-align: left; cursor: pointer; line-height: inherit;
 }
 .entry-head h3 .entry-fold:hover { filter: none; text-decoration: underline; }
+/* 가정용 TODO 54 — 긴 제목이 [메모 · 수정 · ⋯] 를 카드 밖으로 밀지 않게: 제목 칸은 줄어들고 제목은 줄을 바꾼다 */
+.entry-head > div:first-child { min-width: 0; }
+.entry-head h3 .entry-fold { white-space: normal; overflow-wrap: anywhere; }
+.entry-actions { flex: none; }
 .entry-head h3 .entry-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* 본문에서 쓰지 않는 파일 [정리] (TODO 204 · 197) — 딱지 옆 작은 단추와 결과 한 줄 */
 .card-head h2 .orphan-cleanup { margin-left: var(--sp-3); vertical-align: middle; font-size: var(--fs-xs); font-weight: 500; }
@@ -2696,6 +2700,9 @@ input.task-box:disabled { cursor: default; }
 .entry-stamp::before { content: "· "; }
 /* 가정용 TODO 54 — 날짜 · 시각 조각 · 이름 딱지는 한 덩어리(안에서 줄이 꺾이지 않는다) */
 .nowrap { white-space: nowrap; }
+/* 본문의 긴 주소 · 파일 이름(띄어쓰기 없는 한 덩어리)이 단 밖으로 나가지 않게 — 두 단이 1024px 부터라 오른쪽 단이 좁아졌다.
+   휴대폰은 body 에 같은 규칙이 있다(TODO 40) */
+.markdown { overflow-wrap: break-word; min-width: 0; }
 /* 정리이력 머리 — 좁은 단에서 "정리이력 1 / 건"으로 꺾였다: 아이콘 · 제목은 한 줄, "· 마지막 정리 …"는 통째로 다음 줄 */
 .reports-card .card-head > h2 { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; column-gap: var(--sp-2); }
 .reports-card .card-head > h2 .title-icon { margin-right: var(--sp-3); }
