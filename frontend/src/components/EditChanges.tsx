@@ -1,4 +1,5 @@
 import type { EditDiff, EditDiffLine, EditItem } from "../types";
+import { getMe } from "../me";
 
 /**
  * 구성원이 고친 곳 (TODO 305) — 홈 "구성원이 고친 것" 의 줄 → 일 화면에서 바뀐 곳 표시.
@@ -83,9 +84,16 @@ export function DiffLines({ lines, limit }: { lines: EditDiffLine[]; limit?: num
 const SEEN_KEY = "md-mgmt-edit-seen";
 const SEEN_MAX = 500;
 
+/** 가정용 TODO 44 — 본 것은 **사람마다**. 한 PC 를 여럿이 쓰면 앞사람이 읽은 소식이 다음 사람에게도 읽은 것으로 보였다 */
+function seenKey(): string {
+  const name = getMe().name;
+  return name ? `${SEEN_KEY}:${name}` : SEEN_KEY;
+}
+
 export function loadSeen(): Set<string> {
   try {
-    const raw = window.localStorage.getItem(SEEN_KEY);
+    // 처음 한 번은 예전(기기 하나에 하나) 기록을 이어받는다 — 혼자 쓰던 기기에서 갑자기 모두 새 소식이 되지 않게
+    const raw = window.localStorage.getItem(seenKey()) ?? window.localStorage.getItem(SEEN_KEY);
     return new Set(raw ? (JSON.parse(raw) as string[]) : []);
   } catch {
     return new Set();
@@ -94,7 +102,7 @@ export function loadSeen(): Set<string> {
 
 export function saveSeen(seen: Set<string>): void {
   try {
-    window.localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-SEEN_MAX)));
+    window.localStorage.setItem(seenKey(), JSON.stringify([...seen].slice(-SEEN_MAX)));
   } catch {
     /* 저장할 수 없는 브라우저 — 이번 화면에서만 기억 */
   }

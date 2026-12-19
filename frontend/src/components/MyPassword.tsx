@@ -43,7 +43,7 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       await api.logoutAll();
-      window.location.reload();
+      window.location.replace("/");   // 가정용 TODO 44 — 로그아웃 뒤에는 홈 주소로(다음 사람이 앞사람의 화면에서 시작하지 않게)
     } catch (err) {
       setProblem((err as Error).message);
       setBusy(false);

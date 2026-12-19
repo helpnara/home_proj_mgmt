@@ -25,6 +25,17 @@ function rememberedName(): string {
   }
 }
 
+/**
+ * 가정용 TODO 44 — 로그인한 뒤 어디서 시작하나. **지난번과 다른 사람**이 들어오면 홈부터(주소에 남은 앞사람의 화면을 버린다).
+ * 같은 사람이 다시 들어오면(로그인이 풀렸다 · 받은 링크를 열었다) 보려던 주소 그대로.
+ */
+function enter(name: string): void {
+  const last = rememberedName();
+  rememberName(name);
+  if (last && last !== name) window.location.replace("/");
+  else window.location.reload();
+}
+
 function rememberName(name: string): void {
   try {
     window.localStorage.setItem(NAME_KEY, name);
@@ -85,19 +96,18 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
     setProblem(null);
     try {
       if (mustChange) {
-        await api.changePassword(password, next, name.trim());
-        window.location.reload();
+        const changed = await api.changePassword(password, next, name.trim());
+        enter(changed.name ?? name.trim());
         return;
       }
       const answer = await api.login(name.trim(), password);
-      if (typed) rememberName(answer.name ?? name.trim());
       if (answer.change) {
         if (answer.min_length) setMinLength(answer.min_length);
         setMustChange(true);
         setBusy(false);
         return;
       }
-      window.location.reload();
+      enter(answer.name ?? name.trim());
     } catch (err) {
       setProblem((err as Error).message);
       if (!mustChange) setPassword("");

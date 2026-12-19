@@ -136,8 +136,12 @@ try {
   ok(true, "내려받은 날이 적힌다");
 
   // ── ④ 로그아웃 → 로그인 화면 ────────────────────────────────────────────
+  // 가정용 TODO 44 — 설정 화면에서 로그아웃한다. 주소가 홈으로 돌아가, 다음 사람이 앞사람이 보던 화면에서 시작하지 않는다
+  await page.goto(one.base + "/#/settings?tab=backup");
+  await page.getByTestId("hosted-card").waitFor();
   await page.getByTestId("logout").click();
   await page.getByTestId("login-name").waitFor();
+  ok(!page.url().includes("settings"), "로그아웃하면 주소가 홈으로 돌아간다", page.url());
   ok(await page.locator("select").count() === 0, "로그인 화면에 이름 목록이 없다(직접 적는다)");
   ok(!(await page.locator("body").innerText()).includes("엄마"), "로그인 화면에 가족 이름이 보이지 않는다");
   await shot(page, "05-로그인");
@@ -153,8 +157,8 @@ try {
   await page.locator("[data-role-chip]").first().waitFor();
   ok((await page.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원으로 로그인(띄어 적은 이름도 같은 사람)");
   // 가정용 TODO 43 — 홈 [현황]: 우리 집 지금(숫자 한 줄) · 내 차례 | 우리 가족 소식
-  await page.goto(one.base + "/#/");
-  await page.locator("[data-my-work] h2").waitFor();
+  await page.locator("[data-my-work] h2").waitFor();   // 주소를 따로 열지 않아도 홈이다(가정용 TODO 44)
+  ok(!page.url().includes("settings") && await page.locator(".home-tabs").count() === 1, "다른 사람이 로그인하면 홈에서 시작한다", page.url());
   ok(await page.locator("[data-testid=home-now] .home-stat").count() === 5, "우리 집 지금에 숫자 다섯 칸", String(await page.locator("[data-testid=home-now] .home-stat").count()));
   ok((await page.locator("[data-my-work] h2").innerText()).includes("내 차례"), "내 차례 카드가 선다", await page.locator("[data-my-work] h2").innerText());
   ok((await page.locator(".home-week").innerText()).includes("우리 가족 소식"), "우리 가족 소식 카드가 선다");

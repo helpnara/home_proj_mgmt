@@ -303,11 +303,26 @@ export default function App() {
       // 가정용 TODO 30 (기업용 463) — 이름으로 로그인한 화면의 "내 일 · 참여 일"도 다시 받는다(그사이 맡거나 넘겨준 일)
       api.me().then((who) => { if (who) setMe(who); }).catch(() => undefined);
     };
+    // 가정용 TODO 44 — 같은 브라우저의 다른 탭에서 **다른 사람이 로그인**했으면, 이 탭은 앞사람의 화면(이름 · 단추)인데 쓰는 것은 새 사람 이름으로 적힌다.
+    // 창으로 돌아올 때마다 가볍게 확인해 사람 · 자격이 달라졌으면 홈부터 다시 연다. 쓰던 글이 있으면 그대로 둔다(저장 때 서버가 지금 사람으로 적는다)
+    const whoNow = () => {
+      if (document.visibilityState !== "visible") return;
+      const before = getMe();
+      api.me().then((who) => {
+        if (!who || (who.name === before.name && who.role === before.role)) return;
+        if (hasUnsaved()) setMe(who);
+        else window.location.replace("/");
+      }).catch(() => undefined);
+    };
+    window.addEventListener("focus", whoNow);
+    document.addEventListener("visibilitychange", whoNow);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", whoNow);
+      document.removeEventListener("visibilitychange", whoNow);
     };
   }, []);
 
@@ -336,7 +351,9 @@ export default function App() {
   if (!meta) return <div className="app-loading">불러오는 중…</div>;
   const logout = () => {
     if (hasUnsaved() && !window.confirm(LEAVE_MESSAGE)) return;
-    void api.logout().finally(() => window.location.reload());
+    // 가정용 TODO 44 — 로그아웃하면 **홈 주소로** 돌아간다. 예전에는 보던 주소(#/settings …)가 남아, 다음 사람이 로그인하면
+    // 앞사람이 마지막에 보던 화면이 그대로 떴다(그 사람에게 없는 화면이면 빈 화면)
+    void api.logout().finally(() => window.location.replace("/"));
   };
   // 323 — 떠난 사람 띠지 · 빼기를 화면 어디서나 같은 목록으로(meta 를 받지 않는 카드도)
   setLeftPeople(meta.people_left);
