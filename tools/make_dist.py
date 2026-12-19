@@ -65,7 +65,7 @@ def export_tree(target: Path) -> None:
 
 
 def place_icon(target: Path) -> None:
-    """나이테 아이콘을 배포본 맨 위에 한 장 둔다.
+    """앱 아이콘(가정용 TODO 52 부터 둥근 창 안의 집 — tools/icon/make_icon.py)을 배포본 맨 위에 한 장 둔다.
 
     `frontend/public` 안에도 같은 파일이 있지만, 바탕화면 바로가기를 손으로 만들 때
     받는 사람이 찾아 들어가야 한다. 맨 위에 있으면 [속성 → 아이콘 변경]에서 바로 고른다.
