@@ -276,6 +276,36 @@ try {
   seen = await pp.evaluate(audit);
   ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 내 비밀번호 창", JSON.stringify(seen));
   await shot(pp, "11-휴대폰-내비밀번호");
+  // 가정용 TODO 49 — 보기만 자격으로 들어온 휴대폰: 위 안내 띠의 굵은 글자가 한 글자씩 세로로 꺾이지 않는다 · 날짜 칸의 높이가 다른 칸과 같다
+  await pp.keyboard.press("Escape");
+  const viewerMade = await pp.evaluate(async () => {
+    const people = (await (await fetch("/api/people")).json()).people.map((p) => ({ name: p.name, role: p.role }));
+    const put = await fetch("/api/people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ people: [...people, { name: "할머니", role: "viewer" }] }) });
+    const pw = await fetch("/api/people/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "할머니", password: "Gm-daegu-99!" }) });
+    await fetch("/api/auth/logout", { method: "POST" });
+    return [put.status, pw.status];
+  });
+  ok(viewerMade[0] === 200 && viewerMade[1] === 200, "보기만 자격의 가족을 더한다", JSON.stringify(viewerMade));
+  await pp.goto(two.base + "/");
+  await pp.getByTestId("login-name").fill("할머니");
+  await pp.getByLabel("비밀번호", { exact: true }).fill("Gm-daegu-99!");
+  await pp.getByRole("button", { name: "로그인" }).click();
+  await pp.locator(".readonly-band").waitFor();
+  const band = await pp.locator(".readonly-band").evaluate((el) => ({
+    bold: [...el.querySelectorAll("b")].map((b) => Math.round(b.getBoundingClientRect().height)),
+    line: parseFloat(getComputedStyle(el).lineHeight) || 24, height: Math.round(el.getBoundingClientRect().height), text: el.innerText.replace(/\s+/g, " "),
+  }));
+  ok(band.bold.every((h) => h <= band.line * 1.3) && band.height <= 110 && band.text.includes("보기만으로 들어왔습니다"), "보기만 안내 띠 — 굵은 글자가 세로로 꺾이지 않는다", JSON.stringify(band));
+  await shot(pp, "14-휴대폰-보기만-띠");
+  await pp.goto(two.base + "/#/history");
+  await pp.locator(".history-filters input[type=date]").first().waitFor();
+  const dateBox = await pp.evaluate(() => {
+    const date = document.querySelector(".history-filters input[type=date]"); const text = document.querySelector(".history-filters input[type=search]");
+    const style = getComputedStyle(date);
+    return { date: Math.round(date.getBoundingClientRect().height), text: Math.round(text.getBoundingClientRect().height), line: parseFloat(style.lineHeight), align: style.textAlign };
+  });
+  ok(Math.abs(dateBox.date - dateBox.text) <= 2 && Math.abs(dateBox.line - (dateBox.date - 2)) <= 2 && dateBox.align === "left", "날짜 칸 — 다른 칸과 같은 높이 · 글자는 세로 가운데 · 왼쪽", JSON.stringify(dateBox));
+  await shot(pp, "15-휴대폰-정리이력-날짜");
   await phone.close();
 
   // ── ⑦ 대표가 로그인한 채 백업을 되살린다 — 되살린 대표는 잠기지 않는다 (가정용 TODO 42) ──────────

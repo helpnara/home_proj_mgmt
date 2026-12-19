@@ -488,17 +488,18 @@ export default function App() {
       {meta.readonly && meInfo.role === "member" ? (
         // 구성원 PC (TODO 233) — 누구로 알아봤는지 · 무엇을 고칠 수 있는지
         <div className="readonly-band member-band" role="status">
+          {/* 가정용 TODO 49 — 띠 안의 글은 한 덩이(span)로: 띠가 flex 라 글 조각과 굵은 글자가 따로 칸이 되면 좁은 화면에서 한 글자씩 세로로 꺾인다 */}
           <b>{meInfo.name}</b> 님으로 접속 — 맡은 일 <b>{meInfo.projects.length}건</b>의 진행일지 · 첨부 · 개요, [담당과 역할]의 내 줄을 고칠 수 있습니다.
           다른 것은 보기만 됩니다.
           {meInfo.projects.length > 0 && <a href={listLink({ owner: meInfo.name, year: "all" })}>내 일 보기 →</a>}
         </div>
       ) : meta.readonly && meInfo.login ? (
         <div className="readonly-band" role="status">
-          <b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 {meInfo.hosted ? "대표에게" : "대표나 관리자에게"} 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.
+          <span><b>보기만</b>으로 들어왔습니다 — 고치거나 더하려면 {meInfo.hosted ? "대표에게" : "대표나 관리자에게"} 역할을 <b>구성원</b>으로 바꿔 달라고 하세요.</span>
         </div>
       ) : meta.readonly ? (
         <div className="readonly-band" role="status">
-          <b>읽기 전용</b>으로 보고 있습니다 — 고치거나 더하려면 서버 PC 에서 여세요. 설정 · 삭제 보관함은 여기서 보이지 않습니다.
+          <span><b>읽기 전용</b>으로 보고 있습니다 — 고치거나 더하려면 서버 PC 에서 여세요. 설정 · 삭제 보관함은 여기서 보이지 않습니다.</span>
         </div>
       ) : null}
       {author === "" && !authorNoticeClosed && route.name !== "settings" && !meta.readonly && (

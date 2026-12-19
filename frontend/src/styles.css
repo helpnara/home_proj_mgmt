@@ -3644,7 +3644,6 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .history-filters :is(.hf-wide, .field-error, .history-clear) { grid-column: 1 / -1; }
   .history-filters :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
   /* 아이폰의 빈 날짜 칸은 폭 · 높이가 내용만큼 줄어든다 — 다른 칸과 같은 상자로 */
-  .history-filters input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: var(--control-h); text-align: left; }
   .history-filters .mine-toggle { justify-self: start; }
   .history-quick { padding-bottom: 0; justify-content: flex-end; }
 
@@ -3660,4 +3659,20 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .type-rows .type-used { flex: none; font-size: var(--fs-xs); min-width: 30px; text-align: right; }
   .type-rows .type-move { display: inline-flex; gap: var(--sp-1); flex: none; }
   .type-rows :is(.type-move button, li > button) { min-width: 40px; padding-left: 0; padding-right: 0; justify-content: center; }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   가정용 TODO 49 — 휴대폰의 날짜 칸(아이폰): 글자가 칸 위쪽 · 가운데에 붙어 보였다
+   아이폰은 날짜 칸의 높이를 내용만큼만 잡고 값을 가운데 정렬한다. 다른 칸과 같은 높이를 주면 값이 위에 붙는다 —
+   높이를 줄 높이로 채워 세로 가운데에 두고(줄 높이 = 칸 높이 − 테두리), 값은 왼쪽으로 붙인다. 모든 화면의 날짜 칸에 같이 적용한다.
+   ═════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 720px) {
+  input[type="date"] {
+    -webkit-appearance: none; appearance: none; box-sizing: border-box;
+    height: var(--control-h); padding-top: 0; padding-bottom: 0; text-align: left;
+    line-height: calc(var(--control-h) - 2px) !important;   /* 입력 칸 공통 규칙(줄 높이 20px — TODO 29)보다 앞서야 한다 */
+  }
+  input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  input[type="date"]::-webkit-datetime-edit { padding-top: 0; padding-bottom: 0; }
+  .readonly-band { padding-left: var(--sp-7); padding-right: var(--sp-7); line-height: 1.5; }
 }
