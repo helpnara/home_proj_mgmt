@@ -146,7 +146,7 @@ export default function ContributionsCard({
               {(row.milestones?.length ?? 0) > 0 && editing !== row.name && (
                 <ul className="milestone-list">
                   {row.milestones!.map((item) => (
-                    <li key={`${item.date}-${item.text}`}><span className="due">{item.date}</span>{item.text}</li>
+                    <li key={`${item.date}-${item.text}`}><span className="due" title={item.date}>{formatDate(item.date)}</span>{item.text}</li>
                   ))}
                 </ul>
               )}
@@ -356,7 +356,7 @@ export function ContributionForm({
           <ul>
             {stars.map((entry) => (
               <li key={entry.id}>
-                <a href={projectLink(project.id, { entry: entry.id })}>{entry.date} {entry.title}</a>
+                <a href={projectLink(project.id, { entry: entry.id })}>{formatDate(entry.date)} {entry.title}</a>
                 {entry.first_line && <span className="muted"> — {entry.first_line}</span>}
                 {entry.author && <span className="muted"> · {entry.author}</span>}
               </li>

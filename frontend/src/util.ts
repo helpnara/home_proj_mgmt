@@ -60,8 +60,17 @@ export function dueLabel(
 /** '2026-09-08T17:40:00+09:00' → '2026-09-08 17:40' */
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const [date, time = ""] = value.split("T");
-  return time ? `${formatDate(date)} ${time.slice(0, 5)}` : formatDate(date);
+  // 가정용 TODO 55 — "2026-09-08T17:40:00+09:00" · "2026-09-08 17:40:13" 모두 "9월 8일 17:40"(초는 뺀다). 시각이 없으면 날짜만
+  const found = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(value);
+  if (!found) return value;
+  return found[2] ? `${formatDate(found[1])} ${found[2]}` : formatDate(found[1]);
+}
+
+/** 가정용 TODO 55 — 달까지만: "2026-03-15" → "3월"(올해가 아니면 "2027년 3월"). 로드맵 줄기의 기간처럼 날까지 필요 없는 곳 */
+export function formatMonth(value: string | null | undefined): string {
+  const found = /^(\d{4})-(\d{2})/.exec(value ?? "");
+  if (!found) return value ? value.slice(0, 7) : "—";
+  return `${Number(found[1]) === new Date().getFullYear() ? "" : `${found[1]}년 `}${Number(found[2])}월`;
 }
 
 /** 시작·마감이 비어 있을 때 "— ~ —" 로 보이지 않게 한다. */

@@ -107,7 +107,7 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
                 <button
                   className="ghost small danger"
                   onClick={async () => {
-                    if (!window.confirm(`${report.report_date} 정리를 삭제 보관함으로 옮길까요?`)) return;
+                    if (!window.confirm(`${formatDate(report.report_date)} 정리를 삭제 보관함으로 옮길까요?`)) return;
                     try {
                       await api.deleteReport(report.id);
                       setOpenReport(null);

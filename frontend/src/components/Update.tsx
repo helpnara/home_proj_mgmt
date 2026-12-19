@@ -1,3 +1,4 @@
+import { formatDateTime } from "../util";
 import TitleIcon from "./TitleIcon";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -335,7 +336,7 @@ export function UpdateCard() {
       )}
       {last && (
         <p className={last.ok ? "hint" : "form-error"}>
-          마지막 {last.action === "rollback" ? "되돌리기" : "업데이트"} {last.at.replace("T", " ").slice(0, 16)} — {last.from ?? ""} → {last.to ?? ""}
+          마지막 {last.action === "rollback" ? "되돌리기" : "업데이트"} {formatDateTime(last.at)} — {last.from ?? ""} → {last.to ?? ""}
           {last.ok ? " · 성공" : ` · 실패: ${last.error ?? ""}`}{last.data_backup ? ` · 데이터 백업 ${last.data_backup}` : ""}
         </p>
       )}

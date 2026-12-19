@@ -5,7 +5,7 @@ import { api } from "../api";
 import type { Meta, Roadmap as RoadmapData, RoadmapLineage, RoadmapProject, RoadmapWarning } from "../types";
 import { backTarget, projectLink, useAddressBar } from "../nav";
 import { isMine, MineTag, MineToggle, myPart } from "../mine";
-import { effectNumber } from "../util";
+import { effectNumber, formatDate, formatMonth } from "../util";
 import CopyTableButton from "./CopyTableButton";
 import LoadError from "./LoadError";
 import { withLeftMark } from "../people";
@@ -501,7 +501,7 @@ function isBranching(lineage: RoadmapLineage): boolean {
 
 function periodText(start: string | null | undefined, end: string | null | undefined): string {
   if (!start && !end) return "기간 미정";
-  const short = (text: string | null | undefined) => (text ? text.slice(0, 7).replace("-", ".") : "?");
+  const short = (text: string | null | undefined) => (text ? formatMonth(text) : "?");   // 가정용 TODO 55 — "2026.03" → "3월"(올해가 아니면 "2027년 3월")
   return `${short(start)} ~ ${short(end)}`;
 }
 
@@ -741,7 +741,7 @@ function Bar({
   const label = meta.statuses.find((status) => status.key === item.status)?.label ?? item.status;
   const tip = [
     `${item.id} ${item.title}`,
-    `${label} · ${item.start_date ?? "시작일 없음"} ~ ${item.end_date ?? "마감일 없음"}`,
+    `${label} · ${item.start_date ? formatDate(item.start_date) : "시작일 없음"} ~ ${item.end_date ? formatDate(item.end_date) : "마감일 없음"}`,
     (item.owners ?? []).length ? `담당 ${(item.owners ?? []).join(", ")}` : "",
     item.effect_expected != null ? `예산 ${effectNumber(item.effect_expected)}만원` : "",
     item.predecessors.length ? `앞선 일 ${item.predecessors.join(", ")}` : "",
@@ -843,7 +843,7 @@ function Bar({
         <span
           className={`rm-delay${fade}`}
           style={{ top, left: `${delayLeft}%`, width: `${delayRight - delayLeft}%` }}
-          title={`마감 ${item.due_date} 이 지났습니다`}
+          title={`마감 ${formatDate(item.due_date)} 이 지났습니다`}
         />
       )}
     </>

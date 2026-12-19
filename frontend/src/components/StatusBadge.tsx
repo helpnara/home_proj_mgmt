@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import type { Meta, Project } from "../types";
 
 export default function StatusBadge({ status, meta }: { status: string; meta: Meta }) {
@@ -21,7 +22,7 @@ export function YearStatusBadge({ project, meta, year }: { project: Project; met
   const shown = shownStatus(project);
   if (shown === project.status) return <StatusBadge status={shown} meta={meta} />;
   const now = meta.statuses.find((item) => item.key === project.status)?.label ?? project.status;
-  const when = project.status === "done" && project.completed_at ? `${project.completed_at.slice(0, 10)} ` : "";
+  const when = project.status === "done" && project.completed_at ? `${formatDate(project.completed_at)} ` : "";
   const label = meta.statuses.find((item) => item.key === shown)?.label ?? shown;
   return (
     <span

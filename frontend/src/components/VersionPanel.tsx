@@ -1,3 +1,4 @@
+import { formatDateTime } from "../util";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { DocumentVersion } from "../types";
@@ -54,7 +55,7 @@ export default function VersionPanel({ path, onRestored }: { path: string; onRes
             {shown.map((item) => (
               <li key={item.stamp} className={preview?.stamp === item.stamp ? "open" : undefined}>
                 <div className="version-head">
-                  <span className="version-when">{item.saved_at}</span>
+                  <span className="version-when" title={item.saved_at}>{formatDateTime(item.saved_at)}</span>
                   <span className="muted">{formatBytes(item.size_bytes)}</span>
                   <button data-write
                     className="ghost small"
@@ -79,7 +80,7 @@ export default function VersionPanel({ path, onRestored }: { path: string; onRes
                     onClick={async () => {
                       if (
                         !window.confirm(
-                          `${item.saved_at} 의 본문으로 되돌릴까요?\n\n일 이름·상태 같은 정보는 지금 것 그대로입니다. 지금 내용도 버전으로 남습니다.`,
+                          `${formatDateTime(item.saved_at)} 의 본문으로 되돌릴까요?\n\n일 이름·상태 같은 정보는 지금 것 그대로입니다. 지금 내용도 버전으로 남습니다.`,
                         )
                       )
                         return;

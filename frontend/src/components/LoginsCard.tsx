@@ -1,3 +1,4 @@
+import { formatDateTime } from "../util";
 import { useCallback, useEffect, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { api } from "../api";
@@ -49,7 +50,7 @@ export default function LoginsCard() {
           <ul className="logins-list" data-testid="logins-list">
             {shown.map((item, index) => (
               <li key={`${item.at}-${index}`} className={WATCH.has(item.kind) ? "watch" : undefined} data-kind={item.kind}>
-                <span className="logins-when">{item.at.slice(5, 16).replace("T", " ")}</span>
+                <span className="logins-when" title={item.at}>{formatDateTime(item.at)}</span>
                 <span className="logins-what">
                   <b>{item.name || (item.kind.startsWith("setup") ? "설치 열쇠" : "목록에 없는 이름")}</b>
                   <span className={WATCH.has(item.kind) ? "tag logins-tag watch" : "tag logins-tag"}>{item.label}</span>

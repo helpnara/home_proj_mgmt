@@ -4,7 +4,7 @@ import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { MineTag } from "../mine";
 import { formatBytes } from "../upload";
-import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso, formatDateTime } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -453,7 +453,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           <ul className="open-task-list" data-testid="open-task-list">
             {openTasks.map((task) => (
               <li key={`${task.entry_id ?? "o"}-${task.line}`}>
-                <span className="muted">{task.date ?? "개요"}</span>{" "}
+                <span className="muted">{task.date ? formatDate(task.date) : "개요"}</span>{" "}
                 {task.entry_id ? (
                   <a href={projectLink(project.id, { entry: String(task.entry_id) })} title={`${task.entry_title} — 그 일지로`}>☐ {task.text}</a>
                 ) : (
@@ -500,7 +500,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
         <div className="card edit-band" role="status" data-testid="edit-band">
           <div className="edit-band-head">
             <span>
-              <b>{changed.by}</b> · {(changed.to || changed.from).slice(5, 16).replace("T", " ")} 고침 — {changed.what}{changed.count > 1 ? ` ${changed.count}번` : ""}
+              <b>{changed.by}</b> · {formatDateTime(changed.to || changed.from)} 고침 — {changed.what}{changed.count > 1 ? ` ${changed.count}번` : ""}
               {change && <> · <b>{diffCounts(change)}</b></>}
               {change?.others.length ? <span className="muted"> · 그 뒤 {change.others.join(", ")} 도 고침</span> : null}
             </span>

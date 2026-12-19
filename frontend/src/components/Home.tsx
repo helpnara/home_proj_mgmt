@@ -10,7 +10,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, MyWork, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest } from "../util";
+import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest, formatDateTime } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -309,7 +309,7 @@ function backupWarning(status: BackupStatus | null): string | null {
   if (!status || !status.enabled) return null;
   if (status.hosted) {
     // 가정용 TODO 41 — 인터넷 서버: 폴더 · 둘째 위치는 없다. 실패 · 디스크가 차 감 · 서버 밖 백업을 받은 지 오래됨만 알린다
-    if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${(status.last.at ?? "").slice(0, 16)}).`;
+    if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${formatDateTime(status.last.at)}).`;
     if (status.disk && status.disk.total_bytes > 0 && status.disk.free_bytes / status.disk.total_bytes < 0.15) {
       return `서버 디스크가 거의 찼습니다 — 남은 자리 ${Math.round(status.disk.free_bytes / 1048576)}MB. 첨부가 많다면 서버 디스크를 늘려야 합니다.`;
     }
@@ -321,7 +321,7 @@ function backupWarning(status: BackupStatus | null): string | null {
     return null;
   }
   if (!status.reachable) return "폴더에 닿지 않습니다 — 네트워크 드라이브가 끊겼거나 폴더가 사라졌을 수 있습니다.";
-  if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${(status.last.at ?? "").slice(0, 16)}).`;
+  if (status.last && !status.last.ok) return `마지막 시도가 실패했습니다 (${formatDateTime(status.last.at)}).`;
   if (status.last && status.last.ok) {
     const hours = (Date.now() - new Date(status.last.at).getTime()) / 36e5;
     if (hours > status.every_hours * 2) {
@@ -765,7 +765,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <ul className="home-stale home-retro">
             {lines("retro", retroDue).map((item) => (
               <li key={item.id}>
-                <span className="due">완료 {item.completed_at}</span>
+                <span className="due">완료 {formatDate(item.completed_at)}</span>
                 <a href={projectLink(item.id, { retro: "me" })}>{item.title}</a>
                 <span className="muted">{item.id}</span>
               </li>
@@ -789,7 +789,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   <span className="muted">{item.where || item.label} (찾을 수 없음)</span>
                 )}
                 <span className="due">{item.label}</span>
-                {item.updated_at && <span className="muted">{item.updated_at.slice(5, 16).replace("T", " ")}</span>}
+                {item.updated_at && <span className="muted">{formatDateTime(item.updated_at)}</span>}
                 <button
                   className="ghost small"
                   title="남은 글을 지웁니다 — 되돌릴 수 없습니다"
@@ -827,7 +827,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   {item.project_title}
                 </a>
                 <span className={item.overdue_days > 0 ? "due due-danger" : "due"}>
-                  {item.report_date}
+                  {formatDate(item.report_date)}
                   {item.overdue_days > 0 && ` · D+${item.overdue_days}`}
                 </span>
                 {item.audience && <span className="muted">{item.audience}</span>}
@@ -882,7 +882,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
             {lines("tasks", week.open_tasks!.items).map((item) => (
               <li key={`${item.project_id}-${item.entry_id ?? "o"}-${item.line}`}>
-                <span className="due">{item.date ?? "개요"}</span>
+                <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
                 {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
                 <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
                 <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project}에서 넘어옴` : ""}</span>
@@ -901,7 +901,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <li key={item.entry_id}>
                 <span className={item.kind === "done" ? "tag" : "tag warn"}>{item.label}</span>
                 <a href={projectLink(item.project_id, { entry: item.entry_id })}>{item.project_title}</a>
-                <span className="muted">{item.author ?? ""} · {item.date} · 지금 {item.status_label}</span>
+                <span className="muted">{item.author ?? ""} · {formatDate(item.date)} · 지금 {item.status_label}</span>
                 {item.note && <span className="muted request-note">“{item.note}”</span>}
                 {isManager() && !isReadonly() && (
                   <button
@@ -933,7 +933,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <ul className="home-stale home-hold-review" data-testid="home-hold-review">
             {week.hold_review!.items.map((item) => (
               <li key={item.id}>
-                <span className="due due-warn">{item.review_on}</span>
+                <span className="due due-warn">{formatDate(item.review_on)}</span>
                 <a href={projectLink(item.id)}>{item.title}</a>
                 {item.hold_reason && <span className="muted">사유: {item.hold_reason}</span>}
               </li>
@@ -991,7 +991,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <ul className="home-stale home-feedback" data-testid="home-feedback">
             {lines("feedback", feedback).map((item) => (
               <li key={item.id}>
-                <span className="due">{item.report_date}</span>
+                <span className="due">{formatDate(item.report_date)}</span>
                 <a href={projectLink(item.project_id, { report: item.id })} title="그 정리 열기">{item.project_title}</a>
                 <span className="muted feedback-text">{item.audience ? `${item.audience} · ` : ""}{item.feedback}</span>
               </li>
@@ -1017,7 +1017,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 <span className="tag left-tag">
                   {item.owner} {item.left_reason || "떠남"}
                 </span>
-                <span className="muted">{item.left_on}</span>
+                <span className="muted">{formatDate(item.left_on)}</span>
               </li>
             ))}
           </ul>
@@ -1042,7 +1042,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               <li key={item.entry_id}>
                 <a href={projectLink(item.project_id, { entry: item.entry_id })}>{item.project_title}</a>
                 <span className="plan-text">{item.text}</span>
-                <span className="muted">{item.date}</span>
+                <span className="muted">{formatDate(item.date)}</span>
               </li>
             ))}
           </ul>

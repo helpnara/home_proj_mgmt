@@ -171,7 +171,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           <span className="reminder-text">
             {reminder.phase === "report" ? (
               <>
-                <b>{reminder.report_date} 정리하는 날</b>입니다.
+                <b>{formatDate(reminder.report_date, true)} 정리하는 날</b>입니다.
                 {reminder.drafts > 0
                   ? ` 초안 ${reminder.drafts}건이 확정을 기다리고 있습니다.`
                   : reminder.done > 0
@@ -180,7 +180,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
               </>
             ) : (
               <>
-                <b>내일({reminder.report_date}) 정리</b>입니다. 오늘 함께 돌아볼 일을 고르세요.
+                <b>내일({formatDate(reminder.report_date, true)}) 정리</b>입니다. 오늘 함께 돌아볼 일을 고르세요.
                 {reminder.pending > 0
                   ? ` 정리할 진행이 쌓인 일 ${reminder.pending}건.`
                   : " 아직 새로 쌓인 진행일지가 없습니다."}

@@ -384,5 +384,7 @@ export function discardQuestion(options: {
 
 /** 지금 시각 "10:42" — 저장 표시 · 묻는 말에 쓴다 */
 export function clockNow(): string {
-  return new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  // 가정용 TODO 55 — 다른 시각과 같은 꼴("15:26"). 전에는 "오후 03:26" 이었다
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }

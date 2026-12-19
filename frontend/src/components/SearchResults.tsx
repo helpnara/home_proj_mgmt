@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import TitleIcon from "./TitleIcon";
 import EmptyState from "./EmptyState";
 import { FileText, FolderKanban, NotebookPen, Paperclip, Users, SearchX } from "lucide-react";
@@ -160,7 +161,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
               <li key={entry.id}>
                 <a href={projectLink(entry.project_id, { entry: entry.id })}>
                   <span className="project-id">
-                    {entry.date} · {entry.project_title}
+                    {formatDate(entry.date)} · {entry.project_title}
                   </span>
                   <strong>
                     <Highlight text={entry.title} query={words} />
@@ -188,7 +189,7 @@ export default function SearchResults({ query, meta, back }: { query: string; me
                 {/* 누르면 그 정리 문서가 바로 열린다 — 찾는 이유가 대개 "그때 뭐라고 썼더라"다. */}
                 <a href={projectLink(report.project_id, { report: report.id })}>
                   <span className="project-id">
-                    {report.report_date} · {report.project_title}
+                    {formatDate(report.report_date)} · {report.project_title}
                     {!report.frozen && <span className="draft-tag"> 작성 중</span>}
                   </span>
                   <strong>

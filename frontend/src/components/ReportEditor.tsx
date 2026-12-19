@@ -15,7 +15,7 @@ import { formatBytes, formatRate, uploadAttachment } from "../upload";
 import PasteOfferBar from "./PasteOffer";
 import { type PasteOffer, handleEditorPaste, spliceAtCaret } from "../table";
 import { placeImages } from "../pasteImages";
-import { scrollEditorIntoView } from "../util";
+import { scrollEditorIntoView, formatDate } from "../util";
 import AttachmentList from "./AttachmentList";
 import XlsxPreview from "./XlsxPreview";
 import PreviewToggle, { usePreview } from "./PreviewToggle";
@@ -345,7 +345,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       <EditingNow target={editable || (frozen && !readonly) ? draftKey : null} />
       <div className="card-head">
         <h2>
-          {report.report_date} 정리
+          <span title={report.report_date}>{formatDate(report.report_date)}</span> 정리
           {frozen ? (
             <span className="frozen-tag">확정됨 · 읽기 전용</span>
           ) : (
@@ -360,7 +360,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             </button>
           )}
           {/* 359 (C11) — 이 정리만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
-          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${report.report_date} 정리`, renderMarkdown(body, base))}>
+          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${formatDate(report.report_date)} 정리`, renderMarkdown(body, base))}>
             이 정리 인쇄
           </button>
           <button
@@ -436,7 +436,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             }}
             aria-invalid={dateError ? true : undefined}
           />
-          {editable && !reportDate && <span className="hint">비우면 원래 날짜({report.report_date})</span>}
+          {editable && !reportDate && <span className="hint">비우면 원래 날짜({formatDate(report.report_date)})</span>}
           {dateError && <span className="form-warn date-warn">{dateError}</span>}
         </label>
         <label>
@@ -502,7 +502,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
 
         <span className="hint">
           {report.covers_from
-            ? `포함 기간 ${report.covers_from} ~ ${report.covers_to} · 진행일지 ${report.entry_count}건`
+            ? `포함 기간 ${formatDate(report.covers_from)} ~ ${formatDate(report.covers_to)} · 진행일지 ${report.entry_count}건`
             : "포함된 진행일지가 없습니다."}
           {report.author && ` · 작성 ${report.author}`}
         </span>

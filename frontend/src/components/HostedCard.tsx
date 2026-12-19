@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "../util";
 import { useCallback, useEffect, useState } from "react";
 import { Cloud } from "lucide-react";
 import { api } from "../api";
@@ -52,7 +53,7 @@ export default function HostedCard({ build }: { build: string }) {
           하루 한 벌 · 가장 새 {status?.keep ?? 3}벌을 둡니다
           {status?.last?.at && (
             <span className={status.last.ok ? "muted" : "warn-text"}>
-              {" "}— 마지막 <span className="nowrap">{status.last.at.slice(0, 16).replace("T", " ")}</span> {status.last.ok ? "성공" : `실패(${status.last.error ?? "까닭 모름"})`}
+              {" "}— 마지막 <span className="nowrap">{formatDateTime(status.last.at)}</span> {status.last.ok ? "성공" : `실패(${status.last.error ?? "까닭 모름"})`}
             </span>
           )}
           {status && !status.last?.at && <span className="muted"> — 아직 없음(하루 안에 처음 만듭니다)</span>}
@@ -65,7 +66,7 @@ export default function HostedCard({ build }: { build: string }) {
         <dt>서버 밖 백업</dt>
         <dd className={download?.due ? "warn-text" : ""} data-testid="hosted-download">
           {download?.downloaded_at
-            ? <>마지막으로 내려받은 날 <b>{download.downloaded_at.slice(0, 10)}</b>({download.days}일 전)</>
+            ? <>마지막으로 내려받은 날 <b>{formatDate(download.downloaded_at)}</b>({download.days}일 전)</>
             : "아직 내려받은 적이 없습니다"}
           {download?.due && " — 지금 한 벌 받아 두세요."}
         </dd>

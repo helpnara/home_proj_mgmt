@@ -1,3 +1,4 @@
+import { formatDateTime } from "../util";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { RestoreJob, RestoreReport, RestoreResult, RestoreStage } from "../types";
@@ -211,7 +212,7 @@ export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
               </tr>
               <tr>
                 <th>백업 날짜</th>
-                <td>{report.date ?? "알 수 없음"}</td>
+                <td>{report.date ? formatDateTime(report.date) : "알 수 없음"}</td>
               </tr>
               <tr>
                 <th>든 것</th>

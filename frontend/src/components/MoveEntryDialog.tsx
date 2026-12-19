@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { canEditProject, isMember } from "../me";
@@ -63,7 +64,7 @@ export default function MoveEntryDialog({ entry, projectId, onClose, onDone }: {
     <Modal label="다른 일로 옮기기" onClose={onClose} busy={busy} className="name-dialog move-entry-dialog" testId="move-entry-dialog">
       <h2>다른 일로 옮기기</h2>
       <p className="hint">
-        <b>{entry.date} · {entry.title}</b> — 첨부 · 메모와 답 · 남은 할 일 · 이전 버전이 함께 갑니다. 이 일에는 어디로 옮겼는지 한 줄이 남습니다.
+        <b>{formatDate(entry.date)} · {entry.title}</b> — 첨부 · 메모와 답 · 남은 할 일 · 이전 버전이 함께 갑니다. 이 일에는 어디로 옮겼는지 한 줄이 남습니다.
       </p>
       {targets === null ? (
         <p className="muted loading-line" role="status">불러오는 중…</p>
@@ -84,7 +85,7 @@ export default function MoveEntryDialog({ entry, projectId, onClose, onDone }: {
       {chosen && !chosen.relation && <p className="hint">같은 줄기(선행 · 후속)가 아닌 일입니다 — 잘못 쓴 일지를 바로잡을 때 씁니다.</p>}
       {reported && (
         <p className="hint warn-text">
-          {entry.reported_on} 정리에 들어간 일지라 옮기지 않습니다(앞 일의 정리이력과 근거가 어긋납니다). 원문은 두고
+          {formatDate(entry.reported_on)} 정리에 들어간 일지라 옮기지 않습니다(앞 일의 정리이력과 근거가 어긋납니다). 원문은 두고
           <b> [이어 쓰기]</b>로 고른 일에 새 일지를 만듭니다 — 맨 위에 원문 링크가 붙습니다.
         </p>
       )}

@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import { useEffect, useState, useRef } from "react";
 import type { MutableRefObject } from "react";
 import { api } from "../api";
@@ -10,8 +11,8 @@ type Item = { key: string; href: string; kind: string; title: string; sub: strin
 function itemsOf(results: SearchResults): Item[] {
   const out: Item[] = [
     ...results.projects.slice(0, 3).map((p) => ({ key: `p${p.id}`, href: projectLink(p.id), kind: "일", title: p.title, sub: p.id })),
-    ...results.entries.slice(0, 2).map((e) => ({ key: `e${e.id}`, href: projectLink(e.project_id, { entry: e.id }), kind: "일지", title: e.title, sub: `${e.date} · ${e.project_title}` })),
-    ...results.reports.slice(0, 1).map((r) => ({ key: `r${r.id}`, href: projectLink(r.project_id, { report: r.id }), kind: "정리", title: r.audience || r.title || "정리", sub: `${r.report_date} · ${r.project_title}` })),
+    ...results.entries.slice(0, 2).map((e) => ({ key: `e${e.id}`, href: projectLink(e.project_id, { entry: e.id }), kind: "일지", title: e.title, sub: `${formatDate(e.date)} · ${e.project_title}` })),
+    ...results.reports.slice(0, 1).map((r) => ({ key: `r${r.id}`, href: projectLink(r.project_id, { report: r.id }), kind: "정리", title: r.audience || r.title || "정리", sub: `${formatDate(r.report_date)} · ${r.project_title}` })),
     ...(results.contributions ?? []).slice(0, 1).map((c) => ({ key: `c${c.project_id}${c.name}`, href: projectLink(c.project_id), kind: "역할", title: c.name, sub: c.project_title })),
   ];
   return out.slice(0, 6);

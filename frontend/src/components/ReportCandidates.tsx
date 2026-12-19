@@ -318,7 +318,7 @@ export default function ReportCandidates({ meta, query }: Props) {
                 >
                   <span className="draft-title">{draft.project_title}</span>
                   <span className={draft.overdue_days ? "due due-danger" : "due"}>
-                    {draft.report_date ?? ""}
+                    {draft.report_date ? formatDate(draft.report_date) : ""}
                     {draft.report_date && draft.overdue_days ? ` · D+${draft.overdue_days}` : ""}
                   </span>
                   <span className="hint draft-audience">{draft.audience ?? ""}</span>

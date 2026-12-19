@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { canEditProject } from "../me";
@@ -57,7 +58,7 @@ export default function CarriedTasks({ projectId, refreshKey }: { projectId: str
                 title={`${task.from_title} · ${task.entry_id ? task.entry_title : "개요"} — 원본으로`}>
                 ☐ {task.text}
               </a>
-              <span className="muted"> · {task.date ?? "개요"}</span>
+              <span className="muted"> · {task.date ? formatDate(task.date) : "개요"}</span>
               {editable && (
                 <span className="carried-actions">
                   <button type="button" data-write className="ghost small" disabled={busy} onClick={() => void close(task, "done")}>완료</button>

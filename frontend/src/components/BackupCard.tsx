@@ -245,7 +245,7 @@ export default function BackupCard() {
 
       {status && status.last && (
         <p className="hint">
-          마지막 시도 {status.last.at}{" "}
+          마지막 시도 {formatDateTime(status.last.at)}{" "}
           {status.last.ok ? (
             <span className="backup-ok">
               성공 · {status.last.file}
@@ -315,7 +315,7 @@ export default function BackupCard() {
           <ul className="backup-list">
             {(showAll ? status.recent : status.recent.slice(0, 3)).map((item) => (
               <li key={item.name}>
-                <span className="backup-when">{item.at}</span>
+                <span className="backup-when" title={item.at}>{formatDateTime(item.at)}</span>
                 <code>{item.name}</code>
                 <span className="muted">{formatBytes(item.size_bytes)}</span>
               </li>

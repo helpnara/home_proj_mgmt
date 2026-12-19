@@ -854,7 +854,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       const lines = plan.map((item) => {
         const parts = [item.old_title !== item.title ? `「${item.old_title}」→「${item.title}」` : `「${item.title}」`];
         parts.push(`성격 ${repeatLabel(item.repeat)}`);
-        if (item.due_date) parts.push(`마감 ${item.due_date}`);
+        if (item.due_date) parts.push(`마감 ${formatDate(item.due_date)}`);
         if (item.previous) parts.push(`지난 번 ${item.previous}`);
         return `· ${item.id} ${parts.join(" · ")}`;
       });

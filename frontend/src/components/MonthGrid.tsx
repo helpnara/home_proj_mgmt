@@ -7,7 +7,7 @@ import type { MonthGrid as GridData } from "../types";
 import { projectLink } from "../nav";
 import { isMine, MineTag, mineClass } from "../mine";
 import TotalRow from "./TotalRow";
-import { useLatest } from "../util";
+import { useLatest, formatDate } from "../util";
 import { storageGet, storageSet } from "../storage";
 
 /**
@@ -215,12 +215,13 @@ export default function MonthGrid({ year, from = "", to = "", marks = null, mark
                                     key={report.id}
                                     className={hit ? "month-hit marked" : "month-hit"}
                                     href={projectLink(project.id, { report: report.id })}
-                                    title={`${report.date}${report.audience ? ` · ${report.audience}` : ""} — 그때 정리한 내용 열기${hit ? " (지금 거른 조건에 맞는 정리입니다)" : ""}`}
+                                    title={`${formatDate(report.date)}${report.audience ? ` · ${report.audience}` : ""} — 그때 정리한 내용 열기${hit ? " (지금 거른 조건에 맞는 정리입니다)" : ""}`}
                                   >
                                     <span className="month-date">
                                       {/* 색만으로 알리지 않는다 — 흑백으로 뽑아도 표가 남는다 */}
                                       {hit && <span className="month-flag" aria-hidden="true">●</span>}
-                                      {report.date.slice(5)}
+                                      {/* 가정용 TODO 55 — 달은 열이 말한다: 칸에는 "5일"만(전에는 "12-05") */}
+                                      {Number(report.date.slice(8, 10))}일
                                     </span>
                                     {report.audience && (
                                       <span className="month-audience">{report.audience}</span>

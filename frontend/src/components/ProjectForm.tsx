@@ -4,7 +4,7 @@ import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } fr
 import TagSuggestions from "./TagSuggestions";
 import UnknownOwners from "./UnknownOwners";
 import { useFormUnsaved } from "../unsaved";
-import { confirmDiscard, dateOrderProblem } from "../util";
+import { confirmDiscard, dateOrderProblem, formatDate } from "../util";
 import {
   DATE_MAX,
   DATE_MIN,
@@ -188,7 +188,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
       ? null
       : (dayProblem(form.completed_at, "완료일") ??
         (form.completed_at && form.completed_at > todayDay
-          ? `완료일(${form.completed_at})이 오늘(${todayDay})보다 뒤입니다 — 끝난 날을 적어 주세요.`
+          ? `완료일(${formatDate(form.completed_at)})이 오늘(${formatDate(todayDay)})보다 뒤입니다 — 끝난 날을 적어 주세요.`
           : null) ??
         dateOrderProblem(form.start_date, form.completed_at, "시작일", "완료일"));
   // 제목 · 그룹 (TODO 214 D14 · U6) — 상한 · 줄바꿈 · 제어문자

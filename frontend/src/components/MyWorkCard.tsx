@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import TitleIcon from "./TitleIcon";
 import { ListChecks } from "lucide-react";
 import { useState } from "react";
@@ -43,14 +44,14 @@ export function turnsOf(work: MyWork): Turn[] {
     out.push({
       key: `memo-${item.entry_id}-${item.index ?? 0}`, kind: "memo", chip: "답할 메모", tone: "",
       title: `${item.project_title} · ${item.entry_title}`, href: projectLink(item.project_id, { entry: item.entry_id }),
-      detail: `${item.memo_by} “${item.memo}” · ${item.memo_date}`, act: "답글", actHref: projectLink(item.project_id, { entry: item.entry_id }), ref: String(item.entry_id),
+      detail: `${item.memo_by} “${item.memo}” · ${formatDate(item.memo_date)}`, act: "답글", actHref: projectLink(item.project_id, { entry: item.entry_id }), ref: String(item.entry_id),
     });
   }
   for (const item of work.feedback_open?.items ?? []) {
     out.push({
       key: `ask-${item.id}`, kind: "ask", chip: "받은 부탁", tone: "",
       title: item.project_title, href: projectLink(item.project_id, { report: item.id }),
-      detail: `${item.feedback} · ${item.report_date}`, act: "정리 열기", actHref: projectLink(item.project_id, { report: item.id }), ref: String(item.id),
+      detail: `${item.feedback} · ${formatDate(item.report_date)}`, act: "정리 열기", actHref: projectLink(item.project_id, { report: item.id }), ref: String(item.id),
     });
   }
   const due = work.projects.filter((item) => item.days_left !== null && item.days_left <= DUE_DAYS).sort((x, y) => (x.days_left ?? 0) - (y.days_left ?? 0));
@@ -75,7 +76,7 @@ export function turnsOf(work: MyWork): Turn[] {
     out.push({
       key: `retro-${item.id}`, kind: "retro", chip: "돌아보기", tone: "",
       title: item.title, href: projectLink(item.id, { retro: "me" }),
-      detail: `완료 ${item.completed_at} — 내가 한 일 · 결과를 적어 두면 좋습니다`, act: "적기", actHref: projectLink(item.id, { retro: "me" }), ref: item.id,
+      detail: `완료 ${formatDate(item.completed_at)} — 내가 한 일 · 결과를 적어 두면 좋습니다`, act: "적기", actHref: projectLink(item.id, { retro: "me" }), ref: item.id,
     });
   }
   return out;
@@ -131,7 +132,7 @@ export default function MyWorkCard({ meta, work, error }: { meta: Meta; work: My
                 {item.new && <span className="tag new-tag">새</span>}
                 <span className="praise-text">“{item.praise}”</span>
                 <a href={projectLink(item.project_id)} className="muted">{item.title}</a>
-                {item.praise_at && <span className="muted"> · {item.praise_at}</span>}
+                {item.praise_at && <span className="muted"> · {formatDate(item.praise_at)}</span>}
               </li>
             ))}
           </ul>
@@ -239,7 +240,7 @@ function nextReportText(date: string): string {
   const d = new Date(`${date}T00:00:00`);
   const today = new Date();
   const same = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
-  const text = `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAYS[d.getDay()]})`;
+  const text = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;   // 가정용 TODO 55 — 요일은 한 칸 띄운다(일지의 날짜와 같은 꼴)
   return same ? `오늘 ${text}` : text;
 }
 

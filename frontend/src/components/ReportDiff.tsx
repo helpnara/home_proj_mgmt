@@ -1,3 +1,4 @@
+import { formatDate } from "../util";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { ReportDiff as DiffData } from "../types";
@@ -29,7 +30,7 @@ export default function ReportDiff({ reportId }: { reportId: number }) {
   if (data.lines.length === 0) {
     return (
       <p className="hint">
-        {data.previous.report_date} 정리와 <b>내용이 같습니다.</b>
+        {formatDate(data.previous.report_date)} 정리와 <b>내용이 같습니다.</b>
       </p>
     );
   }
@@ -37,7 +38,7 @@ export default function ReportDiff({ reportId }: { reportId: number }) {
   return (
     <div className="report-diff">
       <p className="hint">
-        <b>{data.previous.report_date}</b> 정리와 비교 · 추가 {data.added}줄 · 삭제 {data.removed}줄
+        <b>{formatDate(data.previous.report_date)}</b> 정리와 비교 · 추가 {data.added}줄 · 삭제 {data.removed}줄
       </p>
       <ol className="diff-lines">
         {data.lines.map((line, index) => (
