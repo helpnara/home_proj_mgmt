@@ -16,10 +16,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # 시험 도구(pytest · httpx)는 서버에 깔지 않는다
+# 가정용 TODO 48 — 판은 `constraints-hosted.txt` 에 고정한다(시험을 돌린 그 판만 깐다)
 COPY backend/requirements.txt /tmp/requirements.txt
+COPY backend/constraints-hosted.txt /tmp/constraints.txt
 RUN grep -v -E '^(pytest|httpx)' /tmp/requirements.txt > /tmp/runtime.txt \
-    && pip install -r /tmp/runtime.txt \
-    && rm /tmp/requirements.txt /tmp/runtime.txt
+    && pip install -r /tmp/runtime.txt -c /tmp/constraints.txt \
+    && rm /tmp/requirements.txt /tmp/runtime.txt /tmp/constraints.txt
 
 COPY backend/app backend/app
 COPY frontend/dist frontend/dist

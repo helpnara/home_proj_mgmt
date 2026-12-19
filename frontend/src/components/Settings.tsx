@@ -24,6 +24,7 @@ import VersionsCard from "./VersionsCard";
 import AutostartCard from "./AutostartCard";
 import BackupCard from "./BackupCard";
 import HostedCard from "./HostedCard";
+import LoginsCard from "./LoginsCard";
 import RestoreCard from "./RestoreCard";
 import LoadError from "./LoadError";
 import EffectConfirmCard from "./EffectConfirmCard";
@@ -338,6 +339,8 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
           {isAdmin() && <AutostartCard />}
           {/* 가정용 TODO 41 — 인터넷 서버: 서버 디스크 · 자동 백업 · 서버 밖 백업 현황 */}
           {isHosted() && <HostedCard build={meta.build?.name ?? ""} />}
+          {/* 가정용 TODO 48 — 최근 로그인(대표만). 인터넷 서버에서만 세운다 — 집 PC 판은 집 안 망이라 화면을 늘리지 않는다 */}
+          {isHosted() && <LoginsCard />}
           {!isAdmin() && !isHosted() && (
             // 대표 PC (TODO 247) — 서버 운영 칸은 서버 PC 에만 선다
             <div className="card admin-only-note" data-admin-note>

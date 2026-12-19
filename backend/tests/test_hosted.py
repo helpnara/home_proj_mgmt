@@ -119,6 +119,30 @@ def test_security_headers(cloud):
     assert page.headers["x-frame-options"] == "DENY"
     assert "noindex" in page.headers["x-robots-tag"]
     assert "no-cache" in page.headers["cache-control"]
+    # 가정용 TODO 48 — 무엇을 어디서 불러올 수 있나(CSP): 스크립트는 이 서버의 파일(과 화면 파일에 끼워 넣은 한 토막의 해시)뿐
+    policy = dict(part.strip().split(" ", 1) for part in page.headers["content-security-policy"].split(";"))
+    assert policy["default-src"] == "'self'" and policy["object-src"] == "'none'" and policy["frame-ancestors"] == "'none'"
+    assert policy["script-src"].startswith("'self'") and "unsafe-inline" not in policy["script-src"] and "unsafe-eval" not in policy["script-src"]
+    assert policy["connect-src"] == "'self'" and policy["form-action"] == "'self'" and policy["base-uri"] == "'self'"
+    # 개발 서버용 허용 머리글(CORS)은 인터넷 서버에서 나가지 않는다
+    probe = guest.get("/api/me", headers={"origin": "http://localhost:5173"})
+    assert "access-control-allow-origin" not in probe.headers
+
+
+def test_csp_allows_the_inline_script_of_the_page(cloud):
+    """화면 파일(index.html)에 끼워 넣은 스크립트(흰 화면 안내)는 그 내용의 해시로만 허락한다 — 내용이 바뀌면 해시도 따라 바뀐다."""
+    import base64
+    import hashlib
+    import re
+
+    from app.main import FRONTEND_DIST
+
+    page = (FRONTEND_DIST / "index.html").read_text(encoding="utf-8")
+    inline = re.findall(r"<script>(.*?)</script>", page, flags=re.S)
+    assert inline, "끼워 넣은 스크립트가 없으면 이 시험을 지운다"
+    policy = cloud().get("/").headers["content-security-policy"]
+    for body in inline:
+        assert "'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'" in policy
 
 
 def test_names_are_not_listed(cloud):
@@ -333,6 +357,85 @@ def test_change_my_password_logs_out_my_other_devices(cloud):
     assert same.status_code == 400
 
 
+def test_logout_throws_the_token_away(cloud):
+    """가정용 TODO 48 — 로그아웃하면 그 기기의 로그인 표는 서버에서도 버린다. 누가 쿠키 값을 베껴 갔어도 로그아웃 뒤에는 통하지 않는다.
+    같은 사람의 다른 기기는 그대로다."""
+    _family(cloud)
+    from app.services import auth
+
+    phone = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.71")
+    laptop = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.72")
+    copied = phone.cookies.get(auth.COOKIE)
+    assert copied and auth.read_token(copied) == "엄마"
+    assert phone.post("/api/auth/logout").status_code == 200
+    assert auth.read_token(copied) is None                              # 베껴 둔 값으로는 못 들어온다
+    thief = cloud("198.51.100.90")
+    thief.cookies.set(auth.COOKIE, copied)
+    assert thief.get("/api/me").json()["role"] == "guest"
+    assert laptop.get("/api/me").json()["name"] == "엄마"                # 다른 기기는 그대로
+    # 버린 표는 만료일이 지나면 목록에서도 사라진다(끝없이 쌓이지 않는다)
+    later = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.73")
+    token = later.cookies.get(auth.COOKIE)
+    import time
+
+    assert auth.revoke(token, now=time.time() + auth.MAX_AGE + 5) is False   # 이미 만료된 표
+    assert auth.revoke(token) is True
+    assert len(auth._load()["revoked"]) == 2
+    assert auth.revoke("가짜.표.입니다.x") is False
+
+
+def test_old_password_hash_is_rewritten_on_login(cloud, monkeypatch):
+    """가정용 TODO 48 — 해시 반복 횟수를 올렸다(60만). 예전 횟수로 저장된 비밀번호는 맞게 로그인한 순간 지금 횟수로 다시 적는다 —
+    도장은 그대로라 다른 기기의 로그인은 이어진다."""
+    from app.services import auth
+
+    assert auth.ITERATIONS == 2_000          # 시험에서는 줄여 둔 값(conftest)
+    import importlib
+
+    source = importlib.import_module("app.services.auth").__dict__
+    assert "600_000" in open(source["__file__"], encoding="utf-8").read()   # 실제 값은 60만
+    _family(cloud)
+    other = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.81")
+    data = auth._load()
+    monkeypatch.setattr(auth, "ITERATIONS", 500)
+    data["users"]["엄마"]["hash"] = auth.hash_password("Mom-busan-88")    # 옛 횟수(500)로 저장된 것
+    auth._save(data)
+    monkeypatch.setattr(auth, "ITERATIONS", 2_000)
+    stamp = auth._load()["users"]["엄마"]["stamp"]
+    assert auth._load()["users"]["엄마"]["hash"].split("$")[1] == "500"
+    assert cloud("203.0.113.82").post("/api/auth/login", json={"name": "엄마", "password": "wrong-Pass-00!"}).status_code == 401
+    assert auth._load()["users"]["엄마"]["hash"].split("$")[1] == "500"    # 틀린 비밀번호로는 바뀌지 않는다
+    _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.83")
+    after = auth._load()["users"]["엄마"]
+    assert after["hash"].split("$")[1] == "2000" and after["stamp"] == stamp
+    assert other.get("/api/me").json()["name"] == "엄마"                   # 다른 기기는 그대로
+    _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.84")              # 새 해시로도 들어온다
+
+
+def test_login_history_is_for_the_leader(cloud):
+    """가정용 TODO 48 — 로그인 기록: 언제 · 누가 · 어디서 들어왔거나 틀렸는지 대표가 본다. 비밀번호와 "목록에 없는 이름"은 적지 않는다."""
+    papa = _family(cloud)
+    agent = {"user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"}
+    mom = cloud("203.0.113.91")
+    assert mom.post("/api/auth/login", json={"name": "엄마", "password": "Mom-busan-88"}, headers=agent).status_code == 200
+    assert cloud("198.51.100.91").post("/api/auth/login", json={"name": "엄마", "password": "guess-Pass-11!"}).status_code == 401
+    assert cloud("198.51.100.92").post("/api/auth/login", json={"name": "Hunter2-secret!", "password": "x"}).status_code == 401
+    items = papa.get("/api/logins").json()["items"]
+    assert [item["kind"] for item in items[:3]] == ["fail", "fail", "ok"]        # 최근 것부터
+    unknown, wrong, ok = items[:3]
+    assert "name" not in unknown and "Hunter2" not in str(items)                  # 이름 칸에 잘못 적은 것은 남기지 않는다
+    assert wrong["name"] == "엄마" and wrong["ip"] == "198.51.100.91" and wrong["label"] == "틀림"
+    assert ok["name"] == "엄마" and ok["ip"] == "203.0.113.91" and ok["device"] == "아이폰 · Safari"
+    assert "Mom-busan-88" not in str(items) and "guess-Pass" not in str(items)
+    # 대표만 — 구성원 · 보기만 · 로그인 전에는 닫혀 있다
+    assert mom.get("/api/logins").status_code == 403
+    assert _login(cloud, "할머니", "Gm-daegu-99!", ip="203.0.113.92").get("/api/logins").status_code == 403
+    assert cloud("198.51.100.93").get("/api/logins").status_code == 401
+    # 설치 열쇠를 두드린 것도 남는다
+    assert cloud("198.51.100.94").post("/api/setup/unlock", json={"key": "틀린-열쇠-0123456789"}).status_code == 401
+    assert papa.get("/api/logins").json()["items"][0]["kind"] == "setup-fail"
+
+
 def test_logout_everywhere(cloud):
     _family(cloud)
     phone = _login(cloud, "엄마", "Mom-busan-88", ip="203.0.113.44")
@@ -402,6 +505,9 @@ def test_writes_from_another_site_are_refused(cloud):
     # 프록시가 Host 를 안쪽 이름으로 바꿔 넘겨도 이 서버의 이름이면 받는다
     inner = papa.post("/api/projects", json={"title": "프록시 뒤"}, headers={"origin": BASE, "host": "srv-abc:10000"})
     assert inner.status_code == 201
+    # 가정용 TODO 48 — 집 PC 판에서 받던 "이 PC · 개발 서버" 출처는 인터넷 서버에서 받지 않는다
+    for origin in ("http://localhost:5173", "http://127.0.0.1:8000", "http://localhost"):
+        assert papa.post("/api/projects", json={"title": "내 PC 의 다른 페이지"}, headers={"origin": origin}).status_code == 403, origin
 
 
 # ── 백업 ───────────────────────────────────────────────────────────────────
@@ -421,6 +527,19 @@ def test_backup_place_is_fixed_and_download_is_remembered(cloud, tmp_path):
     assert got.status_code == 200 and got.content[:2] == b"PK"
     after = papa.get("/api/settings/backup/status").json()["download"]
     assert after["downloaded_at"] and after["days"] == 0 and after["due"] is False
+    # 가정용 TODO 48 — 백업 zip 에는 로그인 서명 열쇠가 들어가지 않는다(해시 · 도장만) — 내려받은 것도, 서버 안 자동 백업도
+    import json as _json
+    import zipfile
+
+    from app.services import auth
+
+    secret = auth._load()["secret"]
+    stored = sorted((tmp_path / "data" / "backups").glob("*.zip"))[-1].read_bytes()
+    for blob in (got.content, stored):
+        with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+            inside = _json.loads(archive.read(".auth.json"))
+        assert set(inside) == {"users"} and set(inside["users"]["아빠"]) == {"hash", "stamp"}
+        assert secret.encode() not in blob
 
 
 def test_download_reminder_after_30_days(cloud):
@@ -556,6 +675,39 @@ def test_restore_job_keeps_the_leader_login_too(cloud):
     assert state.json()["state"] == "done", state.text
     assert state.json()["result"]["kept_login"] == "아빠"
     assert papa.get("/api/me").json()["role"] == "leader"
+
+
+def test_restore_does_not_bring_back_an_old_signing_key(cloud):
+    """가정용 TODO 48 — 예전 백업 zip 에는 서명 열쇠가 들어 있다. 되살려도 그 열쇠는 쓰지 않는다 — 그 zip 을 가진 사람이
+    만들어 둔 로그인 표가 되살린 뒤에 통하지 않는다. 되살린 대표의 로그인은 이어진다."""
+    papa = _family(cloud)
+    from app.services import auth
+
+    old_zip = _home_backup(papa.get("/api/backup").content, drop="")    # 다른 서명 열쇠가 든 예전 꼴의 백업
+    with __import__("zipfile").ZipFile(io.BytesIO(old_zip)) as archive:
+        carried = __import__("json").loads(archive.read(".auth.json"))["secret"]
+    token = papa.post("/api/backup/restore/inspect", content=old_zip, headers={"x-filename": "old.zip"}).json()["token"]
+    assert papa.post("/api/backup/restore", json={"token": token}).status_code == 200
+    now = auth._load()
+    assert now["secret"] != carried and now.get("secret_note") == auth.SECRET_NOTE
+    assert papa.get("/api/me").json()["name"] == "아빠"
+
+
+def test_signing_key_is_made_new_once(cloud):
+    """인터넷 서버를 이 판으로 처음 켤 때 한 번 서명 열쇠를 새로 만든다(예전 백업에 실려 나간 열쇠를 못 쓰게). 두 번째부터는 그대로."""
+    papa = _family(cloud)
+    from app.services import auth
+
+    data = auth._load()
+    data.pop("secret_note", None)          # 예전 판에서 올라온 서버를 흉내 낸다
+    old = data["secret"]
+    auth._save(data)
+    assert auth.rotate_secret_once() is True
+    assert auth._load()["secret"] != old
+    assert papa.get("/api/me").json()["role"] == "guest"       # 모두 한 번 다시 로그인한다
+    again = auth._load()["secret"]
+    assert auth.rotate_secret_once() is False and auth._load()["secret"] == again
+    _login(cloud, "아빠", "Papa-seoul-77", ip="203.0.113.99")   # 비밀번호는 그대로
 
 
 def test_setup_restore_has_no_one_to_keep(cloud):

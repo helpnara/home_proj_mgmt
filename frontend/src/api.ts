@@ -1,6 +1,6 @@
 import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, AutostartStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
 import type { Attachment } from "./upload";
-import type { RepeatTidyItem, Contribution, EditItem, Health, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
+import type { RepeatTidyItem, Contribution, EditItem, Health, LoginEvent, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
 import { isManager } from "./me";
 
@@ -516,6 +516,8 @@ export const api = {
       "/api/versions/overview",
     ),
   backupStatus: () => request<BackupStatus>("/api/settings/backup/status"),
+  /** 가정용 TODO 48 — 최근 로그인 기록(대표만) */
+  recentLogins: () => request<{ items: LoginEvent[] }>("/api/logins"),
   /** 가정용 TODO 35 S2 — 가장 새 백업을 열어 되살릴 수 있는지 본다 */
   backupCheck: () => request<BackupCheck>("/api/settings/backup/check", { method: "POST" }),
   /** 가정용 TODO 35 S1 — PC 를 켜면 함께 켜기 */

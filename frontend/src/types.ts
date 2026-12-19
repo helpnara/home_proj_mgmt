@@ -1368,3 +1368,13 @@ export interface AutostartStatus {
   /** 적힌 것이 지금(폴더 · 옵션)과 다르다 — 다시 켜면 맞춰진다 */
   stale?: boolean;
 }
+
+/** 가정용 TODO 48 — 로그인 기록 한 줄. name 은 구성원 목록에 있는 이름일 때만 온다 */
+export interface LoginEvent {
+  at: string;
+  kind: "ok" | "change" | "fail" | "locked" | "password" | "logout-all" | "setup-ok" | "setup-fail";
+  label: string;
+  name?: string;
+  ip: string;
+  device: string;
+}

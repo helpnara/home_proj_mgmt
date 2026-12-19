@@ -13,6 +13,7 @@ on:
       - "render.yaml"
       - "backend/app/**"
       - "backend/requirements.txt"
+      - "backend/constraints-hosted.txt"
       - "frontend/dist/**"
       - "tools/releases.txt"
       - ".github/workflows/image.yml"

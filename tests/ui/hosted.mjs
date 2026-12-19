@@ -46,6 +46,9 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
+  // 가정용 TODO 48 — 무엇을 어디서 불러올 수 있나(CSP)에 걸려 막힌 것이 있으면 브라우저가 콘솔에 적는다. 하나도 없어야 한다
+  const blocked = [];
+  page.on("console", (message) => { if (message.type() === "error" && /Content Security Policy|Refused to (load|execute|apply|connect|frame)/i.test(message.text())) blocked.push(message.text().slice(0, 200)); });
   await page.goto(one.base + "/");
   await page.getByTestId("setup-key").waitFor();
   ok(await page.getByText("처음 설정부터 합니다").count() === 1, "처음이면 로그인 대신 처음 설정이 선다");
@@ -108,6 +111,40 @@ try {
   ok((await api("POST", "/api/people/password", { name: "엄마", password: "Mom-busan-88" })).status === 200, "규칙에 맞으면 된다");
   const made = await api("POST", "/api/projects", { title: "겨울 김장", owners: ["아빠"], status: "in_progress" });
   await api("POST", `/api/projects/${made.body.id}/entries`, { date: "2026-11-03", title: "배추 주문", body: "## 내용\n\n20포기\n" });
+
+  // 가정용 TODO 48 — 화면을 한 바퀴 돌아도 보안 머리글(CSP)에 걸리는 것이 없다: 홈 · 우리집일 · 일 화면(일지 편집기까지) · 로드맵 · 정리 · 정리이력 · 찾기 · 도움말 · 설정 탭들
+  const policy = await page.evaluate(async () => (await fetch("/")).headers.get("content-security-policy") || "");
+  ok(policy.includes("script-src 'self'") && !policy.includes("unsafe-eval") && policy.includes("object-src 'none'"), "화면에 보안 머리글(CSP)이 붙는다", policy.slice(0, 120));
+  for (const hash of ["#/", "#/?tab=status", "#/projects", `#/projects/${made.body.id}`, "#/roadmap", "#/reports", "#/history", "#/search?q=김장", "#/help",
+    "#/settings", "#/settings?tab=class", "#/settings?tab=report", "#/settings?tab=forms", "#/settings?tab=backup", "#/settings?tab=check"]) {
+    await page.goto(one.base + "/" + hash);
+    await page.waitForTimeout(900);
+  }
+  await page.goto(one.base + `/#/projects/${made.body.id}`);
+  await page.getByRole("button", { name: "기록 추가" }).click();
+  await page.locator(".entry-editor").first().waitFor();
+  await page.locator(".entry-editor textarea").first().fill("그림 ![x](https://example.invalid/a.png) 과 **굵게**");
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "내보내기" }).click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  ok(blocked.length === 0, "화면을 한 바퀴 돌아도 보안 머리글에 걸리는 것이 없다", blocked.slice(0, 3).join(" | "));
+  ok(errors.length === 0, "한 바퀴 도는 동안 화면 오류가 없다", errors.join(" | "));
+  // 머리글이 실제로 막는지 — 화면 안에 끼워 넣은 스크립트는 돌지 않는다(글 그리기의 HTML 막이 뚫렸을 때의 둘째 막)
+  const ran = await page.evaluate(() => {
+    const tag = document.createElement("script"); tag.textContent = "window.__sneaked = 1"; document.body.appendChild(tag);
+    const img = document.createElement("img"); img.setAttribute("onerror", "window.__sneaked = 2"); img.src = "data:image/png;base64,xx"; document.body.appendChild(img);
+    return new Promise((resolve) => setTimeout(() => resolve(window.__sneaked ?? 0), 400));
+  });
+  ok(ran === 0 && blocked.length >= 1, "끼워 넣은 스크립트 · 속성 스크립트는 돌지 않는다", `${ran} / 막힌 것 ${blocked.length}`);
+  await page.goto(one.base + "/#/");   // 쓰던 글은 버린다(다음 단계가 새로 연다)
+  page.once("dialog", (dialog) => dialog.accept().catch(() => undefined));
+  // 최근 로그인 — 대표만 보는 카드. 처음 설정(설치 열쇠)이 맨 먼저 적혀 있다
+  await page.goto(one.base + "/#/settings?tab=backup");
+  await page.getByTestId("logins-list").waitFor();
+  const loginRows = await page.locator("[data-testid=logins-list] > li").allInnerTexts();
+  ok(loginRows.some((row) => row.includes("설치 열쇠로 들어옴")), "최근 로그인 카드에 설치 열쇠로 들어온 것이 보인다", loginRows.join(" / ").slice(0, 160));
+  await shot(page, "03b-최근로그인");
 
   await page.goto(one.base + "/#/settings?tab=people");
   await page.locator(".person-cards, .people-main").first().waitFor();
