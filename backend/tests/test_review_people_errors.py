@@ -215,7 +215,7 @@ def test_rename_can_fix_an_old_bad_name(client, vault_dir):
 
 
 def test_duplicate_employee_ids_are_allowed_now(client):
-    """가정용 TODO 18 — 사번 칸이 없으니 같은 사번(옛 값)이 있어도 저장된다."""
+    """가정용 TODO 18 · 53 — 사번 칸이 없으니 옛 화면이 같은 사번을 보내도 저장된다(값은 버린다)."""
     response = client.put("/api/people", json={"people": [
         {"name": "김철수", "employee_id": "100"}, {"name": "박민수", "employee_id": "100"}, {"name": "이영희"},
         {"name": "최수지"}]})

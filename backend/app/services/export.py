@@ -156,7 +156,6 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("그 밖의 결과", project["outcome"]),
         ("앞선 일", titled(_predecessors_of(conn, project["id"])) or None),
         ("이어지는 일", titled(_successors_of(conn, project["id"])) or None),
-        ("접수", project["intake_id"]),
         ("등록", created),
         ("정리", "따로 정리하지 않는 일" if project["no_report"] else None),
     ]

@@ -225,17 +225,14 @@ def _serialize(
         "repeat_next": row["repeat_next"] if "repeat_next" in row.keys() and svc._alive(conn, row["repeat_next"]) else None,
         # 금액 아닌 성과 한 줄 (TODO 237 A4)
         "outcome": row["outcome"],
-        # 필요 역량 (TODO 292 D)
-        "need_skills": rules.split_list(row["need_skills"]) if "need_skills" in row.keys() else [],
         "completed_at": row["completed_at"],
         # 별도 정리가 필요 없는 일 — 함께 돌아볼 일 후보에서만 빠진다 (TODO 80).
         "no_report": bool(row["no_report"]),
         "no_effect": bool(row["no_effect"]),
         # 일을 등록한 사람 (담당자와 다르다). 로그인이 생기면 자동으로 채워진다.
         "created_by": row["created_by"],
-        # 일의 분류 넷 · 승격된 접수 번호 (TODO 136)
+        # 일의 분류 넷 (TODO 136)
         **{key: row[key] for key in CLASSIFICATION_KEYS},
-        "intake_id": row["intake_id"],
         # 앞선 일들 (TODO 172)
         "predecessors": batch.predecessors.get(pid, []) if batch else svc._predecessors_of(conn, pid),
         # 합계에 드는 예산 (TODO 214 D2 · D3) — 예산 관리 안 함은 0, 실증은 완료한 일만, 연도를 고르면 그 해에 세는 것만.
@@ -303,8 +300,6 @@ def list_projects(
     category: str | None = None,
     delivery: str | None = None,
     cost_kind: str | None = None,
-    # 접수에서 승격된 일만("yes") / 직접 만든 일만("no") (TODO 136)
-    from_intake: str | None = Query(None, pattern="^(yes|no)?$"),
     sort: str = Query("updated"),
     # 열 머리글을 눌러 방향을 뒤집는다 (TODO 57). 정렬 키는 SORTS 가 정의한다.
     order: str | None = Query(None, pattern="^(asc|desc)$"),
@@ -341,10 +336,6 @@ def list_projects(
         elif value:
             where.append(f"TRIM(p.{column}) = ?")
             params.append(value)
-    if from_intake == "yes":
-        where.append("p.intake_id IS NOT NULL AND p.intake_id != ''")
-    elif from_intake == "no":
-        where.append("(p.intake_id IS NULL OR p.intake_id = '')")
     if status:
         where.append("p.y_status = ?")
         params.append(status)

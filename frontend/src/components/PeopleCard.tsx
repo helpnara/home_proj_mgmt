@@ -352,7 +352,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
     const rest = people.filter((_, i) => i !== index);
     const added = names
       .filter((name) => !rest.some((person) => person.name === name))
-      .map((name) => ({ name, employee_id: "", left_on: "", left_reason: "" }));
+      .map((name) => ({ name, left_on: "", left_reason: "" }));
     void save([...rest, ...added].sort((a, b) => a.name.localeCompare(b.name, "ko")), `${target.name} 을(를) 사람별로 나눴습니다.`);
   };
 
@@ -366,7 +366,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
   const needle = find.trim();
   // 찾기는 **보여 주는 것만** 거른다 — 저장은 늘 구성원 목록 전체를 보낸다.
   const shown = needle
-    ? people.filter((person) => person.name.includes(needle) || (person.employee_id ?? "").includes(needle))
+    ? people.filter((person) => person.name.includes(needle))
     : people;
   // 떠난 날이 오늘 이후면 아직 있는 사람 — 그날부터 떠난 사람으로 본다 (TODO 214 D8)
   const leftCount = people.filter((person) => isDeparted(person)).length;
@@ -572,7 +572,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       )}
       {editing && (() => {
         const target = editing.former === null
-          ? { name: "", employee_id: "", left_on: "", left_reason: "" }
+          ? { name: "", left_on: "", left_reason: "" }
           : people.find((p) => p.former === editing.former);
         if (!target) return null;
         return (

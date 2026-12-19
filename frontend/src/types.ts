@@ -78,8 +78,6 @@ export interface MovedEntry { date: string; title: string; to: string; to_title:
 export interface Project {
   /** 390 — 다른 일로 옮긴 일지의 흔적 */
   moved_entries?: MovedEntry[];
-  /** 필요 역량 (TODO 292 D) — 일 편성 도우미 */
-  need_skills?: string[];
   id: string;
   title: string;
   status: string;
@@ -118,8 +116,6 @@ export interface Project {
   category?: string | null;
   delivery?: string | null;
   cost_kind?: string | null;
-  /** 이 일이 승격된 접수 번호 (TODO 136). 직접 만든 일은 null */
-  intake_id?: string | null;
   /** 앞선 일 번호들 — 다년도 일의 앞 단계, 여럿일 수 있다 (TODO 172) */
   predecessors?: string[];
   /** 다년도 일의 단계 — 이어진 일이 없으면 null (TODO 175) */
@@ -285,9 +281,6 @@ export interface SpreadsheetPreview {
 
 export interface Person {
   name: string;
-  employee_id: string;
-  /** 예전에 쓰던 칸 (TODO 126). 화면에서는 빼고 파일의 값은 그대로 둔다 */
-  account?: string;
   used?: number;
   /** 아직 끝나지 않은 일 중 이 사람이 담당인 수 (TODO 122) */
   unfinished?: number;

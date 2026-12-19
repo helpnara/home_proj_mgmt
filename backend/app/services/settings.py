@@ -22,8 +22,7 @@ DEFAULTS: dict[str, Any] = {
     "author": "",
     "entry_templates": {},
     "report_template": "",
-    # 가족 구성원. 표기 흔들림(권경락 / 권 경락)을 막고, 나중에 계정을 붙일 자리다.
-    # [{"name": "권경락", "employee_id": "", "account": ""}]
+    # 가족 구성원. 표기 흔들림(권경락 / 권 경락)을 막는다. [{"name": "권경락", "left_on": "", …}]
     "people": [],
     # 일의 속성 (TODO 100). **null 이면 아직 정한 적이 없다는 뜻**이고, 그때는 코드에 든
     # 기본 여섯을 쓴다. 빈 목록 `[]` 은 "속성을 쓰지 않는다" 는 **정한 값**이라 다르다 —
@@ -541,9 +540,8 @@ def ai_prompt_suffix() -> str:
 def normalize_people(value: object) -> list[dict[str, str]]:
     """구성원 목록을 정리한다. 이름이 비었거나 겹치는 줄은 버린다.
 
-    사번 칸은 지금 비어 있는 것이 정상이다 — 로그인이 생길 때 채운다.
-    `account` 는 **화면에서 뺐지만**(TODO 126) 값은 그대로 읽고 쓴다 — 사내 인증 연동을
-    하게 되면 칸만 되살리면 된다.
+    가정용 TODO 53 — 사번(`employee_id`) · 계정(`account`)은 뺐다. 옛 설정 파일에 남은 값은 읽지 않고,
+    다음에 목록을 저장할 때 사라진다(로그인은 `.auth.json` 이 맡는다).
     """
     people: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -556,8 +554,6 @@ def normalize_people(value: object) -> list[dict[str, str]]:
         people.append(
             {
                 "name": name,
-                "employee_id": str(item.get("employee_id", "")).strip(),
-                "account": str(item.get("account", "")).strip(),
                 # 떠난 날 (TODO 122). 비어 있으면 지금 있는 사람이다.
                 # **지우지 않고 날짜를 적는다** — 그해에 그 사람이 한 일은 사실이므로
                 # 구성원 목록에서 지우면 지난 성과가 "구성원 목록에 없는 이름" 이 되어 오타와 뒤섞인다.
@@ -688,7 +684,7 @@ def add_person(name: str) -> list[dict[str, str]]:
     current = people()
     if any(person["name"] == name for person in current):
         return current
-    current.append({"name": name, "employee_id": "", "account": "", "left_on": "", "left_reason": "", "ips": [], "leader": False})
+    current.append({"name": name, "left_on": "", "left_reason": "", "ips": [], "leader": False})
     return save({"people": current})["people"]
 
 

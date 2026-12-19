@@ -47,8 +47,8 @@ const DEFAULT_FILTERS = {
   owner_left: "",
   // 금액이 적힌 일 (TODO 124) · 예산 관리 안 함 (TODO 125)
   effect: "", no_effect: "",
-  // 일의 분류 넷 (TODO 136) · 접수에서 승격된 일만/직접 만든 일만
-  nature: "", category: "", delivery: "", cost_kind: "", from_intake: "",
+  // 일의 분류 넷 (TODO 136)
+  nature: "", category: "", delivery: "", cost_kind: "",
   // 339 — 번호 · 이름 찾기(본문은 보지 않는다 — 내용 찾기는 위의 전체 검색)
   find: "",
   // 454 — 팀원 PC 의 [내 일만](화면에서 거른다 — 서버로 보내지 않는다)

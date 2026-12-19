@@ -23,10 +23,7 @@ router = APIRouter(prefix="/api/people", tags=["people"])
 
 class Person(BaseModel):
     name: str
-    employee_id: str = ""
-    # 화면에서 뺀 칸 (TODO 126). **보내지 않으면 지우지 않고 그대로 둔다** —
-    # 손으로 적어 둔 것이 있을 수 있고, 나중에 사내 인증을 붙이면 칸만 되살리면 된다.
-    account: str | None = None
+    # 가정용 TODO 53 — 사번(employee_id) · 계정(account) 칸은 뺐다. 옛 화면이 보내도 받지 않고 버린다
     # 떠난 날과 사유 (TODO 122). 비어 있으면 지금 있는 사람이다.
     left_on: str = ""
     left_reason: str = ""
@@ -75,7 +72,7 @@ def list_people(conn: sqlite3.Connection = Depends(get_db)) -> dict:
 
 @router.put("")
 def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
-    # 화면이 안 보내는 칸(account, TODO 126 · ips, TODO 233)은 지금 값을 물려준다.
+    # 화면이 안 보내는 칸(ips, TODO 233)은 지금 값을 물려준다.
     current = {person["name"]: person for person in settings_service.people()}
     rows = []
     renamed: list[tuple[str, str]] = []
@@ -83,8 +80,6 @@ def replace_people(payload: PeopleUpdate, request: Request, conn: sqlite3.Connec
         row = person.model_dump()
         former = (row.pop("former", None) or "").strip()
         kept = current.get(former or row["name"].strip(), {}) or current.get(row["name"].strip(), {})
-        if row.get("account") is None:
-            row["account"] = kept.get("account", "")
         if row.get("ips") is None:
             row["ips"] = list(kept.get("ips") or [])
         if row.get("leader") is None:

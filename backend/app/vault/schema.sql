@@ -25,12 +25,9 @@ CREATE TABLE IF NOT EXISTS project (
   repeat           TEXT,
   repeat_from      TEXT,
   repeat_next      TEXT,
-  spent_sum        REAL,
   spent_entries    INTEGER NOT NULL DEFAULT 0,
   -- 금액 아닌 성과 한 줄 (TODO 237 A4) — "작업 시간 40% 단축" 처럼. 효과 금액 옆에 둔다.
   outcome          TEXT,
-  -- 필요 역량 (TODO 292 D) — 역량 사전의 이름, 쉼표로. 과제 편성 도우미가 후보를 찾는다
-  need_skills      TEXT,
   -- 별도 보고가 필요 없는 과제 (단순 현황 관리를 과제로 세운 경우).
   -- 보고 대상 후보에서만 빠진다 — 손으로 보고를 남기는 길은 그대로 열려 있다.
   no_report  INTEGER NOT NULL DEFAULT 0,
@@ -49,8 +46,6 @@ CREATE TABLE IF NOT EXISTS project (
   category         TEXT,
   delivery         TEXT,
   cost_kind        TEXT,
-  -- 이 과제가 승격된 접수 번호 (TODO 136). 직접 만든 과제는 NULL.
-  intake_id        TEXT,
   -- 346 — 처음 정한 마감일(마감을 미뤄도 남는다). 기한 준수율은 이것으로 센다
   due_date_original TEXT,
   -- 347 — 보류 · 중단 사유와 보류의 재검토일. 홈 "재검토일 지난 보류"
@@ -86,7 +81,6 @@ CREATE TABLE IF NOT EXISTS report (
   author      TEXT,
   body        TEXT,
   frozen_at   TEXT,
-  report_type TEXT,
   audience    TEXT,
   -- 보고 뒤에 받은 지시·질문 (TODO 107). 확정된 보고에서 유일하게 쓸 수 있는 본문이다.
   -- feedback_done 은 다음 보고에서 답한 날 — 비어 있으면 아직 답하지 않은 지시다.

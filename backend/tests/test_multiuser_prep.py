@@ -114,9 +114,8 @@ def test_registry_starts_empty_and_accepts_people(client):
     )
     people = client.get("/api/people").json()["people"]
     assert [p["name"] for p in people] == ["권경락", "김현우"]
-    # 사번·계정은 지금 비어 있는 것이 정상이다 — 로그인이 생길 때 채운다.
-    assert people[0]["employee_id"] == ""
-    assert people[1]["account"] == ""
+    # 가정용 TODO 53 — 사번 · 계정 칸은 걷어 냈다(옛 화면이 보내도 버린다)
+    assert all("employee_id" not in p and "account" not in p for p in people)
 
 
 def test_registry_shows_names_used_but_not_registered(client):
@@ -160,11 +159,11 @@ def test_rename_does_not_leave_a_duplicate(client):
 
 
 def test_rename_also_updates_the_registry(client):
-    client.put("/api/people", json={"people": [{"name": "권 경락", "employee_id": "12345"}]})
+    client.put("/api/people", json={"people": [{"name": "권 경락", "left_on": "2026-01-01", "left_reason": "독립"}]})
     client.post("/api/people/rename", json={"old": "권 경락", "new": "권경락"})
     people = client.get("/api/people").json()["people"]
     assert people[0]["name"] == "권경락"
-    assert people[0]["employee_id"] == "12345"  # 사번은 따라간다
+    assert people[0]["left_on"] == "2026-01-01" and people[0]["left_reason"] == "독립"  # 떠난 날 · 사유는 따라간다
 
 
 def test_rename_rejects_empty_or_identical_names(client):

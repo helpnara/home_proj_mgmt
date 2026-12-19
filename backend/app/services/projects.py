@@ -122,11 +122,9 @@ META_ORDER = [
     "hold_reason", "review_on",
     # 금액 아닌 성과 한 줄 (TODO 237 A4)
     "outcome",
-    # 필요 역량 (TODO 292 D) — 일 편성 도우미
-    "need_skills",
+    # 가정용 TODO 53 — 필요 역량(need_skills) · 접수 번호(intake_id)는 뺐다(칸도 기능도 없는 기업용 잔재).
+    # 옛 파일에 그 열쇠가 남아 있어도 읽지 않고, 지우지도 않는다(파일은 손대지 않는다)
     "no_report", "no_effect", "partners",
-    # 이 일이 어느 접수에서 승격됐는가 (TODO 136). 직접 만든 일은 비어 있다.
-    "intake_id",
     # 앞선 일 — 다년도 일의 앞 단계 번호들 (TODO 172). 1단계면 비어 있다. 여럿일 수 있다.
     "predecessors",
     # 가정용 TODO 20 — 되풀이 일. 끝내면 다음 번 일이 생긴다(repeat_from · repeat_next 는 도구가 적는다)
@@ -364,16 +362,6 @@ def max_sequence(names: list[str], prefix: str) -> int:
     return used
 
 
-def clean_need_skills(value: object) -> list[str]:
-    """필요 역량 (TODO 292 D) — 적은 그대로, 같은 것은 한 번, 10개까지. (가정용 TODO 2 — 역량 사전에 맞추기는 뺐다)"""
-    out: list[str] = []
-    for raw in rules.split_list(value)[:10]:
-        name = str(raw).strip()
-        if name and name not in out:
-            out.append(name)
-    return out
-
-
 def project_dir(conn: sqlite3.Connection, project_id: str) -> Path:
     row = conn.execute("SELECT dir_name FROM project WHERE id = ?", (project_id,)).fetchone()
     if row is None:
@@ -438,11 +426,8 @@ def create_project(conn: sqlite3.Connection, data: dict[str, Any], warnings: lis
         "effect_expected": effect_expected,
         "effect_verified": effect_verified,
         **({"outcome": outcome} if outcome else {}),
-        **({"need_skills": need} if (need := clean_need_skills(data.get("need_skills"))) else {}),  # 292 D
         # 일의 분류 넷 (TODO 136). 주로 스마트과제에서 쓴다 — 다른 일은 비어 있어도 된다.
         **{key: normalize_label(data.get(key)) for key in CLASSIFICATION_KEYS},
-        # 접수에서 승격된 일이면 그 접수 번호 (TODO 136)
-        "intake_id": (str(data.get("intake_id") or "").strip() or None),
         "predecessors": predecessors,
         **({"repeat": repeat} if (repeat := normalize_repeat(data.get("repeat"))) else {}),  # 가정용 TODO 20
         **({"repeat_from": str(data["repeat_from"])} if data.get("repeat_from") else {}),
@@ -885,8 +870,6 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
     for key in CLASSIFICATION_KEYS:
         if key in updates:
             updates[key] = normalize_label(updates[key])
-    # 승격으로 붙은 접수 번호는 화면에서 고치지 않는다 — 양쪽 링크가 어긋난다.
-    updates.pop("intake_id", None)
     if "predecessors" in updates:
         # 파일에 이미 있던 번호는 그대로 둔다 — 보관함에 간 선행 때문에 저장이 막히지 않게 (TODO 214 D15)
         stored = doc.meta.get("predecessors")
@@ -898,8 +881,6 @@ def update_project(conn: sqlite3.Connection, project_id: str, updates: dict[str,
         updates["completed_at"] = normalize_day(updates["completed_at"])
     if "outcome" in updates:
         updates["outcome"] = contrib.clean_outcome(updates["outcome"])
-    if "need_skills" in updates:
-        updates["need_skills"] = clean_need_skills(updates["need_skills"])
     if "repeat" in updates:
         updates["repeat"] = normalize_repeat(updates["repeat"])  # 가정용 TODO 20
     settle_rhythm(updates, doc.meta)   # 가정용 TODO 26 — 성격 = 반복 주기(옛 파일도 저장할 때 새 넷으로)

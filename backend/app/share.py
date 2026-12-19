@@ -14,7 +14,7 @@
 * **주인 PC 는 자기 주소 어느 것으로 열어도 주인이다** (TODO 206 ㉖). 127.0.0.1 · ::1 · localhost 뿐 아니라 서버의
   자기 인터페이스 IP(PC 이름으로 안내한 공유 주소 `http://PC이름:8000` 을 서버 PC 에서 열면 LAN IP 로 들어온다)도
   LOCAL 로 본다. 그 전에는 주인이 안내된 공유 주소로 열면 403 이었고 "쓰려면 127.0.0.1" 규칙이 필요했다.
-* `/openapi.json` · `/docs` · `/redoc` 도 바깥에는 403 (TODO 206 ㉘) — 끝점 전체와 스키마 필드명(`backup_dir` · `employee_id`)이 보인다.
+* `/openapi.json` · `/docs` · `/redoc` 도 바깥에는 403 (TODO 206 ㉘) — 끝점 전체와 스키마 필드명(`backup_dir` · `ips`)이 보인다.
 """
 from __future__ import annotations
 

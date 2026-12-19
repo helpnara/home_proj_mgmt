@@ -487,11 +487,11 @@ def index_project(
         """
         INSERT INTO project(id, dir_name, title, status, type, grp, owner, start_date, due_date,
                             effect_expected, effect_verified, outcome, no_report, no_effect, created_by,
-                            completed_at, nature, category, delivery, cost_kind, intake_id,
-                            created_at, updated_at, body, file_mtime, need_skills,
+                            completed_at, nature, category, delivery, cost_kind,
+                            created_at, updated_at, body, file_mtime,
                             due_date_original, hold_reason, review_on, effect_expected_original,
                             repeat, repeat_from, repeat_next)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           dir_name=excluded.dir_name, title=excluded.title, status=excluded.status,
           type=excluded.type, grp=excluded.grp, owner=excluded.owner, start_date=excluded.start_date,
@@ -501,10 +501,9 @@ def index_project(
           no_effect=excluded.no_effect,
           created_by=excluded.created_by, completed_at=excluded.completed_at,
           nature=excluded.nature, category=excluded.category, delivery=excluded.delivery,
-          cost_kind=excluded.cost_kind, intake_id=excluded.intake_id,
+          cost_kind=excluded.cost_kind,
           created_at=excluded.created_at,
           updated_at=excluded.updated_at, body=excluded.body, file_mtime=excluded.file_mtime,
-          need_skills=excluded.need_skills,
           due_date_original=excluded.due_date_original, hold_reason=excluded.hold_reason,
           review_on=excluded.review_on, effect_expected_original=excluded.effect_expected_original,
           repeat=excluded.repeat, repeat_from=excluded.repeat_from, repeat_next=excluded.repeat_next
@@ -530,12 +529,10 @@ def index_project(
             _as_str(doc.meta.get("category")),
             _as_str(doc.meta.get("delivery")),
             _as_str(doc.meta.get("cost_kind")),
-            _as_str(doc.meta.get("intake_id")),
             _as_str(doc.meta.get("created_at")),
             updated_at,
             doc.body,
             index_md.stat().st_mtime,
-            ", ".join(rules.split_list(doc.meta.get("need_skills"))) or None,  # 필요 역량 (TODO 292 D)
             _day_or_none_meta(doc.meta.get("due_date_original")),   # 346
             _as_str(doc.meta.get("hold_reason")),                   # 347
             _day_or_none_meta(doc.meta.get("review_on")),           # 347
@@ -576,11 +573,11 @@ def _apply_entry_spent(conn: sqlite3.Connection, project_id: str) -> None:
     if row["n"]:
         total = round(row["total"] or 0, 2)
         conn.execute(
-            "UPDATE project SET effect_verified = ?, spent_sum = ?, spent_entries = ? WHERE id = ?",
-            (total, total, row["n"], project_id),
+            "UPDATE project SET effect_verified = ?, spent_entries = ? WHERE id = ?",
+            (total, row["n"], project_id),
         )
     else:
-        conn.execute("UPDATE project SET spent_sum = NULL, spent_entries = 0 WHERE id = ?", (project_id,))
+        conn.execute("UPDATE project SET spent_entries = 0 WHERE id = ?", (project_id,))
 
 
 def _index_reports(
@@ -606,15 +603,15 @@ def _index_reports(
         conn.execute(
             """
             INSERT INTO report(project_id, report_date, title, rel_path, covers_from, covers_to,
-                               author, body, frozen_at, report_type, audience,
+                               author, body, frozen_at, audience,
                                feedback, feedback_done, file_mtime)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(project_id, rel_path) DO UPDATE SET
               report_date=excluded.report_date, title=excluded.title,
               covers_from=excluded.covers_from, covers_to=excluded.covers_to,
               author=excluded.author,
               body=excluded.body, frozen_at=excluded.frozen_at,
-              report_type=excluded.report_type, audience=excluded.audience,
+              audience=excluded.audience,
               feedback=excluded.feedback, feedback_done=excluded.feedback_done,
               file_mtime=excluded.file_mtime
             """,
@@ -628,7 +625,6 @@ def _index_reports(
                 _as_str(doc.meta.get("author")),
                 doc.body,
                 _as_str(doc.meta.get("frozen_at")),
-                _as_str(doc.meta.get("report_type")),
                 _as_str(doc.meta.get("audience")),
                 _as_str(doc.meta.get("feedback")),
                 _as_str(doc.meta.get("feedback_done")),

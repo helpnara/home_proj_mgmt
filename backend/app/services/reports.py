@@ -165,7 +165,6 @@ def create_draft(
         "author": settings_service.current_author(rules.clean_author(author)) or None,  # TODO 214 F13
         "attachments": [],
         "frozen_at": None,
-        "report_type": None,  # 예약 필드 — 필요해지면 UI에 노출한다
         "audience": (audience or "").strip() or None,
         "created_at": now_iso(),
     }
@@ -268,8 +267,8 @@ def report_path(conn: sqlite3.Connection, report_id: int):
 # 고치려면 확정을 먼저 풀어야 한다.
 # 지시사항(feedback)은 **확정된 정리에서 유일하게 쓸 수 있는 본문**이다 (TODO 107).
 # 정리를 하고 나면 지시나 질문이 돌아오는데, 그것을 적을 자리가 잠긴 문서 안에는 없었다.
-EDITABLE_WHEN_FROZEN = {"audience", "title", "report_type", "feedback", "feedback_done"}
-META_FIELDS = {"title", "report_type", "audience", "report_date", "feedback", "feedback_done"}
+EDITABLE_WHEN_FROZEN = {"audience", "title", "feedback", "feedback_done"}
+META_FIELDS = {"title", "audience", "report_date", "feedback", "feedback_done"}
 
 
 def _move_report_folder(

@@ -79,19 +79,22 @@ def test_old_files_without_the_flag_are_managed_by_default(client, vault_dir):
     assert client.get("/api/home").json()["team"]["done_unverified"] == 1
 
 
-def test_account_is_kept_even_though_the_screen_no_longer_shows_it(client):
-    """계정 칸은 화면에서 뺐지만 파일의 값은 지우지 않는다 (TODO 126)."""
-    client.put("/api/people", json={"people": [
+def test_old_person_fields_are_dropped_not_kept(client):
+    """가정용 TODO 53 — 사번 · 계정 칸은 걷어 냈다. 옛 화면이 보내도 받지 않고, 저장도 깨지지 않는다."""
+    response = client.put("/api/people", json={"people": [
         {"name": "권경락", "employee_id": "12345", "account": "kwon"},
     ]})
-    # 화면은 이제 account 를 보내지 않는다.
-    client.put("/api/people", json={"people": [{"name": "권경락", "employee_id": "12345"}]})
+    assert response.status_code == 200
     person = client.get("/api/people").json()["people"][0]
-    assert person["employee_id"] == "12345"
-    assert person["account"] == "kwon"
+    assert person["name"] == "권경락"
+    assert "employee_id" not in person and "account" not in person
 
-    # 일부러 비우는 것은 그대로 받는다 — 안 보내는 것과 빈 값은 다른 뜻이다.
-    client.put("/api/people", json={"people": [
-        {"name": "권경락", "employee_id": "12345", "account": ""},
-    ]})
-    assert client.get("/api/people").json()["people"][0]["account"] == ""
+
+def test_old_settings_file_with_person_fields_still_loads(client):
+    """옛 설정 파일에 사번 · 계정이 남아 있어도 구성원 목록은 그대로 읽힌다(값은 읽지 않는다)."""
+    from app.services import settings as settings_service
+
+    settings_service.save({"people": [{"name": "권경락", "employee_id": "12345", "account": "kwon", "left_on": "2026-01-01"}]})
+    person = client.get("/api/people").json()["people"][0]
+    assert person["name"] == "권경락" and person["left_on"] == "2026-01-01"
+    assert "employee_id" not in person and "account" not in person

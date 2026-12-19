@@ -102,7 +102,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     effect_verified: initial?.effect_verified?.toString() ?? "",
     outcome: initial?.outcome ?? "",
     tags: (initial?.tags ?? []).join(", "),
-    need_skills: (initial?.need_skills ?? []).join(", "),
     // 347 — 보류 · 중단 사유, 보류의 재검토일 · 346 — 마감 · 예산을 바꾼 까닭(진행일지 한 줄에만)
     hold_reason: initial?.hold_reason ?? "",
     review_on: initial?.review_on ?? "",
@@ -314,7 +313,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           .map((tag) => tag.trim())
           .filter(Boolean),
         // 필요 역량 (TODO 292 D) — 서버가 사전 이름으로 맞춘다
-        need_skills: form.need_skills.split(",").map((name) => name.trim()).filter(Boolean),
       });
     } catch (err) {
       setError((err as Error).message);
@@ -661,7 +659,6 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
             onPick={(next) => update("tags", next)}
           />
         </label>
-        {/* 가정용 TODO 19 — 필요 역량 칸은 뺐다(역량 사전 · [후보 보기]는 TODO 2 에서 뺌). 예전에 적힌 값은 form.need_skills 로 그대로 물려준다 */}
       </div>
       {/* 번호의 연도는 등록한 날이 아니라 **착수년도**다 (TODO 95).
           적어 두기보다 붙을 번호를 그대로 보여 주는 편이 확실하다. */}
