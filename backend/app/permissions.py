@@ -279,7 +279,8 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("DELETE", re.compile(r"^/api/reports/(?P<report>\d+)$"), _F_REPORT),
     ("POST", re.compile(r"^/api/reports/(?P<report>\d+)/(freeze|unfreeze|attachments|feedback-done)$"), _F_REPORT),
 ]
-_FAMILY_OPEN = re.compile(r"^/api/(auth/(login|logout|logout-all|password)|drafts(/[^/]+)?|presence/(beat|leave))$")
+# 가정용 TODO 58 — 2단계 인증(`auth/login/…` · `auth/second/…`)도 본인의 로그인 설정이다. 누가 무엇을 할 수 있는지는 끝점이 본다
+_FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave))$")
 
 
 def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:

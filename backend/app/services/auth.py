@@ -175,7 +175,11 @@ def set_password(name: str, password: str) -> None:
     text = check_password_rule(password, name)
     with _lock:
         data = _load()
+        old = data["users"].get(name)
         data["users"][name] = {"hash": hash_password(text), "stamp": secrets.token_hex(8)}
+        # 가정용 TODO 58 — 비밀번호를 바꿔도 2단계 인증은 그대로다(휴대폰은 그대로니까). 기억한 기기는 도장이 바뀌어 저절로 풀린다
+        if isinstance(old, dict) and isinstance(old.get("totp"), dict):
+            data["users"][name]["totp"] = {**old["totp"], "trusted": {}}
         _save(data)
 
 
@@ -388,6 +392,22 @@ def verify(name: str, password: str, ip: str) -> None:
         raise ValueError(WRONG)
 
 
+def is_locked(name: str, ip: str) -> bool:
+    """가정용 TODO 58 — 지금 이 주소 · 이 사람의 로그인을 쉬고 있나(2단계의 코드도 같은 장부로 센다)."""
+    from .. import share
+
+    return locked(ip) or (share.hosted() and bool(name) and _account_locked(name))
+
+
+def note_failure(name: str, ip: str) -> None:
+    """틀린 시도 한 번 — 비밀번호든 2단계 코드든 같은 장부에 적는다."""
+    from .. import share
+
+    _failed(ip)
+    if share.hosted() and name:
+        _failed(_account_key(name))
+
+
 def _rehash(name: str, password: str, old: str) -> None:
     """가정용 TODO 48 — 예전 반복 횟수로 저장된 해시를 지금 횟수로 다시 적는다. 도장은 그대로라 로그인(다른 기기 포함)은 이어진다."""
     with _lock:
@@ -400,7 +420,7 @@ def _rehash(name: str, password: str, old: str) -> None:
 
 # ── 서명 열쇠와 백업 (가정용 TODO 48) ────────────────────────────────────────
 def backup_copy() -> str:
-    """전체 백업 zip 에 넣을 `.auth.json` — **사람마다의 해시와 도장만**. 로그인 서명 열쇠 · 버린 표는 넣지 않는다.
+    """전체 백업 zip 에 넣을 `.auth.json` — **사람마다의 해시와 도장만**. 로그인 서명 열쇠 · 버린 표 · 2단계 인증의 열쇠는 넣지 않는다.
 
     예전에는 파일을 그대로 넣어, 백업 zip 을 손에 넣은 사람이 비밀번호를 몰라도 서명 열쇠로 아무 이름의 로그인 표를 만들 수 있었다.
     해시는 남긴다 — 새 서버로 옮길 때 가족이 비밀번호를 다시 정하지 않게."""

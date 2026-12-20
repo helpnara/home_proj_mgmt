@@ -361,6 +361,7 @@ def apply(conn: sqlite3.Connection, token: str, stage=None, keeper: str = "") ->
     from ..db import reset_index
     from ..vault.indexer import reindex_all
     from . import auth as auth_service
+    from . import second as second_service
     from . import backup as backup_service
     from . import settings as settings_service
 
@@ -407,10 +408,12 @@ def apply(conn: sqlite3.Connection, token: str, stage=None, keeper: str = "") ->
         # 홈의 "마지막 백업이 n일 전" 이 거짓으로 뜬다(백업 폴더에는 최근 zip 이 있는데)
         kept_state = backup_service.read_state_text()
         kept_login = auth_service.keep_login(keeper) if keeper and share.hosted() else None
+        kept_second = second_service.keep_all() if share.hosted() else None   # 가정용 TODO 58 — 백업에는 2단계가 없다: 지금 것을 지킨다
         _swap(vault, new, old)
         backup_service.write_state_text(kept_state)
         auth_service.after_restore()   # 가정용 TODO 48 — 백업에 실려 온 서명 열쇠는 쓰지 않는다(예전 백업에는 들어 있다)
         auth_service.put_login(kept_login)
+        second_service.put_all(kept_second)
         shutil.rmtree(work, ignore_errors=True)
     discard_upload(token)
 

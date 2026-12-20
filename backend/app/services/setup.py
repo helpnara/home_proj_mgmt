@@ -129,4 +129,9 @@ def set_leader(name: object, password: object) -> str:
         mine["role"] = "admin"
     settings_service.save({"people": people})
     auth.set_password(clean, text)
+    # 가정용 TODO 58 — 설치 열쇠는 맨 마지막 길이다: 휴대폰도 복구 코드도 잃은 대표가 여기로 온다. 2단계를 풀어 주고,
+    # 다음에 로그인할 때 새로 켜게 한다(대표는 반드시 켠다)
+    from . import second
+
+    second.disable(clean)
     return clean

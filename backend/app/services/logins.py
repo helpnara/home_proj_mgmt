@@ -28,6 +28,12 @@ KINDS = {
     "logout-all": "모든 기기에서 로그아웃",
     "setup-ok": "설치 열쇠로 들어옴",
     "setup-fail": "설치 열쇠 틀림",
+    # 가정용 TODO 58 — 2단계 인증
+    "second-fail": "2단계 코드 틀림",
+    "second-recovery": "복구 코드로 들어옴",
+    "second-on": "2단계 인증 켬",
+    "second-off": "2단계 인증 끔",
+    "second-reset": "대표가 2단계 인증을 꺼 줌",
 }
 
 _lock = threading.Lock()

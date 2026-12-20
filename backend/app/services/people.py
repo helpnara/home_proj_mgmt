@@ -62,6 +62,9 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
     from . import auth
 
     have_password = auth.names_with_password()
+    from . import second
+
+    have_second = second.names_enabled()
     return {
         "people": [
             {
@@ -71,6 +74,7 @@ def overview(conn: sqlite3.Connection) -> dict[str, Any]:
                 "records": records.get(person["name"], 0),
                 # 가정용 TODO 5 — 비밀번호를 정했는지만(해시는 내보내지 않는다)
                 "has_password": person["name"] in have_password,
+                "has_second": person["name"] in have_second,   # 가정용 TODO 58 — 2단계 인증을 켰는지만
             }
             for person in registered
         ],

@@ -25,6 +25,15 @@ def _client(app, ip="203.0.113.10"):
     return client
 
 
+@pytest.fixture(autouse=True)
+def _no_forced_second_step(monkeypatch):
+    """가정용 TODO 58 — 이 파일은 2단계 인증이 생기기 전의 흐름(비밀번호 한 걸음)을 본다. 대표에게 2단계를 반드시 켜게 하는 것은
+    `test_second.py` 가 본다. 여기서는 그 강제만 끈다(켠 사람에게 코드를 묻는 것은 그대로다)."""
+    from app.services import second
+
+    monkeypatch.setattr(second, "LEADER_REQUIRED", False)
+
+
 @pytest.fixture()
 def cloud(tmp_path, monkeypatch):
     monkeypatch.setenv("MD_MGMT_VAULT", str(tmp_path / "data" / "vault"))

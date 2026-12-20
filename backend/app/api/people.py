@@ -116,8 +116,11 @@ def _with_password(people: list[dict]) -> list[dict]:
     """구성원 목록 줄마다 비밀번호를 정했는지만 (가정용 TODO 5) — 해시는 내보내지 않는다."""
     from ..services import auth
 
+    from ..services import second
+
     have = auth.names_with_password()
-    return [{**person, "has_password": person["name"] in have} for person in people]
+    twice = second.names_enabled()
+    return [{**person, "has_password": person["name"] in have, "has_second": person["name"] in twice} for person in people]
 
 
 class PasswordIn(BaseModel):
