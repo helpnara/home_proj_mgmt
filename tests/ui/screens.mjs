@@ -1562,7 +1562,7 @@ async function main() {
     });
   });
 
-  console.log("\n[7] 함께하는 곳 (TODO 92)");
+  console.log("\n[7] 함께하는 사람 (TODO 92 · 가정용 TODO 67 — 화면 말 \"함께하는 곳\" → \"함께하는 사람\")");
 
   await check("화면에서 부서를 여럿 넣고, 곳·사람으로 찾는다", async () => {
     await go(`#/projects/${seeded.projectA}`);
@@ -1571,7 +1571,7 @@ async function main() {
 
     // 두 곳을 넣는다 — 한 곳에는 담당자 둘, 다른 곳은 담당자 미정.
     for (const [team, people] of [["설비기술팀", "김철수, 박민수"], ["구매팀", ""]]) {
-      await page.getByRole("button", { name: "+ 곳 추가" }).click();
+      await page.getByRole("button", { name: "+ 사람 추가" }).click();
       const rows = page.locator(".partner-rows li");
       const last = rows.nth((await rows.count()) - 1);
       await last.locator("input").first().fill(team);
@@ -1590,7 +1590,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     const line = await page.locator(".partner-line").innerText();
     for (const word of ["설비기술팀", "김철수", "박민수", "구매팀"]) {
-      expect(line.includes(word), `함께하는 곳 줄에 "${word}" 가 없다: ${line}`);
+      expect(line.includes(word), `함께하는 사람 줄에 "${word}" 가 없다: ${line}`);
     }
 
     // 곳 이름을 누르면 그 곳과 일하는 일만 남는다 (세는 수 = 거르는 수).
@@ -1604,7 +1604,7 @@ async function main() {
     equal(await page.locator(".grid tbody tr").count(), 1, "박민수로 거른 일의 수");
   });
 
-  await check("함께하는 곳·담당자로 통합 검색이 된다", async () => {
+  await check("함께하는 사람(어디 · 누구)으로 통합 검색이 된다", async () => {
     for (const query of ["설비기술팀", "박민수"]) {
       await go("#/search?q=" + encodeURIComponent(query));
       const text = await page.locator(".search-results, main").first().innerText();
@@ -1612,10 +1612,10 @@ async function main() {
     }
   });
 
-  await check("함께하는 곳 거르기 상자가 목록에 선다", async () => {
+  await check("함께하는 사람 거르기 상자가 목록에 선다", async () => {
     await go("#/projects");
-    const select = page.locator(".filters select").filter({ hasText: "함께하는 곳 전체" });
-    equal(await select.count(), 1, "함께하는 곳 선택 상자");
+    const select = page.locator(".filters select").filter({ hasText: "함께하는 사람 전체" });
+    equal(await select.count(), 1, "함께하는 사람 선택 상자");
     // 부서와 담당자를 나눠 담는다 — 어느 쪽을 기억하든 고를 수 있게.
     const groups = await select.locator("optgroup").allTextContents();
     equal(groups.length, 2, "부서·담당자 두 묶음");
@@ -1782,7 +1782,7 @@ async function main() {
   await check("지난해 시작일로 만들면 지난해 번호가 붙는다", async () => {
     await fillNew("지난해에 수행한 일", "2025-01-01");
     const preview = (await page.locator("form .next-id").innerText()).trim();
-    // 이름을 정확히 짚는다 — 폼 안에는 [+ 곳 추가] 도 있어서 느슨하게 고르면 그쪽이 걸린다.
+    // 이름을 정확히 짚는다 — 폼 안에는 [+ 사람 추가] 도 있어서 느슨하게 고르면 그쪽이 걸린다.
     await page.locator("form").getByRole("button", { name: "만들기", exact: true }).click();
     await page.waitForTimeout(1400);
     // 만든 일이 그 번호로 열려야 한다.

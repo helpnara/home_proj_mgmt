@@ -118,7 +118,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                 "설비기술팀이랑 뭐뭐 하고 있더라" 가 실제로 자주 하는 물음이다. */}
             {(project.partners ?? []).length > 0 && (
               <div className="meta-line partner-line">
-                <span className="muted">함께하는 곳</span>
+                <span className="muted">함께하는 사람</span>
                 {project.partners.map((partner) => (
                   <span key={partner.team} className="partner-chip">
                     <a href={listLink({ partner: partner.team })}>{partner.team}</a>
@@ -262,7 +262,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           <div className="card clone-panel">
             <h2>새 일 — {project.id} 를 바탕으로</h2>
             <p className="hint">
-              일 이름 · 담당자 · 함께하는 곳 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 일이 <b>앞선 일</b>로 이어집니다. 진행일지 ·
+              일 이름 · 담당자 · 함께하는 사람 · 태그 · 분류와 <b>개요</b>가 넘어오고, 이 일이 <b>앞선 일</b>로 이어집니다. 진행일지 ·
               정리 · 첨부 · 금액 · 기간은 넘어오지 않습니다. <b>[만들기]</b>를 눌러야 일이 생깁니다 — [취소]하면 아무것도
               남지 않습니다.
             </p>

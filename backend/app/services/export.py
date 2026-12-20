@@ -113,7 +113,7 @@ def _number(value: float | None) -> str | None:
 def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
     """일의 정보 표 (TODO 241) — 면담 · 구성원 역량 말고는 모두. 일 화면의 머리 · [정보 수정] 에 있는 칸들.
 
-    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 함께하는 곳 · 선행 · 이어지는 일 · 접수 · 등록 · 함께 돌아볼 일 여부.
+    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 함께하는 사람 · 선행 · 이어지는 일 · 접수 · 등록 · 함께 돌아볼 일 여부.
     """
     from .projects import _predecessors_of, _successors_of
 
@@ -151,7 +151,7 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("그룹", project["grp"]),
         ("태그", ", ".join(tags) or None),
         ("담당", project["owner"]),
-        ("함께하는 곳", partner_text or None),
+        ("함께하는 사람", partner_text or None),
         ("예산 (만원)", effect),
         ("그 밖의 결과", project["outcome"]),
         ("앞선 일", titled(_predecessors_of(conn, project["id"])) or None),

@@ -148,10 +148,10 @@ export default function NameDialog({
 /** 서버가 준 종류별 수의 이름 (TODO 214 D9) — 모양이 달라도(묶음 `counts` 또는 평평한 칸) 읽는다 */
 const KIND_LABELS: [string[], string][] = [
   [["projects", "owners", "project_owners"], "일의 담당"],
-  [["partners", "partner_people", "partner_persons"], "함께하는 곳 담당"],
+  [["partners", "partner_people", "partner_persons"], "함께하는 사람"],
 ];
 
-/** 결과를 "일의 담당 3건 · 함께하는 곳 담당 2건" 처럼 */
+/** 결과를 "일의 담당 3건 · 함께하는 사람 2건" 처럼 */
 export function changeCounts(result: unknown): string {
   const body = (result ?? {}) as Record<string, unknown>;
   const counts = body.counts && typeof body.counts === "object" ? (body.counts as Record<string, unknown>) : null;

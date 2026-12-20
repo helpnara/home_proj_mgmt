@@ -173,7 +173,7 @@ def handover_targets(conn: sqlite3.Connection, old: str) -> list[dict[str, Any]]
         row = conn.execute("SELECT id, title, status FROM project WHERE id = ?", (project_id,)).fetchone()
         owner = conn.execute("SELECT 1 FROM project_owner WHERE project_id = ? AND name = ?", (project_id, old)).fetchone()
         rows.append({"id": row["id"], "title": row["title"], "status": row["status"],
-                     "role": "담당" if owner else "함께하는 곳 담당"})
+                     "role": "담당" if owner else "함께하는 사람"})
     return rows
 
 

@@ -595,7 +595,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
           departed={departedSet}
           message={
             <>
-              일의 담당 · 함께하는 곳 담당의 표기를 함께 바꾸고, 구성원 목록의 이름도 바꿉니다.
+              일의 담당 · 함께하는 사람의 표기를 함께 바꾸고, 구성원 목록의 이름도 바꿉니다.
               작성자는 그때의 사실이라 그대로 둡니다.
             </>
           }

@@ -22,7 +22,7 @@ def test_markdown_export_carries_every_project_field(client):
     for expected in [
         "## 일의 정보", "| 일 번호 | " + made, "| 상태 | 완료 (완료일 2026-10-15) |", "| 기간 | 2026-03-02 ~ 2026-09-30 |",
         "성격: 현장적용 · 분류: 예측/분류모델 개발 · 하는 방법: 현업 자체 개발 · 돈 구분: 변동비",
-        "| 그룹 | 공정 데이터 |", "| 함께하는 곳 | 설비기술팀 (김철수, 박민수) · 품질팀 |", "| 예산 (만원) | 예산 1.2 · 쓴 돈 0.85 |",
+        "| 그룹 | 공정 데이터 |", "| 함께하는 사람 | 설비기술팀 (김철수, 박민수) · 품질팀 |", "| 예산 (만원) | 예산 1.2 · 쓴 돈 0.85 |",
         "| 그 밖의 결과 | 작업 시간 40% 단축 |", f"| 앞선 일 | {first} 1단계 수요 분석 |", f"| 이어지는 일 | {after} 2단계 확대 |",
         "| 정리 | 따로 정리하지 않는 일 |", "| 등록 | 팀장 ·",
         "## 2026-04-01 수집 범위 정리", "> 작성: 가팀원 · 태그: 범위",
@@ -31,7 +31,7 @@ def test_markdown_export_carries_every_project_field(client):
     # 빈 칸은 줄째 뺀다 · 효과 비대상은 그렇게 적는다
     bare = client.post("/api/projects", json={"title": "빈 과제", "no_effect": True}).json()["id"]
     plain = client.get(f"/api/projects/{bare}/export?format=md").text
-    assert "| 함께하는 곳 |" not in plain and "| 예산 (만원) | 금액으로 관리하지 않는 일 |" in plain
+    assert "| 함께하는 사람 |" not in plain and "| 예산 (만원) | 금액으로 관리하지 않는 일 |" in plain
 
 
 def test_body_headings_are_one_level_down(client):

@@ -250,7 +250,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
     filters.group && `그룹 ${filters.group}`,
     filters.tag && `태그 ${filters.tag}`,
     filters.owner && `담당자 ${filters.owner}`,
-    filters.partner && `함께하는 곳 ${filters.partner}`,
+    filters.partner && `함께하는 사람 ${filters.partner}`,
     filters.due && (filters.due === "overdue" ? "날짜가 지난 일" : `마감 ${filters.due}일 이내`),
     filters.new && "새로 시작한 일만",
     filters.find && `찾기 “${filters.find}”`,
@@ -384,7 +384,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
           )}
           {/* 지금 걸러진 줄 그대로 엑셀로 (TODO 108). 화면의 표와 열이 같다. */}
           <CopyTableButton
-            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 곳", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "정리 전"]}
+            headers={["번호", "일", "상태", "속성", "성격", "그룹", "담당자", "함께하는 사람", "태그", "시작", "마감", `예산(${EFFECT_UNIT})`, `쓴 돈(${EFFECT_UNIT})`, "기록", "정리 전"]}
             rows={() =>
               rows.map((project) => [
                 project.id,
@@ -461,9 +461,9 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
               곳과 그쪽 담당자를 한 상자에 담는다. 어느 쪽을 기억하든 찾힌다. */}
           {(meta.partner_teams?.length || meta.partner_people?.length) > 0 && (
             <select value={filters.partner} onChange={(event) => setFilter("partner", event.target.value)}>
-              <option value="">함께하는 곳 전체</option>
+              <option value="">함께하는 사람 전체</option>
               {meta.partner_teams?.length > 0 && (
-                <optgroup label="곳">
+                <optgroup label="어디">
                   {meta.partner_teams.map((team) => (
                     <option key={team} value={team}>
                       {team}
@@ -472,7 +472,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
                 </optgroup>
               )}
               {meta.partner_people?.length > 0 && (
-                <optgroup label="담당자">
+                <optgroup label="누구">
                   {meta.partner_people.map((name) => (
                     <option key={name} value={name}>
                       {name}

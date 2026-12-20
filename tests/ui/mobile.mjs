@@ -84,7 +84,8 @@ try {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
-  const go = async (hash) => { await page.goto(`${BASE}/${hash}`); await page.locator("[data-testid=mobile-tabs]").waitFor({ timeout: 10000 }); await page.waitForTimeout(700); };
+  // 가정용 TODO 69 — 글 칸을 누른 채면 탭 줄이 숨는다(같은 주소로 가면 화면이 그대로라 칸도 그대로) — 옮기기 전에 칸에서 벗어난다
+  const go = async (hash) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur()); await page.goto(`${BASE}/${hash}`); await page.locator("[data-testid=mobile-tabs]").waitFor({ timeout: 10000 }); await page.waitForTimeout(700); };
   const check = async (name, { full = true } = {}) => {
     await page.waitForTimeout(250);
     const a = await page.evaluate(AUDIT);
@@ -216,6 +217,38 @@ try {
   await go(`#/projects/${ids[0]}`);
   await page.getByRole("button", { name: "정보 수정" }).click();
   await check("project-form");
+  // 가정용 TODO 68 — 긴 이름의 앞선 일 딱지: 카드 안에서 줄을 바꾸고 [×] 가 화면 안에 있다
+  if (next && next.id) {
+    await go(`#/projects/${next.id}`);
+    await page.getByRole("button", { name: "정보 수정" }).click();
+    await page.locator(".predecessor-chip").first().waitFor({ timeout: 5000 });
+    const chip = await page.locator(".predecessor-chip").first().evaluate((el) => {
+      const box = el.getBoundingClientRect(); const x = el.querySelector("button").getBoundingClientRect(); const field = el.closest(".predecessor-field").getBoundingClientRect();
+      const text = el.querySelector(".predecessor-chip-text"); const t = text.getBoundingClientRect();
+      return { right: Math.round(box.right), field: Math.round(field.right), x: Math.round(x.right), vw: window.innerWidth, lines: Math.round(box.height),
+        textFits: text.scrollWidth <= Math.ceil(t.width) + 1 && t.right <= box.right + 1 };
+    });
+    ok(chip.right <= chip.field + 1 && chip.x <= chip.vw && chip.textFits, "정보 수정 — 긴 앞선 일 딱지가 칸 안에(글은 딱지 안에서 줄을 바꿈), [×] 가 화면 안에", JSON.stringify(chip));
+    await check("project-form-predecessor");
+    // 가정용 TODO 69 — 글 칸을 누르고 있는 동안 탭 줄이 숨고, 벗어나면 돌아온다(아이폰 글자판 위에 떠 그 아래로 글이 비쳤다)
+    await page.getByLabel("일 이름").first().focus();
+    await page.waitForTimeout(200);
+    ok(await page.locator("[data-testid=mobile-tabs]").isHidden(), "글 칸을 누르면 아래 탭 줄이 숨는다");
+    await page.locator(".predecessor-field > span").first().click();
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement) && document.activeElement.blur());
+    await page.waitForTimeout(200);
+    ok(await page.locator("[data-testid=mobile-tabs]").isVisible(), "글 칸에서 벗어나면 탭 줄이 돌아온다");
+    // [적기] 시트 안의 찾기 칸은 탭 줄 안이라 숨기지 않는다
+    await go("#/");
+    await page.locator("[data-testid=tab-write]").click();
+    const sheetInput = page.locator("[data-testid=tab-write-panel] input").first();
+    if (await sheetInput.count()) {
+      await sheetInput.focus();
+      await page.waitForTimeout(200);
+      ok(await page.locator("[data-testid=tab-write-panel]").isVisible(), "[적기] 시트의 찾기 칸을 눌러도 시트가 그대로");
+    }
+    await page.keyboard.press("Escape");
+  }
 
   await go("#/roadmap");
   // 가정용 TODO 46 — 휴대폰의 로드맵은 줄기 카드 + 단계 목록(막대 그림 없음)

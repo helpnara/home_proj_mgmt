@@ -1658,6 +1658,11 @@ button.linkish.on { font-weight: 600; text-decoration: underline; }
 .predecessor-chips { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
 .predecessor-chips input { flex: 1 1 200px; min-width: 180px; }
 .predecessor-chip { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); }
+/* 가정용 TODO 68 — 딱지는 칸 폭을 넘지 않고, 긴 이름은 딱지 안에서 줄을 바꾼다. 번호는 끊지 않고, [×] 는 늘 딱지 오른쪽 안에 */
+.predecessor-chip { max-width: 100%; min-width: 0; }
+.predecessor-chip-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.predecessor-chip-id { white-space: nowrap; }
+.predecessor-chip > button { flex: none; }
 .predecessor-chip button { padding: 0 var(--sp-2); }
 /* 접수로 되돌리기 판 (TODO 171) — 지우기 판과 같은 모양, 색만 덜 무섭게 */
 .demote-panel { border-color: var(--accent); }
@@ -3323,6 +3328,8 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
     border-radius: 50%; background: var(--accent); color: var(--neutral-0); box-shadow: var(--shadow-3); border: 3px solid var(--surface);
   }
   .scroll-top { right: var(--sp-7); bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); }
+  /* 가정용 TODO 69 — 글 칸을 누르고 있는 동안(글자판) 탭 줄 · 맨 위로 단추를 숨긴다 — 글자판 위에 떠 그 아래로 글이 비쳤다(MobileTabs 가 body.typing 을 단다) */
+  body.typing :is(.mobile-tabs, .scroll-top) { display: none; }
   .toast-stack { bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); }
 
   /* ③ 펼침 메뉴 = 아래 시트. 어느 단추에서 열어도 같은 자리 — 화면 밖으로 나갈 수 없다 */

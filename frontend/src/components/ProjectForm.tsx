@@ -240,7 +240,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
     startProblem,
     dateProblem,
     completedProblem,
-    partnerMissingTeam.length > 0 ? "함께하는 곳 줄에 곳 이름을 적어 주세요." : null,
+    partnerMissingTeam.length > 0 ? "함께하는 사람 줄에 '어디'를 적어 주세요." : null,
     unknownPredecessors.length > 0 ? `앞선 일 번호를 확인해 주세요: ${unknownPredecessors.join(", ")}` : null,
   ].filter((item): item is string => Boolean(item));
 
@@ -264,7 +264,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         .flatMap((row) => partnerNames(row.people))
         .filter((name) => !oldPartnerPeople.includes(name));
       if (
-        !(await confirmOutsiders(newPartnerPeople, meta, { role: "함께하는 곳 담당자", known: meta.partner_people ?? [] }))
+        !(await confirmOutsiders(newPartnerPeople, meta, { role: "함께하는 사람", known: meta.partner_people ?? [] }))
       )
         return;
       // 단위 실수 — 기준선을 넘는 금액은 한 번 묻는다 (D4). 비대상 일의 금액은 합계에 안 들어가니 묻지 않는다
@@ -406,12 +406,15 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                     : undefined
                 }
               >
-                {id}{" "}
-                {missing ? (
-                  <span className="muted">{stored ? "찾을 수 없음" : "목록에 없음"}</span>
-                ) : (
-                  projectOptions.find((option) => option.id === id)?.title ?? ""
-                )}
+                {/* 가정용 TODO 68 — 번호 · 이름은 한 덩어리로 딱지 안에서 줄을 바꾼다(긴 이름이 카드 밖으로 나가 [×] 까지 밀렸다) */}
+                <span className="predecessor-chip-text">
+                  <span className="predecessor-chip-id">{id}</span>{" "}
+                  {missing ? (
+                    <span className="muted">{stored ? "찾을 수 없음" : "목록에 없음"}</span>
+                  ) : (
+                    projectOptions.find((option) => option.id === id)?.title ?? ""
+                  )}
+                </span>
                 <button
                   type="button"
                   className="ghost small"
@@ -536,8 +539,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           곳은 줄로, 사람은 그 줄 안에서 쉼표로 나눈다. */}
       <div className="partner-field">
         <div className="partner-head">
-          <span>함께하는 곳</span>
-          <span className="hint">함께 일하는 곳과 그쪽 담당자입니다. 담당자는 나중에 채워도 됩니다.</span>
+          <span>함께하는 사람</span>
+          <span className="hint">이 일을 함께하는 사람과 그 사람이 있는 곳입니다. 누구는 나중에 채워도 됩니다.</span>
         </div>
         {partners.length > 0 && (
           <ul className="partner-rows">
@@ -551,8 +554,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   list="partner-team-options"
                   value={row.team}
                   onChange={(event) => setPartner(index, "team", event.target.value)}
-                  placeholder="곳 (예: 동네 철물점)"
-                  aria-label={`함께하는 곳 ${index + 1} 이름`}
+                  placeholder="어디 (예: 부산 · 동네 철물점)"
+                  aria-label={`함께하는 사람 ${index + 1} 어디`}
                   aria-invalid={noTeam ? true : undefined}
                 />
                 <input
@@ -560,8 +563,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   data-combo="multi"
                   value={row.people}
                   onChange={(event) => setPartner(index, "people", event.target.value)}
-                  placeholder="담당자 (여러 명은 쉼표로)"
-                  aria-label={`함께하는 곳 ${index + 1} 담당자`}
+                  placeholder="누구 (여러 명은 쉼표로)"
+                  aria-label={`함께하는 사람 ${index + 1} 누구`}
                 />
                 <button
                   type="button"
@@ -570,7 +573,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                 >
                   삭제
                 </button>
-                {noTeam && <span className="form-warn partner-warn">곳 이름을 적어 주세요 — 사람만 적은 줄은 저장할 수 없습니다.</span>}
+                {noTeam && <span className="form-warn partner-warn">'어디'를 적어 주세요 — 누구만 적은 줄은 저장할 수 없습니다.</span>}
                 {similar && <span className="hint warn-text partner-warn">비슷한 곳이 있습니다: {similar}</span>}
               </li>
               );
@@ -582,7 +585,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           className="ghost small"
           onClick={() => setPartners((prev) => [...prev, { team: "", people: "" }])}
         >
-          + 곳 추가
+          + 사람 추가
         </button>
         <datalist id="partner-team-options">
           {meta.partner_teams?.map((team) => (
