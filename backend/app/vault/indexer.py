@@ -290,6 +290,16 @@ def _as_partners(value: object) -> list[dict]:
     return out
 
 
+def _likes_json(meta: dict) -> str | None:
+    """가정용 TODO 70 — 일지 · 메모의 👍 를 색인 한 칸(JSON)으로. 없으면 NULL."""
+    import json
+
+    from ..services import entry_likes
+
+    likes = entry_likes.read(meta)
+    return json.dumps(likes, ensure_ascii=False) if likes["entry"] or likes["memos"] else None
+
+
 def _index_entries(
     conn: sqlite3.Connection,
     project_id: str,
@@ -316,12 +326,12 @@ def _index_entries(
         conn.execute(
             """
             INSERT INTO entry(project_id, rel_path, date, title, author, body,
-                              created_at, updated_at, file_mtime, spent)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              created_at, updated_at, file_mtime, spent, likes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(project_id, rel_path) DO UPDATE SET
               date=excluded.date, title=excluded.title, author=excluded.author, body=excluded.body,
               created_at=excluded.created_at, updated_at=excluded.updated_at,
-              file_mtime=excluded.file_mtime, spent=excluded.spent
+              file_mtime=excluded.file_mtime, spent=excluded.spent, likes=excluded.likes
             """,
             (
                 project_id,
@@ -334,6 +344,7 @@ def _index_entries(
                 updated_at,
                 path.stat().st_mtime,
                 _checked_spent(doc.meta, path.relative_to(project_dir.parent.parent).as_posix(), problems),
+                _likes_json(doc.meta),   # 가정용 TODO 70
             ),
         )
         row = conn.execute(

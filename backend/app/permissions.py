@@ -268,6 +268,7 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("PATCH", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),                    # 자기 줄인지는 끝점이 본다
     ("DELETE", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),
     ("POST", re.compile(r"^/api/entries/\d+/task$"), _F_ANY),                          # 할 일 체크만
+    ("POST", re.compile(r"^/api/entries/\d+/like$"), _F_ANY),                          # 가정용 TODO 70 — 👍 는 어느 일지 · 메모에나
     ("POST", re.compile(r"^/api/versions/restore$"), _F_ANY),                            # 어느 문서인지는 끝점이 본다(family_owns_path)
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), _F_FILE),
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments(/cleanup)?$"), _F_OWNER),
@@ -280,6 +281,8 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/reports/(?P<report>\d+)/(freeze|unfreeze|attachments|feedback-done)$"), _F_REPORT),
 ]
 # 가정용 TODO 58 — 2단계 인증(`auth/login/…` · `auth/second/…`)도 본인의 로그인 설정이다. 누가 무엇을 할 수 있는지는 끝점이 본다
+# 가정용 TODO 70 — 👍(봤어요). 보기만 계정에 열어 주는 단 하나의 쓰기다(글 · 일은 그대로 못 고친다)
+LIKE_PATH = re.compile(r"^/api/entries/\d+/like$")
 _FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave))$")
 
 

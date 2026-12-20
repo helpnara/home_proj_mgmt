@@ -24,6 +24,19 @@ def recent(request: Request, conn: sqlite3.Connection = Depends(get_db), days: i
     user = who.of(request)
     me = user.name if user.role in who.NAMED and user.name else ""
     items = [item for item in svc.recent(conn, days=days, role=EDITOR_ROLES) if not me or item.get("name") != me]
+    if me:
+        # 가정용 TODO 70 — 내가 쓴 일지 · 메모에 남이 누른 👍 — 글쓴이의 소식에만(다른 가족에게는 뜨지 않는다)
+        from datetime import timedelta
+
+        from .. import clock
+        from ..services import entry_likes
+
+        since = (clock.now() - timedelta(days=days)).isoformat(timespec="seconds")
+        for like in entry_likes.received(conn, me, since):
+            items.append({**like, "leader": False, "count": 1, "first_at": like["at"], "first_real": "", "first_base": "",
+                          "key": "|".join(str(like.get(k) or "") for k in ("name", "project_id", "entry_id", "action", "at")),
+                          "entries": [like["entry"]]})
+        items.sort(key=lambda item: item.get("at", ""), reverse=True)
     return {"days": days, "items": items}
 
 

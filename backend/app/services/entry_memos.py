@@ -59,9 +59,12 @@ def threads(body: str) -> list[dict[str, Any]]:
     return out
 
 
-def open_memos(body: str) -> list[dict[str, Any]]:
-    """답할 메모 — 답이 하나도 달리지 않은 메모들(쓴 차례)."""
-    return [thread for thread in threads(body) if thread["kind"] == "memo" and not thread["answers"]]
+def open_memos(body: str, likes: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """답할 메모 — 답이 하나도 달리지 않은 메모들(쓴 차례). 가정용 TODO 70 — 쓴 사람 말고 누가 👍 를 눌렀으면 그것도 답으로 친다."""
+    from .entry_likes import liked_memo
+
+    return [thread for thread in threads(body) if thread["kind"] == "memo" and not thread["answers"]
+            and not (likes and liked_memo(likes, thread, by_other_than=thread["by"]))]
 
 
 def waiting(body: str) -> dict[str, Any] | None:
@@ -119,7 +122,7 @@ def answer(conn: sqlite3.Connection, entry_id: int, text: str, author: str, *,
 def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None, author: str | None = None) -> list[dict[str, Any]]:
     """답을 기다리는 메모 — 메모마다 한 줄. 일 번호로 거를 수 있고(내 할 일), `author` 를 주면 **그 사람이 쓴 일지**도 함께 본다
     (가정용 TODO 38 — 남이 담당인 일에 내가 쓴 일지에 달린 메모)."""
-    sql = ("SELECT e.id, e.project_id, e.title, e.date, e.body, p.title AS project_title FROM entry e"
+    sql = ("SELECT e.id, e.project_id, e.title, e.date, e.body, e.likes, p.title AS project_title FROM entry e"
            " JOIN project p ON p.id = e.project_id WHERE e.body LIKE ?")
     params: list[Any] = ["%💬 **%메모**%"]   # 새 표식 · 옛 표식(팀장 메모) 모두
     if project_ids is not None:
@@ -135,7 +138,9 @@ def pending(conn: sqlite3.Connection, project_ids: list[str] | None = None, auth
         sql += f" AND ({' OR '.join(where)})"
     out = []
     for row in conn.execute(sql + " ORDER BY e.date, COALESCE(e.created_at, ''), e.id", params):
-        for memo in open_memos(row["body"] or ""):
+        from .entry_likes import from_index
+
+        for memo in open_memos(row["body"] or "", from_index(row["likes"])):
             out.append({"entry_id": row["id"], "project_id": row["project_id"], "project_title": row["project_title"],
                         "entry_title": row["title"], "entry_date": row["date"], "index": memo["index"],
                         "memo": memo["text"], "memo_date": memo["date"], "memo_by": memo["by"]})

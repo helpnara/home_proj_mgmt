@@ -37,6 +37,13 @@ def _reported_on(conn: sqlite3.Connection, entry_id: int) -> str | None:
     return row["report_date"] if row else None
 
 
+def _likes_of(row: sqlite3.Row) -> dict:
+    from ..services.entry_likes import from_index
+
+    likes = from_index(row["likes"] if "likes" in row.keys() else None)
+    return {"likes": likes["entry"], "memo_likes": likes["memos"]}
+
+
 def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = True,
                batch: tuple[dict[int, list[str]], dict[int, str]] | None = None) -> dict:
     tags_of, reported_of = batch if batch is not None else (None, None)
@@ -51,6 +58,8 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
         "updated_at": row["updated_at"],
         "tags": tags_of.get(row["id"], []) if tags_of is not None else _tags(conn, row["id"]),
         "spent": row["spent"],   # 가정용 TODO 13 — 쓴 돈(만원), 없으면 null
+        # 가정용 TODO 70 — 👍: 일지에 누른 사람 · 메모(열쇠 = 날짜|쓴 사람|글)마다 누른 사람
+        **_likes_of(row),
         # 이 기록이 어느 정리에 담겼는지. 타임라인에 "여기까지 정리함" 선을 긋는 데 쓴다.
         # 확정된 정리만 센다 — 작성 중인 초안은 아직 정리한 것이 아니다.
         "reported_on": reported_of.get(row["id"]) if reported_of is not None else _reported_on(conn, row["id"]),
@@ -234,6 +243,37 @@ def toggle_task(entry_id: RowId, payload: TaskToggle, conn: sqlite3.Connection =
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+class LikeToggle(BaseModel):
+    on: bool = True
+    memo: str | None = None   # 메모(답) 열쇠 — 날짜|쓴 사람|글. 없으면 일지에
+
+
+@router.post("/api/entries/{entry_id}/like")
+def toggle_like(entry_id: RowId, payload: LikeToggle, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 70 — 일지 · 메모에 👍(봤어요). 이름으로 로그인한 가족(보기만 포함) · 서버 PC 는 설정의 작성자 이름으로.
+    고침이 아니다 — 일지의 수정 시각 · 가족 소식의 "고침" 에 들지 않는다."""
+    from ..services import entry_likes
+    from ..services import settings as settings_service
+
+    user = who.of(request)
+    name = user.name if user.role in who.NAMED and user.name else (settings_service.current_author() if user.role == who.OWNER else "")
+    if not name:
+        raise HTTPException(status_code=400, detail="누가 눌렀는지 알 수 없습니다 — 이름으로 로그인하거나 설정에서 작성자 이름을 정해 주세요.")
+    try:
+        entry_likes.toggle(conn, entry_id, name, payload.on, payload.memo)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 

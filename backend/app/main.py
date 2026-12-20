@@ -415,6 +415,9 @@ async def readonly_share(request: Request, call_next):
     elif path.startswith("/api/auth/"):
         # 보기만 자격도 로그아웃 · 자기 비밀번호 바꾸기는 한다(예전에는 "읽기 전용" 403 이라 로그아웃이 안 됐다 — 가정용 TODO 41 에서 찾음)
         response = await call_next(request)
+    elif user.role == who.VIEWER and request.method == "POST" and permissions.LIKE_PATH.match(path):
+        # 가정용 TODO 70 — 보기만 계정도 👍 는 누른다(글 · 일은 그대로 못 고친다). 쓰기 기록(가족 소식의 "고침")에는 남기지 않는다
+        response = await call_next(request)
     elif writing or share.blocked_path(path, member=member):
         response = JSONResponse({"detail": share.READONLY_DETAIL}, status_code=403)
         blocked = "readonly"
