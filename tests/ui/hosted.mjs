@@ -501,6 +501,13 @@ try {
   await lp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
   await lp.getByRole("button", { name: "로그인" }).click();
   await lp.getByTestId("login-second").waitFor();
+  // 가정용 TODO 64 — "30일 동안 묻지 않기" 줄: 네모는 제 크기, 글은 한 줄로 네모 오른쪽에(전에는 네모가 줄을 다 차지해 글이 세로로 섰다)
+  const remember = await lp.locator(".second-remember").evaluate((label) => { const box = label.querySelector("input").getBoundingClientRect(); const line = label.getBoundingClientRect();
+    return { box: Math.round(box.width), height: Math.round(line.height), textRight: box.right < line.right - 100 }; });
+  ok(remember.box <= 24 && remember.height <= 48 && remember.textRight, "2단계 화면 — \"30일 동안 묻지 않기\" 는 작은 네모 + 한 줄 글", JSON.stringify(remember));
+  // 다른 체크 칸도 줄을 다 차지하지 않는다
+  const wide = await lp.evaluate(() => [...document.querySelectorAll("input[type=checkbox], input[type=radio]")].filter((el) => el.getBoundingClientRect().width > 40).length);
+  ok(wide === 0, "체크 · 고르기 칸이 넓게 늘어나지 않는다", String(wide));
   await lp.getByTestId("second-code").fill("123456");
   await lp.getByRole("button", { name: "확인" }).click();
   await lp.getByRole("alert").waitFor();

@@ -2250,7 +2250,9 @@ textarea { border-radius: var(--radius-control); transition: border-color 0.15s 
 :is(input, select, textarea):focus { outline: none; border-color: var(--primary-500); box-shadow: var(--focus-ring); }
 :is(input, select, textarea):disabled { background: var(--neutral-200); border-color: var(--neutral-300); color: var(--neutral-600); }
 input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--warning-500); }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); }
+/* 가정용 TODO 64 — 맨 위 "input, select, textarea { width: 100% }" 가 체크 · 고르기 칸까지 늘려, 이름표 줄(.check-line)에서
+   네모가 한 줄을 다 차지하고 글이 한 글자씩 세로로 섰다(로그인 둘째 단계 "30일 동안 묻지 않기"). 네모는 늘 제 크기로 */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); width: auto; }
 
 /* ── 카드 · 표 — 흰 상자 + 1px 테두리 · 안쪽 24 (예시 영상) ───────────────────────── */
 .card { border-color: var(--card-border); box-shadow: none; padding: var(--sp-12); }
