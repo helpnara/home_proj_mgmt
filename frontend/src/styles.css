@@ -3628,9 +3628,14 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .my-work-links { align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); }
 
 @media (max-width: 720px) {
-  /* 숫자 줄 — 2×3 으로 쌓으면 첫 화면을 다 먹는다. 한 줄로 두고 옆으로 민다 */
-  .home-now .home-week-row { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--sp-2); }
-  .home-now .home-week-row > .home-stat { flex: 0 0 auto; min-width: 116px; scroll-snap-align: start; }
+  /* 숫자 줄 — 가정용 TODO 62: 옆으로 밀면 끝 칸이 안 보여 한눈에 보는 맛이 없다. 작은 칸 두 줄(3 + 2)로
+     모두 화면 안에 둔다. 여섯 칸 격자에 앞 세 칸은 두 칸씩, 뒤 두 칸은 세 칸씩 차지해 두 줄 모두 폭을 꽉 채운다 */
+  .home-now .home-week-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
+  .home-now .home-week-row > .home-stat { min-width: 0; grid-column: span 2; padding: var(--sp-3) var(--sp-4); gap: 0; }
+  .home-now .home-week-row > .home-stat:nth-child(n+4) { grid-column: span 3; }
+  .home-now .home-week-row > .home-stat strong { font-size: var(--fs-lg); line-height: 1.25; }
+  .home-now .home-week-row > .home-stat.zero-stat strong { font-size: var(--fs-md); }
+  .home-now .home-week-row .home-stat-label { line-height: 1.3; overflow-wrap: anywhere; }
   .my-project { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head due" "meta write"; gap: var(--sp-2) var(--sp-5); }
   .my-turn { grid-template-areas: "head head" "meta write"; }
   /* 좁은 화면은 한 줄에 하나씩만 — 역할 · 정리 상태는 일을 열면 보인다 */

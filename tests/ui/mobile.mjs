@@ -132,6 +132,17 @@ try {
   await sheetOk("write-sheet", "[data-testid=tab-write-panel]");
   await page.keyboard.press("Escape");
 
+  // ── 홈 "우리 집 지금" 숫자 칸 — 옆으로 밀지 않고 두 줄(3 + 2)로 모두 화면 안에 (가정용 TODO 62)
+  await go("#/");
+  const nowRow = await page.locator("[data-testid=home-now] .home-week-row").evaluate((row) => {
+    const box = row.getBoundingClientRect(); const cells = [...row.children].map((el) => el.getBoundingClientRect());
+    return { scroll: row.scrollWidth - row.clientWidth, cells: cells.length, rows: new Set(cells.map((c) => Math.round(c.top))).size,
+      inside: cells.every((c) => c.left >= box.left - 1 && c.right <= box.right + 1 && c.right <= window.innerWidth),
+      lines: cells.map((c) => Math.round(c.height)) };
+  });
+  ok(nowRow.scroll <= 0 && nowRow.inside, "홈 \"우리 집 지금\" 숫자 칸은 옆으로 넘치지 않고 모두 화면 안에 있다", JSON.stringify(nowRow));
+  ok(nowRow.cells === 5 && nowRow.rows === 2, "숫자 칸 다섯이 두 줄로 놓인다", JSON.stringify(nowRow));
+
   // ── 화면마다
   await go("#/?tab=status"); await check("home-status");
   await go("#/projects");
