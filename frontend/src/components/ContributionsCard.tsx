@@ -78,7 +78,29 @@ export default function ContributionsCard({
   const me = getMe();
   const [editing, setEditing] = useState<string | null>(null);
   const [justDone, setJustDone] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const card = useRef<HTMLDivElement>(null);
+
+  // 가정용 TODO 65 — 줄 지우기(대표 · 관리자만). 지금 담당이면 담당자에서도 빠지고 "예전 담당" 으로도 남지 않는다
+  async function remove(row: Contribution) {
+    const written = Boolean(row.role || row.part || row.skills.length || hasRetro(row) || (row.milestones?.length ?? 0) > 0 || row.praise);
+    const question = row.current
+      ? `${row.name} 님을 이 일의 담당자에서 빼고, 담당과 역할 줄도 지웁니다.\n"예전 담당" 으로도 남지 않습니다.`
+      : `${row.name} 님의 "예전 담당" 줄을 지웁니다.`;
+    if (!window.confirm(`${question}${written ? "\n적어 둔 역할 · 맡은 부분 · 돌아보기도 함께 없어집니다." : ""}\n지울까요?`)) return;
+    setRemoving(row.name);
+    setRemoveError(null);
+    try {
+      const saved = await api.removeContribution(project.id, row.name, project.updated_at ?? undefined);
+      if (editing === row.name) setEditing(null);
+      onSaved(saved);
+    } catch (err) {
+      setRemoveError((err as Error).message);
+    } finally {
+      setRemoving(null);
+    }
+  }
 
   useEffect(() => {
     if (!openFor) return;
@@ -107,7 +129,9 @@ export default function ContributionsCard({
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
         구성원은 자기 줄의 역할 · 맡은 부분 · 돌아보기를 고치고, 담당 기간은 관리자가 고칩니다. 일 [내보내기]에도 이 내용이 함께 나갑니다.
+        잘못 넣은 사람 · 역할이 없던 사람은 대표가 줄의 <b>[지우기]</b>로 뺍니다 — 지금 담당이면 담당자에서도 빠지고 "예전 담당" 으로도 남지 않습니다.
       </Explain>
+      {removeError && <p className="error" role="alert">{removeError}</p>}
       {rows.length === 0 ? (
         <p className="muted">담당자가 없습니다 — [정보 수정]에서 담당자를 정하면 여기에 줄이 생깁니다.</p>
       ) : (
@@ -130,11 +154,21 @@ export default function ContributionsCard({
                 <span className={hasRetro(row) ? "retro-state retro-written" : "retro-state retro-missing"}>
                   {hasRetro(row) ? "돌아보기 ✓" : "돌아보기 비어 있음"}
                 </span>
-                {canEdit(row.name) && editing !== row.name && (
-                  <button data-write className="ghost" onClick={() => setEditing(row.name)}>
-                    {hasRetro(row) || row.role || row.part || row.skills.length > 0 || (row.milestones?.length ?? 0) > 0 ? "고치기" : "적기"}
-                  </button>
-                )}
+                {(canEdit(row.name) && editing !== row.name) || isManager(me) ? (
+                  <span className="contrib-actions">
+                    {canEdit(row.name) && editing !== row.name && (
+                      <button data-write className="ghost" onClick={() => setEditing(row.name)}>
+                        {hasRetro(row) || row.role || row.part || row.skills.length > 0 || (row.milestones?.length ?? 0) > 0 ? "고치기" : "적기"}
+                      </button>
+                    )}
+                    {isManager(me) && (
+                      <button data-write type="button" className="ghost danger" data-testid="contrib-remove"
+                              aria-label={`${row.name} 줄 지우기`} disabled={removing !== null} onClick={() => void remove(row)}>
+                        {removing === row.name ? "지우는 중…" : "지우기"}
+                      </button>
+                    )}
+                  </span>
+                ) : null}
               </div>
               {row.skills.length > 0 && editing !== row.name && (
                 <div className="skill-chips">

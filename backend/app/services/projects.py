@@ -1173,6 +1173,32 @@ def update_contribution(
     conn.commit()
 
 
+def remove_contribution(conn: sqlite3.Connection, project_id: str, name: str) -> None:
+    """한 사람을 이 일의 담당과 역할에서 **흔적 없이** 뺀다 (가정용 TODO 65 — 사용자: "완전히 뺄 수도 있으니깐").
+
+    잘못 넣은 사람 · 이 일에 역할이 없던 사람을 정리하는 길이다. 담당자에서 빼면 "예전 담당" 줄로 남지만(담당 기간 기록),
+    이것은 지금 담당이면 담당자에서도 빼고 그 줄(역할 · 맡은 부분 · 기간 · 돌아보기 · 칭찬 한 줄)까지 지운다.
+    누가 할 수 있는지(대표 · 관리자)는 끝점이 본다.
+    """
+    directory = project_dir(conn, project_id)
+    index_md = directory / "index.md"
+    known = conn.execute("SELECT file_mtime FROM project WHERE id = ?", (project_id,)).fetchone()
+    md.ensure_unchanged(index_md, known["file_mtime"] if known else None)
+    doc = md.load(index_md)
+    owners = contrib.owners_of(doc.meta)
+    rows = contrib.materialize(doc.meta)
+    if name not in owners and all(row["name"] != name for row in rows):
+        raise LookupError(f"{name} 님은 이 일의 담당과 역할에 없습니다.")
+    changes: dict[str, Any] = {"contributions": contrib.to_meta([row for row in rows if row["name"] != name]), "updated_at": now_iso()}
+    meta = dict(doc.meta)
+    if name in owners:
+        changes["owners"] = [owner for owner in owners if owner != name]
+        meta.pop("owner", None)   # 예전 문서의 owner(단수) 키는 owners 로 옮겨 적는다(update_project 와 같게)
+    md.save(index_md, md.MarkdownDoc(md.merge_meta(meta, changes), doc.body))
+    index_project(conn, directory)
+    conn.commit()
+
+
 def _as_ids(value: object) -> list[str]:
     if isinstance(value, list):
         return [str(item).strip() for item in value if str(item or "").strip()]

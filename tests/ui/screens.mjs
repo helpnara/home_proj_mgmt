@@ -4416,6 +4416,34 @@ async function main() {
         expect(former.includes("예전 담당") && former.includes(`~ ${kdate(FIXED_TODAY)}`), `빠진 사람: ${former}`);
         expect((await page.locator('[data-person="이수진"]').innerText()).includes(`${kdate(FIXED_TODAY)} ~ 지금`), "든 사람은 오늘부터");
       });
+      await check("가정용 65 — 담당과 역할 [지우기]: 예전 담당 줄 · 지금 담당(담당자에서도 빠짐) 모두 흔적 없이", async () => {
+        const other = await api.post("/api/projects", { title: "지우기 시험 일", status: "in_progress", owners: [leader.name, "김현우", "이수진"], start_date: "2026-03-02" });
+        try {
+          await api.patch(`/api/projects/${other.id}`, { owners: [leader.name, "이수진"] });   // 김현우 → 예전 담당
+          await go(`#/projects/${other.id}`);
+          await page.reload(); await page.waitForTimeout(900);
+          const card = page.locator("[data-contributions]");
+          equal(await card.locator(".contrib-row").count(), 3, "지우기 전 줄 수");
+          equal(await card.locator('[data-testid=contrib-remove]').count(), 3, "관리자에게는 줄마다 [지우기]");
+          let asked = "";
+          page.once("dialog", (dialog) => { asked = dialog.message(); });   // 위쪽 page.on("dialog") 가 받아 준다
+          await card.locator('[data-person="김현우"] [data-testid=contrib-remove]').click();
+          await page.waitForTimeout(900);
+          expect(asked.includes("예전 담당") && asked.includes("김현우"), `예전 담당을 지울 때 묻는 말: ${asked}`);
+          equal(await card.locator('[data-person="김현우"]').count(), 0, "예전 담당 줄이 사라진다");
+          page.once("dialog", (dialog) => { asked = dialog.message(); });
+          await card.locator('[data-person="이수진"] [data-testid=contrib-remove]').click();
+          await page.waitForTimeout(900);
+          expect(asked.includes("담당자에서 빼고"), `지금 담당을 지울 때 묻는 말: ${asked}`);
+          equal(await card.locator(".contrib-row").count(), 1, "남은 줄 수");
+          const after = await api.get(`/api/projects/${other.id}`);
+          expect(JSON.stringify(after.owners) === JSON.stringify([leader.name]) && after.contributions.length === 1, `파일: ${JSON.stringify(after.owners)} · ${after.contributions.length}`);
+        } finally {
+          await api.delete(`/api/projects/${other.id}`).catch(() => {});
+        }
+        await go(`#/projects/${made.id}`);
+        await page.reload(); await page.waitForTimeout(900);
+      });
       await check("[정보 수정]에서 그 밖의 결과 한 줄 · 완료로 바꾸면 내 줄의 회고 양식이 열린다 (237 A3 · A4)", async () => {
         await page.getByRole("button", { name: "정보 수정" }).click();
         await page.getByLabel("그 밖의 결과").fill("작업 시간 40% 단축");

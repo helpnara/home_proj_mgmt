@@ -2046,13 +2046,20 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
 .contrib-list { list-style: none; margin: var(--sp-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .contrib-row { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-4) var(--sp-5); }
 /* 한 줄 — 이름 · 역할 · 맡은 부분(남는 폭) · 기간 · 회고 · 단추. 왼쪽 단(600px 남짓)에서도 줄이 접히지 않게 칸으로 */
-.contrib-main { display: grid; grid-template-columns: 96px 52px minmax(0, 1fr) 84px 60px; align-items: center; gap: var(--sp-1) var(--sp-6); font-size: var(--fs-xs); }
+.contrib-main { display: grid; grid-template-columns: 96px 52px minmax(0, 1fr) 84px max-content; align-items: center; gap: var(--sp-1) var(--sp-6); font-size: var(--fs-xs); }
 /* 기간은 둘째 줄(역할 아래부터) — 끝난 과제는 "시작 ~ 끝" 이 길어 맡은 부분 칸을 눌렀다 (TODO 239) */
 .contrib-main .contrib-period { grid-column: 2 / 5; grid-row: 2; font-size: var(--fs-xs); }
 .contrib-name a { color: inherit; text-decoration: none; }
 .contrib-role { white-space: nowrap; }   /* 가정용 TODO 11 — "역할 미정" 이 두 줄로 갈라지지 않게 */
 .contrib-name a:hover { color: var(--accent-strong); text-decoration: underline; }
 .contrib-main > button { justify-self: end; }
+/* 가정용 TODO 65 — [고치기] 옆에 대표만 보는 [지우기](조용한 붉은 글자 — 올렸을 때만 붉게) */
+.contrib-actions { display: inline-flex; align-items: center; gap: var(--sp-3); justify-self: end; }
+@media (max-width: 720px) {
+  /* 휴대폰 — 단추 둘이 오른쪽 칸을 먹어 "맡은 부분" 이 두 줄로 꺾였다. 단추는 줄 맨 아래 한 줄로(오른쪽 끝) */
+  .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr); }
+  .contrib-main .contrib-actions { grid-column: 1 / -1; grid-row: 4; margin-top: var(--sp-2); }
+}
 .contrib-name { font-weight: 600; display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .contrib-part { min-width: 0; overflow-wrap: anywhere; }
 .contrib-period { color: var(--muted-strong); white-space: nowrap; }
@@ -2074,14 +2081,14 @@ body.readonly .meeting-panel input[type="checkbox"] { pointer-events: none; }
 .outcome-label { flex: 1 1 100%; }
 @media (max-width: 900px) {
   .contrib-retro, .contrib-retro-fields { grid-template-columns: 1fr; }
-  .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) 60px; }
+  .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) max-content; }
   .contrib-main .retro-state { grid-column: 2 / 4; grid-row: 3; }
   .contrib-main .contrib-period { grid-column: 2 / 4; }
 }
 /* 가정용 TODO 54 — 두 단이 1024px 부터라 왼쪽 단이 좁다(430px 안팎): 위의 좁은 폭 모양을 그대로 쓴다("맡은 부분"이 두 줄로 꺾였다) */
 @media (min-width: 1024px) and (max-width: 1239px) {
   .detail-left .contrib-retro, .detail-left .contrib-retro-fields { grid-template-columns: 1fr; }
-  .detail-left .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) 60px; }
+  .detail-left .contrib-main { grid-template-columns: minmax(70px, auto) 52px minmax(0, 1fr) max-content; }
   .detail-left .contrib-main .retro-state { grid-column: 2 / 4; grid-row: 3; }
   .detail-left .contrib-main .contrib-period { grid-column: 2 / 4; }
 }

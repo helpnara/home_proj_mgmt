@@ -754,6 +754,31 @@ def update_contribution(
     return get_project(project_id, request, conn)
 
 
+@router.delete("/{project_id}/contributions/{name}")
+def remove_contribution(
+    project_id: str, name: str, request: Request,
+    base_updated_at: str | None = Query(default=None),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    """담당과 역할에서 한 사람을 흔적 없이 뺀다 (가정용 TODO 65). 대표 · 관리자만 — 지금 담당이면 담당자에서도 뺀다."""
+    user = who.of(request)
+    if user.role not in (who.OWNER, who.LEADER):
+        raise HTTPException(status_code=403, detail="담당과 역할의 줄은 대표 · 관리자만 지울 수 있습니다 — 대표에게 말해 주세요.")
+    current = conn.execute("SELECT updated_at FROM project WHERE id = ?", (project_id,)).fetchone()
+    if current is None:
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
+    conflicts.check(base_updated_at, current["updated_at"], project_id, None)
+    try:
+        svc.remove_contribution(conn, project_id, name.strip())
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    return get_project(project_id, request, conn)
+
+
 @router.patch("/{project_id}")
 def update_project(
     project_id: str, payload: ProjectUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)

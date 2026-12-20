@@ -190,6 +190,11 @@ export const api = {
   updateProject: (id: string, payload: Partial<Project> & { base_updated_at?: string; base_body_rev?: string }) =>
     invalidating(request<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(payload) })),
   /** 담당과 역할 한 사람 줄 (TODO 237) — 보낸 칸만 바뀐다. 구성원은 자기 줄만, 기간은 대표만 */
+  /** 가정용 TODO 65 — 담당과 역할에서 한 사람을 흔적 없이 뺀다(지금 담당이면 담당자에서도). 대표 · 관리자만 */
+  removeContribution: (id: string, name: string, baseUpdatedAt?: string) =>
+    request<Project>(`/api/projects/${encodeURIComponent(id)}/contributions/${encodeURIComponent(name)}${baseUpdatedAt ? `?base_updated_at=${encodeURIComponent(baseUpdatedAt)}` : ""}`, {
+      method: "DELETE",
+    }),
   updateContribution: (
     id: string,
     name: string,
