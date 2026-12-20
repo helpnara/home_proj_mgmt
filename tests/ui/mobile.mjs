@@ -378,6 +378,20 @@ try {
   ok(Math.abs(landscape.searchTop - landscape.navTop) < 20 && landscape.toggle === 0, "아이패드 가로 — 머리 줄은 데스크톱처럼 한 줄", JSON.stringify(landscape));
   const old = await layout(1024, 768);
   ok(old.columns === 2 && old.nav === "flex" && old.overflow <= 0, "1024px(옛 아이패드 가로) — 두 단 · 메뉴 보임 · 넘침 없음", JSON.stringify(old));
+  // 가정용 TODO 63 덤 — 홈 "우리 집 지금" 숫자 칸: 721px 부터는 다섯 칸이 늘 한 줄(아이패드 세로에서 4 + 1 로 접히던 것)
+  for (const [width, height] of [[744, 1133], [820, 1180], [1024, 768], [1180, 820], [1440, 900]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1300, locale: "ko-KR" });
+    const tab = await ctx.newPage();
+    await tab.goto(`${BASE}/#/`);
+    await tab.locator("[data-testid=home-now] .home-week-row").waitFor({ timeout: 10000 });
+    const row = await tab.locator("[data-testid=home-now] .home-week-row").evaluate((el) => {
+      const cells = [...el.children].map((c) => c.getBoundingClientRect());
+      return { cells: cells.length, rows: new Set(cells.map((c) => Math.round(c.top))).size, scroll: el.scrollWidth - el.clientWidth,
+        widths: [...new Set(cells.map((c) => Math.round(c.width)))] };
+    });
+    ok(row.cells === 5 && row.rows === 1 && row.scroll <= 0 && row.widths.length === 1, `${width}px — 홈 "우리 집 지금" 다섯 칸이 같은 폭으로 한 줄`, JSON.stringify(row));
+    await ctx.close();
+  }
   // 넓은 화면에는 붙박이 띠가 없다
   const deskCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const deskPage = await deskCtx.newPage();

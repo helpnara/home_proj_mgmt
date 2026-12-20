@@ -569,7 +569,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <strong>{week.overdue}건</strong>
         </a>
         <a className={statClass(week.due_soon, "warn")} href={listLink({ due: "7", year: yearParam })}>
-          <span className="home-stat-label">곧 다가오는 일 (7일)</span>
+          <span className="home-stat-label">곧 다가오는 일 <span className="nowrap">(7일)</span></span>
           <strong>{week.due_soon}건</strong>
         </a>
         <a className={statClass(week.candidates)} href={screenLink("reports")}>

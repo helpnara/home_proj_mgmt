@@ -3598,6 +3598,15 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
    · 휴대폰 — 숫자 줄은 옆으로 민다(한 줄). 줄은 같은 두 줄, 누를 곳은 아랫줄 오른쪽.
    ═════════════════════════════════════════════════════════════════════════════ */
 .home-now .home-week-row { margin-top: var(--sp-2); }
+/* 가정용 TODO 63 덤 — 아이패드 세로(820)에서 다섯 칸이 4 + 1 로 접혀 마지막 칸만 한 줄을 다 차지했다.
+   721px 부터는 다섯 칸 격자로 늘 한 줄에 놓는다(휴대폰은 아래 720px 구간에서 3 + 2). 좁은 폭에서는 칸 안쪽 여백만 줄인다 */
+@media (min-width: 721px) {
+  .home-now .home-week-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-5); }
+  .home-now .home-week-row > .home-stat { min-width: 0; }
+}
+@media (min-width: 721px) and (max-width: 1099px) {
+  .home-now .home-week-row > .home-stat { padding: var(--sp-5) var(--sp-6); }
+}
 .home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 @media (min-width: 1024px) {
