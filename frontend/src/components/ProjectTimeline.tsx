@@ -248,8 +248,9 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
         <h2>
           진행일지 ({entries.length}건)
           {needle && <span className="muted"> · 찾은 것 {visibleEntries.length}건</span>}
+          {/* 가정용 TODO 59 — 글자처럼 보이는 단추다. "small" 을 함께 달면 주 단추의 규칙(올리면 밤색 바탕)이 걸려 글자가 묻혔다 */}
           {onlyUnreported && !needle && (
-            <button className="linkish small" onClick={() => setOnlyUnreported(false)}>
+            <button type="button" className="linkish" data-testid="only-unreported-off" onClick={() => setOnlyUnreported(false)}>
               · 아직 정리 전인 기록만 보는 중 — 모두 보기
             </button>
           )}

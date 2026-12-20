@@ -6736,6 +6736,32 @@ async function main() {
     }
   });
 
+  await check("정리 전 기록만 보는 중 — 모두 보기: 올려도 글자가 묻히지 않는다 (가정용 TODO 59)", async () => {
+    const made = await api.post("/api/projects", { title: "글자 단추 시험", status: "in_progress" });
+    try {
+      await api.post(`/api/projects/${made.id}/entries`, { title: "정리 전 일지", body: "- 시험" });
+      await go(`#/projects/${made.id}`);
+      await page.getByTitle("아직 정리 전인 기록만 보기").first().click();
+      const back = page.getByTestId("only-unreported-off");
+      await back.waitFor({ timeout: 8000 });
+      const look = async () => back.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { background: style.backgroundColor, color: style.color, height: Math.round(el.getBoundingClientRect().height) };
+      });
+      const before = await look();
+      await back.hover();
+      await page.waitForTimeout(300);   // 바탕이 0.15초에 걸쳐 바뀌던 단추였다 — 다 바뀐 뒤를 본다
+      const over = await look();
+      equal(over.background, "rgba(0, 0, 0, 0)", `올려도 바탕을 칠하지 않는다: ${JSON.stringify(over)}`);
+      equal(over.color, before.color, "글자색이 그대로");
+      expect(over.height <= 28, `글자 한 줄 높이(단추 상자가 아니다): ${over.height}`);
+      await back.click();
+      equal(await page.getByTestId("only-unreported-off").count(), 0, "누르면 모두 보기로 돌아간다");
+    } finally {
+      await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
+    }
+  });
+
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {
     equal(pageErrors.length, 0, `화면 오류: ${JSON.stringify(pageErrors.slice(0, 5), null, 1)}`);
