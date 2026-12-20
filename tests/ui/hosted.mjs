@@ -348,6 +348,10 @@ try {
   const papaSecret = (await pp.getByTestId("second-secret").innerText()).replace(/\s/g, "");
   ok(/^[A-Z2-7]{32}$/.test(papaSecret), "켜기 — 직접 입력할 열쇠(32자)가 보인다", papaSecret.length + "자");
   ok(await pp.getByRole("button", { name: "켜고 들어가기" }).isDisabled(), "켜기 — 6자리를 넣기 전에는 단추가 꺼져 있다");
+  // 가정용 TODO 60 — 인증 앱에 다녀오면 아이폰은 화면을 새로 연다: 새로 열려도 켜던 화면 · 같은 열쇠 그대로
+  await pp.reload();
+  await pp.getByTestId("login-second-setup").waitFor();
+  ok((await pp.getByTestId("second-secret").innerText()).replace(/\s/g, "") === papaSecret, "화면이 새로 열려도 켜던 화면에서 잇는다(열쇠가 바뀌지 않는다)");
   await shot(pp, "10b-휴대폰-2단계-켜기");
   await pp.getByTestId("second-code").fill("000000");
   await pp.getByRole("button", { name: "켜고 들어가기" }).click();
@@ -362,8 +366,15 @@ try {
   seen = await pp.evaluate(audit);
   ok(seen.overflow <= 1, "휴대폰 복구 코드 화면", JSON.stringify(seen));
   await shot(pp, "10c-휴대폰-복구코드");
+  // 가정용 TODO 60 — 복구 코드를 적어 두기 전에 화면이 새로 열려도(이미 로그인됐다) 다시 보여 준다 · 적어 두었다고 하면 다시 뜨지 않는다
+  await pp.reload();
+  await pp.getByTestId("recovery-again").waitFor();
+  ok(JSON.stringify(await pp.locator("[data-testid=recovery-again] .second-recovery-list code").allInnerTexts()) === JSON.stringify(papaCodes), "화면이 새로 열려도 복구 코드를 다시 보여 준다");
   await pp.getByTestId("second-recovery-done").click();
   await pp.getByTestId("tab-more").waitFor();
+  await pp.reload();
+  await pp.getByTestId("tab-more").waitFor();
+  ok(await pp.getByTestId("recovery-again").count() === 0, "적어 두었다고 한 뒤에는 복구 코드가 다시 뜨지 않는다");
   await pp.getByTestId("tab-more").click();
   await pp.getByTestId("more-password").click();
   await pp.getByTestId("my-password").waitFor();
@@ -418,6 +429,19 @@ try {
   await lp.getByTestId("login-second").waitFor();
   ok(await lp.getByTestId("second-qr").count() === 0 && await lp.getByTestId("second-secret").count() === 0, "다른 기기의 로그인 — 6자리만 묻는다(열쇠 · QR 은 다시 보이지 않는다)");
   await shot(lp, "16-2단계-코드");
+  // 가정용 TODO 60 — 6자리를 보러 인증 앱에 다녀오면 화면이 새로 열린다: 이름 · 비밀번호부터가 아니라 이 화면에서 잇는다
+  await lp.reload();
+  await lp.getByTestId("login-second").waitFor();
+  ok(await lp.getByTestId("login-name").count() === 0 && (await lp.getByTestId("login-second").innerText()).includes("아빠"), "화면이 새로 열려도 6자리 넣는 화면에서 잇는다");
+  await lp.getByTestId("second-back").click();
+  await lp.getByTestId("login-name").waitFor();
+  await lp.reload();
+  await lp.getByTestId("login-name").waitFor();
+  ok(await lp.getByTestId("login-second").count() === 0, "[처음으로]를 누르면 적어 둔 걸음을 버린다(새로 열어도 로그인 화면)");
+  await lp.getByTestId("login-name").fill("아빠");
+  await lp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
+  await lp.getByRole("button", { name: "로그인" }).click();
+  await lp.getByTestId("login-second").waitFor();
   await lp.getByTestId("second-code").fill("123456");
   await lp.getByRole("button", { name: "확인" }).click();
   await lp.getByRole("alert").waitFor();
@@ -429,6 +453,7 @@ try {
   await lp.getByRole("button", { name: "확인" }).click();
   await lp.locator("[data-role-chip]").first().waitFor();
   ok((await lp.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "복구 코드로 들어온다");
+  ok(await lp.evaluate(() => window.localStorage.getItem("nn-login-second")) === null, "들어온 뒤에는 적어 둔 걸음이 남지 않는다");
   await lp.getByTestId("my-password-open").click();
   await lp.getByTestId("second-section").waitFor();
   ok((await lp.getByTestId("second-facts").innerText()).includes("7개"), "쓴 복구 코드는 사라진다(8 → 7)", await lp.getByTestId("second-facts").innerText());

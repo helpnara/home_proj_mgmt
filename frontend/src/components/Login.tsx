@@ -4,6 +4,7 @@ import type { LoginAnswer, SetupState } from "../types";
 import Setup from "./Setup";
 import PasswordRules from "./PasswordRules";
 import { CodeField, RecoveryCodes, SecondSetupFields, codeReady } from "./SecondParts";
+import { dropCodes, dropSecond, keepCodes, keepSecond, keptSecond } from "../secondKeep";
 import { HOME_MIN_LENGTH, HOSTED_MIN_LENGTH, HOSTED_RULE_TEXT, passwordHint, passwordOk } from "../passwordRule";
 
 /**
@@ -73,7 +74,9 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   const [minLength, setMinLength] = useState(hosted ? HOSTED_MIN_LENGTH : HOME_MIN_LENGTH);
   // 가정용 TODO 42 — 이름을 직접 적는 화면(인터넷 서버)에서는 이 기기에서 마지막으로 들어온 이름을 미리 적어 둔다.
   // 이름 목록을 보여 주지 않으니 "아빠" 같은 호칭을 적어 틀리기 쉽다(2026-12-19 사용자). 이 기기에만 두고 서버로 보내지 않는다.
-  const [name, setName] = useState(() => (hosted ? rememberedName() : ""));
+  // 가정용 TODO 60 — 인증 앱에 다녀오느라 화면이 새로 열렸으면 하던 걸음(코드 넣기 · 켜기)에서 잇는다
+  const [kept] = useState(() => (hosted ? keptSecond() : null));
+  const [name, setName] = useState(() => (kept?.answer.name ?? (hosted ? rememberedName() : "")));
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -82,13 +85,19 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   // 가정용 TODO 58 — 둘째 걸음. second = 서버가 알려 준 다음 걸음, codes = 방금 켜서 받은 복구 코드(적어 둘 때까지 붙든다)
-  const [second, setSecond] = useState<LoginAnswer | null>(null);
+  const [second, setSecond] = useState<LoginAnswer | null>(kept?.answer ?? null);
   const [code, setCode] = useState("");
-  const [remember, setRemember] = useState(true);
+  const [remember, setRememberState] = useState(kept?.remember ?? true);
   const [useRecovery, setUseRecovery] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [held, setHeld] = useState<LoginAnswer | null>(null);
   const [passed, setPassed] = useState("");
+  // 새로 열린 화면에서 이어 왔으면 위 칸의 비밀번호가 비어 있다 — "새로 정하기"로 넘어가면 지금 비밀번호를 다시 적게 한다
+  const [askCurrent, setAskCurrent] = useState(false);
+  const setRemember = (on: boolean) => {
+    setRememberState(on);
+    if (second) keepSecond(second, on);
+  };
 
   useEffect(() => {
     api
@@ -109,10 +118,13 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
 
   /** 두 걸음을 모두 지났다 — 들어가거나, 비밀번호를 새로 정하는 칸을 편다 */
   const finish = (answer: LoginAnswer) => {
+    dropSecond();
+    dropCodes();
     if (answer.change) {
       if (answer.min_length) setMinLength(answer.min_length);
       setPassed(answer.passed ?? "");
       setSecond(null);
+      setAskCurrent(!password);
       setMustChange(true);
       setBusy(false);
       return;
@@ -126,6 +138,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   /** 서버의 답 — 다음 걸음이 있으면 그 화면으로, 방금 켰으면 복구 코드부터 보여 주고, 아니면 끝 */
   const take = (answer: LoginAnswer) => {
     if (answer.step) {
+      keepSecond(answer, remember);   // 인증 앱에 다녀와도(화면이 새로 열려도) 이 걸음에서 잇게
       setSecond(answer);
       setCode("");
       setUseRecovery(false);
@@ -133,6 +146,9 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
       return;
     }
     if (answer.recovery?.length) {
+      dropSecond();
+      // 이미 로그인됐다면(쿠키) 화면이 새로 열릴 때 앱이 뜬다 — 그때도 복구 코드를 다시 보여 주게 적어 둔다(`App` 이 읽는다)
+      if (!answer.change) keepCodes(answer.recovery);
       setCodes(answer.recovery);
       setHeld(answer);
       setBusy(false);
@@ -142,6 +158,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   };
 
   const startOver = () => {
+    dropSecond();
     setSecond(null);
     setCode("");
     setPassword("");
@@ -165,8 +182,14 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
       }
       take(await api.login(name.trim(), password));
     } catch (err) {
-      setProblem((err as Error).message);
-      if (second) setCode("");
+      const message = (err as Error).message;
+      setProblem(message);
+      if (second && message.startsWith("시간이 지났습니다")) {
+        // 표가 낡았다(10분) — 적어 둔 것을 버리고 이름 · 비밀번호부터
+        dropSecond();
+        setSecond(null);
+        setCode("");
+      } else if (second) setCode("");
       else if (!mustChange) setPassword("");
       setBusy(false);
     }
@@ -205,7 +228,10 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
               <SecondSetupFields secret={second.secret ?? ""} uri={second.uri ?? ""} name={second.name} />
             </>
           ) : (
-            <p className="hint"><b>{second.name}</b> 님, 비밀번호는 맞습니다. 휴대폰의 인증 앱에 떠 있는 6자리를 넣어 주세요.</p>
+            <p className="hint">
+              <b>{second.name}</b> 님, 비밀번호는 맞습니다. 휴대폰의 인증 앱에 떠 있는 6자리를 넣어 주세요.
+              인증 앱을 보고 돌아와도 <b>이 화면이 그대로 기다립니다</b>(10분 동안).
+            </p>
           )}
           <CodeField value={code} onChange={setCode} allowRecovery={!setting && useRecovery}
             label={!setting && useRecovery ? "복구 코드" : "인증 앱의 6자리"} />
@@ -291,7 +317,7 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
             type="password"
             value={password}
             autoComplete="current-password"
-            disabled={mustChange}
+            disabled={mustChange && !askCurrent}
             onChange={(event) => setPassword(event.target.value)}
             aria-label="비밀번호"
             autoFocus={!typed || Boolean(name)}

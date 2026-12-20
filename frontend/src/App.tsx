@@ -30,6 +30,9 @@ import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
 import MobileTabs from "./components/MobileTabs";
 import MyPassword from "./components/MyPassword";
+import Modal from "./components/Modal";
+import { RecoveryCodes } from "./components/SecondParts";
+import { dropCodes, keptCodes } from "./secondKeep";
 import SaveFileDialog from "./components/SaveFileDialog";
 import { usePhone } from "./phone";
 
@@ -111,6 +114,8 @@ export default function App() {
   const [passwordOpen, setPasswordOpen] = useState(false);   // 가정용 TODO 41 — 내 비밀번호 창
   // 가정용 TODO 58 — 대표인데 2단계 인증이 아직 꺼져 있나. 켜는 것은 로그인할 때 시키지만, 이미 들어와 있는 기기(로그인은 30일 간다)에는
   // 그 화면이 뜨지 않는다 — 위에 한 줄로 알리고 [비밀번호] 창으로 데려간다. 창을 닫을 때 다시 본다(켰으면 사라진다)
+  // 가정용 TODO 60 — 방금 받은 복구 코드를 "적어 두었습니다" 하기 전에 화면이 새로 열렸다(아이폰이 다른 앱에 다녀오면 그런다): 다시 보여 준다
+  const [codesLeft, setCodesLeft] = useState<string[] | null>(() => keptCodes());
   const [secondDue, setSecondDue] = useState(false);
   useEffect(() => {
     if (!meInfo.hosted || !meInfo.login || passwordOpen) return;
@@ -593,6 +598,12 @@ export default function App() {
         />
       )}
       {passwordOpen && <MyPassword onClose={() => setPasswordOpen(false)} />}
+      {codesLeft && !passwordOpen && meInfo.login && (
+        <Modal label="복구 코드" backdropCloses={false} testId="recovery-again">
+          <h2>2단계 인증의 복구 코드</h2>
+          <RecoveryCodes codes={codesLeft} doneLabel="적어 두었습니다" onDone={() => { dropCodes(); setCodesLeft(null); }} />
+        </Modal>
+      )}
       {/* 가정용 TODO 50 — 홈 화면 앱(아이폰)에서 받은 파일: 화면을 옮기지 않고 여기서 저장한다 */}
       <SaveFileDialog />
       <Toast />

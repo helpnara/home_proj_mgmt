@@ -3,6 +3,7 @@ import { api } from "../api";
 import { getMe } from "../me";
 import type { SecondStatus } from "../types";
 import { CodeField, RecoveryCodes, SecondSetupFields, codeReady } from "./SecondParts";
+import { dropCodes, keepCodes } from "../secondKeep";
 
 /**
  * [비밀번호] 창의 **2단계 인증** 칸 (가정용 TODO 58, 인터넷 서버에서만 선다).
@@ -58,6 +59,7 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
 
   const turnOn = () => run(async () => {
     const done = await api.secondEnable(enroll?.ticket ?? "", code.trim());
+    keepCodes(done.recovery);   // 가정용 TODO 60 — 적어 두기 전에 화면이 새로 열려도 다시 보이게
     setCodes(done.recovery);
     setStatus({ ...status, ...done });
     setEnroll(null);
@@ -74,6 +76,7 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
 
   const freshCodes = () => run(async () => {
     const done = await api.secondRecovery(code.trim());
+    keepCodes(done.recovery);
     setCodes(done.recovery);
     setStatus({ ...status, ...done });
     setCode("");
@@ -148,7 +151,7 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
       )}
 
       {mode === "codes" && (
-        <RecoveryCodes codes={codes} doneLabel="적어 두었습니다" onDone={() => { setCodes([]); reset(); setNote("2단계 인증이 켜져 있습니다."); }} />
+        <RecoveryCodes codes={codes} doneLabel="적어 두었습니다" onDone={() => { dropCodes(); setCodes([]); reset(); setNote("2단계 인증이 켜져 있습니다."); }} />
       )}
 
       {mode === "recovery" && (
