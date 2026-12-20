@@ -5701,7 +5701,8 @@ async function main() {
     }
     const size = await boxes.first().locator("p.hint b").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(size >= 15, `제목 글자 크기: ${size}`);
-    expect(await page.locator(".home-week .wk-col-title").count() >= 1, "단 이름");
+    // 가정용 TODO 63 — 이름으로 로그인한 홈은 "살펴볼 것"이 따로 카드(제목이 곧 단 이름), 이름 없는 홈은 한 카드 안에 단 이름
+    expect(await page.locator(".home-week .wk-col-title").count() >= 1 || await page.locator("[data-testid=check-card]").count() === 1, "단 이름(또는 살펴볼 것 카드)");
   });
 
   await check("가정용 36 — 인쇄 모양: 쪽 여백 · 머리글 · 조작 칸 빼기 · 가로 용지 · 접어 둔 것 펼치기", async () => {

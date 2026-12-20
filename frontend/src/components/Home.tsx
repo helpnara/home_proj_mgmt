@@ -4,7 +4,7 @@ import SortHeader from "./SortHeader";
 import { useLocalSort } from "../localSort";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ChartColumn, Compass, FolderTree, House, Layers, Tags, TrendingUp, Users } from "lucide-react";
+import { CalendarClock, ChartColumn, Compass, FolderTree, House, Layers, Tags, TrendingUp, Users } from "lucide-react";
 import IconTitle from "./IconTitle";
 import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
@@ -589,21 +589,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>
     </div>
   );
-  const todo = (
-    <div className="card home-week">
-      <IconTitle icon={Users}>
-        우리 가족 소식
-        <span className="hint"> · 가족이 올린 것과 함께 살펴볼 것</span>
-      </IconTitle>
-      {!scheduleSide && !reportSide && (
-        <p className="muted home-week-empty" data-testid="home-week-empty">새 소식도, 따로 살펴볼 것도 없습니다 — 평온한 한 주입니다.</p>
-      )}
-
-      {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 정리 · 일 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
-      <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
-      {scheduleSide && <div className="home-week-col">
+  // 가정용 TODO 63 — "가족이 한 일" 단과 "살펴볼 것" 단을 따로 만들어 둔다. 내 차례가 있는 홈(이름으로 로그인)에서는 둘을 따로 카드로 나눠
+  // 살펴볼 것은 왼쪽(내 차례 아래), 가족 소식은 오른쪽에 둔다 — 넓은 화면에서 왼쪽 아래가 크게 비던 것(사용자가 고름). 이름 없는 홈은 전처럼 한 카드
+  const familyCol = (titled: boolean) => scheduleSide && <div className="home-week-col">
       {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
-      <h3 className="wk-col-title">가족이 한 일</h3>
+      {titled && <h3 className="wk-col-title">가족이 한 일</h3>}
 
 
       {/* 우리 가족 최근 소식 — 최근 7일 (TODO 233 ⑥ "구성원이 고친 것"). 가정용 TODO 32 — 셋째 안(사용자가 고름: **일마다 묶기**):
@@ -701,7 +691,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         return (
           <section className="wk-box wk-info family-news" data-tone={"info"} data-testid="family-news">
             <p className="hint">
-              <b>우리 가족 최근 소식{unread > 0 ? ` — ${unread}곳에 새 소식` : ""}</b> 최근 7일 동안 다른 가족이 올리거나 고친 것입니다. 누르면 그 일이 바뀐 곳이 표시된 채 열립니다.
+              <b>최근 7일{unread > 0 ? ` — ${unread}곳에 새 소식` : " 소식"}</b> 누르면 바뀐 곳이 표시된 채 열립니다.
               {unread > 0 && (
                 <> <button type="button" className="link-button" data-testid="edits-seen-all"
                   onClick={() => markSeen(teamEdits.map((item) => item.key ?? "").filter(Boolean))}>모두 읽음</button></>
@@ -752,10 +742,10 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </section>
         );
       })()}
-      </div>}
-      {/* 가정용 TODO 22 — 한 단뿐이면(고친 것이 없음) 넓은 화면에서 상자를 두 단으로 흘려 채운다(오른쪽이 비어 보였다) */}
-      {reportSide && <div className={scheduleSide ? "home-week-col" : "home-week-col flow"}>
-      <h3 className="wk-col-title">살펴볼 것</h3>
+      </div>;
+  // 가정용 TODO 22 — 한 단뿐이면(고친 것이 없음) 넓은 화면에서 상자를 두 단으로 흘려 채운다(오른쪽이 비어 보였다)
+  const checkCol = (titled: boolean, flow: boolean) => reportSide && <div className={flow ? "home-week-col flow" : "home-week-col"}>
+      {titled && <h3 className="wk-col-title">살펴볼 것</h3>}
       {/* 회고를 적을 일 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
       {retroBox && (
         <section className="wk-box wk-info" data-tone={"info"}>
@@ -1052,8 +1042,42 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           )}
         </section>
       )}
-      </div>}
+      </div>;
+  const todo = () => (
+    <div className="card home-week">
+      <IconTitle icon={Users}>
+        우리 가족 소식
+        <span className="hint"> · 가족이 올린 것과 함께 살펴볼 것</span>
+      </IconTitle>
+      {!scheduleSide && !reportSide && (
+        <p className="muted home-week-empty" data-testid="home-week-empty">새 소식도, 따로 살펴볼 것도 없습니다 — 평온한 한 주입니다.</p>
+      )}
+
+      {/* 넓으면 두 단 — 왼쪽은 고친 것, 오른쪽은 정리 · 일 (232 뒤 사용자: "가득 차 보이게"). 한쪽이 비면 한 단 */}
+      <div className={scheduleSide && reportSide ? "home-week-cols two" : "home-week-cols"}>
+      {familyCol(true)}
+      {checkCol(true, !scheduleSide)}
       </div>
+    </div>
+  );
+  const familyCard = () => (
+    <div className="card home-family" data-testid="family-card">
+      <IconTitle icon={Users}>
+        우리 가족 소식
+        <span className="hint"> · 다른 가족이 올리거나 고친 것</span>
+      </IconTitle>
+      {scheduleSide
+        ? <div className="home-week-cols">{familyCol(false)}</div>
+        : <p className="muted home-week-empty" data-testid="family-empty">최근 7일 동안 다른 가족이 올리거나 고친 것이 없습니다.</p>}
+    </div>
+  );
+  const checkCard = () => reportSide && (
+    <div className="card home-week home-check" data-testid="check-card">
+      <IconTitle icon={CalendarClock}>
+        살펴볼 것
+        <span className="hint"> · 때가 된 일과 마무리할 정리</span>
+      </IconTitle>
+      <div className="home-week-cols">{checkCol(false, false)}</div>
     </div>
   );
 
@@ -1688,10 +1712,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             {now}
             {showMine ? (
               <div className="home-todo-cols" data-testid="home-todo-cols">
-                <MyWorkCard meta={meta} work={mine} error={mineError} />
-                {todo}
+                <div className="home-todo-side">
+                  <MyWorkCard meta={meta} work={mine} error={mineError} />
+                  {checkCard()}
+                </div>
+                {familyCard()}
               </div>
-            ) : todo}
+            ) : todo()}
           </>
         )}
       </div>

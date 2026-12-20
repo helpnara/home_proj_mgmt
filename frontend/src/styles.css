@@ -3609,6 +3609,8 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 }
 .home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
+/* 가정용 TODO 63 — 왼쪽 단: 내 차례 아래에 살펴볼 것(넓은 화면에서 왼쪽 아래가 비던 것). 좁으면 한 단으로 차례대로 */
+.home-todo-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); align-content: start; min-width: 0; }
 @media (min-width: 1024px) {
   .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .home-todo-cols .home-week-cols.two { grid-template-columns: minmax(0, 1fr); }
