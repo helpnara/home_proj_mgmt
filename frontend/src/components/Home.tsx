@@ -589,8 +589,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </div>
     </div>
   );
-  // 가정용 TODO 63 — "가족이 한 일" 단과 "살펴볼 것" 단을 따로 만들어 둔다. 내 차례가 있는 홈(이름으로 로그인)에서는 둘을 따로 카드로 나눠
-  // 살펴볼 것은 왼쪽(내 차례 아래), 가족 소식은 오른쪽에 둔다 — 넓은 화면에서 왼쪽 아래가 크게 비던 것(사용자가 고름). 이름 없는 홈은 전처럼 한 카드
+  // 가정용 TODO 63 — "가족이 한 일" 단과 "살펴볼 것" 단을 따로 만들어 둔다. 내 차례가 있는 홈(이름으로 로그인)에서는 둘을 따로 카드로 나눈다.
+  // 가정용 TODO 66 — 배치: 왼쪽 단에 내 차례 → 우리 가족 소식, 오른쪽 단에 살펴볼 것(사용자 제안). 이름 없는 홈은 전처럼 한 카드
   const familyCol = (titled: boolean) => scheduleSide && <div className="home-week-col">
       {/* 379 — 단 이름: 무엇을 보는 쪽인지 */}
       {titled && <h3 className="wk-col-title">가족이 한 일</h3>}
@@ -1712,11 +1712,13 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             {now}
             {showMine ? (
               <div className="home-todo-cols" data-testid="home-todo-cols">
+                {/* 가정용 TODO 66 — 사용자 제안: 왼쪽 "사람" 쪽(내 차례 → 우리 가족 소식), 오른쪽 "일과 날짜" 쪽(살펴볼 것).
+                    실제 자료에서 내 차례 · 가족 소식은 짧고 살펴볼 것은 길어, 짧은 둘을 한 단에 모아야 두 단 높이가 맞는다 */}
                 <div className="home-todo-side">
                   <MyWorkCard meta={meta} work={mine} error={mineError} />
-                  {checkCard()}
+                  {familyCard()}
                 </div>
-                {familyCard()}
+                {checkCard()}
               </div>
             ) : todo()}
           </>

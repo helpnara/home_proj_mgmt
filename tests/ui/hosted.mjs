@@ -237,11 +237,12 @@ try {
   ok(await page.locator("[data-testid=home-now] .home-stat").count() === 5, "우리 집 지금에 숫자 다섯 칸", String(await page.locator("[data-testid=home-now] .home-stat").count()));
   ok((await page.locator("[data-my-work] h2").innerText()).includes("내 차례"), "내 차례 카드가 선다", await page.locator("[data-my-work] h2").innerText());
   ok((await page.locator("[data-testid=family-card]").innerText()).includes("우리 가족 소식"), "우리 가족 소식 카드가 선다");
-  // 가정용 TODO 63 — 넓은 화면: 왼쪽 단에 내 차례 · 살펴볼 것, 오른쪽 단에 우리 가족 소식
-  { const cols = await page.evaluate(() => { const side = document.querySelector(".home-todo-side"); const fam = document.querySelector("[data-testid=family-card]");
-      return { mine: Boolean(side?.querySelector("[data-my-work]")), famRight: fam && side ? fam.getBoundingClientRect().left > side.getBoundingClientRect().right - 1 : false,
-        check: document.querySelector("[data-testid=check-card]") ? Boolean(side?.querySelector("[data-testid=check-card]")) : null }; });
-    ok(cols.mine && cols.famRight && cols.check !== false, "넓은 홈 — 왼쪽 단에 내 차례(와 살펴볼 것), 오른쪽에 우리 가족 소식", JSON.stringify(cols)); }
+  // 가정용 TODO 66 — 넓은 화면: 왼쪽 단에 내 차례 → 우리 가족 소식, 오른쪽 단에 살펴볼 것(있으면)
+  { const cols = await page.evaluate(() => { const side = document.querySelector(".home-todo-side"); const mine = side?.querySelector("[data-my-work]"); const fam = side?.querySelector("[data-testid=family-card]");
+      const check = document.querySelector("[data-testid=check-card]");
+      return { mine: Boolean(mine), famLeft: Boolean(fam), famBelow: Boolean(mine && fam && fam.getBoundingClientRect().top > mine.getBoundingClientRect().bottom - 1),
+        checkRight: check && side ? check.getBoundingClientRect().left > side.getBoundingClientRect().right - 1 : null }; });
+    ok(cols.mine && cols.famLeft && cols.famBelow && cols.checkRight !== false, "넓은 홈 — 왼쪽 단에 내 차례 → 우리 가족 소식, 오른쪽에 살펴볼 것", JSON.stringify(cols)); }
   ok((await page.locator(".home-tabs").innerText()).includes("현황") && (await page.locator(".home-tabs").innerText()).includes("한 해 통계"), "탭은 현황 · 한 해 통계");
   await shot(page, "05b-홈-현황");
   await page.goto(one.base + "/#/projects");   // 홈은 "내 일"만 보인다 — 엄마가 담당이 아닌 일은 우리집일에서
