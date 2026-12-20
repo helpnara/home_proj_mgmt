@@ -55,8 +55,13 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal label="내 비밀번호" onClose={onClose} busy={busy} testId="my-password">
-      <form className="my-password" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      {/* 가정용 TODO 61 — [닫기]가 창 가운데(비밀번호 바꾸기 옆)에 있어 그 아래 칸들이 창 밖의 것처럼 보였다:
+          맨 위 오른쪽에 ✕, 맨 아래에 [닫기]. 가운데에는 그 칸의 단추만 둔다 */}
+      <div className="my-password-head">
         <h2>내 비밀번호</h2>
+        <button type="button" className="ghost small my-password-x" aria-label="닫기" title="닫기" data-testid="my-password-x" onClick={onClose} disabled={busy}>✕</button>
+      </div>
+      <form className="my-password" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <p className="hint"><b>{me.name}</b> 님의 비밀번호를 바꿉니다. 바꾸면 다른 기기는 모두 로그아웃되고, 이 기기는 그대로 이어집니다.</p>
         <label className="login-field">
           지금 비밀번호
@@ -79,7 +84,6 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
         {done && <p className="hint notice" role="status" data-testid="my-password-done">비밀번호를 바꿨습니다. 다른 기기는 로그아웃됐습니다.</p>}
         <div className="form-actions">
           <button type="submit" disabled={busy || !ready}>{busy ? "바꾸는 중…" : "비밀번호 바꾸기"}</button>
-          <button type="button" className="ghost" onClick={onClose} disabled={busy}>닫기</button>
         </div>
         <hr className="my-password-sep" />
         <p className="hint">휴대폰을 잃어버렸거나 남의 PC 에 로그인을 남겼으면 —</p>
@@ -91,6 +95,9 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
       </form>
       {/* 가정용 TODO 58 — 2단계 인증(인터넷 서버에서만 선다). 칸마다 제 폼이 있어 위의 폼 밖에 둔다 */}
       {hosted && <SecondSection onBusy={setBusy} />}
+      <div className="form-actions my-password-foot">
+        <button type="button" className="ghost" data-testid="my-password-close" onClick={onClose} disabled={busy}>닫기</button>
+      </div>
     </Modal>
   );
 }

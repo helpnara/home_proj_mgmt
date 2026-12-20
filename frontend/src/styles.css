@@ -2768,6 +2768,11 @@ input.task-box:disabled { cursor: default; }
 .setup-tag { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .my-password { display: flex; flex-direction: column; gap: var(--sp-6); min-width: min(360px, 80vw); }
 .my-password h2, .my-password .hint { margin: 0; }
+/* 가정용 TODO 61 — 창 머리: 제목과 ✕ 를 한 줄에. 맨 아래 [닫기]는 위 칸들과 띄운다 */
+.my-password-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+.my-password-head h2 { margin: 0; }
+.my-password-x { flex: none; min-width: var(--control-h-sm, 32px); padding-inline: var(--sp-4); }
+.my-password-foot { margin-top: var(--sp-8); padding-top: var(--sp-6); border-top: 1px solid var(--border); }
 .my-password-sep { width: 100%; border: 0; border-top: 1px solid var(--border); margin: var(--sp-3) 0; }
 .hosted-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-3) var(--sp-7); margin: var(--sp-5) 0; }
 .hosted-facts dt { font-weight: 600; color: var(--muted); }

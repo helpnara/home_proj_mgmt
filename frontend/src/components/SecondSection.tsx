@@ -106,6 +106,10 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
           남은 복구 코드 <b>{status.recovery_left}개</b> · 6자리를 묻지 않게 기억해 둔 기기 <b>{status.trusted}대</b>
         </p>
       )}
+      {/* 가정용 TODO 61 — 대표에게는 [끄기]가 없다. 왜 없는지 · 누가 끌 수 있는지 한 줄로 */}
+      {status.required && status.enabled && mode === null && (
+        <p className="hint" data-testid="second-required-note">대표는 2단계 인증이 <b>필수</b>라 [끄기]가 없습니다 — 구성원 · 보기만은 이 칸에서 스스로 켜고 끕니다.</p>
+      )}
       {note && <p className="hint notice" role="status" data-testid="second-note">{note}</p>}
 
       {mode === null && (

@@ -381,6 +381,29 @@ try {
   seen = await pp.evaluate(audit);
   ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 내 비밀번호 창", JSON.stringify(seen));
   await shot(pp, "11-휴대폰-내비밀번호");
+  // 가정용 TODO 61 — [닫기]는 창 가운데가 아니라 맨 위(✕)와 맨 아래에
+  const closeSpots = await pp.evaluate(() => {
+    const box = document.querySelector("[data-testid=my-password]");
+    const top = (sel) => Math.round(box.querySelector(sel)?.getBoundingClientRect().top ?? -1);
+    const bottoms = [...box.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => Math.round(b.getBoundingClientRect().bottom));
+    return { x: top("[data-testid=my-password-x]"), title: top("h2"), close: Math.round(box.querySelector("[data-testid=my-password-close]").getBoundingClientRect().bottom),
+      lowest: Math.max(...bottoms), inForm: box.querySelectorAll("form.my-password button.ghost:not(.danger)").length, change: top("form.my-password button[type=submit]") };
+  });
+  ok(Math.abs(closeSpots.x - closeSpots.title) < 30 && closeSpots.close === closeSpots.lowest && closeSpots.inForm === 0 && closeSpots.close > closeSpots.change,
+    "내 비밀번호 창 — ✕ 는 제목 줄에, [닫기]는 맨 아래에(가운데에는 없다)", JSON.stringify(closeSpots));
+  ok((await pp.getByTestId("second-required-note").innerText()).includes("필수"), "대표에게 [끄기]가 없는 까닭을 한 줄로 알린다");
+  await pp.getByTestId("my-password-close").scrollIntoViewIfNeeded();
+  await shot(pp, "11b-휴대폰-내비밀번호-아래");
+  await pp.getByTestId("my-password-close").click();
+  ok(await pp.getByTestId("my-password").count() === 0, "맨 아래 [닫기]로 닫힌다");
+  await pp.getByTestId("tab-more").click();
+  await pp.getByTestId("more-password").click();
+  await pp.getByTestId("my-password").waitFor();
+  await pp.getByTestId("my-password-x").click();
+  ok(await pp.getByTestId("my-password").count() === 0, "맨 위 ✕ 로도 닫힌다");
+  await pp.getByTestId("tab-more").click();
+  await pp.getByTestId("more-password").click();
+  await pp.getByTestId("my-password").waitFor();
   // 가정용 TODO 58 — [비밀번호] 창의 2단계 인증 칸: 대표는 켜짐 · 끄기 단추가 없다
   await pp.getByTestId("second-section").waitFor();
   ok((await pp.getByTestId("second-state").innerText()) === "켜짐" && (await pp.getByTestId("second-facts").innerText()).includes("8개"), "내 비밀번호 창 — 2단계 인증이 켜짐 · 남은 복구 코드 8개", await pp.getByTestId("second-section").innerText());
