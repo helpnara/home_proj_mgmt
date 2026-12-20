@@ -269,6 +269,9 @@ export const api = {
   updateEntry: (id: number, payload: Omit<Partial<Entry>, "spent"> & { spent?: string; base_updated_at?: string }) =>
     request<Entry>(`/api/entries/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: "DELETE" }),
+  /** 가정용 TODO 70 — 👍 누르기(on) · 거두기. memo 가 있으면 그 메모(답)에 */
+  likeEntry: (id: number, on: boolean, memo?: string) =>
+    request<Entry>(`/api/entries/${id}/like`, { method: "POST", body: JSON.stringify({ on, ...(memo ? { memo } : {}) }) }),
   listEntryAttachments: (entryId: number) =>
     request<Attachment[]>(`/api/entries/${entryId}/attachments`),
   projectAttachments: (projectId: string) =>

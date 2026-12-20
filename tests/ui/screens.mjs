@@ -5894,6 +5894,64 @@ async function main() {
     }
   });
 
+  await check("가정용 70 — 진행일지 · 메모에 👍(봤어요): 누르기 · 이름 · 거두기 · 메모는 '답 기다림' 에서 빠짐 · 글쓴이 소식", async () => {
+    const made70 = await api.post("/api/projects", { title: "좋아요 시험 일", status: "in_progress" });
+    const entry70 = await api.post(`/api/projects/${made70.id}/entries`, { date: "2026-10-03", title: "좋아요 달 일지", body: "본문 줄" });
+    try {
+      await go(`#/projects/${made70.id}`);
+      const item = page.locator("li.entry", { hasText: "좋아요 달 일지" });
+      await item.waitFor({ timeout: 8000 });
+      const like = item.locator("[data-testid=entry-like] button");
+      equal(await like.getAttribute("aria-pressed"), "false", "처음에는 안 눌림");
+      await like.click();
+      await page.waitForTimeout(900);
+      equal(await like.getAttribute("aria-pressed"), "true", "누르면 내 👍");
+      expect((await like.innerText()).includes("1"), `세는 수: ${await like.innerText()}`);
+      const saved = await api.get(`/api/entries/${entry70.id}`);
+      equal(saved.likes.length, 1, "서버에 한 사람");
+      equal(saved.updated_at, entry70.updated_at, "고친 시각은 그대로(고침이 아니다)");
+      if (!(await item.locator("[data-testid=entry-like-names]").count())) { await item.locator(".entry-fold").click(); await page.waitForTimeout(500); }
+      expect((await item.locator("[data-testid=entry-like-names]").innerText()).includes(saved.likes[0].name), "펼치면 누른 사람 이름");
+      await like.click();
+      await page.waitForTimeout(900);
+      equal(await like.getAttribute("aria-pressed"), "false", "다시 누르면 거둔다");
+      equal((await api.get(`/api/entries/${entry70.id}`)).likes.length, 0, "서버에서도 빠짐");
+      // 메모 — 남(다른 이름)이 쓴 메모처럼 파일에 적어 둔다(화면에서 쓰면 내가 쓴 메모라 '답할 메모' 가 아니다)
+      const body = `본문 줄\n\n> 💬 **메모** (2026-10-03 · 남궁예린) 숙소는 바닷가 쪽?\n`;
+      await api.patch(`/api/entries/${entry70.id}`, { body });
+      await go(`#/projects/${made70.id}`);
+      await page.reload(); await page.waitForTimeout(900);
+      const thread = item.locator("[data-testid=memo-thread]");
+      if (!(await thread.count())) { await item.locator(".entry-fold").click(); await page.waitForTimeout(500); }
+      await thread.waitFor({ timeout: 8000 });
+      equal(await thread.locator(".memo-group.open").count(), 1, "👍 전에는 답 기다림");
+      const answerBadge = await item.locator("[data-testid=entry-memo-answer]").count();
+      await thread.locator("[data-testid=memo-like] button").first().click();
+      await page.waitForTimeout(900);
+      equal(await thread.locator(".memo-group.open").count(), 0, "👍 를 누르면 답 기다림에서 빠진다");
+      if (answerBadge) equal(await item.locator("[data-testid=entry-memo-answer]").count(), 0, "머리줄의 [답할 메모] 도 사라진다");
+      expect((await thread.locator("[data-testid=memo-like-names]").first().innerText()).length > 0, "메모 옆에 누른 사람 이름");
+      const memoLikes = (await api.get(`/api/entries/${entry70.id}`)).memo_likes;
+      equal(Object.keys(memoLikes)[0], "2026-10-03|남궁예린|숙소는 바닷가 쪽?", "메모는 날짜 · 쓴 사람 · 글로 가리킨다");
+      // 글쓴이의 소식 — "「제목」에 👍" (서버가 글쓴이에게만 보낸다: 여기서는 그 응답을 꾸며 화면의 글만 본다)
+      const item70 = { at: "2026-10-20T09:30:00", name: "남궁예린", action: "좋아요", project_id: made70.id, project_title: "좋아요 시험 일",
+        entry_id: entry70.id, count: 1, key: `남궁예린|${made70.id}|${entry70.id}|좋아요|1`, memo: null, entries: [{ id: entry70.id, title: "좋아요 달 일지", date: "2026-10-03", spent: null }] };
+      const memo70 = { ...item70, action: "메모에 좋아요", key: `남궁예린|${made70.id}|${entry70.id}|메모에 좋아요|1`, memo: "숙소는 바닷가 쪽?" };
+      await page.route("**/api/edits/recent", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ days: 7, items: [item70, memo70] }) }));
+      try {
+        await go("#/"); await page.reload(); await page.waitForTimeout(1200);
+        const news = await page.locator("[data-testid=family-news]").innerText();
+        expect(news.includes("「좋아요 달 일지」에 👍") && news.includes("메모") && news.includes("숙소는 바닷가 쪽?"), `소식: ${news}`);
+        const href = await page.locator("[data-testid=family-news] a.news-title").first().getAttribute("href");
+        expect(href.includes(`entry=${entry70.id}`) && !href.includes("what="), `👍 소식은 '바뀐 곳' 없이 그 일지로: ${href}`);
+      } finally {
+        await page.unroute("**/api/edits/recent");
+      }
+    } finally {
+      await api.patch(`/api/projects/${made70.id}`, { status: "dropped" });
+    }
+  });
+
   await check("385 — Ctrl+S 는 어느 편집기에서나 저장(설정 카드 · 일의 정보 폼 · 저장 단추 없는 칸)", async () => {
     // 설정 카드(카드마다 [저장]) — 고치는 칸이 든 카드의 [저장]만 누른다
     await go("#/settings?tab=backup");

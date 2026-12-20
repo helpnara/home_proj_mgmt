@@ -2703,6 +2703,13 @@ input.task-box:disabled { cursor: default; }
 .memo-line .muted { font-size: var(--fs-xs); white-space: nowrap; }
 .memo-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .memo-actions { display: inline-flex; gap: var(--sp-2); margin-left: auto; }
+/* 가정용 TODO 70 — 👍(봤어요). 내가 눌렀으면 채운 모양. 메모에는 누른 사람 이름이 단추 옆에, 일지에는 펼친 본문 아래에 */
+.like { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.like-button { gap: var(--sp-1); }
+.like-button.on, .entry-actions button.ghost.like-button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.like-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.like-names { font-size: var(--fs-xs); color: var(--muted-strong); }
+.entry-like-names { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); color: var(--muted-strong); }
 
 /* 389 — 앞 단계에서 넘어온 확인 사항 */
 .carried-tasks { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); }

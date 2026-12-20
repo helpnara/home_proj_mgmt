@@ -177,6 +177,10 @@ export interface Entry {
   reported_on?: string | null;
   /** 가정용 TODO 13 — 이 일지에 쓴 돈(만원). 들어온 돈은 음수 */
   spent?: number | null;
+  /** 가정용 TODO 70 — 이 일지에 👍 를 누른 사람 */
+  likes?: { name: string; at?: string }[];
+  /** 가정용 TODO 70 — 메모(답)마다 👍 를 누른 사람. 열쇠 = 날짜|쓴 사람|글 */
+  memo_likes?: Record<string, { name: string; at?: string }[]>;
 }
 
 export interface SearchResults {
@@ -312,6 +316,8 @@ export interface Me {
   /** 가정용 TODO 5 — leader = 로그인한 관리자 · family = 구성원 · viewer = 보기만 · guest = 로그인 전 */
   /** 가정용 TODO 41 — setup = 인터넷 서버에서 설치 열쇠로 연 처음 설정(로그인한 사람이 아니다) */
   role: "owner" | "leader" | "member" | "family" | "viewer" | "guest" | "setup";
+  /** 가정용 TODO 70 — 이 사람의 쓰기가 남는 이름(서버 PC 는 대표 · 설정의 작성자). 👍 가 "내 것" 인지 */
+  author?: string;
   /** 가정용 TODO 41 — 인터넷 서버 모드(서버 PC 가 없다: 모두 로그인, 대표가 가장 높다) */
   hosted?: boolean;
   /** 로그인해서 들어왔나 — 머리에 [로그아웃] */
@@ -355,6 +361,8 @@ export interface EditItem {
   key?: string;
   /** 가정용 TODO 32 — 소식의 내용: 이 줄이 가리키는 일지(추가면 그때 쓴 일지들)의 제목 · 날짜 · 쓴 돈 */
   entries?: { id: number; title: string; date: string; spent: number | null; /** 가정용 TODO 37 — 본문 첫 줄 */ excerpt?: string }[];
+  /** 가정용 TODO 70 — 👍 가 눌린 내 메모의 글(메모에 좋아요) */
+  memo?: string | null;
 }
 
 /** 구성원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */

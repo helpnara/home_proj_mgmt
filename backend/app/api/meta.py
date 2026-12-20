@@ -204,7 +204,9 @@ def me(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     # 가정용 TODO 41 — hosted: 인터넷 서버 모드(서버 PC 가 없다 — 화면이 서버 PC 의 카드를 감추고 대표에게 되살리기를 연다)
     return {"role": user.role, "name": user.name, "projects": projects, "mine": mine, "joined": joined, "ip": "",
             "share": share.enabled(), "login": user.role in (who.LEADER, who.FAMILY, who.VIEWER) and bool(user.name),
-            "hosted": share.hosted()}
+            "hosted": share.hosted(),
+            # 가정용 TODO 70 — 이 사람의 쓰기가 남는 이름(서버 PC 는 구성원 목록의 대표, 그도 없으면 설정의 작성자). 👍 가 "내 것" 인지 화면이 본다
+            "author": user.name if named else ((settings_service.current_author() or "관리자") if user.role == who.OWNER else "")}
 
 
 @router.post("/reindex")

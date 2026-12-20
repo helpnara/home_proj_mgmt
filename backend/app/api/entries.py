@@ -259,7 +259,8 @@ def toggle_like(entry_id: RowId, payload: LikeToggle, request: Request, conn: sq
     from ..services import settings as settings_service
 
     user = who.of(request)
-    name = user.name if user.role in who.NAMED and user.name else (settings_service.current_author() if user.role == who.OWNER else "")
+    # 서버 PC 는 메모와 같은 이름(구성원 목록의 대표 · 설정의 작성자, 그도 없으면 "관리자" — entry_memos.add_memo)
+    name = user.name if user.role in who.NAMED and user.name else ((settings_service.current_author() or "관리자") if user.role == who.OWNER else "")
     if not name:
         raise HTTPException(status_code=400, detail="누가 눌렀는지 알 수 없습니다 — 이름으로 로그인하거나 설정에서 작성자 이름을 정해 주세요.")
     try:

@@ -666,9 +666,18 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               out.push({ key: `${mark}${id}${item.at}`, text: action === "메모 남기기" ? <>{title ?? "일지"}{tail}</> : <>{title}{title ? " " : ""}{tail}</>, item });
             }
           }
+          // 가정용 TODO 70 — 내가 쓴 일지 · 메모에 남이 누른 👍 (서버가 글쓴이의 소식에만 보낸다)
+          for (const item of items) {
+            if (item.action !== "좋아요" && item.action !== "메모에 좋아요") continue;
+            const entry = (item.entries ?? [])[0];
+            const title = entry ? <b>「{entry.title || "제목 없음"}」</b> : "일지";
+            out.push({ key: `l${item.key}`, item, text: item.action === "좋아요"
+              ? <>{title}에 👍</>
+              : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}에 👍</> });
+          }
           const files = items.filter((item) => item.action === "첨부 추가" || item.action === "첨부 올리기");
           if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림</>, item: files[0] });
-          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "메모 남기기", "할 일 체크", "첨부 추가", "첨부 올리기"]);
+          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "메모 남기기", "할 일 체크", "첨부 추가", "첨부 올리기", "좋아요", "메모에 좋아요"]);
           for (const action of new Set(items.filter((item) => !known.has(item.action)).map((item) => item.action))) {
             out.push({ key: action, text: <>{SHORT[action] ?? action}</>, item: items.find((item) => item.action === action)! });
           }

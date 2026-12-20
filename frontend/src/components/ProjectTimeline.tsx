@@ -17,6 +17,7 @@ import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
 import MemoThread, { openMemoCount } from "./MemoThread";
+import LikeButton from "./LikeButton";
 import TagLink from "./TagLink";
 
 import type { DetailView } from "./ProjectDetailState";
@@ -48,11 +49,11 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   }
 
   // 서버 PC 는 로그인 이름이 없다 — 거기서 쓴 메모의 작성자는 "서버 PC 를 쓰는 사람"(meta.leader), 그도 없으면 "관리자"(entry_memos.add_memo)
-  const myName = getMe().name || meta.leader || (getMe().role === "owner" ? "관리자" : "");
+  const myName = getMe().name || getMe().author || meta.leader || (getMe().role === "owner" ? "관리자" : "");
 
   function renderEntry(entry: Entry, index: number) {
     // 답할 메모 — 답이 없는 메모 가운데 내가 쓰지 않은 것 (가정용 TODO 38)
-    const toAnswer = canWrite() && !isReadonly() ? openMemoCount(splitMemos(entry.body).marks, myName) : 0;
+    const toAnswer = canWrite() && !isReadonly() ? openMemoCount(splitMemos(entry.body).marks, myName, entry.memo_likes) : 0;
     return (
         editingEntryId === entry.id ? (
             <li key={entry.id}>
@@ -155,6 +156,9 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       답할 메모 {toAnswer}
                     </button>
                   )}
+                  {/* 가정용 TODO 70 — 👍(봤어요): 글을 꼭 남기지 않아도 확인했다는 표시. 보기만 계정도 누른다. 누른 사람은 펼친 일지 아래에 */}
+                  <LikeButton people={entry.likes} me={myName} testid="entry-like" what="이 일지" showNames={false}
+                    onToggle={(on) => api.likeEntry(entry.id, on).then(() => load(["entries"]))} />
                   {/* 가정용 TODO 38 · 40 — 메모(댓글)는 가족 누구나(보기만 빼고). [⋯] 안에 있으면 찾기 어려워 머리줄에 세운다.
                       누르면 그 일지를 펼치고 댓글 칸 끝에 입력 칸을 연다 */}
                   {canWrite() && (
@@ -221,7 +225,10 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       : (next, line) =>
                         api.toggleEntryTask(entry.id, line, /^\s*(?:[-*+]|\d+[.)])\s+\[[xX]\]/.test(next.split("\n")[line] ?? ""), memo.main.split("\n")[line] ?? "")
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
-                    <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id}
+                    {(entry.likes?.length ?? 0) > 0 && (
+                      <p className="entry-like-names" data-testid="entry-like-names">👍 {entry.likes!.map((person) => person.name).join(" · ")}</p>
+                    )}
+                    <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id} likes={entry.memo_likes} me={myName}
                       onAddingDone={() => setMemoFor(null)} onChanged={() => void load(["entries"])} />
                   </div>
                 );

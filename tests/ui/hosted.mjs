@@ -467,6 +467,25 @@ try {
   await pp.getByTestId("second-recovery-done").click();
   ok((await pp.getByTestId("second-state").innerText()) === "켜짐" && await pp.getByTestId("second-turn-off").isVisible(), "보기만 자격이 2단계 인증을 켰다 — [끄기]도 보인다");
   await pp.getByTestId("my-password-close").click();
+  // 가정용 TODO 70 — 보기만도 👍(봤어요)는 누른다(글 · 메모 · 수정 단추는 여전히 없다)
+  const liked = await pp.evaluate(async () => {
+    for (const p of await (await fetch("/api/projects")).json()) {
+      const list = await (await fetch(`/api/projects/${p.id}/entries`)).json();
+      if (list.length) return { pid: p.id, title: list[0].title };
+    }
+    return null;
+  });
+  ok(Boolean(liked), "보기만 👍 시험에 쓸 일지가 있다");
+  if (liked) {
+    await pp.goto(`${two.base}/#/projects/${liked.pid}`);
+    const entryItem = pp.locator("li.entry", { hasText: liked.title }).first();
+    await entryItem.waitFor({ timeout: 10000 });
+    const likeButton = entryItem.locator("[data-testid=entry-like] button");
+    ok(await likeButton.isVisible() && await entryItem.locator("[data-testid=entry-memo]").count() === 0, "보기만 — 일지에 [👍] 는 보이고 [메모] 는 없다");
+    await likeButton.click();
+    await pp.waitForTimeout(900);
+    ok(await likeButton.getAttribute("aria-pressed") === "true", "보기만 — [👍] 를 누르면 내 👍 로 남는다", await likeButton.getAttribute("aria-pressed"));
+  }
   await pp.goto(two.base + "/#/history");
   await pp.locator(".history-filters input[type=date]").first().waitFor();
   const dateBox = await pp.evaluate(() => {
