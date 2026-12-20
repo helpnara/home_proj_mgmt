@@ -430,6 +430,37 @@ try {
   }));
   ok(band.bold.every((h) => h <= band.line * 1.3) && band.height <= 110 && band.text.includes("보기만으로 들어왔습니다"), "보기만 안내 띠 — 굵은 글자가 세로로 꺾이지 않는다", JSON.stringify(band));
   await shot(pp, "14-휴대폰-보기만-띠");
+  // 가정용 TODO 61 — 보기만 자격도 **자기 계정의 일**은 한다: [비밀번호] 창의 단추가 숨지 않는다(보기만 화면은 자료를 고치는 단추를 숨긴다 — 그 규칙에 함께 숨었다)
+  await pp.getByTestId("tab-more").click();
+  await pp.getByTestId("more-password").click();
+  await pp.getByTestId("my-password").waitFor();
+  await pp.getByTestId("second-section").waitFor();
+  const own = await pp.evaluate(() => {
+    const box = document.querySelector("[data-testid=my-password]");
+    const shown = (el) => Boolean(el) && el.getBoundingClientRect().height > 0 && getComputedStyle(el).display !== "none";
+    const back = box.closest(".modal-backdrop");
+    return { change: shown(box.querySelector("form.my-password button[type=submit]")), logoutAll: shown(box.querySelector("[data-testid=logout-all]")),
+      turnOn: shown(box.querySelector("[data-testid=second-turn-on]")), close: shown(box.querySelector("[data-testid=my-password-close]")),
+      fills: Math.round(box.getBoundingClientRect().height) === Math.round(back.getBoundingClientRect().height) && Math.round(back.getBoundingClientRect().height) === window.innerHeight,
+      backdrop: getComputedStyle(back).backgroundColor, surface: getComputedStyle(box).backgroundColor };
+  });
+  ok(own.change && own.logoutAll && own.turnOn && own.close, "보기만 자격의 [비밀번호] 창 — 비밀번호 바꾸기 · 모든 기기에서 로그아웃 · 2단계 인증 켜기가 보인다", JSON.stringify(own));
+  ok(own.fills && own.backdrop === own.surface, "휴대폰의 창은 화면을 끝까지 채우고 뒤 화면이 비치지 않는다(바탕이 불투명)", JSON.stringify(own));
+  await shot(pp, "14b-휴대폰-보기만-내비밀번호");
+  // 보기만 자격이 실제로 2단계 인증을 켠다 — 비밀번호 → 열쇠 → 6자리 → 복구 코드
+  await pp.getByTestId("second-turn-on").click();
+  await pp.getByTestId("second-password").fill("Gm-daegu-99!");
+  ok(await pp.getByRole("button", { name: "다음" }).isVisible(), "보기만 — 2단계 인증의 [다음] 단추가 보인다");
+  await pp.getByRole("button", { name: "다음" }).click();
+  await pp.getByTestId("second-setup").waitFor();
+  const gmSecret = (await pp.getByTestId("second-secret").innerText()).replace(/\s/g, "");
+  await pp.getByTestId("second-code").fill(await freshCode(gmSecret));
+  await pp.getByRole("button", { name: "켜기", exact: true }).click();
+  await pp.getByTestId("second-recovery").waitFor();
+  ok(await pp.getByTestId("second-recovery-done").isVisible(), "보기만 — 복구 코드의 [적어 두었습니다]가 보인다");
+  await pp.getByTestId("second-recovery-done").click();
+  ok((await pp.getByTestId("second-state").innerText()) === "켜짐" && await pp.getByTestId("second-turn-off").isVisible(), "보기만 자격이 2단계 인증을 켰다 — [끄기]도 보인다");
+  await pp.getByTestId("my-password-close").click();
   await pp.goto(two.base + "/#/history");
   await pp.locator(".history-filters input[type=date]").first().waitFor();
   const dateBox = await pp.evaluate(() => {
@@ -515,7 +546,7 @@ try {
   ok(asked === "code" || asked === "", "엄마의 다음 로그인은 6자리를 묻는다", asked);   // 대표로 로그인한 창에서 불러 본다 — 쿠키는 바뀌지 않는다(코드를 넣지 않았다)
   await lp.goto(two.base + "/#/settings");
   await lp.getByTestId("person-second-on").first().waitFor();
-  ok(await lp.getByTestId("person-second-on").count() === 2, "구성원 카드 — 2단계 인증을 켠 사람(아빠 · 엄마)이 보인다", String(await lp.getByTestId("person-second-on").count()));
+  ok(await lp.getByTestId("person-second-on").count() === 3, "구성원 카드 — 2단계 인증을 켠 사람(아빠 · 엄마 · 할머니)이 보인다", String(await lp.getByTestId("person-second-on").count()));
   await lp.locator(".person-card", { hasText: "엄마" }).getByRole("button", { name: "고치기" }).click();
   await lp.getByTestId("person-second").waitFor();
   ok((await lp.getByTestId("person-second-state").innerText()) === "켜짐", "엄마의 창 — 2단계 인증 켜짐");

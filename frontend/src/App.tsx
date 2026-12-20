@@ -599,7 +599,7 @@ export default function App() {
       )}
       {passwordOpen && <MyPassword onClose={() => setPasswordOpen(false)} />}
       {codesLeft && !passwordOpen && meInfo.login && (
-        <Modal label="복구 코드" backdropCloses={false} testId="recovery-again">
+        <Modal label="복구 코드" backdropCloses={false} testId="recovery-again" className="own-account">
           <h2>2단계 인증의 복구 코드</h2>
           <RecoveryCodes codes={codesLeft} doneLabel="적어 두었습니다" onDone={() => { dropCodes(); setCodesLeft(null); }} />
         </Modal>

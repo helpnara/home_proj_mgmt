@@ -54,7 +54,7 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal label="내 비밀번호" onClose={onClose} busy={busy} testId="my-password">
+    <Modal label="내 비밀번호" onClose={onClose} busy={busy} testId="my-password" className="own-account">
       {/* 가정용 TODO 61 — [닫기]가 창 가운데(비밀번호 바꾸기 옆)에 있어 그 아래 칸들이 창 밖의 것처럼 보였다:
           맨 위 오른쪽에 ✕, 맨 아래에 [닫기]. 가운데에는 그 칸의 단추만 둔다 */}
       <div className="my-password-head">
