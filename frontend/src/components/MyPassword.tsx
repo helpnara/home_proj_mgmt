@@ -4,6 +4,7 @@ import { getMe } from "../me";
 import Modal from "./Modal";
 import PasswordRules from "./PasswordRules";
 import { passwordHint, passwordOk } from "../passwordRule";
+import SecondSection from "./SecondSection";
 
 /**
  * 내 비밀번호 (가정용 TODO 41) — 로그인한 사람이 **스스로** 비밀번호를 바꾸고, 내 모든 기기에서 로그아웃한다.
@@ -88,6 +89,8 @@ export default function MyPassword({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </form>
+      {/* 가정용 TODO 58 — 2단계 인증(인터넷 서버에서만 선다). 칸마다 제 폼이 있어 위의 폼 밖에 둔다 */}
+      {hosted && <SecondSection onBusy={setBusy} />}
     </Modal>
   );
 }

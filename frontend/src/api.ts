@@ -1,4 +1,4 @@
-import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, AutostartStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem } from "./types";
+import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, AutostartStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem, LoginAnswer, SecondStatus } from "./types";
 import type { Attachment } from "./upload";
 import type { RepeatTidyItem, Contribution, EditItem, Health, LoginEvent, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
@@ -295,13 +295,30 @@ export const api = {
   loginNames: () => request<{ names: string[]; typed?: boolean; min_length?: number }>("/api/auth/names"),
   /** change — 맞지만 지금 규칙보다 짧은 비밀번호라 로그인하지 않았다: 새로 정해야 한다 */
   login: (name: string, password: string) =>
-    request<{ name: string; role?: string; change?: boolean; min_length?: number }>("/api/auth/login", {
+    request<LoginAnswer>("/api/auth/login", {
       method: "POST", body: JSON.stringify({ name, password }),
     }),
+  // 가정용 TODO 58 — 2단계 인증: 둘째 걸음(코드) · 대표가 로그인하다가 켜기 · 내 설정 · 대표가 꺼 주기
+  loginCode: (ticket: string, code: string, remember: boolean) =>
+    request<LoginAnswer>("/api/auth/login/code", { method: "POST", body: JSON.stringify({ ticket, code, remember }) }),
+  loginSetup: (ticket: string, code: string, remember: boolean) =>
+    request<LoginAnswer>("/api/auth/login/setup", { method: "POST", body: JSON.stringify({ ticket, code, remember }) }),
+  secondStatus: () => request<SecondStatus>("/api/auth/second"),
+  secondStart: (password: string) =>
+    request<{ secret: string; uri: string; ticket: string }>("/api/auth/second/start", { method: "POST", body: JSON.stringify({ password }) }),
+  secondEnable: (ticket: string, code: string) =>
+    request<SecondStatus & { recovery: string[] }>("/api/auth/second/enable", { method: "POST", body: JSON.stringify({ ticket, code }) }),
+  secondDisable: (password: string, code: string) =>
+    request<SecondStatus>("/api/auth/second/disable", { method: "POST", body: JSON.stringify({ password, code }) }),
+  secondRecovery: (code: string) =>
+    request<SecondStatus & { recovery: string[] }>("/api/auth/second/recovery", { method: "POST", body: JSON.stringify({ code }) }),
+  secondForgetDevices: () => request<SecondStatus>("/api/auth/second/forget-devices", { method: "POST" }),
+  secondReset: (name: string) =>
+    request<{ name: string; has_second: boolean }>("/api/auth/second/reset", { method: "POST", body: JSON.stringify({ name }) }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   // 가정용 TODO 41 — 본인이 비밀번호 바꾸기 · 내 모든 기기에서 로그아웃 · 처음 설정(설치 열쇠)
-  changePassword: (current: string, next: string, name = "") =>
-    request<{ name: string; role: string }>("/api/auth/password", { method: "POST", body: JSON.stringify({ name, current, new: next }) }),
+  changePassword: (current: string, next: string, name = "", passed = "") =>
+    request<{ name: string; role: string }>("/api/auth/password", { method: "POST", body: JSON.stringify({ name, current, new: next, passed }) }),
   logoutAll: () => request<{ ok: boolean }>("/api/auth/logout-all", { method: "POST" }),
   setupState: () => request<SetupState>("/api/setup/state"),
   setupUnlock: (key: string) =>

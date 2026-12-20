@@ -8,7 +8,7 @@ import IconTitle from "./IconTitle";
 /** 처음에 세우는 줄 수 — 나머지는 그 자리에서 편다 */
 const LINES = 8;
 /** 살펴볼 일(틀림 · 잠김 · 설치 열쇠) — 눈에 띄게 */
-const WATCH = new Set(["fail", "locked", "setup-fail", "setup-ok"]);
+const WATCH = new Set(["fail", "locked", "setup-fail", "setup-ok", "second-fail", "second-recovery", "second-off", "second-reset"]);
 
 /**
  * 최근 로그인 (가정용 TODO 48) — 언제 · 누가 · 어디서(주소 · 기기) 들어왔거나 틀렸는지. 대표만 본다.
@@ -27,7 +27,7 @@ export default function LoginsCard() {
   useEffect(load, [load]);
 
   const shown = items ? (all ? items : items.slice(0, LINES)) : [];
-  const fails = (items ?? []).filter((item) => item.kind === "fail" || item.kind === "locked" || item.kind === "setup-fail").length;
+  const fails = (items ?? []).filter((item) => item.kind === "fail" || item.kind === "locked" || item.kind === "setup-fail" || item.kind === "second-fail").length;
 
   return (
     <div className="card logins-card" data-testid="logins-card">

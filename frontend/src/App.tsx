@@ -109,6 +109,15 @@ export default function App() {
   // 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인하기 전(또는 로그인이 풀림)
   const [needLogin, setNeedLogin] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);   // 가정용 TODO 41 — 내 비밀번호 창
+  // 가정용 TODO 58 — 대표인데 2단계 인증이 아직 꺼져 있나. 켜는 것은 로그인할 때 시키지만, 이미 들어와 있는 기기(로그인은 30일 간다)에는
+  // 그 화면이 뜨지 않는다 — 위에 한 줄로 알리고 [비밀번호] 창으로 데려간다. 창을 닫을 때 다시 본다(켰으면 사라진다)
+  const [secondDue, setSecondDue] = useState(false);
+  useEffect(() => {
+    if (!meInfo.hosted || !meInfo.login || passwordOpen) return;
+    let alive = true;
+    api.secondStatus().then((state) => { if (alive) setSecondDue(state.available && state.required && !state.enabled); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [meInfo.hosted, meInfo.login, meInfo.name, passwordOpen]);
   useEffect(() => {
     const ask = () => setNeedLogin(true);
     window.addEventListener("login-required", ask);
@@ -501,6 +510,15 @@ export default function App() {
           <span><b>읽기 전용</b>으로 보고 있습니다 — 고치거나 더하려면 서버 PC 에서 여세요. 설정 · 삭제 보관함은 여기서 보이지 않습니다.</span>
         </div>
       ) : null}
+      {secondDue && (
+        <div className="author-notice second-notice" role="status" data-testid="second-notice">
+          <span>
+            <strong>대표 계정의 2단계 인증이 아직 꺼져 있습니다.</strong> 비밀번호가 새어도 내 휴대폰이 없으면 못 들어오게 하는 장치입니다 —
+            지금 켜 두면 다음 로그인 때 따로 켜지 않아도 됩니다.
+          </span>
+          <button className="ghost small" data-testid="second-notice-open" onClick={() => setPasswordOpen(true)}>지금 켜기</button>
+        </div>
+      )}
       {author === "" && !authorNoticeClosed && route.name !== "settings" && !meta.readonly && (
         <div className="author-notice">
           <span>

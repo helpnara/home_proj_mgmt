@@ -2731,6 +2731,28 @@ input.task-box:disabled { cursor: default; }
 .login-field { display: flex; flex-direction: column; gap: var(--sp-3); font-weight: 600; }
 .login-field select, .login-field input { width: 100%; font-size: 1rem; padding: var(--sp-4) var(--sp-5); }
 .login-card button[type="submit"] { padding: var(--sp-5); font-size: 1rem; }
+/* ── 가정용 TODO 58 — 2단계 인증: 로그인의 둘째 걸음 · 켜기 · 복구 코드 ── */
+.login-card.login-second-setup { max-width: 520px; }
+.second-steps { margin: 0; padding-left: var(--sp-9); display: flex; flex-direction: column; gap: var(--sp-5); font-size: var(--fs-sm); }
+.second-ways { display: flex; flex-wrap: wrap; gap: var(--sp-7); align-items: flex-start; margin-top: var(--sp-4); }
+.second-way { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); min-width: 0; flex: 1 1 180px; }
+.second-qr { width: 168px; height: 168px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.second-qr-paper { fill: var(--neutral-0); }
+.second-qr-ink { fill: var(--neutral-900); }
+.second-or { margin-top: var(--sp-3); }
+.second-secret { display: block; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-control); background: var(--neutral-150); font-size: var(--fs-sm); letter-spacing: 0.04em; overflow-wrap: anywhere; user-select: all; }
+.second-code-field input { font-size: var(--fs-lg); letter-spacing: 0.18em; font-variant-numeric: tabular-nums; text-align: center; }
+.check-line { display: flex; flex-direction: row; align-items: center; gap: var(--sp-4); font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
+.check-line input { margin: 0; flex: none; font-size: 1rem; }   /* 휴대폰 — 입력 글자 16px 아래로 내려가지 않게 */
+.second-recovery-list { list-style: none; margin: 0; padding: var(--sp-5) var(--sp-6); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-7); border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--neutral-50); }
+.second-recovery-list code { font-size: var(--fs-md); letter-spacing: 0.06em; }
+.second-recovery { display: flex; flex-direction: column; gap: var(--sp-5); }
+.second-section { display: flex; flex-direction: column; gap: var(--sp-4); }
+.second-title { display: flex; align-items: center; gap: var(--sp-4); margin: 0; font-size: var(--fs-md); }
+.tag.second-on { background: var(--success-100); color: var(--success-700); }
+.tag.second-off { background: var(--neutral-150); color: var(--neutral-700); }
+.second-form { display: flex; flex-direction: column; gap: var(--sp-5); }
+.second-actions { justify-content: flex-start; flex-wrap: wrap; }
 .login-foot { margin: 0; }
 /* 가정용 TODO 41 — 인터넷 서버 모드: 짧은 비밀번호 새로 정하기 · 처음 설정 · 내 비밀번호 · 인터넷 서버 카드 */
 .login-change { display: flex; flex-direction: column; gap: var(--sp-7); }

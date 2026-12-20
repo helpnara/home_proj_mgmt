@@ -302,6 +302,8 @@ export interface Person {
   role?: "admin" | "member" | "viewer" | "";
   /** 비밀번호를 정했나(해시는 오지 않는다) */
   has_password?: boolean;
+  /** 2단계 인증을 켰는지만 (가정용 TODO 58) */
+  has_second?: boolean;
 }
 
 /** 지금 누구인가 (TODO 233) — `/api/me` */
@@ -691,6 +693,7 @@ export interface SetupPerson {
   name: string;
   role: "admin" | "member" | "viewer";
   has_password: boolean;
+  has_second?: boolean;
 }
 
 export interface BackupCheck { at: string; ok: boolean; reason?: string; file?: string; files?: number; docs?: number; message?: string }
@@ -1369,9 +1372,40 @@ export interface AutostartStatus {
 /** 가정용 TODO 48 — 로그인 기록 한 줄. name 은 구성원 목록에 있는 이름일 때만 온다 */
 export interface LoginEvent {
   at: string;
-  kind: "ok" | "change" | "fail" | "locked" | "password" | "logout-all" | "setup-ok" | "setup-fail";
+  kind: "ok" | "change" | "fail" | "locked" | "password" | "logout-all" | "setup-ok" | "setup-fail"
+    | "second-fail" | "second-recovery" | "second-on" | "second-off" | "second-reset";   // 가정용 TODO 58 — 2단계 인증
   label: string;
   name?: string;
   ip: string;
   device: string;
+}
+
+/**
+ * 가정용 TODO 58 — 로그인의 답. `step` 이 있으면 아직 들어온 것이 아니다:
+ * "code" = 인증 앱의 6자리를 넣는다 · "setup" = (대표) 그 자리에서 2단계를 켠다. `ticket` 을 들고 다음 걸음으로 간다.
+ * `change` = 비밀번호가 지금 규칙에 못 미쳐 새로 정해야 한다(`passed` — 둘째 걸음을 지났다는 표).
+ * `recovery` = 방금 켰다: 복구 코드(이때 한 번만 온다).
+ */
+export interface LoginAnswer {
+  name: string;
+  role?: string;
+  change?: boolean;
+  min_length?: number;
+  step?: "code" | "setup";
+  ticket?: string;
+  secret?: string;
+  uri?: string;
+  passed?: string;
+  recovery?: string[];
+  recovery_left?: number;
+}
+
+/** 가정용 TODO 58 — 내 2단계 인증의 상태. available=false 면 집 PC 판(2단계 없음) */
+export interface SecondStatus {
+  available: boolean;
+  enabled: boolean;
+  required: boolean;
+  since: string;
+  recovery_left: number;
+  trusted: number;
 }

@@ -8,7 +8,7 @@
  */
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
-import { pbkdf2Sync, randomBytes } from "node:crypto";
+import { createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,6 +32,28 @@ async function startServer(port) {
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 80; i++) { try { const r = await fetch(`${base}/healthz`); if (r.ok) break; } catch { /* 아직 */ } await new Promise((r) => setTimeout(r, 300)); }
   return { base, vault };
+}
+
+// 가정용 TODO 58 — 인증 앱 노릇: 화면에 뜬 열쇠로 6자리를 만든다(RFC 6238 · SHA1 · 30초). 서버는 한 번 쓴 칸을 다시 받지 않으므로
+// 같은 열쇠로 잇달아 로그인할 때는 다음 칸의 코드를 쓴다(서버는 앞뒤 한 칸까지 받는다 — 그보다 앞서면 그 칸이 올 때까지 기다린다).
+const b32 = (text) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; let bits = "";
+  for (const ch of text.replace(/\s/g, "").toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(out);
+};
+const codeAt = (secret, step) => {
+  const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(step));
+  const digest = createHmac("sha1", b32(secret)).update(counter).digest(); const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, "0");
+};
+const usedSteps = new Map();
+const nowStep = () => Math.floor(Date.now() / 30000);
+async function freshCode(secret) {
+  const want = Math.max(nowStep(), (usedSteps.get(secret) ?? -1) + 1);
+  while (want > nowStep() + 1) await new Promise((r) => setTimeout(r, 1000));
+  usedSteps.set(secret, want);
+  return codeAt(secret, want);
 }
 
 let pass = 0, fail = 0;
@@ -310,6 +332,30 @@ try {
   await pp.getByTestId("login-name").fill("아빠");
   await pp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
   await pp.getByRole("button", { name: "로그인" }).click();
+  // 가정용 TODO 58 — 대표는 비밀번호가 맞아도 그대로 들어오지 못한다: 그 자리에서 2단계 인증을 켠다
+  await pp.getByTestId("login-second-setup").waitFor();
+  ok(await pp.getByTestId("tab-more").count() === 0 && await pp.evaluate(async () => (await (await fetch("/api/me")).json()).role) === "guest", "대표 — 비밀번호만으로는 아직 로그인된 것이 아니다");
+  seen = await pp.evaluate(audit);
+  ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 2단계 인증 켜기 화면", JSON.stringify(seen));
+  ok(await pp.getByTestId("second-qr").count() === 1 && (await pp.getByTestId("second-open-app").getAttribute("href")).startsWith("otpauth://totp/"), "켜기 — QR 과 [인증 앱에서 열기](otpauth 주소)가 있다");
+  const papaSecret = (await pp.getByTestId("second-secret").innerText()).replace(/\s/g, "");
+  ok(/^[A-Z2-7]{32}$/.test(papaSecret), "켜기 — 직접 입력할 열쇠(32자)가 보인다", papaSecret.length + "자");
+  ok(await pp.getByRole("button", { name: "켜고 들어가기" }).isDisabled(), "켜기 — 6자리를 넣기 전에는 단추가 꺼져 있다");
+  await shot(pp, "10b-휴대폰-2단계-켜기");
+  await pp.getByTestId("second-code").fill("000000");
+  await pp.getByRole("button", { name: "켜고 들어가기" }).click();
+  await pp.getByRole("alert").waitFor();
+  ok((await pp.getByRole("alert").innerText()).includes("코드가 맞지 않습니다"), "켜기 — 틀린 6자리는 까닭을 말한다");
+  await pp.getByTestId("second-code").fill(await freshCode(papaSecret));
+  await pp.getByRole("button", { name: "켜고 들어가기" }).click();
+  await pp.getByTestId("login-recovery").waitFor();
+  const papaCodes = await pp.locator(".second-recovery-list code").allInnerTexts();
+  ok(papaCodes.length === 8 && papaCodes.every((code) => /^[a-z2-9]{5}-[a-z2-9]{5}$/.test(code)) && new Set(papaCodes).size === 8, "켠 뒤 — 복구 코드 여덟 개를 한 번 보여 준다", papaCodes.join(" "));
+  ok(await pp.getByTestId("tab-more").count() === 0, "복구 코드를 적어 두었다고 누르기 전에는 넘어가지 않는다");
+  seen = await pp.evaluate(audit);
+  ok(seen.overflow <= 1, "휴대폰 복구 코드 화면", JSON.stringify(seen));
+  await shot(pp, "10c-휴대폰-복구코드");
+  await pp.getByTestId("second-recovery-done").click();
   await pp.getByTestId("tab-more").waitFor();
   await pp.getByTestId("tab-more").click();
   await pp.getByTestId("more-password").click();
@@ -317,6 +363,11 @@ try {
   seen = await pp.evaluate(audit);
   ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 내 비밀번호 창", JSON.stringify(seen));
   await shot(pp, "11-휴대폰-내비밀번호");
+  // 가정용 TODO 58 — [비밀번호] 창의 2단계 인증 칸: 대표는 켜짐 · 끄기 단추가 없다
+  await pp.getByTestId("second-section").waitFor();
+  ok((await pp.getByTestId("second-state").innerText()) === "켜짐" && (await pp.getByTestId("second-facts").innerText()).includes("8개"), "내 비밀번호 창 — 2단계 인증이 켜짐 · 남은 복구 코드 8개", await pp.getByTestId("second-section").innerText());
+  ok(await pp.getByTestId("second-turn-off").count() === 0 && await pp.getByTestId("second-again").count() === 1, "대표에게는 [끄기]가 없고 [다시 등록]이 있다");
+  ok((await pp.getByTestId("second-facts").innerText()).includes("1대"), "이 휴대폰을 기억해 두었다(30일 동안 묻지 않기)");
   // 가정용 TODO 49 — 보기만 자격으로 들어온 휴대폰: 위 안내 띠의 굵은 글자가 한 글자씩 세로로 꺾이지 않는다 · 날짜 칸의 높이가 다른 칸과 같다
   await pp.keyboard.press("Escape");
   const viewerMade = await pp.evaluate(async () => {
@@ -349,6 +400,88 @@ try {
   await shot(pp, "15-휴대폰-정리이력-날짜");
   await phone.close();
 
+  // ── ⑥-2 2단계 인증 — 코드로 들어가기 · 복구 코드 · 구성원이 스스로 켜기 · 대표가 꺼 주기 (가정용 TODO 58) ──────────
+  const second = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR", deviceScaleFactor: OUT ? 2 : 1 });
+  const lp = await second.newPage();
+  lp.on("dialog", (dialog) => void dialog.accept());
+  await lp.goto(two.base + "/");
+  await lp.getByTestId("login-name").fill("아빠");
+  await lp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
+  await lp.getByRole("button", { name: "로그인" }).click();
+  await lp.getByTestId("login-second").waitFor();
+  ok(await lp.getByTestId("second-qr").count() === 0 && await lp.getByTestId("second-secret").count() === 0, "다른 기기의 로그인 — 6자리만 묻는다(열쇠 · QR 은 다시 보이지 않는다)");
+  await shot(lp, "16-2단계-코드");
+  await lp.getByTestId("second-code").fill("123456");
+  await lp.getByRole("button", { name: "확인" }).click();
+  await lp.getByRole("alert").waitFor();
+  ok((await lp.getByRole("alert").innerText()).includes("코드가 맞지 않습니다") && await lp.locator("[data-role-chip]").count() === 0, "틀린 6자리로는 들어오지 못한다");
+  // 휴대폰이 없을 때 — 복구 코드로
+  await lp.getByTestId("second-use-recovery").click();
+  await lp.getByTestId("second-code").fill(papaCodes[0]);
+  await lp.getByTestId("second-remember").uncheck();
+  await lp.getByRole("button", { name: "확인" }).click();
+  await lp.locator("[data-role-chip]").first().waitFor();
+  ok((await lp.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "복구 코드로 들어온다");
+  await lp.getByTestId("my-password-open").click();
+  await lp.getByTestId("second-section").waitFor();
+  ok((await lp.getByTestId("second-facts").innerText()).includes("7개"), "쓴 복구 코드는 사라진다(8 → 7)", await lp.getByTestId("second-facts").innerText());
+  await shot(lp, "17-내비밀번호-2단계");
+  await lp.keyboard.press("Escape");
+  // 구성원(엄마)은 그대로 들어오고, 스스로 켠다
+  const momCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" });
+  const mq = await momCtx.newPage();
+  mq.on("dialog", (dialog) => void dialog.accept());
+  await mq.goto(two.base + "/");
+  await mq.getByTestId("login-name").fill("엄마");
+  await mq.getByLabel("비밀번호", { exact: true }).fill("Mom-moved-2026");
+  await mq.getByRole("button", { name: "로그인" }).click();
+  await mq.locator("[data-role-chip]").first().waitFor();
+  ok((await mq.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원은 2단계 없이 들어온다(스스로 고른다)");
+  await mq.getByTestId("my-password-open").click();
+  await mq.getByTestId("second-section").waitFor();
+  ok((await mq.getByTestId("second-state").innerText()) === "꺼짐" && (await mq.getByTestId("second-section").innerText()).includes("스스로 정합니다"), "구성원의 [비밀번호] 창 — 2단계 인증 꺼짐 · 스스로 켠다");
+  await mq.getByTestId("second-turn-on").click();
+  await mq.getByTestId("second-password").fill("Mom-moved-2026");
+  await mq.getByRole("button", { name: "다음" }).click();
+  await mq.getByTestId("second-setup").waitFor();
+  const momSecret = (await mq.getByTestId("second-secret").innerText()).replace(/\s/g, "");
+  await shot(mq, "18-구성원-2단계-켜기");
+  await mq.getByTestId("second-code").fill(await freshCode(momSecret));
+  await mq.getByRole("button", { name: "켜기", exact: true }).click();
+  await mq.getByTestId("second-recovery").waitFor();
+  await mq.getByTestId("second-recovery-done").click();
+  ok((await mq.getByTestId("second-state").innerText()) === "켜짐" && await mq.getByTestId("second-turn-off").count() === 1, "구성원이 켰다 — [끄기]도 있다(대표와 다르다)");
+  await momCtx.close();
+  // 이제 엄마의 로그인도 6자리를 묻는다 → 대표가 꺼 준다(휴대폰을 잃었을 때)
+  const asked = await lp.evaluate(async () => {
+    const fresh = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "엄마", password: "Mom-moved-2026" }) });
+    return (await fresh.json()).step ?? "";
+  }).catch(() => "?");
+  ok(asked === "code" || asked === "", "엄마의 다음 로그인은 6자리를 묻는다", asked);   // 대표로 로그인한 창에서 불러 본다 — 쿠키는 바뀌지 않는다(코드를 넣지 않았다)
+  await lp.goto(two.base + "/#/settings");
+  await lp.getByTestId("person-second-on").first().waitFor();
+  ok(await lp.getByTestId("person-second-on").count() === 2, "구성원 카드 — 2단계 인증을 켠 사람(아빠 · 엄마)이 보인다", String(await lp.getByTestId("person-second-on").count()));
+  await lp.locator(".person-card", { hasText: "엄마" }).getByRole("button", { name: "고치기" }).click();
+  await lp.getByTestId("person-second").waitFor();
+  ok((await lp.getByTestId("person-second-state").innerText()) === "켜짐", "엄마의 창 — 2단계 인증 켜짐");
+  await shot(lp, "19-구성원창-2단계");
+  await lp.getByTestId("person-second-reset").click();
+  await lp.waitForFunction(() => document.querySelector("[data-testid=person-second-state]")?.textContent === "꺼짐", null, { timeout: 8000 });
+  ok(await lp.getByTestId("person-second-reset").count() === 0, "대표가 꺼 주면 꺼짐으로 바뀐다");
+  await lp.keyboard.press("Escape");
+  // 대표 자신의 창에는 [꺼 주기]가 없다
+  await lp.locator(".person-card", { hasText: "아빠" }).getByRole("button", { name: "고치기" }).click();
+  await lp.getByTestId("person-second").waitFor();
+  ok(await lp.getByTestId("person-second-reset").count() === 0 && (await lp.getByTestId("person-second").innerText()).includes("다시 등록"), "대표 자신의 2단계는 구성원 창에서 끄지 못한다");
+  await lp.keyboard.press("Escape");
+  // 로그인 기록에 남는다
+  await lp.goto(two.base + "/#/settings?tab=backup");
+  await lp.getByTestId("logins-card").waitFor();
+  await lp.waitForTimeout(600);
+  const secondRows = (await lp.locator("[data-testid=logins-list] > li").allInnerTexts()).join(" | ");
+  ok(secondRows.includes("2단계 인증 켬") && secondRows.includes("2단계 코드 틀림") && secondRows.includes("복구 코드로 들어옴") && secondRows.includes("대표가 2단계 인증을 꺼 줌"), "로그인 기록에 2단계 인증의 일들이 남는다", secondRows.slice(0, 260));
+  await second.close();
+
   // ── ⑦ 대표가 로그인한 채 백업을 되살린다 — 되살린 대표는 잠기지 않는다 (가정용 TODO 42) ──────────
   // 올리는 zip 은 다른 서버(one)의 것: 그 안의 아빠 비밀번호는 Papa-seoul-99, 서명 열쇠도 다르다.
   // 고치기 전에는 되살리는 순간 로그인이 끊기고(진행 화면이 "로그인해 주세요"), 백업의 비밀번호를 모르면 다시 들어올 수 없었다.
@@ -359,6 +492,9 @@ try {
   await kp.getByTestId("login-name").fill("아빠");
   await kp.getByLabel("비밀번호", { exact: true }).fill("Papa-moved-2026");
   await kp.getByRole("button", { name: "로그인" }).click();
+  await kp.getByTestId("login-second").waitFor();   // 가정용 TODO 58 — 인증 앱의 6자리
+  await kp.getByTestId("second-code").fill(await freshCode(papaSecret));
+  await kp.getByRole("button", { name: "확인" }).click();
   await kp.locator("[data-role-chip]").first().waitFor();
   await kp.goto(two.base + "/#/settings?tab=backup");
   await kp.locator("[data-restore-card]").waitFor();
@@ -382,6 +518,9 @@ try {
     return status;
   };
   ok(await tryLogin("Papa-moved-2026") === 200, "다른 기기에서도 지금 비밀번호로 들어온다");
+  // 가정용 TODO 58 — 되살린 뒤에도 대표의 2단계 인증은 그대로다(백업에는 2단계가 없다 — 되살리는 사람의 것은 지켜 준다)
+  const afterRestore = await kp.evaluate(async () => (await (await fetch("/api/auth/second")).json()));
+  ok(afterRestore.enabled === true && afterRestore.required === true, "되살린 뒤에도 대표의 2단계 인증이 켜져 있다", JSON.stringify(afterRestore));
   ok(await tryLogin("Papa-seoul-99") === 401, "백업 속의 옛 비밀번호로는 못 들어온다");
   await keep.close();
 } catch (error) {

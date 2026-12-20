@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { SetupState } from "../types";
+import type { LoginAnswer, SetupState } from "../types";
 import Setup from "./Setup";
 import PasswordRules from "./PasswordRules";
+import { CodeField, RecoveryCodes, SecondSetupFields, codeReady } from "./SecondParts";
 import { HOME_MIN_LENGTH, HOSTED_MIN_LENGTH, HOSTED_RULE_TEXT, passwordHint, passwordOk } from "../passwordRule";
 
 /**
@@ -16,6 +17,10 @@ import { HOME_MIN_LENGTH, HOSTED_MIN_LENGTH, HOSTED_RULE_TEXT, passwordHint, pas
  * * 지금 규칙(가정용 TODO 45 — 10자 이상 · 대소문자 · 숫자 · 특수문자)에 맞지 않는 비밀번호는 맞아도 그대로 못 들어온다 — 그 자리에서 **새로 정한다**.
  * * 로그인할 수 있는 대표가 아직 없으면(처음) · 설치 열쇠를 넣었으면 로그인 대신 **처음 설정**(`Setup`)이 선다.
  *   대표가 비밀번호를 잃었을 때도 아래 [설치 열쇠로 대표 정하기]로 같은 화면에 간다.
+ *
+ * **가정용 TODO 58 — 2단계 인증**(인터넷 서버). 비밀번호가 맞으면 서버가 `step` 으로 다음 걸음을 알려 준다(아직 로그인된 것이 아니다):
+ * * `code` — 인증 앱의 6자리(또는 복구 코드)를 넣는다. "이 기기에서는 30일 동안 묻지 않기"를 고를 수 있다.
+ * * `setup` — 대표인데 아직 켜지 않았다: 그 자리에서 인증 앱에 등록하고 6자리를 넣으면 켜진다. 이어서 복구 코드를 한 번 보여 준다.
  */
 const NAME_KEY = "nn-login-name";
 
@@ -76,6 +81,14 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   const [mustChange, setMustChange] = useState(false);
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
+  // 가정용 TODO 58 — 둘째 걸음. second = 서버가 알려 준 다음 걸음, codes = 방금 켜서 받은 복구 코드(적어 둘 때까지 붙든다)
+  const [second, setSecond] = useState<LoginAnswer | null>(null);
+  const [code, setCode] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [held, setHeld] = useState<LoginAnswer | null>(null);
+  const [passed, setPassed] = useState("");
 
   useEffect(() => {
     api
@@ -90,32 +103,138 @@ function LoginForm({ hosted, onSetup }: { hosted: boolean; onSetup?: () => void 
   }, []);
 
   const mismatch = mustChange && again.length > 0 && next !== again;
-  const ready = Boolean(name.trim() && password) && (!mustChange || (next.length >= minLength && passwordOk(next, hosted) && next === again));
+  const ready = second
+    ? codeReady(code, second.step === "code" && useRecovery)
+    : Boolean(name.trim() && password) && (!mustChange || (next.length >= minLength && passwordOk(next, hosted) && next === again));
+
+  /** 두 걸음을 모두 지났다 — 들어가거나, 비밀번호를 새로 정하는 칸을 편다 */
+  const finish = (answer: LoginAnswer) => {
+    if (answer.change) {
+      if (answer.min_length) setMinLength(answer.min_length);
+      setPassed(answer.passed ?? "");
+      setSecond(null);
+      setMustChange(true);
+      setBusy(false);
+      return;
+    }
+    if (typeof answer.recovery_left === "number") {
+      window.alert(`복구 코드로 들어왔습니다 — 남은 복구 코드 ${answer.recovery_left}개. 휴대폰을 바꿨으면 [비밀번호] 창에서 2단계 인증을 다시 등록해 주세요.`);
+    }
+    enter(answer.name ?? name.trim());
+  };
+
+  /** 서버의 답 — 다음 걸음이 있으면 그 화면으로, 방금 켰으면 복구 코드부터 보여 주고, 아니면 끝 */
+  const take = (answer: LoginAnswer) => {
+    if (answer.step) {
+      setSecond(answer);
+      setCode("");
+      setUseRecovery(false);
+      setBusy(false);
+      return;
+    }
+    if (answer.recovery?.length) {
+      setCodes(answer.recovery);
+      setHeld(answer);
+      setBusy(false);
+      return;
+    }
+    finish(answer);
+  };
+
+  const startOver = () => {
+    setSecond(null);
+    setCode("");
+    setPassword("");
+    setProblem(null);
+  };
 
   const submit = async () => {
     if (!ready) return;
     setBusy(true);
     setProblem(null);
     try {
+      if (second) {
+        const send = second.step === "setup" ? api.loginSetup : api.loginCode;
+        take(await send(second.ticket ?? "", code.trim(), remember));
+        return;
+      }
       if (mustChange) {
-        const changed = await api.changePassword(password, next, name.trim());
+        const changed = await api.changePassword(password, next, name.trim(), passed);
         enter(changed.name ?? name.trim());
         return;
       }
-      const answer = await api.login(name.trim(), password);
-      if (answer.change) {
-        if (answer.min_length) setMinLength(answer.min_length);
-        setMustChange(true);
-        setBusy(false);
-        return;
-      }
-      enter(answer.name ?? name.trim());
+      take(await api.login(name.trim(), password));
     } catch (err) {
       setProblem((err as Error).message);
-      if (!mustChange) setPassword("");
+      if (second) setCode("");
+      else if (!mustChange) setPassword("");
       setBusy(false);
     }
   };
+
+  // 방금 2단계를 켰다 — 복구 코드를 적어 둘 때까지 이 화면에 머문다
+  if (codes && held) {
+    return (
+      <div className="login-page">
+        <div className="card login-card" data-testid="login-recovery">
+          <h1 className="login-title">
+            <img src="/favicon.svg" alt="" width="28" height="28" />
+            2단계 인증을 켰습니다
+          </h1>
+          <RecoveryCodes codes={codes} onDone={() => { setCodes(null); finish(held); }} doneLabel={held.change ? "적어 두었습니다 — 계속" : "적어 두었습니다 — 들어가기"} />
+        </div>
+      </div>
+    );
+  }
+
+  if (second) {
+    const setting = second.step === "setup";
+    return (
+      <div className="login-page">
+        <form className={setting ? "card login-card login-second login-second-setup" : "card login-card login-second"} data-testid={setting ? "login-second-setup" : "login-second"}
+          onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <h1 className="login-title">
+            <img src="/favicon.svg" alt="" width="28" height="28" />
+            {setting ? "2단계 인증 켜기" : "2단계 인증"}
+          </h1>
+          {setting ? (
+            <>
+              <p className="hint">
+                <b>{second.name}</b> 님, 비밀번호는 맞습니다. <b>대표는 2단계 인증을 켜야</b> 들어올 수 있습니다 — 비밀번호가 새어도 내 휴대폰이 없으면 못 들어오게 합니다. 한 번만 하면 됩니다.
+              </p>
+              <SecondSetupFields secret={second.secret ?? ""} uri={second.uri ?? ""} name={second.name} />
+            </>
+          ) : (
+            <p className="hint"><b>{second.name}</b> 님, 비밀번호는 맞습니다. 휴대폰의 인증 앱에 떠 있는 6자리를 넣어 주세요.</p>
+          )}
+          <CodeField value={code} onChange={setCode} allowRecovery={!setting && useRecovery}
+            label={!setting && useRecovery ? "복구 코드" : "인증 앱의 6자리"} />
+          <label className="check-line second-remember">
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} data-testid="second-remember" />
+            이 기기에서는 30일 동안 묻지 않기
+          </label>
+          {problem && <p className="field-error" role="alert">{problem}</p>}
+          <button type="submit" disabled={busy || !ready}>{busy ? "확인하는 중…" : setting ? "켜고 들어가기" : "확인"}</button>
+          <p className="hint login-foot">
+            {!setting && (
+              <>
+                <button type="button" className="link-button" data-testid="second-use-recovery" onClick={() => { setUseRecovery((on) => !on); setCode(""); setProblem(null); }}>
+                  {useRecovery ? "인증 앱의 6자리로 들어가기" : "휴대폰이 없나요? 복구 코드로 들어가기"}
+                </button>
+                {" · "}
+              </>
+            )}
+            <button type="button" className="link-button" data-testid="second-back" onClick={startOver}>처음으로</button>
+          </p>
+          {!setting && (
+            <p className="hint login-foot">
+              휴대폰도 복구 코드도 없으면 — 구성원은 대표에게 2단계 인증을 꺼 달라고 하고, 대표는 [처음으로] › 설치 열쇠로 대표를 다시 정합니다.
+            </p>
+          )}
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="login-page">

@@ -9,7 +9,7 @@ import NameDialog, { changeCounts } from "./NameDialog";
 import HandoverDialog from "./HandoverDialog";
 import Modal from "./Modal";
 import { enterToSave } from "./enterSave";
-import { isAdmin, isHosted } from "../me";
+import { getMe, isAdmin, isHosted } from "../me";
 import PasswordRules from "./PasswordRules";
 import { passwordHint, passwordOk } from "../passwordRule";
 import CardIntro from "./CardIntro";
@@ -126,6 +126,23 @@ function PersonDialog({
 }) {
   const [draft, setDraft] = useState<Person>(initial);
   const [hasPassword, setHasPassword] = useState(Boolean(initial.has_password));
+  // 가정용 TODO 58 — 이 사람이 2단계 인증을 켰나. 휴대폰을 잃었으면 대표가 꺼 준다(그 사람이 다시 켠다)
+  const [hasSecond, setHasSecond] = useState(Boolean(initial.has_second));
+  const [secondBusy, setSecondBusy] = useState(false);
+  const mine = initial.name.trim() === (getMe().name ?? "");
+  const resetSecond = async () => {
+    if (!window.confirm(`${initial.name} 님의 2단계 인증을 끕니다 — 휴대폰을 잃었을 때 쓰는 길입니다. 그 뒤에는 비밀번호만으로 로그인되고, 본인이 [비밀번호] 창에서 다시 켤 수 있습니다. 계속할까요?`)) return;
+    setSecondBusy(true);
+    try {
+      await api.secondReset(initial.name.trim());
+      setHasSecond(false);
+      onPassword(`${initial.name} 님의 2단계 인증을 껐습니다.`, hasPassword);
+    } catch {
+      // 알림은 공통 오류 알림이 띄운다
+    } finally {
+      setSecondBusy(false);
+    }
+  };
   const dirty = useEditedUnsaved("settings:people", draft, initial, busy);
   const locked = !admin && Boolean(initial.leader);
   const set = (key: keyof Person, value: string | boolean) =>
@@ -193,9 +210,24 @@ function PersonDialog({
           name={initial.name.trim()}
           has={hasPassword}
           savedName={!isNew && name === initial.name.trim()}
-          onDone={(message, has) => { setHasPassword(has); onPassword(message, has); }}
+          onDone={(message, has) => { setHasPassword(has); if (!has) setHasSecond(false); onPassword(message, has); }}
         />
       </div>
+      {/* 가정용 TODO 58 — 2단계 인증(인터넷 서버). 켜는 것은 본인이 한다. 대표는 꺼 줄 수만 있다(휴대폰을 잃었을 때) */}
+      {isHosted() && !isNew && hasPassword && (
+        <div className="stack-label person-second" data-testid="person-second">
+          <span className="field-name">2단계 인증 <span className="hint">로그인할 때 휴대폰 인증 앱의 6자리를 한 번 더 — 켜는 것은 본인이 [비밀번호] 창에서</span></span>
+          <div className="cell-row">
+            <span className={hasSecond ? "password-set" : "muted"} data-testid="person-second-state">{hasSecond ? "켜짐" : "꺼짐"}</span>
+            {hasSecond && !mine && (
+              <button type="button" data-write className="ghost small danger" data-testid="person-second-reset" disabled={secondBusy} onClick={() => void resetSecond()}>
+                {secondBusy ? "끄는 중…" : "꺼 주기(휴대폰을 잃었을 때)"}
+              </button>
+            )}
+            {hasSecond && mine && <span className="hint">내 것은 위쪽 [비밀번호] 창에서 다시 등록합니다</span>}
+          </div>
+        </div>
+      )}
       <div className="stack-label person-left">
         <span className="field-name">떠난 날 <span className="hint">독립 · 이사로 집을 떠났을 때만. 비워 두면 지금 있는 사람입니다</span></span>
         <div className="cell-row">
@@ -457,6 +489,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                       <span className={person.has_password ? "password-set" : undefined} data-testid="person-login">
                         {person.has_password ? "로그인 가능" : "로그인 없음"}
                       </span>
+                      {person.has_second && <span className="password-set" data-testid="person-second-on">2단계 인증</span>}
                       {person.left_on && (
                         <span title={person.left_on}>
                           {formatDate(person.left_on)} {departed ? "떠남" : "떠날 예정"}{person.left_reason ? ` · ${person.left_reason}` : ""}
