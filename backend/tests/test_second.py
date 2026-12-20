@@ -345,3 +345,27 @@ def test_viewer_may_protect_the_account_too(cloud):
     assert start.status_code == 200
     assert grandma.post("/api/auth/second/enable", json={"ticket": start.json()["ticket"], "code": _code(start.json()["secret"])}).status_code == 200
     assert cloud("203.0.113.111").post("/api/auth/login", json={"name": "할머니", "password": "Gm-daegu-99!"}).json()["step"] == "code"
+
+
+def test_renaming_a_person_keeps_the_second_step(cloud):
+    """구성원 목록에서 이름을 고쳐도 2단계 인증(코드 · 복구 코드)은 따라간다."""
+    _setup(cloud)
+    secret, codes = _enroll_at_login(cloud("203.0.113.112"))
+    auth.rename("아빠", "아버지")
+    assert second.enabled("아버지") and not second.enabled("아빠")
+    assert second.check_code("아버지", codes[0]) == "recovery"
+    assert second.check_code("아버지", _code(secret, 1)) == "code"
+
+
+def test_first_time_secret_is_shown_only_until_it_is_turned_on(cloud):
+    """대표가 아직 켜지 않은 동안에는 비밀번호를 아는 사람이 먼저 켤 수 있다(처음 한 번의 약점) — 그래서 켠 뒤에는 열쇠를 다시 내주지 않는다."""
+    _setup(cloud)
+    first = cloud("203.0.113.113").post("/api/auth/login", json={"name": "아빠", "password": PAPA}).json()
+    again = cloud("203.0.113.114").post("/api/auth/login", json={"name": "아빠", "password": PAPA}).json()
+    assert first["step"] == again["step"] == "setup" and first["secret"] != again["secret"]     # 매번 새 열쇠 — 저장된 것이 없다
+    _enroll_at_login(cloud("203.0.113.115"))
+    after = cloud("203.0.113.116").post("/api/auth/login", json={"name": "아빠", "password": PAPA}).json()
+    assert after["step"] == "code" and "secret" not in after and "uri" not in after
+    # 먼저 받아 둔 "켜기" 표는 이제 못 쓴다
+    late = cloud("203.0.113.117").post("/api/auth/login/setup", json={"ticket": first["ticket"], "code": _code(first["secret"])})
+    assert late.status_code == 401

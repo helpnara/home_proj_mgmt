@@ -104,6 +104,13 @@ try {
   await page.locator("[data-role-chip]").first().waitFor();
   ok((await page.locator("[data-role-chip]").first().innerText()).includes("대표 · 아빠"), "대표로 로그인된다", await page.locator("[data-role-chip]").first().innerText());
   ok(await page.locator(".share-chip").count() === 0, "공유 주소 칩이 없다");
+  // 가정용 TODO 58 — 설치 열쇠로 들어온 대표는 2단계 인증을 아직 켜지 않았다: 위에 한 줄로 알리고 [비밀번호] 창으로 데려간다
+  await page.getByTestId("second-notice").waitFor();
+  ok((await page.getByTestId("second-notice").innerText()).includes("2단계 인증이 아직 꺼져 있습니다"), "2단계를 켜지 않은 대표에게 위에 알림이 선다");
+  await page.getByTestId("second-notice-open").click();
+  await page.getByTestId("second-section").waitFor();
+  ok((await page.getByTestId("second-state").innerText()) === "꺼짐" && await page.getByTestId("second-turn-on").count() === 1, "[지금 켜기] → [비밀번호] 창의 2단계 인증 칸");
+  await page.keyboard.press("Escape");
 
   // ── ② 설정 — 서버 PC 의 카드가 없고 인터넷 서버 카드가 선다 ──────────────
   await page.goto(one.base + "/#/settings?tab=backup");

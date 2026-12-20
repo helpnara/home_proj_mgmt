@@ -116,8 +116,9 @@ def _plain(code: object) -> str:
     return "".join(ch for ch in str(code or "").lower() if ch.isalnum())
 
 
-def _recovery_hash(name: str, code: str) -> str:
-    return hashlib.sha256(f"nn-recovery:{name}:{_plain(code)}".encode("utf-8")).hexdigest()
+def _recovery_hash(code: str) -> str:
+    # 이름을 섞지 않는다 — 구성원 목록에서 이름을 고쳐도 복구 코드가 그대로 통하게. 코드가 50비트 무작위라 소금 없이도 맞혀 볼 수 없다
+    return hashlib.sha256(f"nn-recovery:{_plain(code)}".encode("utf-8")).hexdigest()
 
 
 # ── 저장 ─────────────────────────────────────────────────────────────────────
@@ -161,7 +162,7 @@ def enable(name: str, secret: str, used_step: int = -1) -> list[str]:
         if not isinstance(user, dict) or not user.get("hash"):
             raise ValueError("비밀번호를 정한 사람만 2단계 인증을 켤 수 있습니다.")
         user["totp"] = {"secret": secret, "since": datetime.now().isoformat(timespec="seconds"), "last": used_step,
-                        "recovery": [_recovery_hash(name, code) for code in codes], "trusted": {}}
+                        "recovery": [_recovery_hash(code) for code in codes], "trusted": {}}
         auth._save(data)
     return codes
 
@@ -184,7 +185,7 @@ def new_recovery(name: str) -> list[str]:
         item = _item(data, name)
         if item is None:
             raise ValueError("2단계 인증이 꺼져 있습니다.")
-        item["recovery"] = [_recovery_hash(name, code) for code in codes]
+        item["recovery"] = [_recovery_hash(code) for code in codes]
         auth._save(data)
     return codes
 
@@ -212,7 +213,7 @@ def check_code(name: str, code: object, now: float | None = None, allow_recovery
             auth._save(data)
             return "code"
         if allow_recovery and len(_plain(code)) == 10:
-            wanted = _recovery_hash(name, str(code))
+            wanted = _recovery_hash(str(code))
             kept = [stored for stored in (item.get("recovery") or []) if not hmac.compare_digest(str(stored), wanted)]
             if len(kept) != len(item.get("recovery") or []):
                 item["recovery"] = kept
