@@ -3045,8 +3045,8 @@ label.inline-label > select { width: auto; }
 .edit-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary-500); vertical-align: middle; }
 .news-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
 /* 가정용 TODO 37 — 촘촘한 묶음: 일 이름 줄 + 그 아래 "누가  무엇을"(사람 칸은 이름 너비만큼만 · 짧은 소식은 한 줄에 잇는다) */
-.news-group { padding: var(--sp-3) var(--sp-1); border-top: 1px solid var(--border); }
-.news-group:first-child { border-top: 0; padding-top: var(--sp-1); }
+.news-group { padding: var(--sp-3) var(--sp-3); border-top: 1px solid var(--border); }
+.news-group:first-child { border-top: 0; }
 .news-head { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--sp-4); }
 .news-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; }
 .news-title.gone { font-weight: 400; color: var(--muted-strong); }
@@ -3063,7 +3063,16 @@ label.inline-label > select { width: auto; }
 .news-lines b { font-weight: 600; }
 .news-excerpt, .news-sep { color: var(--muted-strong); }
 .news-group.edit-seen { opacity: 1; }
-.news-group.edit-seen .news-title, .news-group.edit-seen .news-lines, .news-group.edit-seen .news-lines b { color: var(--muted-strong); font-weight: 400; }
+/* 가정용 TODO 63 — 읽은 뒤에도 일 이름과 소식 내용이 구분되게. 전에는 읽으면 이름 · 내용이 같은 회색 · 같은 굵기로 섞였다.
+   안 읽음: 옅은 바탕 + 점 + 이름은 원래 색(갈색) 굵게 + 내용은 진한 글자.
+   읽음: 바탕 · 점 없음 + 이름은 진한 글자로 굵게(색만 바뀜) + 내용은 회색 보통 굵기. 이름은 두 경우 모두 밑줄 없이(올리면 밑줄) */
+a.news-title { text-decoration: none; }
+a.news-title:hover, a.news-title:focus-visible { text-decoration: underline; }
+.news-group.unread { background: var(--accent-soft); border-radius: var(--radius); }
+.news-group.unread + .news-group { border-top-color: transparent; }
+.news-group.unread .news-title { color: var(--accent-strong); font-weight: 700; }
+.news-group.edit-seen .news-title { color: var(--text); font-weight: 600; }
+.news-group.edit-seen .news-lines, .news-group.edit-seen .news-lines b { color: var(--muted-strong); font-weight: 400; }
 
 /* ═════════════════════════════════════════════════════════════════════════════
    가정용 TODO 35 "첫인상" — 덜어내기

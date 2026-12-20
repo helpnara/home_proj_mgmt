@@ -5148,6 +5148,12 @@ async function main() {
       const text = await line.innerText();
       expect(text.includes("고친 곳 시험 일") && text.includes("가팀원") && text.includes("개요 고침"), `소식 묶음: ${text}`);
       equal(await line.locator(".edit-dot").count(), 1, "새 소식 표시");
+      // 가정용 TODO 63 — 안 읽음: 옅은 바탕 · 이름은 원래 색(갈색) 굵게 · 내용은 진한 글자
+      const looks = (el) => { const t = el.querySelector(".news-title"); const l = el.querySelector(".news-lines");
+        const ct = getComputedStyle(t), cl = getComputedStyle(l);
+        return { bg: getComputedStyle(el).backgroundColor, title: ct.color, tw: Number(ct.fontWeight), line: cl.color, lw: Number(cl.fontWeight), underline: ct.textDecorationLine }; };
+      const fresh = await line.evaluate(looks);
+      expect(fresh.bg !== "rgba(0, 0, 0, 0)" && fresh.tw >= 700 && fresh.title !== fresh.line && fresh.underline === "none", `안 읽은 묶음 모양: ${JSON.stringify(fresh)}`);
       equal(await line.locator("button").count(), 0, "묶음 안에 단추 없음");
       await line.locator("a").first().click();
       const band = page.locator("[data-testid=edit-band]");
@@ -5162,7 +5168,13 @@ async function main() {
       await go("#/");
       // 가정용 TODO 32 — 열어 본 줄은 그 자리에 흐리게 남고 ● 가 사라진다(접지 않는다)
       await page.locator("[data-testid=edit-line]").first().waitFor({ timeout: 8000 });
-      expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 읽음(흐림)");
+      expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 읽음");
+      // 가정용 TODO 63 — 읽은 뒤에도 일 이름(진한 글자 · 굵게)과 내용(회색 · 보통)이 구분된다. 바탕은 없어진다
+      const old = await page.locator("[data-testid=edit-line]").first().evaluate((el) => { const t = el.querySelector(".news-title"); const l = el.querySelector(".news-lines");
+        const ct = getComputedStyle(t), cl = getComputedStyle(l);
+        return { bg: getComputedStyle(el).backgroundColor, title: ct.color, tw: Number(ct.fontWeight), line: cl.color, lw: Number(cl.fontWeight) }; });
+      expect(old.bg === "rgba(0, 0, 0, 0)" && old.tw >= 600 && old.lw < 600 && old.title !== old.line, `읽은 묶음 — 이름과 내용이 구분: ${JSON.stringify(old)}`);
+      expect(old.title !== fresh.title, `읽은 뒤 이름 색이 바뀐다: ${fresh.title} → ${old.title}`);
       equal(await page.locator("[data-testid=edit-line]").first().locator(".edit-dot").count(), 0, "읽은 줄에는 ● 없음");
     } finally {
       await page.unroute("**/api/edits/recent");
