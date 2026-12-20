@@ -1293,9 +1293,9 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 /* ── 유관부서 (TODO 92) ──────────────────────────────────────────────────
    팀은 줄로, 사람은 그 줄 안에서. 입력이 한 번 더 들어가지만 그 뒤로
    집계·검색·표시가 흔들리지 않는다. */
-.partner-field { margin: 0 0 var(--sp-6); }
+.partner-field { margin: var(--sp-7) 0 var(--sp-6); }   /* 가정용 TODO 71 — 위 칸(하는 방법 · 돈 구분)에 바짝 붙어 있었다 */
 .partner-head { display: flex; align-items: baseline; gap: var(--sp-5); flex-wrap: wrap; margin-bottom: var(--sp-3); }
-.partner-head > span:first-child { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.partner-head > span:first-child { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }   /* 가정용 TODO 71 — 다른 칸 이름표와 같은 굵기(혼자 굵었다) */
 .partner-rows { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
 .partner-rows li { display: flex; gap: var(--sp-4); align-items: center; flex-wrap: wrap; }
 .partner-rows input { flex: 1 1 200px; min-width: 0; }
@@ -2451,6 +2451,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
   box-sizing: border-box; height: 28px; min-height: 28px; padding-top: 0; padding-bottom: 0; line-height: 16px;
   display: inline-flex; align-items: center; white-space: nowrap;
 }
+/* 가정용 TODO 71 — 앞선 일 딱지는 긴 이름이 두 줄이 된다: 위 규칙의 높이 28 · 한 줄에 묶이면 글이 바탕 위아래로 삐져나오고
+   [×] 가 딱지보다 커서 아래 입력 칸을 덮었다(아이폰). 딱지는 글만큼 자라고, [×] 는 딱지 안에서 가운데 */
+.chip.predecessor-chip { height: auto; min-height: var(--control-h-sm); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5); white-space: normal; line-height: 1.4; }
+.chip.predecessor-chip > button { align-self: center; height: var(--control-h-sm); min-height: var(--control-h-sm); min-width: var(--control-h-sm); padding: 0; justify-content: center; }
 /* 보기 바꾸기(표 · 묶음) — 테두리 1px 를 두른 묶음이 바깥 36px 이 되게 안쪽 단추는 34px */
 .view-switch button { box-sizing: border-box; height: 34px; min-height: 34px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; }
 

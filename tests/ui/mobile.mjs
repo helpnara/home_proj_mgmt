@@ -226,9 +226,17 @@ try {
       const box = el.getBoundingClientRect(); const x = el.querySelector("button").getBoundingClientRect(); const field = el.closest(".predecessor-field").getBoundingClientRect();
       const text = el.querySelector(".predecessor-chip-text"); const t = text.getBoundingClientRect();
       return { right: Math.round(box.right), field: Math.round(field.right), x: Math.round(x.right), vw: window.innerWidth, lines: Math.round(box.height),
-        textFits: text.scrollWidth <= Math.ceil(t.width) + 1 && t.right <= box.right + 1 };
+        textFits: text.scrollWidth <= Math.ceil(t.width) + 1 && t.right <= box.right + 1,
+        // 가정용 TODO 71 — 글 · [×] 가 딱지 위아래로 삐져나오지 않고, 딱지가 아래 입력 칸과 겹치지 않는다
+        inside: t.top >= box.top - 1 && t.bottom <= box.bottom + 1 && x.top >= box.top - 1 && x.bottom <= box.bottom + 1,
+        clear: box.bottom <= el.closest(".predecessor-chips").querySelector("input").getBoundingClientRect().top + 1 };
     });
     ok(chip.right <= chip.field + 1 && chip.x <= chip.vw && chip.textFits, "정보 수정 — 긴 앞선 일 딱지가 칸 안에(글은 딱지 안에서 줄을 바꿈), [×] 가 화면 안에", JSON.stringify(chip));
+    ok(chip.inside && chip.clear, "정보 수정 — 앞선 일 딱지가 글 · [×] 만큼 자라고 아래 입력 칸과 겹치지 않는다", JSON.stringify(chip));
+    const partner = await page.evaluate(() => { const head = document.querySelector(".partner-head > span"); const field = document.querySelector(".partner-field");
+      const prev = field.previousElementSibling; const gap = field.getBoundingClientRect().top - (prev ? prev.getBoundingClientRect().bottom : 0);
+      return { weight: getComputedStyle(head).fontWeight, gap: Math.round(gap) }; });
+    ok(partner.weight === "400" && partner.gap >= 10, "정보 수정 — '함께하는 사람' 이름표가 다른 칸과 같은 굵기 · 위 칸과 띄어 있다", JSON.stringify(partner));
     await check("project-form-predecessor");
     // 가정용 TODO 69 — 글 칸을 누르고 있는 동안 탭 줄이 숨고, 벗어나면 돌아온다(아이폰 글자판 위에 떠 그 아래로 글이 비쳤다)
     await page.getByLabel("일 이름").first().focus();
