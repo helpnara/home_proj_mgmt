@@ -158,14 +158,19 @@ _MARKS = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+
 
 def _excerpt(body: str | None, title: str | None) -> str:
     """가정용 TODO 37 — 소식에 붙이는 본문 첫 줄. 머리말 기호(`##` · `-` · `☐`)를 떼고, 서식의 빈 제목(`## 내용`)과 제목을 되풀이한 줄은 건너뛴다."""
+    from .plain import inline, photos_label
+
     own = (title or "").strip()
+    photos = 0
     for raw in (body or "").splitlines():
         heading = raw.lstrip().startswith("#")
-        text = re.sub(r"\*\*|__|`", "", _MARKS.sub("", raw)).strip()
+        # 가정용 TODO 73 — 사진은 글에서 빼고 세기만, 링크는 글만(주소가 드러나지 않게)
+        text, count = inline(re.sub(r"\*\*|__|`", "", _MARKS.sub("", raw)))
+        photos += count
         if not text or text == own or heading:
             continue
         return text if len(text) <= 60 else text[:59].rstrip() + "…"
-    return ""
+    return photos_label(photos)   # 글 없이 사진만 — "📷 사진 N장"
 
 
 def _entries_of(conn: sqlite3.Connection, line: dict[str, Any]) -> list[dict[str, Any]]:

@@ -295,8 +295,12 @@ def star_entries(conn, project_id: str) -> list[dict[str, Any]]:
     ).fetchall()
     out = []
     for row in rows:
-        first = next((line.strip().lstrip("-*# ").strip() for line in (row["body"] or "").splitlines()
-                      if line.strip() and not line.strip().startswith("#")), "")
+        from .services.plain import inline, photos_label
+
+        # 가정용 TODO 73 — 사진 · 링크 주소가 드러나지 않게. 글이 없고 사진만이면 "📷 사진 N장"
+        texts = [inline(line.strip().lstrip("-*# ").strip()) for line in (row["body"] or "").splitlines()
+                 if line.strip() and not line.strip().startswith("#")]
+        first = next((text for text, _ in texts if text), "") or photos_label(sum(count for _, count in texts))
         out.append({"id": row["id"], "date": row["date"], "title": row["title"], "author": row["author"] or "",
                     "first_line": first[:120]})
     return out

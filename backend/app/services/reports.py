@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import plain  # 가정용 TODO 73
 from .. import clock
 from ..config import get_settings
 from .. import schemas as rules
@@ -823,7 +824,9 @@ def _readable_lines(body: str | None) -> list[str]:
         if _SKIP_LINE.match(line):
             continue
         # 표 칸 안의 줄바꿈(<br>) 은 발췌에서 띄어쓰기로 (TODO 148)
-        text = _INLINE_MARK.sub("", re.sub(r"<br\s*/?>", " ", line, flags=re.I)).strip()
+        # 가정용 TODO 73 — 사진은 빼고 링크는 글만(주소가 발췌에 드러나지 않게). 서식 기호를 빼기 전에 — `_` 가 든 주소가 깨지지 않게
+        line, _photos = plain.inline(re.sub(r"<br\s*/?>", " ", line, flags=re.I))
+        text = _INLINE_MARK.sub("", line).strip()
         text = text.lstrip("-•").strip() if text.startswith(("- ", "* ", "• ")) else text
         if text:
             out.append(text)
