@@ -324,10 +324,10 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
       return;
     }
     let stop = false;
-    api.entry(openEntryId)
+    api.entryPlace(openEntryId)
       .then((found) => {
         if (stop) return;
-        if (found.project_id && found.project_id !== projectId) window.location.replace(projectLink(found.project_id, { entry: found.id }));
+        if (found.id && found.project_id && found.project_id !== projectId) window.location.replace(projectLink(found.project_id, { entry: found.id }));
         else setMissingEntry(true);
       })
       .catch(() => { if (!stop) setMissingEntry(true); });

@@ -136,3 +136,14 @@ def test_hand_made_file_without_created_at_is_found_by_its_place(client, vault_d
         assert edits.locate(conn, row["id"], {"project": "2026-999", "path": "logs/없음.md"}) is None
     finally:
         conn.close()
+
+
+def test_place_says_where_an_entry_lives_without_404(client):
+    a, b = _setup(client)
+    entry = _new_entry(client, a, "자리 묻기")
+    assert client.get(f"/api/entries/{entry['id']}/place").json() == {"id": entry["id"], "project_id": a}
+    moved = client.post(f"/api/entries/{entry['id']}/move", json={"project_id": b}).json()
+    assert client.get(f"/api/entries/{moved['id']}/place").json() == {"id": moved["id"], "project_id": b}
+    assert client.delete(f"/api/entries/{moved['id']}").status_code == 204
+    gone = client.get(f"/api/entries/{moved['id']}/place")
+    assert gone.status_code == 200 and gone.json() == {"id": None, "project_id": None}

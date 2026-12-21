@@ -268,8 +268,8 @@ export const api = {
     }),
   updateEntry: (id: number, payload: Omit<Partial<Entry>, "spent"> & { spent?: string; base_updated_at?: string }) =>
     request<Entry>(`/api/entries/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  /** 가정용 TODO 76 — 일지 하나(지금 어느 일에 있나). 소식 · 옛 링크의 일지가 이 일에 없을 때 옮겨 간 곳을 찾는다 */
-  entry: (id: number) => request<Entry>(`/api/entries/${id}`),
+  /** 가정용 TODO 76 — 이 번호의 일지가 지금 어느 일에 있나(없으면 id null — 404 가 아니다). 옛 소식 · 옛 링크가 옮긴 일지를 따라간다 */
+  entryPlace: (id: number) => request<{ id: number | null; project_id: string | null }>(`/api/entries/${id}/place`),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: "DELETE" }),
   /** 가정용 TODO 70 — 👍 누르기(on) · 거두기. memo 가 있으면 그 메모(답)에 */
   likeEntry: (id: number, on: boolean, memo?: string) =>
