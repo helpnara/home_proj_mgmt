@@ -18,6 +18,7 @@ import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
 import MemoThread, { openMemoCount } from "./MemoThread";
 import LikeButton from "./LikeButton";
+import { usePhone } from "../phone";
 import TagLink from "./TagLink";
 
 import type { DetailView } from "./ProjectDetailState";
@@ -49,7 +50,14 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   }
 
   // 서버 PC 는 로그인 이름이 없다 — 거기서 쓴 메모의 작성자는 "서버 PC 를 쓰는 사람"(meta.leader), 그도 없으면 "관리자"(entry_memos.add_memo)
+  const phone = usePhone();   // 가정용 TODO 72 — 👍 자리(휴대폰은 단추 줄 왼쪽, 넓은 화면은 제목 줄)
   const myName = getMe().name || getMe().author || meta.leader || (getMe().role === "owner" ? "관리자" : "");
+
+  // 가정용 TODO 70 · 72 — 👍(봤어요): 👍 그림은 누르기 · 거두기, 숫자는 누른 사람 명단 말풍선. 보기만 계정도 누른다
+  const likeButton = (entry: Entry) => (
+    <LikeButton people={entry.likes} me={myName} testid="entry-like" what="이 일지"
+      onToggle={(on) => api.likeEntry(entry.id, on).then(() => load(["entries"]))} />
+  );
 
   function renderEntry(entry: Entry, index: number) {
     // 답할 메모 — 답이 없는 메모 가운데 내가 쓰지 않은 것 (가정용 TODO 38)
@@ -137,6 +145,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   )}
                   {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
                   {entry.tags.map((tag) => <TagLink key={tag} tag={tag} />)}
+                  {/* 가정용 TODO 72 — PC · 아이패드: [👍] 는 왼쪽(제목 · 딱지 줄 끝), 오른쪽 위 단추 무리에는 [메모][수정][⋯] */}
+                  {!phone && likeButton(entry)}
                 </div>
                 <div className="entry-actions">
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
@@ -156,9 +166,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       답할 메모 {toAnswer}
                     </button>
                   )}
-                  {/* 가정용 TODO 70 — 👍(봤어요): 글을 꼭 남기지 않아도 확인했다는 표시. 보기만 계정도 누른다. 누른 사람은 펼친 일지 아래에 */}
-                  <LikeButton people={entry.likes} me={myName} testid="entry-like" what="이 일지" showNames={false}
-                    onToggle={(on) => api.likeEntry(entry.id, on).then(() => load(["entries"]))} />
+                  {/* 가정용 TODO 72 — 휴대폰: 단추 줄의 왼쪽 끝에 [👍], 나머지([메모][수정][⋯] · 알림)는 오른쪽 끝 */}
+                  {phone && likeButton(entry)}
                   {/* 가정용 TODO 38 · 40 — 메모(댓글)는 가족 누구나(보기만 빼고). [⋯] 안에 있으면 찾기 어려워 머리줄에 세운다.
                       누르면 그 일지를 펼치고 댓글 칸 끝에 입력 칸을 연다 */}
                   {canWrite() && (
@@ -225,9 +234,6 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       : (next, line) =>
                         api.toggleEntryTask(entry.id, line, /^\s*(?:[-*+]|\d+[.)])\s+\[[xX]\]/.test(next.split("\n")[line] ?? ""), memo.main.split("\n")[line] ?? "")
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
-                    {(entry.likes?.length ?? 0) > 0 && (
-                      <p className="entry-like-names" data-testid="entry-like-names">👍 {entry.likes!.map((person) => person.name).join(" · ")}</p>
-                    )}
                     <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id} likes={entry.memo_likes} me={myName}
                       onAddingDone={() => setMemoFor(null)} onChanged={() => void load(["entries"])} />
                   </div>

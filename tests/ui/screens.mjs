@@ -5901,17 +5901,27 @@ async function main() {
       await go(`#/projects/${made70.id}`);
       const item = page.locator("li.entry", { hasText: "좋아요 달 일지" });
       await item.waitFor({ timeout: 8000 });
-      const like = item.locator("[data-testid=entry-like] button");
+      const like = item.locator("[data-testid=entry-like] button.like-button");
       equal(await like.getAttribute("aria-pressed"), "false", "처음에는 안 눌림");
       await like.click();
       await page.waitForTimeout(900);
       equal(await like.getAttribute("aria-pressed"), "true", "누르면 내 👍");
-      expect((await like.innerText()).includes("1"), `세는 수: ${await like.innerText()}`);
+      const count = item.locator("[data-testid=entry-like-count]");
+      equal((await count.innerText()).trim(), "1", "숫자는 👍 그림과 따로");
       const saved = await api.get(`/api/entries/${entry70.id}`);
       equal(saved.likes.length, 1, "서버에 한 사람");
       equal(saved.updated_at, entry70.updated_at, "고친 시각은 그대로(고침이 아니다)");
-      if (!(await item.locator("[data-testid=entry-like-names]").count())) { await item.locator(".entry-fold").click(); await page.waitForTimeout(500); }
-      expect((await item.locator("[data-testid=entry-like-names]").innerText()).includes(saved.likes[0].name), "펼치면 누른 사람 이름");
+      // 가정용 TODO 72 — 명단은 늘 보이지 않고, 숫자를 누르면 말풍선 · 다시 누르면(말풍선을 누르면) 닫힘
+      equal(await item.locator("[data-testid=entry-like-names]").count(), 0, "명단은 처음에 숨어 있다");
+      await count.click();
+      expect((await item.locator("[data-testid=entry-like-names]").innerText()).includes(saved.likes[0].name), "숫자를 누르면 누른 사람 명단");
+      equal(await like.getAttribute("aria-pressed"), "true", "숫자를 눌러도 👍 는 그대로");
+      await item.locator("[data-testid=entry-like-names]").click();
+      equal(await item.locator("[data-testid=entry-like-names]").count(), 0, "말풍선을 누르면 닫힌다");
+      await count.click();
+      await page.locator("h1, .page-head, header").first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+      await page.waitForTimeout(200);
+      equal(await item.locator("[data-testid=entry-like-names]").count(), 0, "다른 곳을 누르면 닫힌다");
       await like.click();
       await page.waitForTimeout(900);
       equal(await like.getAttribute("aria-pressed"), "false", "다시 누르면 거둔다");
@@ -5926,11 +5936,20 @@ async function main() {
       await thread.waitFor({ timeout: 8000 });
       equal(await thread.locator(".memo-group.open").count(), 1, "👍 전에는 답 기다림");
       const answerBadge = await item.locator("[data-testid=entry-memo-answer]").count();
-      await thread.locator("[data-testid=memo-like] button").first().click();
+      await thread.locator("[data-testid=memo-like] button.like-button").first().click();
       await page.waitForTimeout(900);
       equal(await thread.locator(".memo-group.open").count(), 0, "👍 를 누르면 답 기다림에서 빠진다");
       if (answerBadge) equal(await item.locator("[data-testid=entry-memo-answer]").count(), 0, "머리줄의 [답할 메모] 도 사라진다");
-      expect((await thread.locator("[data-testid=memo-like-names]").first().innerText()).length > 0, "메모 옆에 누른 사람 이름");
+      equal(await thread.locator("[data-testid=memo-like-names]").count(), 0, "메모 옆에 명단이 늘 보이지 않는다");
+      await thread.locator("[data-testid=memo-like-count]").first().click();
+      expect((await thread.locator("[data-testid=memo-like-names]").first().innerText()).length > 0, "메모의 숫자를 누르면 명단");
+      // 👍 는 왼쪽, [답글] 은 오른쪽(같은 아래 줄)
+      const sides = await thread.locator(".memo-group").first().evaluate((el) => {
+        const like = el.querySelector("[data-testid=memo-like]").getBoundingClientRect(); const reply = el.querySelector(".memo-actions")?.getBoundingClientRect();   // [답글][수정][삭제] 무리의 오른쪽 끝
+        const line = el.querySelector(".memo-line").getBoundingClientRect();
+        return { likeLeft: like.left - line.left, replyRight: reply ? line.right - reply.right : null };
+      });
+      expect(sides.likeLeft < 60 && (sides.replyRight === null || sides.replyRight < 40), `메모 — 👍 왼쪽 · [답글] 오른쪽: ${JSON.stringify(sides)}`);
       const memoLikes = (await api.get(`/api/entries/${entry70.id}`)).memo_likes;
       equal(Object.keys(memoLikes)[0], "2026-10-03|남궁예린|숙소는 바닷가 쪽?", "메모는 날짜 · 쓴 사람 · 글로 가리킨다");
       // 글쓴이의 소식 — "「제목」에 👍" (서버가 글쓴이에게만 보낸다: 여기서는 그 응답을 꾸며 화면의 글만 본다)

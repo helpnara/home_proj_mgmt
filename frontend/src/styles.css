@@ -2708,12 +2708,19 @@ input.task-box:disabled { cursor: default; }
 .memo-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .memo-actions { display: inline-flex; gap: var(--sp-2); margin-left: auto; }
 /* 가정용 TODO 70 — 👍(봤어요). 내가 눌렀으면 채운 모양. 메모에는 누른 사람 이름이 단추 옆에, 일지에는 펼친 본문 아래에 */
-.like { display: inline-flex; align-items: center; gap: var(--sp-2); }
+/* 가정용 TODO 72 — 👍 그림(누르기 · 거두기)과 숫자(누른 사람 명단 말풍선)는 따로 누른다. 명단은 늘 보이지 않고 숫자를 누를 때(PC 는 올릴 때)만 */
+.like { position: relative; display: inline-flex; align-items: center; gap: 0; vertical-align: middle; }
 .like-button { gap: var(--sp-1); }
 .like-button.on, .entry-actions button.ghost.like-button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
-.like-count { font-weight: 600; font-variant-numeric: tabular-nums; }
-.like-names { font-size: var(--fs-xs); color: var(--muted-strong); }
-.entry-like-names { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); color: var(--muted-strong); }
+button.like-count { box-sizing: border-box; min-height: 28px; min-width: 28px; padding: 0 var(--sp-3); border: 0; background: transparent; color: var(--muted-strong);
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.like-count:hover, button.like-count.on { color: var(--accent-strong); }
+.like-pop { position: absolute; top: calc(100% + var(--sp-2)); left: 0; z-index: 20; max-width: min(280px, 80vw); width: max-content;
+  padding: var(--sp-3) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-2);
+  font-size: var(--fs-xs); font-weight: 400; color: var(--text); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.entry-head .like { margin-left: var(--sp-2); }
+/* 메모 · 답의 아래 한 줄 — [👍] 는 왼쪽, [답글][수정][삭제] 는 오른쪽 */
+.memo-foot { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 
 /* 389 — 앞 단계에서 넘어온 확인 사항 */
 .carried-tasks { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); }
@@ -3133,6 +3140,9 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
   .detail-actions { flex-wrap: wrap; }
   .entry-head { flex-wrap: wrap; }
   .entry-actions { flex-wrap: wrap; }
+  /* 가정용 TODO 72 — 휴대폰: 단추 줄을 한 줄 전체로 펴고 [👍] 는 왼쪽 끝, [메모][수정][⋯] · 알림은 오른쪽 끝 */
+  .entry-head > .entry-actions { flex: 1 1 100%; justify-content: flex-end; }
+  .entry-head > .entry-actions > .like { margin-right: auto; }
   .view-tabs { overflow-x: auto; overflow-y: hidden; }
   .view-tab { flex: none; white-space: nowrap; }
   table.report-candidates-table { display: block; overflow-x: auto; }

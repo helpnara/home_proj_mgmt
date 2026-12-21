@@ -480,7 +480,7 @@ try {
     await pp.goto(`${two.base}/#/projects/${liked.pid}`);
     const entryItem = pp.locator("li.entry", { hasText: liked.title }).first();
     await entryItem.waitFor({ timeout: 10000 });
-    const likeButton = entryItem.locator("[data-testid=entry-like] button");
+    const likeButton = entryItem.locator("[data-testid=entry-like] button.like-button");
     ok(await likeButton.isVisible() && await entryItem.locator("[data-testid=entry-memo]").count() === 0, "보기만 — 일지에 [👍] 는 보이고 [메모] 는 없다");
     await likeButton.click();
     await pp.waitForTimeout(900);

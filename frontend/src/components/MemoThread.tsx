@@ -89,10 +89,11 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
         ) : (
           <>
             <span className="memo-text">{mark.text}</span>
+            {/* 가정용 TODO 72 — 아래 한 줄: [👍] 는 왼쪽, [답글] · [수정] · [삭제] 는 오른쪽(한데 묶여 맥락이 안 맞아 보였다). 보기만 계정도 👍 는 누른다 */}
+            <span className="memo-foot">
+            <LikeButton people={likes?.[memoKey(mark)]} me={me} testid="memo-like" what={mark.kind === "memo" ? "이 메모" : "이 답"}
+              onToggle={(on) => api.likeEntry(entryId, on, memoKey(mark)).then(onChanged)} />
             <span className="memo-actions">
-              {/* 가정용 TODO 70 — 👍(봤어요). 보기만 계정도 누른다 */}
-              <LikeButton people={likes?.[memoKey(mark)]} me={me} testid="memo-like" what={mark.kind === "memo" ? "이 메모" : "이 답"}
-                onToggle={(on) => api.likeEntry(entryId, on, memoKey(mark)).then(onChanged)} />
               {mark.kind === "memo" && writable && (
                 <button type="button" className="ghost small" data-testid="memo-reply" onClick={() => setOpen(`reply:${mark.index}`)}>답글</button>
               )}
@@ -108,6 +109,7 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
                     }}>삭제</button>
                 </>
               )}
+            </span>
             </span>
           </>
         )}
