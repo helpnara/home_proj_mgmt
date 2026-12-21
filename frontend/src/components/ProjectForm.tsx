@@ -227,10 +227,10 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
   const trailChanged = Boolean(initial) && (dueChanged || effectChanged);
   const reasonField = (
     <label className="grow reason-appear">
-      {dueChanged && effectChanged ? "마감 · 예산을 바꾼 까닭" : dueChanged ? "마감을 바꾼 까닭" : "예산을 바꾼 까닭"}{" "}
+      {dueChanged && effectChanged ? "마감 · 예산 변경사유" : dueChanged ? "마감 변경사유" : "예산 변경사유"}{" "}
       <span className="muted">(선택 — 진행일지에 함께 남습니다)</span>
       <input value={form.change_reason} maxLength={200} onChange={(event) => update("change_reason", event.target.value)}
-        placeholder="예: 업체 시공 일정 밀림" aria-label="바꾼 까닭" />
+        placeholder="예: 업체 시공 일정 밀림" aria-label="변경사유" />
     </label>
   );
   // 저장을 막는 까닭 — 단추 바로 위에 첫째 것을 (TODO 214 U2 · U5)

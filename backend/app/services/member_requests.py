@@ -30,7 +30,7 @@ def create(conn: sqlite3.Connection, project_id: str, kind: str, note: str, auth
         raise ValueError(f"이미 {STATUS_LABELS.get(kind, kind)} 상태입니다.")
     note = (note or "").strip()
     if not note:
-        raise ValueError("요청하는 까닭을 한 줄 적어 주세요 — 관리자가 판단할 근거가 됩니다.")
+        raise ValueError("요청 사유를 한 줄 적어 주세요 — 대표가 판단할 근거가 됩니다.")
     return entries_service.create_entry(conn, project_id, {
         "title": f"(요청) {KINDS[kind]}", "body": note[:2000], "tags": [REQUEST_TAG], "author": author,
     })
@@ -69,6 +69,6 @@ def close(conn: sqlite3.Connection, project_id: str, note: str) -> None:
         raise ValueError("답할 요청이 없습니다.")
     note = " ".join((note or "").split())[:500]
     directory = project_dir(conn, project_id)
-    log_system_line(directory, "(요청 답) 그대로 둠", "구성원의 요청을 받았지만 상태는 그대로 둔다." + (f"\n\n까닭: {note}\n" if note else "\n"))
+    log_system_line(directory, "(요청 답) 그대로 둠", "구성원의 요청을 받았지만 상태는 그대로 둔다." + (f"\n\n사유: {note}\n" if note else "\n"))
     index_project(conn, directory)
     conn.commit()

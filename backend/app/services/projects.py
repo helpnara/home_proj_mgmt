@@ -548,7 +548,7 @@ def _log_field_change(directory: Path, label: str, old: str, new: str, reason: s
     log_system_line(
         directory,
         f"({label}) {old} → {new}",
-        f"{label}을(를) **{old}** 에서 **{new}** 로 바꿨다." + (f"\n\n까닭: {reason}" if reason else "") + "\n",
+        f"{label}을(를) **{old}** 에서 **{new}** 로 바꿨다." + (f"\n\n변경사유: {reason}" if reason else "") + "\n",
     )
 
 
@@ -566,7 +566,7 @@ def _log_status_change(directory: Path, old: str, new: str, reason: str = "", re
         directory,
         f"(상태) {STATUS_LABELS.get(old, old)} → {STATUS_LABELS.get(new, new)}",
         f"상태를 **{STATUS_LABELS.get(old, old)}** 에서 **{STATUS_LABELS.get(new, new)}** 로 바꿨다.\n"
-        + (f"\n사유: {reason}\n" if reason else "") + (f"\n재검토일: {review_on}\n" if review_on else ""),
+        + (f"\n변경사유: {reason}\n" if reason else "") + (f"\n재검토일: {review_on}\n" if review_on else ""),
     )
 
 

@@ -56,6 +56,7 @@ async def lifespan(app: FastAPI):
         print("\n  프로그램이 새 버전으로 바뀌어 검색 색인을 다시 만듭니다.")
         print("  (색인은 md 파일에서 다시 만들어지므로 작성한 내용은 그대로입니다)")
     _money_unit_once()
+    _reason_words_once()
     # 가정용 TODO 48 — 인터넷 서버: 예전 전체 백업 zip 에는 로그인 서명 열쇠가 들어 있었다. 이 판으로 처음 켤 때 한 번 새로 만든다
     # (모두 한 번 다시 로그인한다 — 비밀번호는 그대로)
     if share.hosted():
@@ -99,6 +100,21 @@ def _money_unit_once() -> None:
         print(f"\n  금액 단위를 억원 → 만원으로 바꿨습니다(× 10000) — 일 {result['converted']}건. 바꾸기 전 내용은 이전 버전에 있습니다.")
     for item in result["failed"][:10]:
         print(f"  [주의] 금액을 바꾸지 못한 일 — {item}")
+
+
+def _reason_words_once() -> None:
+    """가정용 TODO 77 — 진행일지 도구 기록의 "까닭:" → "변경사유:" (켤 때 한 번). 실패해도 켜진다."""
+    from .services import reason_words
+
+    try:
+        result = reason_words.convert_once()
+    except Exception as exc:  # noqa: BLE001
+        print(f"\n  [주의] 진행일지의 '까닭' → '변경사유' 를 바꾸지 못했습니다 — {type(exc).__name__}: {exc}")
+        return
+    if result["converted"]:
+        print(f"\n  진행일지 기록의 '까닭' 을 '변경사유' 로 바꿨습니다 — {result['converted']}건.")
+    for item in result["failed"][:10]:
+        print(f"  [주의] '변경사유' 로 바꾸지 못한 일지 — {item}")
 
 
 def _startup_reindex(conn):

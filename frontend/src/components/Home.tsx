@@ -917,7 +917,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   <button
                     className="ghost small"
                     onClick={async () => {
-                      const why = window.prompt("상태를 그대로 두는 까닭(선택 — 진행일지에 남습니다)", "");
+                      const why = window.prompt("상태를 그대로 두는 사유(선택 — 진행일지에 남습니다)", "");
                       if (why === null) return;
                       try {
                         await api.closeRequest(item.project_id, why);

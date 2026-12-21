@@ -5620,7 +5620,7 @@ async function main() {
     expect((await labels.innerText()).includes("그룹") && (await labels.innerText()).includes("태그"), "그룹 · 태그 정리 카드");
   });
 
-  await check("345 · 346 · 347 — 남은 할 일 · 마감 바꾼 흔적과 까닭 · 보류 사유와 재검토일", async () => {
+  await check("345 · 346 · 347 — 남은 할 일 · 마감 바꾼 흔적과 변경사유 · 보류 사유와 재검토일", async () => {
     const made = await api.post("/api/projects", { title: "흔적 시험 일", status: "in_progress", start_date: "2026-01-05", due_date: "2026-06-30", body: "- [ ] 개요 할 일" });
     await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-02", title: "할 일 일지", body: "- [ ] 측정 다시\n- [x] 끝낸 것" });
     try {
@@ -5637,18 +5637,18 @@ async function main() {
       const form = page.locator(".project-form");
       await form.locator('input[type=date]').nth(1).fill("2026-09-30");
       // 349 — 까닭 칸은 마감일과 같은 줄에(바로 옆), 나타날 때 표시
-      const sameRow = await form.getByLabel("바꾼 까닭").evaluate((el) => {
+      const sameRow = await form.getByLabel("변경사유").evaluate((el) => {
         const row = el.closest(".form-row");
         return Boolean(row && [...row.querySelectorAll('input[type=date]')].some((d) => d.value === "2026-09-30"));
       });
-      expect(sameRow, "까닭 칸이 마감일 옆에");
+      expect(sameRow, "변경사유 칸이 마감일 옆에");
       equal(await form.locator(".reason-appear").count(), 1, "나타난 칸 표시");
-      await form.getByLabel("바꾼 까닭").fill("설비 납기 지연");
+      await form.getByLabel("변경사유").fill("설비 납기 지연");
       await form.locator("button[type=submit]").click();
       await page.waitForTimeout(1200);
       const entries = await api.get(`/api/projects/${made.id}/entries`);
       const moved = entries.find((e) => e.title === "(마감) 2026-06-30 → 2026-09-30");
-      expect(moved && moved.body.includes("설비 납기 지연"), `마감 흔적: ${entries.map((e) => e.title)}`);
+      expect(moved && moved.body.includes("변경사유: 설비 납기 지연") && !moved.body.includes("까닭"), `마감 흔적: ${entries.map((e) => e.title)} · ${moved?.body}`);   // 가정용 TODO 77
       expect((await page.locator(".meta-line").allInnerTexts()).some((t) => t.includes(`처음 마감 ${kdate("2026-06-30")}`)), "처음 마감 표시");
       // 347 — 보류로 바꾸면 사유 · 재검토일 칸, 홈에 재검토일 지난 보류
       await page.getByRole("button", { name: "정보 수정" }).click();

@@ -148,7 +148,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     data-testid={`request-${kind}`}
                     onClick={async () => {
                       const label = kind === "done" ? "완료" : "보류";
-                      const note = window.prompt(`관리자에게 ${label}를 요청합니다. 까닭을 한 줄 적어 주세요(진행일지에 남습니다).`, "");
+                      const note = window.prompt(`관리자에게 ${label}를 요청합니다. 요청 사유를 한 줄 적어 주세요(진행일지에 남습니다).`, "");
                       if (note === null) return;
                       try {
                         await api.memberRequest(project.id, kind, note);
