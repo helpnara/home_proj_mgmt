@@ -199,6 +199,27 @@ try {
   await page.locator("[data-testid=detail-more]").click();
   ok(await page.locator(".pop-item", { hasText: "삭제" }).isVisible() && await page.locator(".pop-item", { hasText: "이 일로 새 일" }).isVisible(), "요약 카드 [⋯] 에 이 일로 새 일 · 삭제");
   await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });
+  // 가정용 TODO 78 — [정리] 탭에서 정리 줄을 누르면 편집기가 그 탭 안에 보인다(전에는 숨는 상자에 들어가 아무 일도 없어 보였다)
+  await page.locator(".detail-tabs [data-tab=reports]").click();
+  await page.getByRole("button", { name: "정리 초안 만들기" }).click();
+  const editor78 = page.locator("#detail-report-editor");
+  await editor78.waitFor({ timeout: 8000 });
+  ok(await editor78.isVisible(), "정리 초안을 만들면 [정리] 탭에 편집기가 보인다");
+  const row78 = page.locator("#detail-reports button.report-open[aria-expanded=true]").first();
+  await row78.click();                                         // 다시 누르면 닫힌다
+  await page.waitForTimeout(400);
+  ok(await page.locator("#detail-report-editor").count() === 0, "정리 줄을 다시 누르면 편집기가 닫힌다");
+  await page.locator("#detail-reports button.report-open").first().click();
+  await editor78.waitFor({ timeout: 8000 });
+  const box78 = await editor78.boundingBox();
+  ok(await editor78.isVisible() && !!box78 && box78.height > 100, "정리 줄을 누르면 편집기가 열려 보인다", JSON.stringify(box78));
+  await check("report-open");
+  await page.locator(".detail-tabs [data-tab=entries]").click();
+  ok(!(await editor78.isVisible()), "[진행일지] 탭에서는 정리 편집기가 숨는다");
+  await page.locator(".detail-tabs [data-tab=reports]").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#detail-reports li.draft").first().getByRole("button", { name: "삭제" }).click();   // 시험이 만든 초안은 치운다
+  await page.waitForTimeout(800);
   // 요약 한 줄(개요의 첫 글줄)을 누르면 [개요] 탭, 정리를 열면 [정리] 탭
   await page.locator(".detail-tabs [data-tab=entries]").click();
   // 처음 문제가 된 곳 — 일지의 [⋯] 메뉴가 화면 밖에 떴다

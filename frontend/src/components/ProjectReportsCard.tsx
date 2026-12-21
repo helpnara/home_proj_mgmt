@@ -133,8 +133,10 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
         )}
       </div>
 
+      {/* 가정용 TODO 78 — 휴대폰 [정리] 탭은 오른쪽 단에서 정리 카드만 남기고 숨긴다. 편집기도 이 id 로 함께 남긴다
+          (전에는 이 상자에 id 가 없어 숨겨져, 휴대폰에서 정리 줄을 눌러도 아무 일도 없어 보였다) */}
       {openReport !== null && reports.some((report) => report.id === openReport) && (
-        <div className="readonly-zone">
+        <div className="readonly-zone" id="detail-report-editor">
         <ReportEditorLoader
           reportId={openReport}
           dirName={project.dir_name}

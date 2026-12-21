@@ -3762,9 +3762,9 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 
   /* 고른 탭의 구역만 — 진행일지는 오른쪽 단의 정리 카드를 뺀 나머지 전부 */
   .project-detail[data-tab="entries"] .detail-left,
-  .project-detail[data-tab="entries"] #detail-reports,
+  .project-detail[data-tab="entries"] :is(#detail-reports, #detail-report-editor),
   .project-detail[data-tab="reports"] .detail-left,
-  .project-detail[data-tab="reports"] .detail-right > :not(#detail-reports),
+  .project-detail[data-tab="reports"] .detail-right > :not(#detail-reports, #detail-report-editor),   /* 가정용 TODO 78 — 열린 정리 편집기도 정리 탭에 */
   .project-detail:is([data-tab="overview"], [data-tab="people"], [data-tab="files"]) .detail-right,
   .project-detail[data-tab="overview"] .detail-left > :not(#detail-overview),
   .project-detail[data-tab="people"] .detail-left > :not(#detail-people),
