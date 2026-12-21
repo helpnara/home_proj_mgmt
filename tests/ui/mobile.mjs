@@ -213,6 +213,10 @@ try {
   await editor78.waitFor({ timeout: 8000 });
   const box78 = await editor78.boundingBox();
   ok(await editor78.isVisible() && !!box78 && box78.height > 100, "정리 줄을 누르면 편집기가 열려 보인다", JSON.stringify(box78));
+  await page.waitForTimeout(900);
+  const top78 = await editor78.evaluate((el) => el.getBoundingClientRect().top);
+  const tabs78 = await page.locator(".detail-tabs").evaluate((el) => el.getBoundingClientRect().bottom);
+  ok(top78 >= tabs78 - 2 && top78 < page.viewportSize().height / 2, "편집기가 화면 위쪽으로 내려 와 탭 줄 아래에 보인다", `편집기 위 ${Math.round(top78)} · 탭 줄 아래 ${Math.round(tabs78)}`);
   await check("report-open");
   await page.locator(".detail-tabs [data-tab=entries]").click();
   ok(!(await editor78.isVisible()), "[진행일지] 탭에서는 정리 편집기가 숨는다");

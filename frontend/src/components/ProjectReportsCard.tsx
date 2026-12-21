@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import TitleIcon from "./TitleIcon";
 import { History } from "lucide-react";
 import { api } from "../api";
@@ -5,6 +6,7 @@ import { filesBase, renderMarkdown } from "../markdown";
 import { projectLink } from "../nav";
 import { hasDraft } from "../unsaved";
 import { PencilBadge } from "../presence";
+import { usePhone } from "../phone";
 import { formatDate, formatDateTime, todayIso } from "../util";
 import { REPORT_DRAFT_DAYS, addDays, reportDateProblem } from "../inputRules";
 import { ReportEditorLoader } from "./ProjectDetailParts";
@@ -16,6 +18,13 @@ export default function ProjectReportsCard({ v }: { v: DetailView }) {
   const {
     meta, project, reports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, load, editingNow,
   } = v;
+  // 가정용 TODO 78 — 휴대폰은 편집기가 정리 목록 아래에 열린다. 화면 밖이면 그리로 내려 준다(눌렀는데 아무 일도 없어 보이지 않게)
+  const phone = usePhone();
+  useEffect(() => {
+    if (!phone || openReport === null) return;
+    const timer = window.setTimeout(() => document.getElementById("detail-report-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    return () => window.clearTimeout(timer);
+  }, [phone, openReport]);
 
   return (
     <>
