@@ -217,6 +217,15 @@ try {
   const top78 = await editor78.evaluate((el) => el.getBoundingClientRect().top);
   const tabs78 = await page.locator(".detail-tabs").evaluate((el) => el.getBoundingClientRect().bottom);
   ok(top78 >= tabs78 - 2 && top78 < page.viewportSize().height / 2, "편집기가 화면 위쪽으로 내려 와 탭 줄 아래에 보인다", `편집기 위 ${Math.round(top78)} · 탭 줄 아래 ${Math.round(tabs78)}`);
+  // 가정용 TODO 79 — 편집기 머리 단추는 [AI 요약 프롬프트] [⋯] [닫기] 셋, 한 줄. 나머지는 [⋯] 안(아래에서 올라오는 메뉴)
+  const head79 = editor78.locator(".report-head-actions");
+  const heads79 = await head79.evaluate((el) => [...el.querySelectorAll(":scope > button, :scope > .pop-menu > button")].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().top)]));
+  ok(heads79.length === 3 && heads79.map((h) => h[0]).join("|") === "AI 요약 프롬프트|⋯|닫기" && new Set(heads79.map((h) => h[1])).size === 1, "정리 머리 단추는 셋이 한 줄", JSON.stringify(heads79));
+  await editor78.locator("[data-testid=report-more]").click();
+  await sheetOk("report-more-sheet", "[data-testid=report-more-panel]");
+  const items79 = await page.locator("[data-testid=report-more-panel] .pop-item").allInnerTexts();
+  ok(["지난 정리 대비", "이 정리 인쇄", "엑셀 셀로 복사", "평문 복사"].every((name) => items79.some((t) => t.includes(name))), "[⋯] 안에 지난 정리 대비 · 인쇄 · 복사", items79.join(" · "));
+  await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });
   await check("report-open");
   await page.locator(".detail-tabs [data-tab=entries]").click();
   ok(!(await editor78.isVisible()), "[진행일지] 탭에서는 정리 편집기가 숨는다");

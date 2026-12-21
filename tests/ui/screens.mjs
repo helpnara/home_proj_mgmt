@@ -447,7 +447,7 @@ async function main() {
 
   await check("정리 문서에서 지난 정리 대비 변경분이 나온다", async () => {
     await go(`#/projects/${seeded.projectA}?report=${seeded.draft}`);
-    await page.getByRole("button", { name: "지난 정리 대비" }).click();
+    await page.locator("[data-testid=report-more]").first().click(); await page.getByRole("button", { name: "지난 정리 대비" }).click();   // 가정용 TODO 79 — [⋯] 안
     await page.waitForTimeout(600);
     expect(await page.locator(".diff-add").count() > 0, "추가된 줄이 없습니다");
     expect(await page.locator(".diff-del").count() > 0, "삭제된 줄이 없습니다");
@@ -1297,7 +1297,7 @@ async function main() {
 
   await check("변경분의 추가·삭제 줄이 읽힌다", async () => {
     await go(`#/projects/${seeded.projectA}?report=${seeded.draft}`);
-    await page.getByRole("button", { name: "지난 정리 대비" }).click();
+    await page.locator("[data-testid=report-more]").first().click(); await page.getByRole("button", { name: "지난 정리 대비" }).click();   // 가정용 TODO 79 — [⋯] 안
     await page.waitForTimeout(600);
     for (const [label, selector] of [["추가", ".diff-add"], ["삭제", ".diff-del"], ["같음", ".diff-same"]]) {
       const value = await contrastOf(`${selector} .diff-text`);

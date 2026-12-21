@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, useNotifyError } from "../notify";
 import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
@@ -353,23 +354,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           )}
           {readonly && !frozen && <span className="frozen-tag">{notOwner ? "읽기만 — 이 일의 담당 · 대표가 고칩니다" : "읽기 전용 공유 — 서버 PC 에서 고칩니다"}</span>}
         </h2>
-        <div className="form-actions" style={{ margin: 0 }}>
-          {editable && body.includes("## 진행 내용") && (
-            <button data-write className="ghost" onClick={clearProgressSection}>
-              진행 내용 지우기
-            </button>
-          )}
-          {/* 359 (C11) — 이 정리만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
-          <button className="ghost" data-testid="report-print" onClick={() => printReport(`${formatDate(report.report_date)} 정리`, renderMarkdown(body, base))}>
-            이 정리 인쇄
-          </button>
-          <button
-            className={showDiff ? "ghost on" : "ghost"}
-            onClick={() => setShowDiff((prev) => !prev)}
-            title="직전에 확정한 정리와 비교합니다."
-          >
-            지난 정리 대비
-          </button>
+        {/* 가정용 TODO 79 — 단추가 여덟이라 휴대폰에서 화면 한 장을 차지했다. 정리의 주된 흐름(초안 → AI 로 요약)에 쓰는
+            [AI 요약 프롬프트] 와 [닫기] 만 남기고, 나머지 여섯은 [⋯] 에 묶음(보기 · 내보내기 · 고치기)으로. 휴대폰 · 아이패드 · PC 같은 모양 */}
+        <div className="form-actions report-head-actions" style={{ margin: 0 }}>
           {/* 프롬프트는 **저장된 본문**으로 만든다(서버가 만든다). 고치던 중이면 먼저 저장해
               화면에 보이는 글과 복사되는 글이 어긋나지 않게 한다. [지난 정리 대비]와 같은 방식이다. */}
           <button
@@ -393,21 +380,32 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           >
             AI 요약 프롬프트
           </button>
-          <button className="ghost" onClick={() => copy("excel")}>
-            엑셀 셀로 복사
-          </button>
-          <button className="ghost" onClick={() => copy("plain")}>
-            평문 복사
-          </button>
-          {docPath && (
-            <button data-write
-              className={showVersions ? "ghost on" : "ghost"}
-              onClick={() => setShowVersions((prev) => !prev)}
-              title="이 정리 문서의 이전 내용으로 되돌립니다."
-            >
-              이전 버전
+          <PopMenu label="⋯" title="더 보기 — 지난 정리 대비 · 이전 버전 · 인쇄 · 복사 · 진행 내용 지우기" buttonClass={showDiff || showVersions ? "ghost report-more on" : "ghost report-more"} testid="report-more">
+            <p className="pop-head">보기</p>
+            <button type="button" className="pop-item" title="직전에 확정한 정리와 비교합니다." onClick={() => setShowDiff((prev) => !prev)}>
+              {showDiff ? "지난 정리 대비 닫기" : "지난 정리 대비"}
             </button>
-          )}
+            {docPath && (
+              <button type="button" data-write className="pop-item" title="이 정리 문서의 이전 내용으로 되돌립니다." onClick={() => setShowVersions((prev) => !prev)}>
+                {showVersions ? "이전 버전 닫기" : "이전 버전"}
+              </button>
+            )}
+            <div className="pop-sep" role="separator" />
+            <p className="pop-head">내보내기</p>
+            {/* 359 (C11) — 이 정리만 깨끗하게 인쇄(새 창에 본문만 그려 인쇄 창을 연다) */}
+            <button type="button" className="pop-item" data-testid="report-print" onClick={() => printReport(`${formatDate(report.report_date)} 정리`, renderMarkdown(body, base))}>
+              이 정리 인쇄
+            </button>
+            <button type="button" className="pop-item" onClick={() => copy("excel")}>엑셀 셀로 복사</button>
+            <button type="button" className="pop-item" onClick={() => copy("plain")}>평문 복사</button>
+            {editable && body.includes("## 진행 내용") && (
+              <>
+                <div className="pop-sep" role="separator" />
+                <p className="pop-head">고치기</p>
+                <button type="button" data-write className="pop-item danger" onClick={clearProgressSection}>진행 내용 지우기</button>
+              </>
+            )}
+          </PopMenu>
           <button
             className="ghost"
             onClick={async () => {

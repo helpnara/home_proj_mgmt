@@ -3188,6 +3188,8 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
 .pop-panel > button.pop-item.danger { color: var(--danger-600); }
 .pop-panel > button.pop-item.danger:hover:not(:disabled) { background: var(--danger-50); }
 .pop-panel > .pop-sep { height: 1px; margin: var(--sp-2) var(--sp-1); background: var(--border); }
+/* 가정용 TODO 79 — 메뉴 안 묶음 이름(정리 편집기의 [⋯]: 보기 · 내보내기 · 고치기) */
+.pop-panel > .pop-head { margin: 0; padding: var(--sp-2) var(--sp-4) var(--sp-1); font-size: var(--fs-xs); color: var(--muted-strong); }
 
 /* U1 — 우리집일: [더 거르기 ▾] 와 펼친 줄 */
 .more-filters-count {
