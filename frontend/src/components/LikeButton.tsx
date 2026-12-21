@@ -36,8 +36,9 @@ export default function LikeButton({ people, me, onToggle, testid, what }: {
   useEffect(() => { if (names.length === 0) setOpen(false); }, [names.length]);
   const shown = (open || hover) && names.length > 0;
   return (
-    <span className="like" data-testid={testid} ref={box} onClick={(event) => event.stopPropagation()}>
-      <button type="button" className={mine ? "ghost small like-button on" : "ghost small like-button"} aria-pressed={mine}
+    // 가정용 TODO 74 — 팀즈 채팅의 반응처럼 틀 없이 "👍 2". 내가 눌렀으면 옅은 바탕, 아무도 안 눌렀으면 흐린 👍 만
+    <span className={`like${mine ? " mine" : ""}${names.length ? " has" : ""}`} data-testid={testid} ref={box} onClick={(event) => event.stopPropagation()}>
+      <button type="button" className={mine ? "like-button on" : "like-button"} aria-pressed={mine}
         aria-label={`${what}에 👍${mine ? " (내가 누름 — 다시 누르면 거둡니다)" : ""}`} title={mine ? "다시 누르면 👍 를 거둡니다" : `${what}에 👍(봤어요)를 남깁니다 — 글을 쓰지 않아도 확인했다는 표시입니다`}
         disabled={busy}
         onClick={async (event) => {

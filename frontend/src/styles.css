@@ -2709,16 +2709,25 @@ input.task-box:disabled { cursor: default; }
 .memo-actions { display: inline-flex; gap: var(--sp-2); margin-left: auto; }
 /* 가정용 TODO 70 — 👍(봤어요). 내가 눌렀으면 채운 모양. 메모에는 누른 사람 이름이 단추 옆에, 일지에는 펼친 본문 아래에 */
 /* 가정용 TODO 72 — 👍 그림(누르기 · 거두기)과 숫자(누른 사람 명단 말풍선)는 따로 누른다. 명단은 늘 보이지 않고 숫자를 누를 때(PC 는 올릴 때)만 */
-.like { position: relative; display: inline-flex; align-items: center; gap: 0; vertical-align: middle; }
-.like-button { gap: var(--sp-1); }
-.like-button.on, .entry-actions button.ghost.like-button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
-button.like-count { box-sizing: border-box; min-height: 28px; min-width: 28px; padding: 0 var(--sp-3); border: 0; background: transparent; color: var(--muted-strong);
-  font: inherit; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-button.like-count:hover, button.like-count.on { color: var(--accent-strong); }
+/* 가정용 TODO 74 — 팀즈 채팅의 반응처럼 틀 없이 "👍 2": 누른 사람이 있으면 옅은 알약, 내가 눌렀으면 갈색 테두리 알약,
+   아무도 안 눌렀으면 흐린 👍 만. 👍 를 누르면 넣고 거두고, 숫자를 누르면(PC 는 올리면) 명단 */
+.like { position: relative; display: inline-flex; align-items: center; gap: 0; vertical-align: middle;
+  border: 1px solid transparent; border-radius: var(--radius-pill); }
+.like.has { background: var(--neutral-100); }
+.like.mine { background: var(--accent-soft); border-color: var(--primary-300); }
+button.like-button, button.like-count { box-sizing: border-box; height: auto; min-height: 28px; border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--muted-strong); font: inherit; font-size: var(--fs-sm); line-height: 1; cursor: pointer; box-shadow: none; }
+button.like-button { padding: 0 var(--sp-2) 0 var(--sp-4); min-width: 30px; }
+.like:not(.has) button.like-button { padding: 0 var(--sp-3); opacity: 0.55; }
+button.like-button:hover:not(:disabled), .like:not(.has) button.like-button:hover:not(:disabled) { opacity: 1; background: transparent; }
+button.like-count { padding: 0 var(--sp-4) 0 var(--sp-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+.like.mine button.like-count { color: var(--accent-strong); }
+button.like-count:hover, button.like-count.on { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.entry-like-row { margin: var(--sp-3) 0 0; }
+.like-peek { margin-left: var(--sp-2); font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; vertical-align: middle; }
 .like-pop { position: absolute; top: calc(100% + var(--sp-2)); left: 0; z-index: 20; max-width: min(280px, 80vw); width: max-content;
   padding: var(--sp-3) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-2);
   font-size: var(--fs-xs); font-weight: 400; color: var(--text); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
-.entry-head .like { margin-left: var(--sp-2); }
 /* 메모 · 답의 아래 한 줄 — [👍] 는 왼쪽, [답글][수정][삭제] 는 오른쪽 */
 .memo-foot { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 
@@ -3140,9 +3149,8 @@ button.ghost.danger:hover:not(:disabled) { background: var(--danger-100); border
   .detail-actions { flex-wrap: wrap; }
   .entry-head { flex-wrap: wrap; }
   .entry-actions { flex-wrap: wrap; }
-  /* 가정용 TODO 72 — 휴대폰: 단추 줄을 한 줄 전체로 펴고 [👍] 는 왼쪽 끝, [메모][수정][⋯] · 알림은 오른쪽 끝 */
+  /* 가정용 TODO 72 · 74 — 휴대폰: 단추 줄은 한 줄 전체의 오른쪽 끝([메모][수정][⋯] · 알림). 👍 는 본문 아래로 옮겼다 */
   .entry-head > .entry-actions { flex: 1 1 100%; justify-content: flex-end; }
-  .entry-head > .entry-actions > .like { margin-right: auto; }
   .view-tabs { overflow-x: auto; overflow-y: hidden; }
   .view-tab { flex: none; white-space: nowrap; }
   table.report-candidates-table { display: block; overflow-x: auto; }

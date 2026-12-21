@@ -5902,6 +5902,9 @@ async function main() {
       const item = page.locator("li.entry", { hasText: "좋아요 달 일지" });
       await item.waitFor({ timeout: 8000 });
       const like = item.locator("[data-testid=entry-like] button.like-button");
+      // 가정용 TODO 74 — 👍 는 머리 단추 줄이 아니라 본문 바로 아래
+      equal(await item.locator(".entry-actions [data-testid=entry-like]").count(), 0, "머리 단추 줄에는 👍 가 없다");
+      equal(await item.locator(".entry-like-row [data-testid=entry-like]").count(), 1, "본문 아래에 👍");
       equal(await like.getAttribute("aria-pressed"), "false", "처음에는 안 눌림");
       await like.click();
       await page.waitForTimeout(900);

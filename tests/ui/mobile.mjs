@@ -171,14 +171,17 @@ try {
   const table = item.locator(".markdown table").first();
   ok(await table.evaluate((el) => el.scrollWidth > el.clientWidth + 1), "넓은 표는 표 안에서 옆으로 민다");
   await check("detail");
-  // 가정용 TODO 72 — 휴대폰 일지 단추 줄: [👍] 는 왼쪽 끝, [메모][수정][⋯] 는 오른쪽 끝
+  // 가정용 TODO 72 · 74 — 휴대폰 일지: [👍] 는 본문 아래 왼쪽 끝, 머리의 [메모][수정][⋯] 는 오른쪽 끝
   const likeRow = await item.evaluate((el) => {
-    const bar = el.querySelector(".entry-actions").getBoundingClientRect(); const like = el.querySelector(".entry-actions [data-testid=entry-like]")?.getBoundingClientRect();
+    const bar = el.querySelector(".entry-actions").getBoundingClientRect(); const like = el.querySelector(".entry-like-row [data-testid=entry-like]")?.getBoundingClientRect();
     const last = [...el.querySelectorAll(".entry-actions > button, .entry-actions > div button")].pop()?.getBoundingClientRect();
     const card = el.getBoundingClientRect();
-    return { like: like ? Math.round(like.left - card.left) : null, last: last ? Math.round(card.right - last.right) : null, wide: Math.round(bar.width), card: Math.round(card.width) };
+    const body = el.querySelector(".markdown")?.getBoundingClientRect();
+    return { like: like ? Math.round(like.left - card.left) : null, last: last ? Math.round(card.right - last.right) : null, wide: Math.round(bar.width), card: Math.round(card.width),
+      below: Boolean(like && body && like.top >= body.bottom - 1) };
   });
-  ok(likeRow.like !== null && likeRow.like < 40 && likeRow.last !== null && likeRow.last < 40 && likeRow.wide > likeRow.card * 0.8, "휴대폰 일지 — [👍] 왼쪽 끝 · 나머지 단추 오른쪽 끝", JSON.stringify(likeRow));
+  ok(likeRow.like !== null && likeRow.like < 40 && likeRow.last !== null && likeRow.last < 40 && likeRow.wide > likeRow.card * 0.8 && likeRow.below,
+    "휴대폰 일지 — [👍] 본문 아래 왼쪽 끝 · 머리 단추 오른쪽 끝", JSON.stringify(likeRow));
   // 가정용 TODO 47 — 휴대폰의 일 화면은 요약 카드 + 탭. 진행일지가 요약 바로 밑에서 시작하고, 나머지는 탭 한 번에
   const dtabs = page.locator(".detail-tabs [role=tab]");
   ok(await dtabs.count() === 5, "일 화면에 탭 다섯(진행일지 · 개요 · 담당 · 첨부 · 정리)", String(await dtabs.count()));
