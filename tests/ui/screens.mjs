@@ -5245,7 +5245,10 @@ async function main() {
       // 긴 것(일지)이 하나면 그 사람의 소식이 모두 한 줄 — "새 일로 만듦 · 새 일지 「제목」 쓴 돈 — 본문 첫 줄"
       equal(await people.nth(0).locator(".news-lines > li").count(), 1, "한 줄로 이음");
       const line = (await people.nth(0).locator(".news-lines > li").innerText()).replace(/\s+/g, " ");
-      expect(line.includes("새 일로 만듦 · 새 일지 「배추 주문」 12만원 — 절임 배추 20kg"), `첫 사람의 줄: ${line}`);
+      expect(line.includes("새 일로 만듦 · 새 일지 「배추 주문」 12만원 절임 배추 20kg"), `첫 사람의 줄: ${line}`);
+      // 가정용 TODO 75 — 본문 첫 줄은 제목 아래 따로 한 줄(작은 회색)
+      const excerptBox = await people.nth(0).locator(".news-excerpt-line").evaluate((el) => ({ display: getComputedStyle(el).display, text: el.textContent }));
+      expect(excerptBox.display === "block" && excerptBox.text.includes("절임 배추 20kg"), `발췌 줄: ${JSON.stringify(excerptBox)}`);
       const second = (await people.nth(1).locator(".news-lines").innerText()).replace(/\s+/g, " ");
       expect(second.includes("「필터 주문」 메모에 답함") && second.includes("파일 2개 올림") && second.includes("개요 고침"), `둘째 사람: ${second}`);
       equal(await people.nth(1).locator(".news-lines > li").count(), 1, "짧은 소식은 한 줄");

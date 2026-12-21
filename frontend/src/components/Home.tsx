@@ -640,7 +640,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               fresh.add(entry.id);
               out.push({
                 key: `e${entry.id}`, long: true, tip: entry.excerpt || undefined, item: { ...item, entry_id: entry.id },
-                text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}{entry.excerpt ? <span className="news-excerpt"> — {entry.excerpt}</span> : null}</>,
+                text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}{entry.excerpt ? <span className="news-excerpt news-excerpt-line">{entry.excerpt}</span> : null}</>,   // 가정용 TODO 75 — 발췌는 제목 아래 따로 한 줄
               });
             }
           }
