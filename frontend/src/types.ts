@@ -363,6 +363,8 @@ export interface EditItem {
   entries?: { id: number; title: string; date: string; spent: number | null; /** 가정용 TODO 37 — 본문 첫 줄 */ excerpt?: string }[];
   /** 가정용 TODO 70 — 👍 가 눌린 내 메모의 글(메모에 좋아요) */
   memo?: string | null;
+  /** 가정용 TODO 76 — 가리키던 일지가 지금은 없다(지웠다). 일지로 잇지 않고 일만 연다 */
+  gone?: boolean;
 }
 
 /** 구성원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */

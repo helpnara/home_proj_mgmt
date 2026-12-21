@@ -5267,6 +5267,50 @@ async function main() {
     }
   });
 
+  await check("가정용 76 — 소식을 눌러도 그 일지로: 옮긴 일지의 옛 링크는 옮겨 간 일로 · 지운 일지는 안내 한 줄 · 소식에 '지금은 지운 일지'", async () => {
+    const from76 = await api.post("/api/projects", { title: "옮기기 전 일 76", status: "in_progress" });
+    const to76 = await api.post("/api/projects", { title: "옮긴 뒤 일 76", status: "in_progress" });
+    const entry76 = await api.post(`/api/projects/${from76.id}/entries`, { date: "2026-10-03", title: "옮겨 갈 일지 76", body: "본문 줄" });
+    const moved76 = await api.post(`/api/entries/${entry76.id}/move`, { project_id: to76.id });
+    // 옛 링크 — 옛 일 주소로 열어도 일지가 옮겨 간 일로 이어지고, 그 일지가 펼쳐진다
+    await go(`#/projects/${encodeURIComponent(from76.id)}?entry=${moved76.id}`);
+    await page.waitForFunction((id) => decodeURIComponent(location.hash).includes(id), to76.id, { timeout: 8000 });
+    const item = page.locator(`#entry-${moved76.id}`);
+    await item.waitFor({ timeout: 8000 });
+    expect((await item.innerText()).includes("본문 줄"), "옮겨 간 일에서 그 일지가 펼쳐짐");
+    equal(await page.locator("[data-testid=entry-missing]").count(), 0, "찾았으면 안내 없음");
+    // 지운 일지 — 그 일은 열리고 안내 한 줄(닫을 수 있다)
+    const gone = await fetch(`${BASE}/api/entries/${moved76.id}`, { method: "DELETE" });
+    equal(gone.status, 204, "일지 지움");
+    await go(`#/projects/${encodeURIComponent(to76.id)}?entry=${moved76.id}`);
+    const notice = page.locator("[data-testid=entry-missing]");
+    await notice.waitFor({ timeout: 8000 });
+    expect((await notice.innerText()).includes("찾는 일지가 없습니다"), `안내: ${await notice.innerText()}`);
+    await notice.getByRole("button", { name: "닫기" }).click();
+    equal(await notice.count(), 0, "닫기");
+    // 소식 — 서버가 "지금은 없다(gone)" 고 알려 준 줄은 그 일만 연다(바뀐 곳 · 일지 번호 없이)
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const mk = (o) => ({ entry_id: null, count: 1, first_at: o.at, first_real: "", first_base: "", key: `${o.name}|${o.action}|${o.at}`, entries: [], project_id: to76.id, project_title: "옮긴 뒤 일 76", ...o });
+    const items = [
+      mk({ at: `${day}T22:50:00`, name: "가팀원", action: "진행일지 수정", gone: true }),
+      mk({ at: `${day}T22:40:00`, name: "가팀원", action: "메모 남기기", gone: true }),
+      mk({ at: `${day}T22:30:00`, name: "나팀원", action: "진행일지 추가", gone: true }),
+    ];
+    await page.route("**/api/edits/recent", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ days: 7, items }) }));
+    try {
+      await go("#/");
+      await page.reload();
+      const box = page.locator("[data-testid=family-news]");
+      await box.waitFor({ timeout: 8000 });
+      const text = (await box.innerText()).replace(/\s+/g, " ");
+      expect(text.includes("일지 고침 (지금은 지운 일지)") && text.includes("일지에 메모 남김 (지금은 지운 일지)") && text.includes("새 일지 (지금은 지움)"), `소식: ${text}`);
+      const hrefs = await box.locator(".news-lines a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+      expect(hrefs.length >= 3 && hrefs.every((href) => !/[?&](entry|chg)=/.test(href)), `지운 일지 링크는 일만 연다: ${hrefs}`);
+    } finally {
+      await page.unroute("**/api/edits/recent");
+    }
+  });
+
   await check("지금 고치는 중 (317 · 318) — 다른 창에서 고치면 목록 줄에 연필, [수정]은 읽기 모드 안내 → [그래도 고치기] 면 편집기 위 경고", async () => {
     const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {

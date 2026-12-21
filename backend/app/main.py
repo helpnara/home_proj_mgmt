@@ -441,21 +441,25 @@ def _family_denied(user: "who.User", method: str, path: str) -> str:
     return "" if decision.allowed else decision.reason
 
 
-def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None] | None:
+def _edit_target(method: str, path: str) -> tuple[str, str | None, int | None, dict] | None:
     """쓰기 기록에 남길 것(무엇 · 일 · 일지). 가정용 TODO 32 — 일지 주소(/api/entries/3)에는 일 번호가 없어, 로그인한 가족이
     일지를 고치거나 지운 줄이 일 없이 남았다(기업용 팀원 길만 일을 찾아 넣었다). **요청 전에** 일지로 일을 찾아 둔다(지우면 못 찾는다)."""
     action = permissions.action_of(method, path)
     if action is None:
         return None
     name, project, entry = action
-    if project is None and entry is not None:
+    ref: dict = {}
+    if entry is not None:
         conn = connect()
         try:
-            row = conn.execute("SELECT project_id FROM entry WHERE id = ?", (entry,)).fetchone()
-            project = row["project_id"] if row else None
+            if project is None:
+                row = conn.execute("SELECT project_id FROM entry WHERE id = ?", (entry,)).fetchone()
+                project = row["project_id"] if row else None
+            # 가정용 TODO 76 — 일지 번호는 옮기기 · 색인 다시 만들기에서 바뀐다. 바뀌지 않는 표(만든 시각 · 쓴 사람)를 함께 남긴다
+            ref = edits_service.entry_ref(conn, entry)
         finally:
             conn.close()
-    return name, project, entry
+    return name, project, entry, ref
 
 
 def _new_entry_id(request: Request) -> int | None:
@@ -464,12 +468,19 @@ def _new_entry_id(request: Request) -> int | None:
     return value if isinstance(value, int) else None
 
 
-def _record_edit(user: "who.User", target: tuple[str, str | None, int | None] | None, new_id: int | None = None) -> None:
+def _record_edit(user: "who.User", target: tuple[str, str | None, int | None, dict] | None, new_id: int | None = None) -> None:
     """서버 PC · 로그인한 가족의 쓰기도 진행일지 · 첨부 · 개요라면 한 줄 — 409 의 "누가 먼저 고쳤나" 와 홈의 우리 가족 최근 소식에 쓴다."""
     if target is None:
         return
     name = user.author or settings_service.current_author() or "관리자"
-    edits_service.record(name, user.role, target[0], target[1], target[2], new_id=new_id)
+    new_ref: dict = {}
+    if new_id:
+        conn = connect()
+        try:
+            new_ref = edits_service.entry_ref(conn, new_id)
+        finally:
+            conn.close()
+    edits_service.record(name, user.role, target[0], target[1], target[2], new_id=new_id, ref=target[3], new_ref=new_ref)
 
 
 @app.middleware("http")

@@ -3108,6 +3108,9 @@ label.inline-label > select { width: auto; }
 .news-lines a.plain-link:hover { text-decoration: underline; }
 .news-lines b { font-weight: 600; }
 .news-excerpt, .news-sep { color: var(--muted-strong); }
+.news-gone { color: var(--muted-strong); font-size: var(--fs-xs); }   /* 가정용 TODO 76 — 지금은 지운 일지 */
+/* 가정용 TODO 76 — 주소의 일지가 이 일에 없다(지웠다) — 진행일지 머리 바로 아래 한 상자 */
+.entry-missing { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--warning-100); border-radius: var(--radius-sm); background: var(--warning-100); color: var(--warning-700); }
 .news-group.edit-seen { opacity: 1; }
 /* 가정용 TODO 63 — 읽은 뒤에도 일 이름과 소식 내용이 구분되게. 전에는 읽으면 이름 · 내용이 같은 회색 · 같은 굵기로 섞였다.
    안 읽음: 옅은 바탕 + 점 + 이름은 원래 색(갈색) 굵게 + 내용은 진한 글자.

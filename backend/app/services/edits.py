@@ -26,7 +26,55 @@ def _file(at: datetime) -> Path:
     return get_settings().logs_dir / f"edits-{at.strftime('%Y-%m')}.jsonl"
 
 
-def record(name: str, role: str, action: str, project_id: str | None, entry_id: int | None = None, new_id: int | None = None) -> None:
+def entry_ref(conn: sqlite3.Connection, entry_id: int | None) -> dict[str, str]:
+    """가정용 TODO 76 — 일지의 **바뀌지 않는 표**: 만든 시각 · 쓴 사람(md 머리 정보에 있어 옮기기 · 이름 바꾸기 · 색인 다시 만들기에도
+    그대로다). 일지 번호(`entry.id`)는 색인이 매기는 번호라 다른 일로 옮기거나 색인을 통째로 다시 만들면 바뀌고, 지운 일지의 번호는
+    다음 일지가 다시 받기도 한다 — 그래서 소식이 엉뚱한 일 · 없는 일지로 이어졌다. 만든 시각이 없는 옛 파일은 일 · 파일 자리를 남긴다."""
+    if not entry_id:
+        return {}
+    try:
+        row = conn.execute("SELECT project_id, rel_path, created_at, author FROM entry WHERE id = ?", (entry_id,)).fetchone()
+    except sqlite3.Error:
+        return {}
+    if row is None:
+        return {}
+    place = {"project": row["project_id"], "path": row["rel_path"]}
+    return {"created": row["created_at"], "author": row["author"] or "", **place} if row["created_at"] else place
+
+
+def locate(conn: sqlite3.Connection, entry_id: int | None, ref: dict | None) -> tuple[int, str] | None:
+    """기록에 남은 일지가 **지금** 어디 있나 — (일지 번호, 일 번호). 지웠으면 None.
+
+    * 표(만든 시각)가 있으면 그것으로 찾는다 — 옮겼어도 · 번호가 바뀌었어도 찾고, 같은 번호를 받은 다른 일지로 새지 않는다.
+      같은 시각(초)이 둘 이상이면(한꺼번에 만든 것 · 복사본) 쓴 사람 → 같은 자리 → 같은 번호 순으로 고른다.
+    * 자리(일 · 파일)만 남은 옛 파일 — 그 자리, 없으면 같은 일의 같은 번호(이름만 바꾼 경우)
+    * 표가 없는 옛 기록(v155 전) — 번호 그대로"""
+    try:
+        if ref and ref.get("created"):
+            rows = conn.execute("SELECT id, project_id, rel_path, author FROM entry WHERE created_at = ?", (ref["created"],)).fetchall()
+            if not rows:
+                return None
+            best = max(rows, key=lambda row: ((row["author"] or "") == (ref.get("author") or ""),
+                                              (row["project_id"], row["rel_path"]) == (ref.get("project"), ref.get("path")),
+                                              row["id"] == entry_id))
+            return int(best["id"]), best["project_id"]
+        if ref and ref.get("path"):
+            row = conn.execute("SELECT id, project_id FROM entry WHERE project_id = ? AND rel_path = ?",
+                               (ref.get("project"), ref["path"])).fetchone()
+            if row is None and entry_id:
+                row = conn.execute("SELECT id, project_id FROM entry WHERE id = ? AND project_id = ?",
+                                   (entry_id, ref.get("project"))).fetchone()
+            return (int(row["id"]), row["project_id"]) if row else None
+        if entry_id:
+            row = conn.execute("SELECT id, project_id FROM entry WHERE id = ?", (entry_id,)).fetchone()
+            return (int(row["id"]), row["project_id"]) if row else None
+    except sqlite3.Error:
+        return None
+    return None
+
+
+def record(name: str, role: str, action: str, project_id: str | None, entry_id: int | None = None, new_id: int | None = None,
+           ref: dict | None = None, new_ref: dict | None = None) -> None:
     now = clock.now()
     base = ""
     if action in ("진행일지 수정", "개요 수정", "역할 · 회고 수정"):
@@ -41,7 +89,9 @@ def record(name: str, role: str, action: str, project_id: str | None, entry_id: 
                        "project_id": project_id, "entry_id": entry_id,
                        "real": datetime.now().strftime("%Y-%m-%d_%H%M%S"), "base": base,
                        # 가정용 TODO 37 — 새로 만든 일지의 번호. `entry_id` 는 비워 둔 채(추가는 "그 사이에 만든 것"으로 묶는다) 따로 남긴다
-                       **({"new_id": new_id} if new_id else {})}, ensure_ascii=False)
+                       **({"new_id": new_id} if new_id else {}),
+                       # 가정용 TODO 76 — 일지의 바뀌지 않는 표(번호가 바뀌어도 지금 자리를 다시 찾는다)
+                       **({"ref": ref} if ref else {}), **({"new_ref": new_ref} if new_ref else {})}, ensure_ascii=False)
     with _lock:
         try:
             path = _file(now)
@@ -110,6 +160,7 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
     roles = (role,) if isinstance(role, str) else role   # 가정용 TODO 31 — 역할 여럿(구성원 · 관리자)
     items = [item for item in reversed(_lines(since)) if roles is None or item.get("role") in roles]
     items.sort(key=lambda item: item.get("at", ""), reverse=True)
+    items = [_resolve(conn, item) for item in items]
     titles: dict[str, str | None] = {}
     grouped: list[dict[str, Any]] = []
     from . import settings as settings_service
@@ -127,6 +178,8 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
             last["first_base"] = item.get("base") or ""
             if item.get("new_id"):
                 last["new_ids"].append(item["new_id"])
+            last["legacy_new"] += int(item.get("legacy_new", 0))
+            last["gone"] = last["gone"] and bool(item.get("gone"))
             continue
         project_id = item.get("project_id")
         if not project_id and item.get("entry_id"):
@@ -145,12 +198,44 @@ def recent(conn: sqlite3.Connection, days: int = 7, role: str | tuple[str, ...] 
             # 305 — 이 줄의 첫 수정(그 직전 보관본 ↔ 지금) · 본 것 표시의 열쇠(새로 고치면 at 이 바뀌어 다시 "안 봄")
             "first_at": item.get("at", ""), "first_real": item.get("real") or "", "first_base": item.get("base") or "",
             "new_ids": [item["new_id"]] if item.get("new_id") else [],
+            "legacy_new": int(item.get("legacy_new", 0)),
+            # 가정용 TODO 76 — 가리키던 일지가 지금은 없다(지웠다). 화면은 그 일지로 잇지 않고 일만 연다
+            "gone": bool(item.get("gone")),
+            # 본 것 표시의 열쇠는 **기록에 남은 그대로** — 일지를 옮겨 지금 자리가 바뀌어도 다시 "안 봄" 이 되지 않게
+            "key_at": (item.get("logged_project"), item.get("logged_entry")),
         })
     for line in grouped:
-        line["key"] = "|".join(str(line.get(k) or "") for k in ("name", "project_id", "entry_id", "action", "at"))
+        logged_project, logged_entry = line.pop("key_at")
+        line["key"] = "|".join(str(v or "") for v in (line.get("name"), logged_project, logged_entry, line.get("action"), line.get("at")))
         line["entries"] = _entries_of(conn, line)
         line.pop("new_ids", None)
+        line.pop("legacy_new", None)
     return grouped
+
+
+def _resolve(conn: sqlite3.Connection, item: dict[str, Any]) -> dict[str, Any]:
+    """가정용 TODO 76 — 기록 한 줄이 가리키는 일지를 **지금 자리**로 고쳐 쓴다(옮긴 일지는 새 일 · 새 번호로, 지운 일지는 `gone`).
+    새 일지(`new_id`)도 같다 — 지운 새 일지는 빼고, 번호 없이 남은 옛 기록만 `legacy_new` 로 세어 짐작에 맡긴다."""
+    out = dict(item)
+    out["logged_project"], out["logged_entry"] = item.get("project_id"), item.get("entry_id")
+    if item.get("entry_id"):
+        found = locate(conn, item["entry_id"], item.get("ref"))
+        if found:
+            out["entry_id"], out["project_id"] = found
+        else:
+            out["entry_id"], out["gone"] = None, True
+    if item.get("new_id"):
+        found = locate(conn, item["new_id"], item.get("new_ref"))
+        out.pop("new_id", None)
+        if found:
+            out["new_id"] = found[0]
+            if item.get("action") == "진행일지 추가":
+                out["project_id"] = found[1]
+        else:
+            out["gone"] = True
+    elif item.get("action") == "진행일지 추가":
+        out["legacy_new"] = 1
+    return out
 
 
 _MARKS = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+)+")
@@ -184,7 +269,7 @@ def _entries_of(conn: sqlite3.Connection, line: dict[str, Any]) -> list[dict[str
     try:
         if action == "진행일지 추가":
             ids = list(line.get("new_ids") or [])
-            if len(ids) < int(line.get("count") or 1):
+            if line.get("legacy_new"):   # 가정용 TODO 76 — 번호 없이 남은 옛 기록만 짐작(지운 새 일지를 다른 일지로 채우지 않게)
                 from .edit_diff import _new_entries
 
                 ids += [item["id"] for item in _new_entries(conn, project_id, line.get("name") or "", line.get("first_at") or line.get("at") or "", line.get("at") or "")

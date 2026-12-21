@@ -10,6 +10,8 @@ import { getMe } from "../me";
 
 /** 일 화면 주소에 싣는 값 — App 이 읽어 ProjectDetail 의 `changed` 로 넘긴다 */
 export function changeLinkParams(item: EditItem): Record<string, string | number | undefined> {
+  // 가정용 TODO 76 — 지운 일지 — "바뀐 곳" 을 짚을 일지가 없다: 그 일만 연다
+  if (item.gone && !item.entry_id) return {};
   // 가정용 TODO 70 — 👍 는 고침이 아니다: "바뀐 곳" 없이 그 일지만 펼쳐 연다
   if (item.action === "좋아요" || item.action === "메모에 좋아요") return { entry: item.entry_id ?? undefined };
   return {

@@ -634,7 +634,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           for (const item of items) {
             if (item.action !== "진행일지 추가") continue;
             const entries = item.entries ?? [];
-            if (!entries.length) out.push({ key: `a${item.at}`, text: <>새 일지 {item.count}건</>, item });
+            // 가정용 TODO 76 — 쓴 뒤 지운 새 일지는 "지움" 으로(누르면 일만 열린다)
+            if (!entries.length) out.push({ key: `a${item.at}`, text: item.gone ? <>새 일지 {item.count > 1 ? `${item.count}건 ` : ""}<span className="news-gone">(지금은 지움)</span></> : <>새 일지 {item.count}건</>, item });
             for (const entry of entries) {
               if (fresh.has(entry.id)) continue;
               fresh.add(entry.id);
@@ -651,7 +652,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             const id = entry?.id ?? item.entry_id ?? -1;
             if (fresh.has(id) || edited.has(id)) continue;
             edited.add(id);
-            out.push({ key: `m${id}${item.at}`, long: Boolean(entry), text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침</>, item });
+            out.push({ key: `m${id}${item.at}`, long: Boolean(entry), item,
+              text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침{item.gone ? <> <span className="news-gone">(지금은 지운 일지)</span></> : null}</> });
           }
           // 일지 하나에 한 일(메모 · 답 · 할 일 체크) — 일지 제목과 함께, 같은 일지는 한 번만 (가정용 TODO 38: 메모 남기기 · 할 일 체크)
           for (const [action, tail, mark] of [["메모 남기기", "에 메모 남김", "c"], ["메모에 답", "메모에 답함", "r"], ["할 일 체크", "할 일 체크", "t"]] as const) {
@@ -663,7 +665,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               if (seen.has(id)) continue;
               seen.add(id);
               const title = entry ? <b>「{entry.title || "제목 없음"}」</b> : null;
-              out.push({ key: `${mark}${id}${item.at}`, text: action === "메모 남기기" ? <>{title ?? "일지"}{tail}</> : <>{title}{title ? " " : ""}{tail}</>, item });
+              const goneTag = item.gone ? <> <span className="news-gone">(지금은 지운 일지)</span></> : null;   // 가정용 TODO 76
+              out.push({ key: `${mark}${id}${item.at}`, text: action === "메모 남기기" ? <>{title ?? "일지"}{tail}{goneTag}</> : <>{title}{title ? " " : ""}{tail}{goneTag}</>, item });
             }
           }
           // 가정용 TODO 70 — 내가 쓴 일지 · 메모에 남이 누른 👍 (서버가 글쓴이의 소식에만 보낸다)
@@ -675,9 +678,17 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               ? <>{title}에 👍</>
               : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}에 👍</> });
           }
+          // 가정용 TODO 76 — 옮긴 일지는 **옮겨 간 일** 밑에 선다(소식이 지금 자리를 따라간다): "「제목」 일지를 이 일로 옮김"
+          for (const item of items) {
+            if (item.action !== "진행일지 옮기기") continue;
+            const entry = (item.entries ?? [])[0];
+            out.push({ key: `v${item.key ?? item.at}`, item, text: entry
+              ? <>일지 <b>「{entry.title || "제목 없음"}」</b> 이 일로 옮겨 옴</>
+              : <>일지를 다른 일로 옮김{item.gone ? <> <span className="news-gone">(지금은 지운 일지)</span></> : null}</> });
+          }
           const files = items.filter((item) => item.action === "첨부 추가" || item.action === "첨부 올리기");
           if (files.length) out.push({ key: "files", text: <>📎 파일 {files.reduce((n, item) => n + item.count, 0)}개 올림</>, item: files[0] });
-          const known = new Set(["새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "메모 남기기", "할 일 체크", "첨부 추가", "첨부 올리기", "좋아요", "메모에 좋아요"]);
+          const known = new Set(["진행일지 옮기기", "새 일 추가", "과제 추가", "진행일지 추가", "진행일지 수정", "메모에 답", "메모 남기기", "할 일 체크", "첨부 추가", "첨부 올리기", "좋아요", "메모에 좋아요"]);
           for (const action of new Set(items.filter((item) => !known.has(item.action)).map((item) => item.action))) {
             out.push({ key: action, text: <>{SHORT[action] ?? action}</>, item: items.find((item) => item.action === action)! });
           }

@@ -296,6 +296,13 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
         </div>
       </div>
 
+      {/* 가정용 TODO 76 — 주소의 일지가 없다(지웠다): 머리 줄 아래 따로 한 줄 */}
+      {v.missingEntry && (
+        <p className="entry-missing" role="status" data-testid="entry-missing">
+          찾는 일지가 없습니다 — 지운 일지입니다.{" "}
+          <button type="button" className="linkish" onClick={() => v.setMissingEntry(false)}>닫기</button>
+        </p>
+      )}
       {/* 390 — 다른 일로 옮긴 일지의 흔적 */}
       {(project?.moved_entries?.length ?? 0) > 0 && (
         <ul className="moved-trail" data-testid="moved-trail">

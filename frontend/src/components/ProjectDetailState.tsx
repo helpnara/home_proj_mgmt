@@ -309,9 +309,36 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     api.projectTasks(project.id).then((data) => setOpenTasks(data.items)).catch(() => setOpenTasks([]));
   }, [project?.id, project?.body, entries]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 가정용 TODO 76 — 주소의 일지가 이 일에 없다. 다른 일로 옮겼으면 그 일로 바로 잇고(옛 소식 · 옛 링크), 지웠으면 안내 한 줄
+  const [missingEntry, setMissingEntry] = useState(false);
+  const shownEntry = useRef<number | null>(null);
+  useEffect(() => {
+    if (!openEntryId || !project || project.id !== projectId) return;
+    if (entries.some((entry) => entry.id === openEntryId)) {
+      setMissingEntry(false);
+      if (shownEntry.current !== openEntryId) {
+        shownEntry.current = openEntryId;
+        setEntryFind("");          // 찾기 · "정리 전인 기록만" 이 그 일지를 가리지 않게(처음 한 번만)
+        setOnlyUnreported(false);
+      }
+      return;
+    }
+    let stop = false;
+    api.entry(openEntryId)
+      .then((found) => {
+        if (stop) return;
+        if (found.project_id && found.project_id !== projectId) window.location.replace(projectLink(found.project_id, { entry: found.id }));
+        else setMissingEntry(true);
+      })
+      .catch(() => { if (!stop) setMissingEntry(true); });
+    // 안내가 화면 밖(휴대폰은 탭 아래)이면 그리로 — 눌러서 온 사람이 "아무 일도 안 일어났다" 고 느끼지 않게
+    const show = window.setTimeout(() => document.querySelector("[data-testid=entry-missing]")?.scrollIntoView({ behavior: "smooth", block: "center" }), 600);
+    return () => { stop = true; window.clearTimeout(show); };
+  }, [openEntryId, project?.id, projectId, entries]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 검색 결과에서 넘어왔다면 그 기록을 펼치고 화면에 보이게 한다.
   useEffect(() => {
-    if (!openEntryId || entries.length === 0) return;
+    if (!openEntryId || !entries.some((entry) => entry.id === openEntryId)) return;
     setExpandedIds((prev) => new Set(prev).add(openEntryId));
     setHighlightEntryId(openEntryId);
     const timer = window.setTimeout(() => {
@@ -382,7 +409,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   }, [editingEntryId]);
 
   return {
-    printing, projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
+    missingEntry, setMissingEntry, printing, projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
   };
 }
 
