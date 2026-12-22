@@ -248,6 +248,24 @@ try {
   await page.goto(one.base + "/#/projects");   // 홈은 "내 일"만 보인다 — 엄마가 담당이 아닌 일은 우리집일에서
   await page.getByText("겨울 김장").first().waitFor();
   ok(true, "구성원에게 일이 보인다");
+  // 가정용 TODO 81 — 남이 담당인 일을 열 때 쓰기 단추([정보 수정] 등)가 **한 번도** 그려지지 않는다(보였다 사라지는 깜빡임이 없다).
+  // 매 프레임(그리는 순간)마다 [정보 수정] 이 보이는지 센다 — 고치기 전에는 열 때마다 한 프레임 보였다(MutationObserver 로는 못 잡는다)
+  { await page.evaluate(() => {
+      window.__shown81 = 0;
+      const tick = () => {
+        const edit = [...document.querySelectorAll(".detail-actions button")].find((b) => b.textContent.trim() === "정보 수정");
+        if (edit && getComputedStyle(edit).display !== "none") window.__shown81 += 1;
+        if (!window.__stop81) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.getByText("겨울 김장").first().click();
+    await page.locator(".detail-actions").waitFor({ timeout: 8000 });
+    await page.waitForTimeout(700);
+    const shown = await page.evaluate(() => { window.__stop81 = true; return window.__shown81; });
+    ok(shown === 0, "남이 담당인 일을 열 때 [정보 수정] 이 한 프레임도 보이지 않는다(깜빡임 없음)", `보인 프레임 ${shown}`);
+    ok(await page.getByTestId("status-request").count() === 0, "남이 담당인 일에는 [상태 요청] 이 없다");
+    await page.goto(one.base + "/#/projects"); await page.getByText("겨울 김장").first().waitFor(); }
   // 가정용 TODO 80 — 구성원은 맡은 일의 완료 · 보류를 [상태 요청]으로 대표에게(직접 바꾸지 않는다)
   { const made = await page.evaluate(async () => (await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "엄마가 맡은 장보기", status: "in_progress" }) })).json());

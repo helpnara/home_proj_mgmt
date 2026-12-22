@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { filesBase } from "../markdown";
 import { BACK_PARAM, currentLocation, projectLink, queryOf, setPageTitle } from "../nav";
@@ -62,7 +62,8 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   // 구성원 PC 에서 연 **맡은 일** (TODO 233) — 이 화면에서만 읽기 전용을 풀고, 대표만 하는 단추([data-owner-only])와
   // 정리 · 첨부 칸(.readonly-zone)은 그대로 숨긴다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.py)
   const memberEdit = isMember() && project !== null && canEditProject(project.id);
-  useEffect(() => {
+  // 가정용 TODO 81 — 숨김 표시는 **그리기 전에**(useLayoutEffect). 그린 뒤에 붙이면(useEffect) 단추가 한 번 보였다 사라졌다
+  useLayoutEffect(() => {
     if (!memberEdit) return;
     document.body.classList.remove("readonly");
     document.body.classList.add("member-editing");
@@ -75,7 +76,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   // 진행일지 쪽은 그대로다 — 새 일지 · 메모 · 할 일 체크는 어느 일에나 한다. 숨기는 것은 편의 — 막는 것은 서버다(permissions.family_check)
   const familyOther = isFamily() && project !== null && !(project.owners ?? []).includes(getMe().name);
   if (project !== null) syncMyProject(project.id, project.owners);
-  useEffect(() => {
+  useLayoutEffect(() => {   // 가정용 TODO 81 — 위와 같다: 남이 담당인 일의 쓰기 단추가 잠깐 보였다 사라지지 않게
     if (!familyOther) return;
     document.body.classList.add("family-other");
     return () => document.body.classList.remove("family-other");
