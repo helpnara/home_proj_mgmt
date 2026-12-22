@@ -779,6 +779,11 @@ def remove_contribution(
     return get_project(project_id, request, conn)
 
 
+# 가정용 TODO 80 — 구성원이 직접 바꾸지 못하는 상태(요청으로 대표에게)
+FAMILY_STATUS_BY_REQUEST = frozenset({"done", "on_hold", "dropped"})
+FAMILY_STATUS_DENIED = "완료 · 보류 · 중단은 대표가 정합니다 — 일 화면의 [상태 요청]에서 완료 요청 · 보류 요청을 남겨 주세요."
+
+
 @router.patch("/{project_id}")
 def update_project(
     project_id: str, payload: ProjectUpdate, request: Request, conn: sqlite3.Connection = Depends(get_db)
@@ -787,7 +792,12 @@ def update_project(
     # 구성원은 개요 본문만 (TODO 233 ②) — 담당인지는 미들웨어(permissions.check)가 이미 봤다
     if who.of(request).role == who.MEMBER and not permissions.member_fields_ok(changes):
         raise HTTPException(status_code=403, detail=permissions.PROJECT_FIELDS_DENIED)
-    current = conn.execute("SELECT updated_at, body FROM project WHERE id = ?", (project_id,)).fetchone()
+    current = conn.execute("SELECT updated_at, body, status FROM project WHERE id = ?", (project_id,)).fetchone()
+    # 가정용 TODO 80 — 구성원은 맡은 일이라도 완료 · 보류 · 중단을 직접 정하지 않는다: [완료 요청] · [보류 요청] 으로 대표에게.
+    # 계획 → 진행중 같은 시작은 그대로 직접(전과 같다). 이미 그 상태면 막지 않는다(다른 칸만 고친 저장).
+    if (who.of(request).role == who.FAMILY and current is not None and changes.get("status") in FAMILY_STATUS_BY_REQUEST
+            and changes.get("status") != current["status"]):
+        raise HTTPException(status_code=403, detail=FAMILY_STATUS_DENIED)
     if current is not None:
         if payload.base_body_rev and "body" in changes:
             # 325 — 개요 글 자체가 바뀌었을 때만

@@ -248,6 +248,31 @@ try {
   await page.goto(one.base + "/#/projects");   // 홈은 "내 일"만 보인다 — 엄마가 담당이 아닌 일은 우리집일에서
   await page.getByText("겨울 김장").first().waitFor();
   ok(true, "구성원에게 일이 보인다");
+  // 가정용 TODO 80 — 구성원은 맡은 일의 완료 · 보류를 [상태 요청]으로 대표에게(직접 바꾸지 않는다)
+  { const made = await page.evaluate(async () => (await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "엄마가 맡은 장보기", status: "in_progress" }) })).json());
+    const direct = await page.evaluate(async (id) => (await fetch(`/api/projects/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "done" }) })).status, made.id);
+    ok(direct === 403, "구성원은 맡은 일이라도 완료로 직접 바꾸지 못한다(서버)", String(direct));
+    await page.goto(`${one.base}/#/projects/${encodeURIComponent(made.id)}`);
+    const req = page.getByTestId("status-request");
+    await req.waitFor({ timeout: 8000 });
+    const row = await page.locator(".detail-actions").evaluate((el) => [...el.querySelectorAll(":scope > button, :scope > .pop-menu > button, :scope > .export-menu > button, :scope > * > button")]
+      .filter((b) => b.offsetParent).map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().top)]));
+    ok(row.some(([t]) => t === "상태 요청") && new Set(row.map((r) => r[1])).size === 1, "일 머리 단추가 한 줄 — [상태 요청] 하나(완료 · 보류 둘을 늘어놓지 않는다)", JSON.stringify(row));
+    await req.click();
+    ok(await page.getByTestId("request-done").isVisible() && await page.getByTestId("request-on_hold").isVisible(), "[상태 요청] 안에 완료 요청 · 보류 요청");
+    page.once("dialog", (dialog) => dialog.accept("다 샀어요"));
+    await page.getByTestId("request-done").click();
+    await page.getByTestId("request-pending-tag").waitFor({ timeout: 8000 });
+    ok((await page.getByTestId("request-pending-tag").innerText()).includes("완료 요청 중"), "요청하면 상태 옆에 '완료 요청 중'");
+    await page.getByRole("button", { name: "정보 수정" }).click();
+    const opts = await page.locator(".detail-actions ~ * select, form select").first().evaluate((sel) => [...sel.options].map((o) => [o.value, o.disabled]));
+    ok(opts.filter(([v]) => ["done", "on_hold", "dropped"].includes(v)).every(([, d]) => d) && opts.some(([v, d]) => v === "in_progress" && !d),
+      "[정보 수정]의 상태 칸 — 완료 · 보류 · 중단은 고를 수 없다", JSON.stringify(opts));
+    ok(await page.getByTestId("family-status-hint").isVisible(), "상태 칸 아래에 [상태 요청] 안내");
+    await shot(page, "05c-구성원-상태요청");
+    await page.getByRole("button", { name: "닫기" }).first().click(); }
   // 설치 열쇠로 가는 길
   await page.getByTestId("logout").click();
   await page.getByTestId("login-to-setup").click();

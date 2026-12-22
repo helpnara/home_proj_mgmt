@@ -20,6 +20,7 @@ import ProjectFacts, { createdText } from "./ProjectFacts";
 import TagLink from "./TagLink";
 import PopMenu from "./PopMenu";
 import { usePhone } from "../phone";
+import { canEditProject, isFamily, isMember } from "../me";
 
 import type { DetailView } from "./ProjectDetailState";
 
@@ -30,6 +31,17 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
   } = v;
 
   const phone = usePhone();
+  // 가정용 TODO 80 — 구성원(기업용 옛 팀원 포함)은 **맡은 일**의 완료 · 보류를 직접 정하지 않고 대표에게 요청한다
+  const canRequest = (isFamily() || isMember()) && canEditProject(project.id) && !["done", "dropped"].includes(project.status);
+  // 답을 기다리는 요청 — 진행일지의 (요청) · (상태) · (요청 답) 줄 가운데 가장 늦은 것이 요청이고, 상태가 아직 그대로면
+  const pendingRequest = (() => {
+    const lines = (v.entries ?? []).filter((entry) => /^\((요청|상태|요청 답)\)/.test(entry.title ?? ""));
+    lines.sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id - b.id);
+    const last = lines[lines.length - 1];
+    if (!last || !last.title.startsWith("(요청) ")) return null;
+    const kind = last.title.endsWith("완료 요청") ? "done" : last.title.endsWith("보류 요청") ? "on_hold" : "";
+    return kind && kind !== project.status ? { kind, label: kind === "done" ? "완료 요청" : "보류 요청", date: last.date } : null;
+  })();
   // 가정용 TODO 47 — 휴대폰의 요약 카드에 "왜 하나" 한두 줄(개요의 첫 글줄). 서식 그대로면(아직 작성 전) 세우지 않는다
   const excerpt = project.overview_blank ? "" : overviewExcerpt(project.body);
   const cloneStart = async () => {
@@ -62,6 +74,7 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             </h1>
             <div className="meta-line">
               <StatusBadge status={project.status} meta={meta} />
+              {pendingRequest && <span className="draft-tag request-pending-tag" data-testid="request-pending-tag" title={`${pendingRequest.date} — 대표 확인 기다림`}>{pendingRequest.label} 중</span>}
               {project.type && <TypeBadge type={project.type} meta={meta} />}
               {project.group && <span className="chip">{project.group}</span>}
               {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
@@ -138,21 +151,29 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           </div>
           <div className="detail-actions">
             <ExportMenu projectId={project.id} />
-            {/* 365 (D7) — 구성원은 상태를 바꾸지 못한다. 대신 대표에게 완료 · 보류를 요청한다(진행일지 한 줄 + 대표 홈) */}
-            {memberEdit && !["done", "dropped"].includes(project.status) && (
-              <>
+            <button data-write data-owner-only className="ghost" onClick={() => setEditingProject((value) => !value)}>
+              {editingProject ? "닫기" : "정보 수정"}
+            </button>
+            {/* 365 (D7) · 가정용 TODO 80 — 구성원은 맡은 일의 완료 · 보류를 대표에게 요청한다(진행일지 한 줄 + 대표 홈).
+                단추 둘을 늘어놓지 않고 [상태 요청] 하나 — 휴대폰에서도 머리 단추가 한 줄에 선다 */}
+            {canRequest && (
+              <PopMenu label="상태 요청" title="대표에게 완료 · 보류를 요청합니다" buttonClass={pendingRequest ? "ghost on" : "ghost"} testid="status-request">
+                {pendingRequest && (
+                  <p className="pop-head" data-testid="status-request-pending">{pendingRequest.label}을 남겼습니다 — 대표 확인 기다림</p>
+                )}
                 {(["done", "on_hold"] as const).filter((kind) => kind !== project.status).map((kind) => (
                   <button
                     key={kind}
-                    className="ghost"
+                    type="button"
+                    className="pop-item"
                     data-testid={`request-${kind}`}
                     onClick={async () => {
                       const label = kind === "done" ? "완료" : "보류";
-                      const note = window.prompt(`관리자에게 ${label}를 요청합니다. 요청 사유를 한 줄 적어 주세요(진행일지에 남습니다).`, "");
+                      const note = window.prompt(`대표에게 ${label}를 요청합니다. 요청 사유를 한 줄 적어 주세요(진행일지에 남습니다).`, "");
                       if (note === null) return;
                       try {
                         await api.memberRequest(project.id, kind, note);
-                        notifyInfo(`${label} 요청을 남겼습니다 — 관리자 홈에 보입니다.`);
+                        notifyInfo(`${label} 요청을 남겼습니다 — 대표 홈에 보입니다.`);
                         void load();
                       } catch (err) {
                         notifyError((err as Error).message);
@@ -162,11 +183,8 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
                     {kind === "done" ? "완료 요청" : "보류 요청"}
                   </button>
                 ))}
-              </>
+              </PopMenu>
             )}
-            <button data-write data-owner-only className="ghost" onClick={() => setEditingProject((value) => !value)}>
-              {editingProject ? "닫기" : "정보 수정"}
-            </button>
             {/* 끝난 일의 이어지는 일 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다.
                 누르면 **미리 채운 새 일 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173).
                 가정용 TODO 47 — 휴대폰은 덜 쓰는 둘(이 일로 새 일 · 삭제)을 [⋯] 에 넣어 단추 줄을 한 줄로 */}

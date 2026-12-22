@@ -25,6 +25,7 @@ import {
   today,
 } from "../inputRules";
 import { useNotifyError } from "../notify";
+import { isFamily, isMember } from "../me";
 
 /**
  * 같은 이름 일을 저장 **전에** 묻는다 (TODO 214 D11) — 새 일 · 제목 수정 · 승격 · [이 일로 새 일].
@@ -51,7 +52,11 @@ interface Props {
   onCancel: () => void;
 }
 
+// 가정용 TODO 80 — 구성원이 직접 고르지 않는 상태(서버 api/projects.py FAMILY_STATUS_BY_REQUEST 와 같다)
+const FAMILY_BY_REQUEST = ["done", "on_hold", "dropped"];
+
 export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCancel, onMetaChange = () => undefined }: Props) {
+  const familyStatusLocked = isFamily() || isMember();
   // 자동완성은 구성원 목록을 먼저 보여 주고, 구성원 목록에 없지만 이미 쓰이는 이름을 뒤에 붙인다.
   // 떠난 사람은 고르는 자리에서 뺀다 (TODO 122) — 새 일에 실수로 들어가는 것을 막는다.
   // 이미 그 사람이 담당인 일을 고칠 때는 값이 그대로 있으므로 사라지지 않는다.
@@ -354,11 +359,16 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
           상태
           <select value={form.status} onChange={(event) => update("status", event.target.value)}>
             {meta.statuses.map((status) => (
-              <option key={status.key} value={status.key}>
+              // 가정용 TODO 80 — 구성원은 완료 · 보류 · 중단을 직접 고르지 않는다(일 화면의 [상태 요청]으로 대표에게). 지금 상태는 그대로 보인다
+              <option key={status.key} value={status.key}
+                disabled={familyStatusLocked && FAMILY_BY_REQUEST.includes(status.key) && status.key !== initial?.status}>
                 {status.label}
               </option>
             ))}
           </select>
+          {familyStatusLocked && (
+            <span className="hint" data-testid="family-status-hint">완료 · 보류는 일 화면의 [상태 요청]으로 대표에게 부탁합니다.</span>
+          )}
         </label>
         {/* 349 — 상태 칸 바로 옆에(바꾼 그 자리에서 보이게, 나타날 때 잠깐 노랗게). 347 — 보류 · 중단의 사유(선택), 보류의 재검토일(선택) — 진행일지의 상태 줄에 함께 남고, 재검토일이 지나면 홈에 뜬다 */}
         {(form.status === "on_hold" || form.status === "dropped") && (

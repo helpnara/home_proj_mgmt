@@ -423,3 +423,24 @@ def test_memos_are_threaded_like_board_comments(home):
     body = mom.delete(f"/api/entries/{eid}/memo/0").json()["body"]
     assert "얼마였어?" not in body and "40만원쯤" not in body and "생각보다 싸네" not in body and "조식 포함이야?" in body
     assert body.startswith("예약함")
+
+
+def test_family_requests_done_or_hold_instead_of_setting_it(home):
+    """가정용 TODO 80 — 구성원은 맡은 일이라도 완료 · 보류 · 중단을 직접 정하지 않는다. [상태 요청]으로 대표에게."""
+    kid = home["kid"]
+    _login(kid, "아이", "kid-1234")
+    mine = kid.post("/api/projects", json={"title": "방 정리", "status": "planned"}).json()
+    assert kid.patch(f"/api/projects/{mine['id']}", json={"status": "in_progress"}).status_code == 200   # 시작은 직접
+    for status in ("done", "on_hold", "dropped"):
+        denied = kid.patch(f"/api/projects/{mine['id']}", json={"status": status})
+        assert denied.status_code == 403 and "상태 요청" in denied.json()["detail"], (status, denied.text)
+    # 다른 칸만 고친 저장(상태는 그대로)은 된다
+    assert kid.patch(f"/api/projects/{mine['id']}", json={"status": "in_progress", "title": "방 정리 — 책상"}).status_code == 200
+    made = kid.post(f"/api/projects/{mine['id']}/request", json={"kind": "done", "note": "다 치웠어요"})
+    assert made.status_code == 201, made.text
+    server = home["server"]
+    pending = server.get("/api/projects/requests/pending").json()["items"]
+    assert any(item["project_id"] == mine["id"] and item["kind"] == "done" and item["author"] == "아이" for item in pending)
+    # 대표는 직접 바꾼다 — 요청도 내려간다
+    assert server.patch(f"/api/projects/{mine['id']}", json={"status": "done"}).status_code == 200
+    assert not any(item["project_id"] == mine["id"] for item in server.get("/api/projects/requests/pending").json()["items"])
