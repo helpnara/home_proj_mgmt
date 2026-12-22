@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../api";
 import { usePhone } from "../phone";
 import { DETAIL_SECTION_EVENT } from "./ProjectDetailParts";
@@ -31,7 +31,7 @@ export default function ProjectDetail(props: Props) {
   const phone = usePhone();
   const [tab, setTab] = useState<DetailTab>("entries");
   // 다른 일로 가면 처음 탭으로 — 받은 주소가 가리키는 곳이 있으면 그리로
-  useEffect(() => {
+  useLayoutEffect(() => {
     const what = props.changed?.what ?? "";
     setTab(props.openReportId != null ? "reports"
       : props.openDraft === "overview" ? "overview"
@@ -40,11 +40,11 @@ export default function ProjectDetail(props: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
   // 화면 안에서 열리는 것을 따라간다 — 정리를 열면 [정리], 돌아보기 양식이 열리면 [담당], 개요를 고치면 [개요], 일지를 쓰면 [진행일지]
-  useEffect(() => { if (d.openReport !== null) setTab("reports"); }, [d.openReport]);
-  useEffect(() => { if (d.retroFor) setTab("people"); }, [d.retroFor]);
-  useEffect(() => { if (d.editingOverview) setTab("overview"); }, [d.editingOverview]);
-  useEffect(() => { if (d.creatingEntry || d.editingEntryId !== null) setTab("entries"); }, [d.creatingEntry, d.editingEntryId]);
-  useEffect(() => { if (props.openEntryId != null) setTab("entries"); }, [props.openEntryId]);
+  useLayoutEffect(() => { if (d.openReport !== null) setTab("reports"); }, [d.openReport]);
+  useLayoutEffect(() => { if (d.retroFor) setTab("people"); }, [d.retroFor]);
+  useLayoutEffect(() => { if (d.editingOverview) setTab("overview"); }, [d.editingOverview]);
+  useLayoutEffect(() => { if (d.creatingEntry || d.editingEntryId !== null) setTab("entries"); }, [d.creatingEntry, d.editingEntryId]);
+  useLayoutEffect(() => { if (props.openEntryId != null) setTab("entries"); }, [props.openEntryId]);
   useEffect(() => {
     const onSection = (event: Event) => {
       const next = TAB_OF[(event as CustomEvent<string>).detail];

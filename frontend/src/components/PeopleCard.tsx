@@ -274,6 +274,8 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
   // 대표 PC 에서는 대표 지정 · 대표 줄을 잠근다 — 서버가 403 으로 지키고, 화면은 미리 잠가 헛걸음을 막는다 (TODO 247)
   const admin = isAdmin();
   const [people, setPeople] = useState<Person[]>([]);
+  // 가정용 TODO 81 — 목록을 받기 전에는 "0명" 이라 하지 않는다(잠깐 0명으로 보였다가 진짜 수로 바뀌었다)
+  const [arrived, setArrived] = useState(false);
   const [unregistered, setUnregistered] = useState<{ name: string; used: number; records?: number }[]>([]);
   const [busy, setBusy] = useState(false);
   // 스무 명이 넘으면 스크롤보다 이름 한 글자가 빠르다 (TODO 121)
@@ -291,6 +293,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         // 275 — 줄마다 불러온 이름을 former 로 — 이름 칸을 고치면 [저장] 때 "기록도 함께 바꿀까요?"
         const rows = data.people.map((person) => ({ ...person, former: person.name }));
         setPeople(rows);
+        setArrived(true);
         setUnregistered(data.unregistered);
       })
       .catch((err: Error) => setError(err.message));
@@ -412,7 +415,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
     <div className="card people-card">
       <div className="card-head">
         <IconTitle icon={Users}>
-          가족 구성원 {people.length}명
+          가족 구성원{arrived && ` ${people.length}명`}
           {leftCount > 0 && <span className="muted"> · 떠난 사람 {leftCount}명</span>}
           {leavingCount > 0 && <span className="muted"> · 떠날 예정 {leavingCount}명</span>}
         </IconTitle>
@@ -447,7 +450,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       <div className="people-split">
       <div className="people-main people-panel">
         <div className="people-panel-head">
-          <b>구성원 목록 {people.length}명</b>
+          <b>구성원 목록{arrived && ` ${people.length}명`}</b>
           <span className="muted">[고치기]로 이름 · 역할 · 로그인 · 떠난 날을 바꿉니다</span>
           {people.length > 8 && (
         <label className="people-find">

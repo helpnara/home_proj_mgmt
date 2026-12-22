@@ -14,10 +14,13 @@ import IconTitle from "./IconTitle";
  */
 export default function HostedCard({ build }: { build: string }) {
   const [status, setStatus] = useState<BackupStatus | null>(null);
+  // 가정용 TODO 81 — 받기 전에는 "알 수 없음 · 내려받은 적이 없습니다" 라 하지 않는다(잠깐 보였다가 바뀌었다)
+  const [arrived, setArrived] = useState(false);
+  const waiting = "확인하는 중…";
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  const load = useCallback(() => { api.backupStatus().then(setStatus).catch(() => setStatus(null)); }, []);
+  const load = useCallback(() => { api.backupStatus().then(setStatus).catch(() => setStatus(null)).finally(() => setArrived(true)); }, []);
   useEffect(load, [load]);
 
   const runNow = async () => {
@@ -50,7 +53,7 @@ export default function HostedCard({ build }: { build: string }) {
         <dd data-testid="hosted-build">{build || "알 수 없음"}</dd>
         <dt>서버 안 자동 백업</dt>
         <dd>
-          하루 한 벌 · 가장 새 {status?.keep ?? 3}벌을 둡니다
+          {arrived ? <>하루 한 벌 · 가장 새 {status?.keep ?? 3}벌을 둡니다</> : waiting}
           {status?.last?.at && (
             <span className={status.last.ok ? "muted" : "warn-text"}>
               {" "}— 마지막 <span className="nowrap">{formatDateTime(status.last.at)}</span> {status.last.ok ? "성공" : `실패(${status.last.error ?? "원인 모름"})`}
@@ -60,14 +63,14 @@ export default function HostedCard({ build }: { build: string }) {
         </dd>
         <dt>서버 디스크</dt>
         <dd className={tight ? "warn-text" : ""} data-testid="hosted-disk">
-          {disk ? <>남은 자리 <b>{formatBytes(disk.free_bytes)}</b> / 전체 {formatBytes(disk.total_bytes)}</> : "알 수 없음"}
+          {disk ? <>남은 자리 <b>{formatBytes(disk.free_bytes)}</b> / 전체 {formatBytes(disk.total_bytes)}</> : arrived ? "알 수 없음" : waiting}
           {tight && " — 거의 찼습니다. 첨부가 많다면 서버 디스크를 늘려야 합니다."}
         </dd>
         <dt>서버 밖 백업</dt>
         <dd className={download?.due ? "warn-text" : ""} data-testid="hosted-download">
           {download?.downloaded_at
             ? <>마지막으로 내려받은 날 <b>{formatDate(download.downloaded_at)}</b>({download.days}일 전)</>
-            : "아직 내려받은 적이 없습니다"}
+            : arrived ? "아직 내려받은 적이 없습니다" : waiting}
           {download?.due && " — 지금 한 벌 받아 두세요."}
         </dd>
       </dl>

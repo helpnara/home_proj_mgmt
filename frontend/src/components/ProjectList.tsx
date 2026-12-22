@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SearchX, Sprout } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { api } from "../api";
@@ -199,7 +199,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
   // 339 — 찾기 칸은 치는 대로 바로 부르지 않고 멈춘 뒤에(주소 · 목록이 글자마다 바뀌지 않게)
   const [findText, setFindText] = useState(filters.find);
-  useEffect(() => setFindText(filters.find), [filters.find]);
+  useLayoutEffect(() => setFindText(filters.find), [filters.find]);
   useEffect(() => {
     if (findText === filters.find) return;
     const timer = window.setTimeout(() => setFilters((prev) => ({ ...prev, find: findText.trim() })), 300);
@@ -209,7 +209,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 353 — 여러 개 골라 한꺼번에(대표 · 관리자만 — 구성원 · 읽기는 줄 앞 칸이 없다). 거르기를 바꾸면 고른 것을 푼다
   const canBulk = isManager() && !isReadonly();
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  useEffect(() => setPicked(new Set()), [filters]);
+  useLayoutEffect(() => setPicked(new Set()), [filters]);
   // 338 — 정리 경과일순일 때 "마지막 정리" 칸
   const reportedSort = filters.sort === "reported";
   const setFilter = (key: string, value: string) =>
@@ -301,7 +301,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
 
       <div className="toolbar">
         <div className="filters">
-          <MineToggle on={!!filters.mine} count={mineCount} onToggle={() => setFilter("mine", filters.mine ? "" : "1")} />
+          <MineToggle on={!!filters.mine} count={projects === null ? null : mineCount} onToggle={() => setFilter("mine", filters.mine ? "" : "1")} />
           <input
             type="search"
             className="list-find"

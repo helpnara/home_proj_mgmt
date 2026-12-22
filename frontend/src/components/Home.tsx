@@ -385,6 +385,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const drafts = useDrafts();
   // 구성원이 고친 것 — 최근 7일 (TODO 233 ⑥). 대표만 본다(바깥에는 막혀 있다)
   const [teamEdits, setTeamEdits] = useState<EditItem[]>([]);
+  // 가정용 TODO 81 — 소식을 받기 전에는 "없습니다" 라 하지 않는다(잠깐 보였다가 소식으로 바뀌었다)
+  const [editsArrived, setEditsArrived] = useState(false);
   // 305 — 본 것 표시(이 브라우저에 기억). 가정용 TODO 32 — 미리보기 · 종류 칩 · 접기는 걷음(일을 열면 바뀐 곳이 표시된다)
   const [editSeen, setEditSeen] = useState<Set<string>>(() => loadSeen());
   const markSeen = (keys: string[]) => setEditSeen((now) => {
@@ -419,7 +421,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     // 자동 백업 띠는 관리자(서버 PC)만 (TODO 289) — 서버를 돌보는 일은 서버 PC 몫(247), 대표는 띠를 봐도 고칠 것이 없다
     if (canServerCare()) api.backupStatus().then(setBackup).catch(() => setBackup(null));   // 가정용 TODO 41 — 인터넷 서버에서는 대표에게
     // 가정용 TODO 37 — 자기 답을 고치거나 지운 것은 뒷정리라 소식에서 뺀다("그 밖 — 답 지우기" 로 보였다)
-    api.recentEdits().then((data) => setTeamEdits(data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기"))).catch(() => setTeamEdits([]));
+    api.recentEdits().then((data) => setTeamEdits(data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기"))).catch(() => setTeamEdits([])).finally(() => setEditsArrived(true));
   }, []);
   // 띠가 떠 있으면 1분 뒤 한 번 더 — 서버를 켜자마자 연 홈은 첫 자동 백업(켠 뒤 20초)이 끝나기 전 상태를 보고 있을 수 있다 (TODO 289)
   const backupWarn = backupWarning(backup);
@@ -1069,7 +1071,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         우리 가족 소식
         <span className="hint"> · 가족이 올린 것과 함께 살펴볼 것</span>
       </IconTitle>
-      {!scheduleSide && !reportSide && (
+      {!scheduleSide && !reportSide && editsArrived && (
         <p className="muted home-week-empty" data-testid="home-week-empty">새 소식도, 따로 살펴볼 것도 없습니다 — 평온한 한 주입니다.</p>
       )}
 
@@ -1088,10 +1090,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       </IconTitle>
       {scheduleSide
         ? <div className="home-week-cols">{familyCol(false)}</div>
+        : !editsArrived ? <p className="muted loading-line" role="status">불러오는 중…</p>
         : <p className="muted home-week-empty" data-testid="family-empty">최근 7일 동안 다른 가족이 올리거나 고친 것이 없습니다.</p>}
     </div>
   );
-  const checkCard = () => reportSide && (
+  // 가정용 TODO 81 — 내 차례가 오면 겹치는 줄을 빼므로, 내 차례를 받은 뒤에 세운다(줄이 보였다 사라지지 않게). 못 받았으면 그대로 세운다
+  const checkCard = () => reportSide && (mine !== null || mineError !== null || !showMine) && (
     <div className="card home-week home-check" data-testid="check-card">
       <IconTitle icon={CalendarClock}>
         살펴볼 것

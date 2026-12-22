@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, useNotifyError } from "../notify";
@@ -125,7 +125,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   bodyRef.current = body;
   const forceSync = useRef(false);
   const shownId = useRef(report.id);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const switched = shownId.current !== report.id;
     shownId.current = report.id;
     if (switched || forceSync.current || !dirtyRef.current) {
@@ -182,9 +182,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report.id]);
-  useEffect(() => setAudience(report.audience ?? ""), [report.id, report.audience]);
-  useEffect(() => setReportDate(report.report_date), [report.id, report.report_date]);
-  useEffect(() => {
+  useLayoutEffect(() => setAudience(report.audience ?? ""), [report.id, report.audience]);
+  useLayoutEffect(() => setReportDate(report.report_date), [report.id, report.report_date]);
+  useLayoutEffect(() => {
     setFeedback(report.feedback ?? "");
     setFeedbackDirty(false);
   }, [report.id, report.feedback]);

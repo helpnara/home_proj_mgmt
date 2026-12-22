@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { attempt } from "../notify";
 
 export type LikePerson = { name: string; at?: string };
@@ -33,7 +33,7 @@ export default function LikeButton({ people, me, onToggle, testid, what }: {
     document.addEventListener("pointerdown", close, true);
     return () => document.removeEventListener("pointerdown", close, true);
   }, [open]);
-  useEffect(() => { if (names.length === 0) setOpen(false); }, [names.length]);
+  useLayoutEffect(() => { if (names.length === 0) setOpen(false); }, [names.length]);
   const shown = (open || hover) && names.length > 0;
   return (
     // 가정용 TODO 74 — 팀즈 채팅의 반응처럼 틀 없이 "👍 2". 내가 눌렀으면 옅은 바탕, 아무도 안 눌렀으면 흐린 👍 만

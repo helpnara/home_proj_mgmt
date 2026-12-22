@@ -2,7 +2,7 @@ import ReportPeek from "./ReportPeek";
 import EmptyState from "./EmptyState";
 import TitleIcon from "./TitleIcon";
 import { Search, SearchX, History } from "lucide-react";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { Meta, ReportHistoryItem } from "../types";
 import { backTarget, projectLink, useAddressBar } from "../nav";
@@ -78,7 +78,7 @@ export default function ReportHistory({ meta, query }: Props) {
   // 453 — 조건을 모두 지우면 앞 조건의 칠도 버린다(다음에 다른 말을 칠 때 엉뚱한 칸이 잠깐 붉지 않게)
   useEffect(() => { if (!byServer) setMatchIds(null); }, [byServer]);
   // 조건이 바뀌면 다시 처음 200건부터
-  useEffect(() => setLimit(HISTORY_PAGE), [audience, from, to, q, state, feedback]);
+  useLayoutEffect(() => setLimit(HISTORY_PAGE), [audience, from, to, q, state, feedback]);
 
   // 454 — [내 일만 n] 의 n: 끈 상태에서도 지금 조건에서 내 보고가 몇 건인지(가벼운 물음 하나)
   useEffect(() => {
@@ -194,7 +194,7 @@ export default function ReportHistory({ meta, query }: Props) {
             />
             {periodProblem && <span className="field-error history-period-error">{periodProblem}</span>}
           </label>
-          <MineToggle on={!!mineOnly} count={mineTotal ?? 0} onToggle={() => setMineOnly(mineOnly ? "" : "1")} />
+          <MineToggle on={!!mineOnly} count={mineTotal ?? null} onToggle={() => setMineOnly(mineOnly ? "" : "1")} />
           {/* 342 — 자주 거는 기간 */}
           <div className="history-quick" role="group" aria-label="빠른 기간">
             {quickRanges().map((range) => (

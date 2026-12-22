@@ -193,7 +193,7 @@ export default function Roadmap({ meta, query }: Props) {
 
       <div className="toolbar roadmap-toolbar">
         <div className="filters">
-          <MineToggle on={!!mine} count={mineCount} onToggle={() => setMine(mine ? "" : "1")} />
+          <MineToggle on={!!mine} count={data ? mineCount : null} onToggle={() => setMine(mine ? "" : "1")} />
           <select value={state} onChange={(event) => setState(event.target.value)} aria-label="줄기 상태">
             <option value="">진행 · 예정 줄기</option>
             <option value="all">전체 줄기</option>

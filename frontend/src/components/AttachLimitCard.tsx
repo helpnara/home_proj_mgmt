@@ -56,7 +56,7 @@ export default function AttachLimitCard() {
           최대 크기(MB)
           <input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.trim())} aria-invalid={problem ? true : undefined} style={{ width: 120 }} />
         </label>
-        <p className="hint effect-hint">{number >= 1024 ? `= ${(number / 1024).toFixed(number % 1024 ? 1 : 0)}GB` : ""} · 기본 2048MB(2GB)</p>
+        <p className="hint effect-hint">{saved === "" ? "\u00a0" /* 받기 전에는 자리만 — 가정용 TODO 81 */ : `${number >= 1024 ? `= ${(number / 1024).toFixed(number % 1024 ? 1 : 0)}GB · ` : ""}기본 2048MB(2GB)`}</p>
       </div>
       {problem && <p className="field-error">{problem}</p>}
       {notice && <p className="hint notice">{notice}</p>}

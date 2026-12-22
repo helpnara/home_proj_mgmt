@@ -217,7 +217,7 @@ export default function ReportCandidates({ meta, query }: Props) {
 
       <div className="toolbar">
         <div className="filters">
-          <MineToggle on={mineOnly} count={mineCount} onToggle={() => setMineOnly((on) => !on)} />
+          <MineToggle on={mineOnly} count={loaded === null ? null : mineCount} onToggle={() => setMineOnly((on) => !on)} />
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="">상태 전체</option>
             {meta.statuses.map((item) => (

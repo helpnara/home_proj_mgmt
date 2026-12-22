@@ -65,7 +65,7 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
         ))}
       </div>
       <ul className="dict-list class-values-list" aria-label={`${info?.label ?? ""} 값`}>
-        {rows.length === 0 && <li className="muted dict-empty">값이 없습니다.</li>}
+        {usage !== null && rows.length === 0 && <li className="muted dict-empty">값이 없습니다.</li>}
         {rows.map((row) => (
           <li key={row.value} className="dict-item" data-class-value={row.value}>
             <div className="dict-line static">

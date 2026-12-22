@@ -20,6 +20,7 @@ import IconTitle from "./IconTitle";
  */
 export default function ErrorLogCard() {
   const [items, setItems] = useState<ErrorEntry[]>([]);
+  const [arrived, setArrived] = useState(false);   // 가정용 TODO 81 — 받기 전에는 "(0) · 기록된 오류가 없습니다" 라 하지 않는다
   const [keepMonths, setKeepMonths] = useState(3);
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
@@ -35,6 +36,7 @@ export default function ErrorLogCard() {
       .then((raw) => {
         const data = raw as ErrorListing;
         setItems(Array.isArray(data.items) ? data.items : []);
+        setArrived(true);
         setKeepMonths(data.keep_months);
         const list = Array.isArray(data.inputs) ? data.inputs : [];
         setInputs(list);
@@ -70,7 +72,7 @@ export default function ErrorLogCard() {
   return (
     <div className="card wide">
       <div className="card-head">
-        <IconTitle icon={TriangleAlert}>최근 오류 ({items.length})</IconTitle>
+        <IconTitle icon={TriangleAlert}>최근 오류{arrived && ` (${items.length})`}</IconTitle>
         <div className="form-actions" style={{ margin: 0 }}>
           <button data-write className="ghost small" onClick={load}>
             다시 읽기
@@ -103,7 +105,7 @@ export default function ErrorLogCard() {
 
       {notice && <p className="hint notice">{notice}</p>}
 
-      {items.length === 0 ? (
+      {!arrived ? null : items.length === 0 ? (
         <p className="hint">기록된 오류가 없습니다.</p>
       ) : (
         <ol className="error-list">

@@ -16,13 +16,14 @@ import { useNotifyError } from "../notify";
  */
 export default function TrashCard() {
   const [items, setItems] = useState<TrashItem[]>([]);
+  const [arrived, setArrived] = useState(false);   // 가정용 TODO 81 — 받기 전에는 "0건 · 비어 있습니다" 라 하지 않는다
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
 
   const load = useCallback(() => {
-    api.trash().then(setItems).catch((err: Error) => setError(err.message));
+    api.trash().then((list) => { setItems(list); setArrived(true); }).catch((err: Error) => setError(err.message));
   }, []);
 
   useEffect(load, [load]);
@@ -52,7 +53,7 @@ export default function TrashCard() {
   return (
     <div className="card">
       <div className="card-head">
-        <IconTitle icon={Trash2}>삭제 보관함 {items.length}건</IconTitle>
+        <IconTitle icon={Trash2}>삭제 보관함{arrived && ` ${items.length}건`}</IconTitle>
         {items.length > 0 && (
           <button className="ghost" onClick={() => setOpen((value) => !value)}>
             {open ? "접기" : "펼치기"}
@@ -63,7 +64,7 @@ export default function TrashCard() {
         지운 일·진행일지·정리·첨부는 삭제되지 않고 여기에 남습니다. 되돌리면 원래 자리로 돌아갑니다.
       </CardIntro>
       {notice && <p className="hint notice">{notice}</p>}
-      {items.length === 0 && <p className="hint">보관함이 비어 있습니다.</p>}
+      {arrived && items.length === 0 && <p className="hint">보관함이 비어 있습니다.</p>}
 
       {open && items.length > 0 && (
         <ul className="trash-list">

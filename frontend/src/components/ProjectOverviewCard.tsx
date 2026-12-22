@@ -27,7 +27,7 @@ import type { DetailView } from "./ProjectDetailState";
 /** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectOverviewCard({ v }: { v: DetailView }) {
   const {
-    meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
+    meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, openingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
   } = v;
 
   return (
@@ -107,7 +107,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
                 void editGate.tryEdit(overviewKey, () => void startOverviewEdit());
               }}
             >
-              {editingOverview ? "취소" : "수정"}
+              {editingOverview || openingOverview ? "취소" : "수정"}
             </button>
           </div>
         </div>
@@ -205,6 +205,8 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
               </button>
             </div>
           </>
+        ) : openingOverview ? (
+          <p className="hint" role="status">작성 중이던 개요를 여는 중…</p>
         ) : (
           <>
             {/* 305 — 구성원이 고친 개요의 바뀐 줄 */}

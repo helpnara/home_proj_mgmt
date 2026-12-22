@@ -1,5 +1,5 @@
 import { formatDate } from "../util";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import { api } from "../api";
 import { projectLink } from "../nav";
@@ -32,7 +32,7 @@ export default function SearchPreview({ term, active, onClose, keys }: {
   const [items, setItems] = useState<Item[] | null>(null);
   const [total, setTotal] = useState(0);
   const [pick, setPick] = useState(-1);
-  useEffect(() => setPick(-1), [items]);
+  useLayoutEffect(() => setPick(-1), [items]);
   // 460 — ↑↓ 로 고른 줄이 늘 보이게 목록을 따라 굴린다(높이 360 안에서 넘치는 줄 · 맨 끝 "전체 결과 보기"가 안 보인 채 골라졌다)
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
