@@ -444,3 +444,17 @@ def test_family_requests_done_or_hold_instead_of_setting_it(home):
     # 대표는 직접 바꾼다 — 요청도 내려간다
     assert server.patch(f"/api/projects/{mine['id']}", json={"status": "done"}).status_code == 200
     assert not any(item["project_id"] == mine["id"] for item in server.get("/api/projects/requests/pending").json()["items"])
+
+
+def test_82_family_can_start_or_postpone_own_planned_work(home):
+    """가정용 TODO 82 (기업용 513) — 시작일이 지난 예정 일: 담당 구성원도 홈에서 [진행 중으로] · [시작일 미루기] 를 직접 한다. 남의 일은 못 한다."""
+    kid, server = home["kid"], home["server"]
+    _login(kid, "아이", "kid-1234")
+    mine = kid.post("/api/projects", json={"title": "화분 갈이", "status": "planned", "start_date": "2026-01-05"}).json()
+    other = server.post("/api/projects", json={"title": "보험 갱신", "status": "planned", "start_date": "2026-01-06"}).json()
+    items = {item["id"] for item in kid.get("/api/home").json()["this_week"]["start_due"]["items"]}
+    assert {mine["id"], other["id"]} <= items
+    assert kid.patch(f"/api/projects/{mine['id']}", json={"start_date": "2099-01-05"}).status_code == 200
+    assert mine["id"] not in {item["id"] for item in kid.get("/api/home").json()["this_week"]["start_due"]["items"]}
+    assert kid.patch(f"/api/projects/{mine['id']}", json={"status": "in_progress"}).status_code == 200
+    assert kid.patch(f"/api/projects/{other['id']}", json={"status": "in_progress"}).status_code == 403

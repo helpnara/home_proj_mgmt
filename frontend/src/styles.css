@@ -299,7 +299,7 @@ a.tag.tag-link:hover, a.tag.tag-link:focus-visible { box-shadow: inset 0 0 0 1px
 .form-row { display: flex; gap: var(--sp-6); margin-top: var(--sp-5); }
 .form-row label { flex: 1; }
 .form-row label.grow { flex: 2; }
-/* 464 — 단추 옆 글자(파일명 · 글자 수 · 안내)도 단추와 같은 세로 가운데. 전에는 글자 칸이 단추 높이로 늘어나 글자가 위에 붙었다 */
+/* 464 — 단추 옆 글자(파일 이름 · 글자 수 · 안내)도 단추와 같은 세로 가운데. 전에는 글자 칸이 단추 높이로 늘어나 글자가 위에 붙었다 */
 .form-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-4); margin-top: var(--sp-7); }
 .form-error { color: var(--danger); }
 .project-form { margin-top: var(--sp-4); }
@@ -1668,9 +1668,10 @@ button.draft-waiting:hover { background: var(--warning-100); color: var(--warn);
 /* 과제 상세의 줄기는 아래 "단계 흐름"(TODO 176)이 그린다 — 한 줄 띠는 한 단계에 과제가 여럿이면 꺾였다 */
 /* 선행 과제 고르기 — 칩으로 여럿 (TODO 172) */
 .predecessor-field { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); grid-column: 1 / -1; }
-/* 가정용 TODO 82 (기업용 535) — 넣은 일이 있으면 한 줄을 통째로: 이름이 길어 옆의 그룹 · 담당자 칸이 눌렸다 */
-.form-row:has(> .predecessor-field .predecessor-chip) { flex-wrap: wrap; }
-.form-row > .predecessor-field:has(.predecessor-chip) { flex: 1 1 100%; order: 1; }
+/* 가정용 TODO 82 (기업용 535) — 한 줄을 통째로: 이름이 길어 옆의 그룹 · 담당자 칸이 눌렸다(아이패드 세로에서 56px).
+   넣었을 때만 옮기면 칸이 자리를 바꾸므로 처음부터 */
+.form-row:has(> .predecessor-field) { flex-wrap: wrap; }
+.form-row > .predecessor-field { flex: 1 1 100%; order: 1; }
 .predecessor-chips { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
 .predecessor-chips input { flex: 1 1 200px; min-width: 180px; }
 .predecessor-chip { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); }

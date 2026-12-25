@@ -73,7 +73,7 @@ def localize_body(body: str, own_dir: Path, doc_dir: str, *, apply: bool) -> tup
     """본문의 다른 일 첨부 링크를 이 일의 파일로 — 복사하고 상대 링크로 바꾼다.
 
     돌려주는 것: (새 본문, {"copied": n, "from_trash": n, "missing": [적힌 링크…]}). apply=False 면 세기만(파일 · 본문 그대로).
-    일 폴더 밖(`..`)을 가리키거나 자기 일를 가리키는 링크는 복사 없이 상대 링크로만 바꾼다.
+    일 폴더 밖(`..`)을 가리키거나 자기 일을 가리키는 링크는 복사 없이 상대 링크로만 바꾼다.
     """
     import posixpath
 

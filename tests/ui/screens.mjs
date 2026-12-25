@@ -3330,8 +3330,8 @@ async function main() {
     await page.bringToFront();
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await page.waitForTimeout(800);
-    expect((await page.locator(".draft-waiting").allInnerTexts()).includes("작성 중이던 기록 있음"), "창 A 의 표시");
-    // 홈의 "작성 중이던 글" 을 누르면 그 편집기가 열리고 글이 돌아온다
+    expect((await page.locator(".draft-waiting").allInnerTexts()).includes("저장 안 한 글 있음"), "창 A 의 표시");
+    // 홈의 "저장 안 한 글" 을 누르면 그 편집기가 열리고 글이 돌아온다
     await go("#/");
     const row = page.locator(".home-unsaved li", { hasText: "한글 코드 일" });
     equal(await row.count(), 1, "홈 목록");
@@ -3347,7 +3347,7 @@ async function main() {
     await fetch(`${BASE}/api/projects/${encodeURIComponent(made.id)}/archive`, { method: "POST" });
   });
 
-  await check("기존 기록을 고치다 만 것도 카드에 '작성 중' 이 선다 (170)", async () => {
+  await check("기존 기록을 고치다 만 것도 카드에 '저장 안 한 글 있음' 이 선다 (170 · 가정용 TODO 82)", async () => {
     await go(`#/projects/${seeded.projectA}`);
     const entry = page.locator("li.entry").first();
     await entry.getByRole("button", { name: "수정" }).click();
@@ -3357,7 +3357,8 @@ async function main() {
     const other = await browser.newPage();
     await other.goto(`${BASE}/#/projects/${seeded.projectA}`);
     await other.waitForTimeout(1200);
-    expect((await other.locator("li.entry .draft-waiting").allInnerTexts()).includes("작성 중"), "다른 창의 카드 표시");
+    expect((await other.locator("li.entry .draft-waiting").allInnerTexts()).includes("저장 안 한 글 있음"), "다른 창의 카드 표시");
+    equal(await other.locator("li.entry .draft-waiting").first().evaluate((el) => getComputedStyle(el).opacity), "1", "마우스를 올리지 않아도 보인다");
     await other.close({ runBeforeUnload: false });
     nextDialog((dialog) => dialog.accept());
     await page.locator(".entry-editor").getByRole("button", { name: "닫기" }).first().click();
@@ -6929,6 +6930,225 @@ async function main() {
       await fetch(`${BASE}/api/projects/${made.id}/archive`, { method: "POST" });
     }
   });
+
+  console.log("\n[기업용에서 가져온 것 — 가정용 TODO 82]");
+
+  await check("코드의 모든 저장 단추에 '고친 것이 있을 때만' 조건이 있다 (가정용 TODO 82 · 기업용 525)", async () => {
+    // 고치는 칸이 없거나(파일로 저장) 새로 만드는 것 — 누를 때마다 할 일이 있다
+    const ALWAYS = ["저장하기", "저장하고 확정", "파일 저장", "구조화로", "검토기록으로 저장", "계획 저장"];
+    const folder = join(REPO, "frontend/src/components");
+    const bad = [];
+    let count = 0;
+    for (const name of (await readdir(folder)).filter((item) => item.endsWith(".tsx"))) {
+      const text = await readFile(join(folder, name), "utf8");
+      for (const found of text.matchAll(/<button\b/g)) {
+        const whole = text.slice(found.index, text.indexOf("</button>", found.index));
+        let depth = 0, end = 0;
+        for (; end < whole.length; end++) {
+          if (whole[end] === "{") depth++;
+          else if (whole[end] === "}") depth--;
+          else if (whole[end] === ">" && depth === 0 && whole[end - 1] !== "=") break;
+        }
+        const head = whole.slice(0, end), label = whole.slice(end + 1).replace(/title="[^"]*"/g, "");
+        if (!label.includes("저장") || ALWAYS.some((word) => label.includes(word))) continue;
+        count++;
+        const rule = (head.match(/disabled=\{((?:[^{}]|\{[^{}]*\})*)\}/) ?? [])[1] ?? "";
+        if (/save-to|tab"/.test(head)) continue;
+        if (!/dirty|edited|unsaved|canSave|changed|same|saved|configured|report\.audience/i.test(rule)) bad.push(`${name}:${text.slice(0, found.index).split("\n").length} disabled={${rule}}`);
+      }
+    }
+    expect(count > 18, `찾은 저장 단추 ${count}개`);
+    equal(bad.length, 0, `고친 것과 상관없이 켜지는 저장 단추: ${bad.join(" | ")}`);
+  });
+
+  await check("설정: 열면 [저장] 이 모두 꺼져 있고, 고치면 켜지고, 되돌리면 꺼지고, 저장하면 꺼진다 (가정용 TODO 82 · 기업용 525)", async () => {
+    for (const tab of ["", "class", "report", "forms", "backup", "link"]) {
+      await go(`#/settings${tab ? `?tab=${tab}` : ""}`);
+      await page.waitForTimeout(900);
+      const on = await page.locator("main button").evaluateAll((all) => all.filter((b) => /^(명부 )?저장$/.test(b.textContent.trim()) && !b.disabled && b.offsetParent)
+        .map((b) => b.closest(".card")?.querySelector("h2, h3")?.textContent ?? "?"));
+      equal(on.length, 0, `${tab || "기본"} 탭 — 고치지 않았는데 켜진 저장: ${on.join(", ")}`);
+    }
+    await go("#/settings?tab=forms");
+    const card = page.locator(".ai-prompt-card");
+    await card.waitFor({ timeout: 8000 });
+    await page.waitForTimeout(500);
+    const box = card.locator("textarea").nth(1), save = card.getByRole("button", { name: "저장", exact: true });
+    const before = await box.inputValue();
+    await box.fill(`${before}525`);
+    expect(await save.isEnabled(), "고치면 켜짐");
+    await box.fill(before);
+    expect(await save.isDisabled(), "되돌리면 꺼짐");
+    equal(await save.getAttribute("title"), "바뀐 내용이 없습니다", "꺼진 이유");
+    await box.fill(`${before}525`);
+    await save.click();
+    await card.locator(".notice").waitFor({ timeout: 8000 });
+    expect(await save.isDisabled(), "저장이 끝나면 꺼짐");
+    await box.fill(before);
+    await save.click();
+    await page.waitForFunction(() => [...document.querySelectorAll(".ai-prompt-card .form-actions button")].at(-1)?.disabled, null, { timeout: 8000 });
+  });
+
+  await check("일: 진행일지 · 개요 · 일 정보의 [저장] 은 고친 것이 있을 때만 (가정용 TODO 82 · 기업용 525)", async () => {
+    const made = await api.post("/api/projects", { title: "525 저장 단추", status: "in_progress", start_date: "2026-03-02", body: "## 배경\n\n글" });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "525 일지", body: "처음 글" });
+    try {
+      await go(`#/projects/${made.id}`);
+      // 새 기록 — 서식만 있는 채로는 꺼져 있고, 제목을 적으면 켜진다
+      await page.getByRole("button", { name: "기록 추가" }).first().click();
+      const editor = page.locator(".entry-editor");
+      await editor.waitFor({ timeout: 8000 });
+      const save = editor.getByRole("button", { name: "저장", exact: true });
+      expect(await save.isDisabled(), "새 기록 — 아직 쓴 것 없음");
+      await editor.locator("input[placeholder='예: 철물점에서 견적 받음']").fill("525 새 기록");
+      expect(await save.isEnabled(), "제목을 적으면 켜짐");
+      await editor.locator("input[placeholder='예: 철물점에서 견적 받음']").fill("");
+      expect(await save.isDisabled(), "지우면 다시 꺼짐");
+      await editor.getByRole("button", { name: "닫기", exact: true }).click();
+      await editor.waitFor({ state: "detached", timeout: 8000 });
+      // 정보 수정
+      await page.getByRole("button", { name: "정보 수정" }).first().click();
+      const form = page.locator("form", { has: page.getByRole("button", { name: "저장", exact: true }) }).first();
+      await form.waitFor({ timeout: 8000 });
+      const submit = form.getByRole("button", { name: "저장", exact: true });
+      expect(await submit.isDisabled(), "일 정보 — 고치기 전");
+      const title = form.locator("input").filter({ visible: true }).first();
+      const old = await title.inputValue();
+      await title.fill(`${old} 고침`);
+      expect(await submit.isEnabled(), "일 정보 — 고친 뒤");
+      await title.fill(old);
+      expect(await submit.isDisabled(), "일 정보 — 되돌린 뒤");
+      equal((await api.get(`/api/projects/${made.id}/entries`)).filter((one) => one.title.startsWith("525")).length, 1, `새로 생긴 일지 없음(${entry.id})`);
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
+  await check("앞선 일 고르는 목록: 번호 옆에 일 이름, 이름으로 찾고 고르면 칩에도 이름 · 옆 칸이 눌리지 않는다 (가정용 TODO 82 · 기업용 535)", async () => {
+    const one = await api.post("/api/projects", { title: "특수강 535 데이터 수집" });
+    const two = await api.post("/api/projects", { title: "소형 535 편성" });
+    const now = await api.post("/api/projects", { title: "이름 보기 535" });
+    try {
+      await go(`#/projects/${now.id}?edit=1`);
+      const input = page.locator('input[aria-label="앞선 일 번호"]');
+      // 이 창이 받아 둔 목록보다 나중에 다른 곳에서 만든 일도 새로고침 없이
+      await page.locator(`#predecessor-options option[value="${two.id}"]`).waitFor({ state: "attached", timeout: 8000 });
+      await input.click();
+      const list = page.locator(".combo-list li");
+      await list.first().waitFor({ timeout: 8000 });
+      equal((await list.filter({ hasText: one.id }).innerText()).replace(/\s+/g, " ").trim(), `${one.id} 특수강 535 데이터 수집`, "번호와 일 이름");
+      equal(await list.filter({ hasNot: page.locator(".combo-name") }).count(), 0, "모든 줄에 이름");
+      await page.keyboard.type("특수강 535");
+      equal(await list.count(), 1, "이름으로 거름");
+      await list.first().click();
+      equal((await page.locator(".predecessor-chip").innerText()).replace(/\s+/g, " ").trim().startsWith(`${one.id} 특수강 535 데이터 수집`), true, "칩에도 이름");
+      // 이름만 치고 Enter — 맞는 것이 하나면 그 일
+      await input.fill("소형 535");
+      await input.press("Enter");
+      equal(await page.locator(".predecessor-chip").count(), 2, "Enter 로 하나뿐인 일");
+      expect((await page.locator(".predecessor-chip").last().innerText()).includes(two.id), "맞는 번호");
+      equal(await page.locator(".predecessor-chip.invalid").count(), 0, "틀린 번호 없음");
+      const wide = await page.locator('input[list="owner-options"], input[data-combo-list="owner-options"]').first().evaluate((el) => el.getBoundingClientRect().width);
+      expect(wide > 200, `담당자 칸 폭 ${wide}`);
+    } finally {
+      for (const item of [now, two, one]) await api.delete(`/api/projects/${item.id}`).catch(() => {});
+      await go("#/");
+    }
+  });
+
+  await check("시작일이 지난 예정 일: 홈에 알림, 골라서 [진행 중으로](진행일지에 상태 줄) · [시작일 미루기] (가정용 TODO 82 · 기업용 513)", async () => {
+    const a = await api.post("/api/projects", { title: "시작일 시험 — 시작일 지난 예정 가", status: "planned", start_date: "2026-10-05", owners: ["김서연"] });
+    const b = await api.post("/api/projects", { title: "시작일 시험 — 시작일 지난 예정 나", status: "planned", start_date: "2026-10-12" });
+    await go("#/");
+    const box = page.locator("[data-testid=home-start-due]");
+    await box.waitFor({ timeout: 8000 });
+    const text = await box.innerText();
+    expect(text.includes("시작일 시험 — 시작일 지난 예정 가") && text.includes("15일 지남") && text.includes("김서연"), `상자: ${text.slice(0, 200)}`);
+    equal((await api.get(`/api/projects/${a.id}`)).status, "planned", "저절로 바뀌지 않는다");
+    await box.locator("li", { hasText: "시작일 시험 — 시작일 지난 예정 가" }).locator("input[type=checkbox]").check();
+    await box.locator("[data-testid=start-due-go]").click();
+    await page.waitForFunction(() => !document.querySelector("[data-testid=home-start-due]")?.innerText.includes("시작일 시험 — 시작일 지난 예정 가"), null, { timeout: 8000 });
+    equal((await api.get(`/api/projects/${a.id}`)).status, "in_progress", "진행 중으로");
+    const rows = await api.get(`/api/projects/${a.id}/entries`);
+    expect((rows.items ?? rows).some((e) => e.title.startsWith("(상태) 예정 →")), "진행일지에 상태 줄");
+    // [시작일 미루기]
+    const line = box.locator("li", { hasText: "시작일 시험 — 시작일 지난 예정 나" });
+    await line.locator("[data-testid=start-due-move]").click();
+    await line.locator("[data-testid=start-due-date]").fill("2026-11-09");
+    await line.locator("[data-testid=start-due-save]").click();
+    await page.waitForFunction(() => !(document.querySelector("[data-testid=home-start-due]")?.innerText ?? "").includes("시작일 시험 — 시작일 지난 예정 나"), null, { timeout: 8000 });
+    equal((await api.get(`/api/projects/${b.id}`)).start_date, "2026-11-09", "시작일을 미룸");
+    equal((await api.get(`/api/projects/${b.id}`)).status, "planned", "상태는 그대로 예정");
+  });
+
+  await check("개요의 '저장 안 한 글 있음': 제목과 떨어져 있고, 누르면 그 글이 열린다 · 저장된 내용과 같으면 뜨지 않는다 (가정용 TODO 82 · 기업용 533)", async () => {
+    const made = await api.post("/api/projects", { title: "533 개요" });
+    const key = encodeURIComponent(`overview:${made.id}`);
+    const badge = page.locator("h2 .draft-waiting");
+    const area = page.locator(".detail-left textarea, .card textarea").first();
+    try {
+      await api.patch(`/api/projects/${made.id}`, { body: "## 배경\n\n저장한 글" });
+      await api.put(`/api/drafts/${key}`, { content: "## 배경\n\n저장한 글\n" });
+      await go(`#/projects/${made.id}`);
+      equal(await badge.count(), 0, "저장된 내용과 같으면 표시 없음");
+      await api.put(`/api/drafts/${key}`, { content: "## 배경\n\n고치다 만 글" });
+      await page.reload();
+      await badge.waitFor({ timeout: 8000 });
+      equal(await badge.innerText(), "저장 안 한 글 있음", "표시 글");
+      const gap = await badge.evaluate((el) => { const range = document.createRange(); const text = [...el.parentElement.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).at(-1); range.selectNodeContents(text); return el.getBoundingClientRect().left - range.getBoundingClientRect().right; });
+      expect(gap >= 8, `제목과의 간격 ${gap}`);
+      await badge.click();
+      await page.locator(".restored").waitFor({ timeout: 8000 });
+      equal(await area.inputValue(), "## 배경\n\n고치다 만 글", "되살린 글");
+      // 치고 곧바로 저장 — 남기기가 늦게 닿아도 표시가 남지 않는다
+      await page.route("**/api/drafts/**", async (route) => { if (route.request().method() === "PUT") await new Promise((done) => setTimeout(done, 900)); await route.continue(); });
+      await area.fill("## 배경\n\n다 고친 글");
+      await page.waitForTimeout(800);
+      await page.keyboard.press("Control+s");
+      await area.waitFor({ state: "detached", timeout: 8000 });
+      await page.waitForTimeout(1500);
+      equal((await api.get(`/api/drafts/${key}`)).content, null, "저장 뒤 남은 글 없음");
+      equal(await badge.count(), 0, "저장 뒤 표시 없음");
+    } finally {
+      await page.unroute("**/api/drafts/**").catch(() => {});
+      await api.delete(`/api/drafts/${key}`).catch(() => {});
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
+  await check("PC 폭에서도 [미리보기 접기] 가 눌린다 — 서식 띠가 덮지 않는다 (가정용 TODO 82 · 기업용 493)", async () => {
+    const made = await api.post("/api/projects", { title: "미리보기 단추 시험" });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.locator(".overview-actions").getByRole("button", { name: /수정|쓰기/ }).first().click();
+      const toggle = page.getByRole("button", { name: /미리보기 (접기|펼치기)/ }).first();
+      await toggle.waitFor({ timeout: 8000 });
+      const before = (await toggle.innerText()).trim();
+      await toggle.click({ timeout: 3000 });
+      expect((await toggle.innerText()).trim() !== before, `눌러도 그대로: ${before}`);
+      await toggle.click({ timeout: 3000 });
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+      await go("#/");
+    }
+  });
+
+  await check("아이패드 세로에서 [칸 고르기] 목록이 화면 밖으로 나가지 않는다 (가정용 TODO 82 · 기업용 506)", async () => {
+    const size = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await go("#/projects");
+      await page.getByTestId("cols-toggle").click();
+      const panel = page.locator(".pop-panel").first();
+      await panel.waitFor({ timeout: 8000 });
+      const box = await panel.boundingBox();
+      expect(box.x >= 0 && box.x + box.width <= 820, `목록 자리 ${Math.round(box.x)} ~ ${Math.round(box.x + box.width)}`);
+      await page.keyboard.press("Escape");
+    } finally {
+      await page.setViewportSize(size);
+    }
+  });
+
 
   console.log("\n[4] 화면 오류가 하나도 없었는가");
   await check("전체를 도는 동안 화면 오류가 없다", () => {

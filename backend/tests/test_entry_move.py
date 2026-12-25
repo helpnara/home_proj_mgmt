@@ -104,7 +104,7 @@ def test_507_continue_copies_attachments_so_deleting_the_original_keeps_links(cl
     entry_id, _ = _with_file(client, one)
     new_id = client.post(f"/api/entries/{entry_id}/continue", json={"project_id": two}).json()["id"]
     body = client.get(f"/api/entries/{new_id}").json()["body"]
-    assert "/files/" not in body                      # 원래 일를 가리키지 않는다 — 옮겨 간 일 안의 파일
+    assert "/files/" not in body                      # 원래 일을 가리키지 않는다 — 옮겨 간 일 안의 파일
     assert any(f["orig_name"].endswith("측정 결과.xlsx") or "측정 결과" in f["rel_path"]
                for f in client.get(f"/api/projects/{two}/attachments").json()["items"])
     assert client.delete(f"/api/entries/{entry_id}").status_code in (200, 204)

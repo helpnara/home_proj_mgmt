@@ -228,6 +228,9 @@ export function installCombo(): void {
       if (isMulti(input)) { open(true); active = keep; move(0); } else close();
       event.preventDefault();
       event.stopPropagation();
+    } else if (event.key === "Enter" && box) {
+      // 가정용 TODO 82 — Enter 로 칩에 들어가 칸이 비면 목록도 닫는다: 옛 자리에 떠서 옆 칸을 가렸다
+      window.setTimeout(() => { if (box && input && input.value !== openedFor) close(); }, 0);
     } else if (event.key === "Escape" && box) {
       close();
       event.stopPropagation();   // 창(모달)까지 닫지 않는다

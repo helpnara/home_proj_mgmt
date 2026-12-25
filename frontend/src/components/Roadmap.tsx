@@ -713,7 +713,7 @@ function textWidth(text: string): number {
   }
 }
 
-/** 535 — 번호만으로는 무슨 일인지 모른다: 번호와 이름을 함께 */
+/** 가정용 TODO 82 (기업용 535) — 번호만으로는 무슨 일인지 모른다: 번호와 이름을 함께 */
 function named(rows: RoadmapProject[], ids: string[]): string {
   return ids.map((id) => `${id} ${rows.find((row) => row.id === id)?.title ?? ""}`.trim()).join(", ");
 }

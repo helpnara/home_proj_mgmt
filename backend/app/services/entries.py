@@ -52,7 +52,7 @@ def create_entry(conn: sqlite3.Connection, project_id: str, data: dict[str, Any]
     # 제목 100자 · 한 줄, 본문 2,000,000자 (TODO 214 D14)
     title = rules.one_line(data.get("title"), "entry_title", rules.TITLE_MAX) or DEFAULT_TITLE
     rules.check_body(data.get("body"))
-    # 파일명 전체를 슬러그로 만들어 경로 구분자가 섞일 여지를 없앤다.
+    # 파일 이름 전체를 슬러그로 만들어 경로 구분자가 섞일 여지를 없앤다.
     stem = entry_stem(entry_date, title)
     target = paths.unique_path(logs_dir, stem, ".md")
     paths.safe_join(logs_dir, target.name)  # 최종 확인
@@ -160,7 +160,7 @@ def update_entry(conn: sqlite3.Connection, entry_id: int, updates: dict[str, Any
     meta["updated_at"] = now_iso()
     md.save(path, md.MarkdownDoc(meta, body if body is not None else doc.body))
 
-    # 제목이나 날짜가 바뀌면 파일명도 따라간다 (탐색기에서 찾기 쉽게).
+    # 제목이나 날짜가 바뀌면 파일 이름도 따라간다 (탐색기에서 찾기 쉽게).
     directory = project_dir(conn, row["project_id"])
     try:
         new_path = _rename_to_match_meta(conn, row, path, meta, directory)

@@ -578,7 +578,7 @@ def _hold_review(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
 
 
 def _start_due(conn: sqlite3.Connection, limit: int = 30) -> dict[str, Any]:
-    """513 — 시작일이 지났는데 아직 '예정'인 일(시작일 다음 날부터). 상태는 자동으로 바꾸지 않는다 — 대표이 확인하고
+    """가정용 TODO 82 (기업용 513) — 시작일이 지났는데 아직 '예정'인 일(시작일 다음 날부터). 상태는 자동으로 바꾸지 않는다 — 대표가 확인하고
     [진행 중으로] 또는 [시작일 미루기]. 연도를 따르지 않는다(지난해 일라도 아직 예정이면 오늘 정할 일). 오래 지난 것 먼저."""
     rows = conn.execute(
         "SELECT id, title, start_date, CAST(julianday(app_today()) - julianday(start_date) AS INTEGER) AS days FROM project"

@@ -53,7 +53,7 @@ def test_on_time_rate_uses_the_first_due_date(client):
 
 
 def test_513_planned_projects_past_start_date(client):
-    """513 — 시작일이 지난 예정 일는 홈에 알리고(자동으로 바꾸지 않음), [진행 중으로](여러 건) · [시작일 미루기]."""
+    """가정용 TODO 82 (기업용 513) — 시작일이 지난 예정 일은 홈에 알리고(자동으로 바꾸지 않음), [진행 중으로](여러 건) · [시작일 미루기]."""
     late = client.post("/api/projects", json={"title": "시작일 지난 예정", "status": "planned", "start_date": "2026-10-01", "owners": ["김서연"]}).json()
     today = client.post("/api/projects", json={"title": "오늘 시작 예정", "status": "planned", "start_date": "2026-10-20"}).json()
     later = client.post("/api/projects", json={"title": "다음 달 예정", "status": "planned", "start_date": "2026-11-15"}).json()

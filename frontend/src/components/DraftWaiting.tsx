@@ -1,7 +1,7 @@
 import { hasDraft } from "../unsaved";
 
 /**
- * 533 — 저장하지 않은 글이 남아 있다는 표시. 전에는 "작성 중" 이라 글이 미완성이라는 말로 읽혔다.
+ * 가정용 TODO 82 (기업용 533) — 저장하지 않은 글이 남아 있다는 표시. 전에는 "작성 중" 이라 글이 미완성이라는 말로 읽혔다.
  * 누르면 그 편집기가 열리고 글이 되살아난다. `onOpen` 이 없으면(줄 전체가 이미 단추인 곳) 글자만.
  */
 export default function DraftWaiting({ draftKey, onOpen }: { draftKey: string; onOpen?: () => void }) {

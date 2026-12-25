@@ -1339,7 +1339,7 @@ export interface OpenTask {
 export interface MyWorkProject {
   /** 345 — 이 일의 남은 할 일 수 */
   open_tasks?: number;
-  /** 513 — 시작일이 지났는데 아직 예정(상태는 대표이 바꾼다) */
+  /** 513 — 시작일이 지났는데 아직 예정(상태는 대표가 바꾼다) */
   start_overdue?: boolean;
   start_date?: string | null;
 }
