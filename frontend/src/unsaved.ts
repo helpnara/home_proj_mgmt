@@ -204,11 +204,12 @@ export function dropDraft(key: string): void {
 
 /**
  * 편집 중인 글을 잠시 뒤(0.7초) 데이터 폴더에 남긴다. `key` 가 null 이면(편집 중이 아니면) 아무것도 안 한다.
+ * `editing` 이 false 면(읽고만 있으면) "고치는 중" 을 알리지 않는다 (가정용 TODO 89).
  * 원문과 같아지면 지운다. `content` 는 글 하나든 {date, title, body, tags} 같은 묶음이든 된다.
  */
-export function useDraftKeeper(key: string | null, content: unknown, isOriginal: boolean): void {
+export function useDraftKeeper(key: string | null, content: unknown, isOriginal: boolean, editing = true): void {
   // 317 — 편집기가 열려 있는 동안 "고치는 중" 을 알린다(같은 열쇠)
-  usePresenceBeat(key);
+  usePresenceBeat(editing ? key : null);
   const signature = JSON.stringify(content);
   // 이 편집에서 한 번이라도 남겼는가 — 편집기를 막 열어 원문 그대로일 때 지우기를 보내면, 되살리기 전에
   // **남아 있던 글을 지워 버린다.** 지우는 것은 이번에 쓴 뒤 원문으로 되돌린 때만(저장 · 버리기는 dropDraft 가 한다).

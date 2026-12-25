@@ -66,7 +66,9 @@ function draftKey(projectId: string, entryId: number | null): string {
   return `entry:${entryId ?? `new-${projectId}`}`;
 }
 
-const textKey = (text: { date: string; title: string; body: string; tags: string }) => JSON.stringify([text.date, text.title, text.body, text.tags]);
+// 고칠 수 있는 칸은 모두 넣는다 — 쓴 돈이 빠져 있어 쓴 돈만 고치면 [저장] 이 켜지지 않았다 (가정용 TODO 90)
+const textKey = (text: { date: string; title: string; body: string; tags: string; spent: string }) =>
+  JSON.stringify([text.date, text.title, text.body, text.tags, text.spent]);
 
 /**
  * 열쇠들을 **한 번씩만** 지운다 (TODO 215). 있는 기록을 고칠 때는 "처음 연 열쇠" 와 "이 기록의 열쇠" 가 똑같이
@@ -101,8 +103,8 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
     () => storageGet(AUTOSAVE_PREF_KEY) === "on", // 사이트 데이터가 막힌 PC 에서도 (TODO 212)
   );
   // 가정용 TODO 82 (기업용 525) — 마지막으로 저장한 글(처음에는 연 때의 글)과 견준다. 전에는 한 번이라도 건드리면 되돌려도 "저장 안 됨" 이었다
-  const [savedText, setSavedText] = useState(() => textKey({ date, title, body, tags }));
-  const dirty = textKey({ date, title, body, tags }) !== savedText;
+  const [savedText, setSavedText] = useState(() => textKey({ date, title, body, tags, spent }));
+  const dirty = textKey({ date, title, body, tags, spent }) !== savedText;
   // 편집 한 번의 장부 (TODO 213) — 이번에 올린 첨부 · 지우기로 한 첨부(첨부 번호)
   const ledger = useEditLedger<number>();
   // 첨부를 올리느라 먼저 만든 새 기록 — [저장](또는 켜 둔 자동 저장)이 한 번 돌기 전까지는 **임시**다.
@@ -187,11 +189,11 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   // 전에는 브라우저 안에 남겨, 창 하나만 닫고 다른 창에서 열면 "작성 중이던 기록 있음" 이 안 뜨기도 했다(v7 B-6).
   useEffect(() => {
     let alive = true;
-    const original = { body: initial?.body ?? "", title: initial?.title ?? "" };
+    const original = { body: initial?.body ?? "", title: initial?.title ?? "", spent: initial?.spent == null ? "" : String(initial.spent) };
     void loadDraft<EntryDraft>(
       draftKey(projectId, initial?.id ?? null),
       // 가정용 TODO 82 (기업용 533) — 있는 기록은 날짜 · 태그만 고치다 만 것도 되살린다(전에는 표시만 남고 되살아나지 않았다)
-      (draft) => draft?.body === original.body && draft?.title === original.title
+      (draft) => draft?.body === original.body && draft?.title === original.title && (draft?.spent ?? original.spent) === original.spent
         && (!initial?.id || ((draft?.date ?? initial.date) === initial.date && (draft?.tags ?? "") === (initial.tags ?? []).join(", "))),
     ).then((draft) => {
       if (!alive || !draft || typeof draft !== "object") return;

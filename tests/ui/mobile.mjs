@@ -227,6 +227,23 @@ try {
   ok(["지난 정리 대비", "이 정리 인쇄", "엑셀 셀로 복사", "평문 복사"].every((name) => items79.some((t) => t.includes(name))), "[⋯] 안에 지난 정리 대비 · 인쇄 · 복사", items79.join(" · "));
   await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });
   await check("report-open");
+  // 가정용 TODO 89 — 확정하면 읽는 문서로: 입력칸 · 점선 상자 · "고치는 중" 이 없다
+  page.once("dialog", (dialog) => dialog.accept());
+  await editor78.getByRole("button", { name: "정리 확정" }).click();
+  await editor78.locator(".frozen-tag").waitFor({ timeout: 8000 });
+  await page.waitForTimeout(600);
+  const calm89 = await editor78.evaluate((el) => ({ fields: el.querySelectorAll("input, select, textarea").length, heads: [...el.querySelectorAll(".report-head-actions > button, .report-head-actions > .pop-menu > button")].map((b) => b.textContent.trim()).join("|"), dashed: getComputedStyle(el.querySelector(".snapshot")).borderLeftStyle }));
+  ok(calm89.fields === 0 && calm89.heads === "⋯|닫기" && calm89.dashed === "none", "확정된 정리는 읽는 문서로 보인다", JSON.stringify(calm89));
+  const busy89 = await page.evaluate(async () => (await (await fetch("/api/presence?client=nobody")).json()).items.filter((i) => i.target.startsWith("report:")).length);
+  ok(busy89 === 0, "확정된 정리를 읽는 동안 '고치는 중' 으로 알리지 않는다", String(busy89));
+  await check("report-frozen");
+  await editor78.getByRole("button", { name: "부탁 적기" }).click();
+  ok(await editor78.locator(".feedback-text").isVisible(), "[부탁 적기] 를 누르면 칸이 나온다");
+  await editor78.locator(".feedback-actions").getByRole("button", { name: "취소" }).click();
+  await editor78.locator("[data-testid=report-more]").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("[data-testid=report-more-panel]").getByRole("button", { name: "확정 해제" }).click();
+  await editor78.locator(".md-toolbar").waitFor({ timeout: 8000 });
   await page.locator(".detail-tabs [data-tab=entries]").click();
   ok(!(await editor78.isVisible()), "[진행일지] 탭에서는 정리 편집기가 숨는다");
   await page.locator(".detail-tabs [data-tab=reports]").click();

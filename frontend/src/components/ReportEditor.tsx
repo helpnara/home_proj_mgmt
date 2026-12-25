@@ -103,6 +103,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const notOwner = !isReadonly() && !canEditProject(report.project_id);
   const readonly = isReadonly() || notOwner;
   const editable = !frozen && !readonly;
+  // 가정용 TODO 89 — 확정된 정리(와 읽기만인 정리)는 칸을 잠그는 대신 글로 보인다. 확정 뒤에도 고칠 수 있는 둘은 부를 때만 칸이 된다
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   // 정리일 검사 (TODO 214 D5 · U10) — 바꾼 날짜만 본다(예전 정리의 날짜는 그대로 둔다). 비우면 원래 날짜로 남는다
   const todayDay = today();
   const dateError = editable && reportDate && reportDate !== report.report_date ? reportDateProblem(reportDate) : null;
@@ -169,7 +172,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   // 본문(글 하나)과 섞이지 않게 `{ feedback }` 묶음으로 둔다 — 확정을 풀어 본문 보관이 되살아나도 글이 아니면 무시한다.
   const [feedbackRestored, setFeedbackRestored] = useState(false);
   const feedbackOriginal = report.feedback ?? "";
-  useDraftKeeper(frozen && !readonly ? draftKey : null, { feedback }, feedback === feedbackOriginal);
+  useDraftKeeper(frozen && !readonly ? draftKey : null, { feedback }, feedback === feedbackOriginal, feedbackOpen);
   useEffect(() => {
     if (!frozen || readonly) return;
     let alive = true;
@@ -182,6 +185,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       setFeedback(kept.feedback);
       setFeedbackDirty(true);
       setFeedbackRestored(true);
+      setFeedbackOpen(true);   // 되살린 글이 보여야 한다
     });
     return () => {
       alive = false;
@@ -194,6 +198,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     setFeedback(report.feedback ?? "");
     setFeedbackDirty(false);
   }, [report.id, report.feedback]);
+  useLayoutEffect(() => { setAudienceOpen(false); setFeedbackOpen(false); }, [report.id, frozen]);
 
   async function save(): Promise<void> {
     // 보낸 글을 잡아 둔다 — 왕복 사이에 더 쳤으면 "저장 안 됨" 이 그대로 남아야 한다 (TODO 211 ⑤)
@@ -329,6 +334,26 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     window.setTimeout(() => setNotice(null), 4000);
   }
 
+  const facts = (report.covers_from
+    ? `포함 기간 ${formatDate(report.covers_from)} ~ ${formatDate(report.covers_to)} · 진행일지 ${report.entry_count}건`
+    : "포함된 진행일지가 없습니다.") + (report.author ? ` · 작성 ${report.author}` : "");
+
+  async function togglePrompt(): Promise<void> {
+    if (showPrompt) {
+      setShowPrompt(false);
+      return;
+    }
+    if (dirty && editable) {
+      try {
+        await save();
+      } catch (err) {
+        setError((err as Error).message);
+        return;
+      }
+    }
+    setShowPrompt(true);
+  }
+
   return (
     <div
       ref={rootRef}
@@ -349,12 +374,12 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             }
       }
     >
-      <EditingNow target={editable || (frozen && !readonly) ? draftKey : null} />
+      <EditingNow target={editable || feedbackOpen ? draftKey : null} />
       <div className="card-head">
         <h2>
           <span title={report.report_date}>{formatDate(report.report_date)}</span> 정리
           {frozen ? (
-            <span className="frozen-tag">확정됨 · 읽기 전용</span>
+            <span className="frozen-tag">확정됨</span>
           ) : (
             <span className="draft-tag">작성 중</span>
           )}
@@ -365,27 +390,16 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         <div className="form-actions report-head-actions" style={{ margin: 0 }}>
           {/* 프롬프트는 **저장된 본문**으로 만든다(서버가 만든다). 고치던 중이면 먼저 저장해
               화면에 보이는 글과 복사되는 글이 어긋나지 않게 한다. [지난 정리 대비]와 같은 방식이다. */}
-          <button
-            className={showPrompt ? "ghost on" : "ghost"}
-            title="AI 에게 넘길 글을 만들어 보여 줍니다. 이 도구가 AI 를 부르지는 않습니다."
-            onClick={async () => {
-              if (showPrompt) {
-                setShowPrompt(false);
-                return;
-              }
-              if (dirty && editable) {
-                try {
-                  await save();
-                } catch (err) {
-                  setError((err as Error).message);
-                  return;
-                }
-              }
-              setShowPrompt(true);
-            }}
-          >
-            AI 요약 프롬프트
-          </button>
+          {/* 가정용 TODO 89 — 확정된 뒤에는 요약할 차례가 지났다 — [⋯] 로 */}
+          {!frozen && (
+            <button
+              className={showPrompt ? "ghost on" : "ghost"}
+              title="AI 에게 넘길 글을 만들어 보여 줍니다. 이 도구가 AI 를 부르지는 않습니다."
+              onClick={() => void togglePrompt()}
+            >
+              AI 요약 프롬프트
+            </button>
+          )}
           <PopMenu label="⋯" title="더 보기 — 지난 정리 대비 · 이전 버전 · 인쇄 · 복사 · 진행 내용 지우기" buttonClass={showDiff || showVersions ? "ghost report-more on" : "ghost report-more"} testid="report-more">
             <p className="pop-head">보기</p>
             <button type="button" className="pop-item" title="직전에 확정한 정리와 비교합니다." onClick={() => setShowDiff((prev) => !prev)}>
@@ -404,6 +418,25 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             </button>
             <button type="button" className="pop-item" onClick={() => copy("excel")}>엑셀 셀로 복사</button>
             <button type="button" className="pop-item" onClick={() => copy("plain")}>평문 복사</button>
+            {frozen && (
+              <button type="button" className="pop-item" title="AI 에게 넘길 글을 만들어 보여 줍니다. 이 도구가 AI 를 부르지는 않습니다." onClick={() => void togglePrompt()}>
+                {showPrompt ? "AI 요약 프롬프트 닫기" : "AI 요약 프롬프트"}
+              </button>
+            )}
+            {frozen && !readonly && (
+              <>
+                <div className="pop-sep" role="separator" />
+                <p className="pop-head">고치기</p>
+                <button type="button" data-write className="pop-item" onClick={() => setAudienceOpen(true)}>받는 사람 바꾸기</button>
+                <button type="button" data-write className="pop-item" title="확정을 풀면 본문 · 정리일 · 정리 자료를 다시 고칠 수 있습니다."
+                  onClick={async () => {
+                    if (!window.confirm("확정을 해제하면 문서를 다시 고칠 수 있습니다. 해제할까요?")) return;
+                    if (await attempt(() => api.unfreezeReport(report.id))) onChanged();
+                  }}>
+                  확정 해제
+                </button>
+              </>
+            )}
             {editable && body.includes("## 진행 내용") && (
               <>
                 <div className="pop-sep" role="separator" />
@@ -424,93 +457,102 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         </div>
       </div>
 
-      <div className="report-meta">
-        <label className="report-date-field">
-          정리일
-          <input
-            type="date"
-            value={reportDate}
-            disabled={!editable}
-            min={editable ? addDays(todayDay, -REPORT_DRAFT_DAYS) : undefined}
-            max={editable ? addDays(todayDay, REPORT_DRAFT_DAYS) : undefined}
-            title={frozen ? "확정된 정리의 날짜는 바꿀 수 없습니다. 확정을 풀면 고칠 수 있습니다." : undefined}
-            onChange={(event) => {
-              setReportDate(event.target.value);
-              setDirty(true);
-            }}
-            aria-invalid={dateError ? true : undefined}
-          />
-          {editable && !reportDate && <span className="hint">비우면 원래 날짜({formatDate(report.report_date)})</span>}
-          {dateError && <span className="form-warn date-warn">{dateError}</span>}
-        </label>
-        <label>
-          받는 사람 · 모임
-          {readonly ? (
-            // 읽기 전용 공유 — 고칠 수 없는 칸은 글자로 (TODO 208)
-            <span className="audience-text">{audience || "—"}</span>
-          ) : (
-            <>
-              <input
-                list="audience-options"
-                value={audience}
-                onChange={(event) => {
-                  setAudience(event.target.value);
-                  setDirty(true);
-                }}
-                placeholder="예: 가족회의, 할머니"
-              />
-              <datalist id="audience-options">
-                {audiences.map((name) => (
-                  <option key={name} value={name} />
+      {editable ? (
+        <div className="report-meta">
+          <label className="report-date-field">
+            정리일
+            <input
+              type="date"
+              value={reportDate}
+              min={addDays(todayDay, -REPORT_DRAFT_DAYS)}
+              max={addDays(todayDay, REPORT_DRAFT_DAYS)}
+              onChange={(event) => {
+                setReportDate(event.target.value);
+                setDirty(true);
+              }}
+              aria-invalid={dateError ? true : undefined}
+            />
+            {!reportDate && <span className="hint">비우면 원래 날짜({formatDate(report.report_date)})</span>}
+            {dateError && <span className="form-warn date-warn">{dateError}</span>}
+          </label>
+          <label>
+            받는 사람 · 모임
+            <input
+              list="audience-options"
+              value={audience}
+              onChange={(event) => {
+                setAudience(event.target.value);
+                setDirty(true);
+              }}
+              placeholder="예: 가족회의, 할머니"
+            />
+            <datalist id="audience-options">
+              {audiences.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </label>
+          {/* 자동완성 목록은 칸을 눌러야 뜨고 브라우저마다 모양이 달라, 있는 줄 모르고
+              매번 손으로 치게 된다. 쓰던 것을 눌러서 넣게 한다 (진행일지 태그와 같은 방식). */}
+          {audiences.length > 0 && (
+            <div className="tag-suggest audience-suggest">
+              <span className="muted">쓰던 받는 사람</span>
+              {audiences
+                .filter((name) => name !== audience)
+                .slice(0, 8)
+                .map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="tag-pick"
+                    onClick={() => {
+                      setAudience(name);
+                      setDirty(true);
+                    }}
+                  >
+                    {name}
+                  </button>
                 ))}
-              </datalist>
-            </>
+            </div>
           )}
-        </label>
-        {frozen && !readonly && (
-          <button
-            className="ghost small"
-            disabled={audience === (report.audience ?? "")}
-            onClick={async () => {
-              if (!(await attempt(() => api.updateReport(report.id, { audience })))) return;
-              setDirty(false);
-              onChanged();
-            }}
-          >
-            받는 사람만 저장
-          </button>
-        )}
-        {/* 자동완성 목록은 칸을 눌러야 뜨고 브라우저마다 모양이 달라, 있는 줄 모르고
-            매번 손으로 치게 된다. 쓰던 것을 눌러서 넣게 한다 (진행일지 태그와 같은 방식). */}
-        {editable && audiences.length > 0 && (
-          <div className="tag-suggest audience-suggest">
-            <span className="muted">쓰던 받는 사람</span>
-            {audiences
-              .filter((name) => name !== audience)
-              .slice(0, 8)
-              .map((name) => (
+
+          <span className="hint">{facts}</span>
+        </div>
+      ) : (
+        <>
+          <p className="report-facts" data-testid="report-facts">
+            {report.audience && <><b>받는 사람</b> {report.audience} · </>}{facts}
+          </p>
+          {audienceOpen && frozen && !readonly && (
+            <div className="report-meta">
+              <label>
+                받는 사람 · 모임
+                <input list="audience-options" value={audience} autoFocus onChange={(event) => setAudience(event.target.value)} placeholder="예: 가족회의, 할머니" />
+                <datalist id="audience-options">
+                  {audiences.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              </label>
+              <div className="form-actions">
+                <button className="ghost small" onClick={() => { setAudience(report.audience ?? ""); setAudienceOpen(false); }}>취소</button>
                 <button
-                  key={name}
-                  type="button"
-                  className="tag-pick"
-                  onClick={() => {
-                    setAudience(name);
-                    setDirty(true);
+                  className="small"
+                  disabled={audience === (report.audience ?? "")}
+                  title={audience === (report.audience ?? "") ? NO_CHANGE : undefined}
+                  onClick={async () => {
+                    if (!(await attempt(() => api.updateReport(report.id, { audience })))) return;
+                    setAudienceOpen(false);
+                    onChanged();
                   }}
                 >
-                  {name}
+                  받는 사람 저장
                 </button>
-              ))}
-          </div>
-        )}
-
-        <span className="hint">
-          {report.covers_from
-            ? `포함 기간 ${formatDate(report.covers_from)} ~ ${formatDate(report.covers_to)} · 진행일지 ${report.entry_count}건`
-            : "포함된 진행일지가 없습니다."}
-          {report.author && ` · 작성 ${report.author}`}
-        </span>
-      </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {docPath && showVersions && (
         <VersionPanel
@@ -561,9 +603,10 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                   <span className="feedback-state open">답하지 않음 — 다음 초안 맨 위에 딸려 갑니다</span>
                 )
               ) : (
-                <span className="hint">비워 두면 아무 데도 나타나지 않습니다.</span>
+                <span className="hint">{feedbackOpen ? "비워 두면 아무 데도 나타나지 않습니다." : "가족회의에서 나온 부탁 · 질문 · 정한 것을 적어 둡니다."}</span>
               )}
             </div>
+            {feedbackOpen ? (
             <textarea
               className="feedback-text"
               rows={3}
@@ -584,7 +627,29 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 });
               }}
             />
+            ) : report.feedback?.trim() ? (
+              <p className="feedback-text snapshot-text">{report.feedback}</p>
+            ) : null}
             <div className="form-actions feedback-actions">
+              {!feedbackOpen && (
+                <button className="ghost small" data-write onClick={() => setFeedbackOpen(true)}>{report.feedback?.trim() ? "고치기" : "부탁 적기"}</button>
+              )}
+              {feedbackOpen && (
+              <>
+              <button
+                className="ghost small"
+                disabled={busy}
+                onClick={() => {
+                  if (feedbackDirty && !window.confirm(discardQuestion({ what: "부탁을" }))) return;
+                  if (feedbackDirty) dropDraft(draftKey);
+                  setFeedback(report.feedback ?? "");
+                  setFeedbackDirty(false);
+                  setFeedbackRestored(false);
+                  setFeedbackOpen(false);
+                }}
+              >
+                취소
+              </button>
               <button
                 className="small"
                 disabled={!feedbackDirty || busy}
@@ -595,6 +660,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                     setFeedbackDirty(false);
                     dropDraft(draftKey); // 저장했으니 임시 보관은 지운다 (207)
                     setFeedbackRestored(false);
+                    setFeedbackOpen(false);
                     onChanged();
                   } catch (err) {
                     setError((err as Error).message);
@@ -605,11 +671,12 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               >
                 부탁 저장
               </button>
-              {report.feedback?.trim() && (
+              </>
+              )}
+              {!feedbackOpen && report.feedback?.trim() && (
                 <button
                   className="ghost small"
-                  disabled={busy || feedbackDirty}
-                  title={feedbackDirty ? "먼저 부탁을 저장하세요." : undefined}
+                  disabled={busy}
                   onClick={async () => {
                     setBusy(true);
                     try {
@@ -737,6 +804,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         </ul>
       )}
 
+      {/* 붙인 것이 없는 확정 정리에는 빈 칸을 두지 않는다 (가정용 TODO 89) */}
+      {(editable || attachError || attachments.length > 0) && (
       <div className="attachment-panel">
         {attachError && <InlineRetry what="정리 자료 목록" message={attachError} onRetry={refresh} />}
         <div className="card-head">
@@ -791,6 +860,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           <p className="hint pending-note">지울 예정인 정리 자료 {ledger.doomed.length}건은 [저장] 할 때 삭제 보관함으로 옮깁니다.</p>
         )}
       </div>
+      )}
 
       {restored && dirty && (
         <p className="hint restored">
@@ -811,23 +881,12 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       {notice && <p className="hint notice">{notice}</p>}
 
       {/* 읽기 전용 공유에는 저장 · 확정 · 확정 해제가 없다 — 눌러 봐야 403 이다 (TODO 208) */}
-      {!readonly && (
+      {editable && (
       <div className="editor-footer">
         <span className="muted save-state">
           {dirty || !ledger.empty ? "저장 안 됨" : lastSavedAt ? `${lastSavedAt} 저장됨` : ""}
         </span>
         <div className="form-actions">
-          {frozen ? (
-            <button
-              className="ghost"
-              onClick={async () => {
-                if (!window.confirm("확정을 해제하면 문서를 다시 고칠 수 있습니다. 해제할까요?")) return;
-                if (await attempt(() => api.unfreezeReport(report.id))) onChanged();
-              }}
-            >
-              확정 해제
-            </button>
-          ) : (
             <>
               {/* 확정이 꺼진 까닭은 단추 줄에 (TODO 214 U2) */}
               {(freezeBlocked || dateError) && <span className="form-warn freeze-why">{freezeBlocked ?? dateError}</span>}
@@ -885,7 +944,6 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 정리 확정
               </button>
             </>
-          )}
         </div>
       </div>
       )}

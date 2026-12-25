@@ -2236,6 +2236,17 @@ async function main() {
     }
     await go(`#/projects/${seeded.projectA}?report=${frozen.id}`);
     equal(await page.locator('[data-testid="report-feedback"]').count(), 1, "확정 정리에는 있다");
+    // 가정용 TODO 89 — 확정된 정리는 읽는 문서다: 잠근 칸이 없고, 부탁은 [부탁 적기] 를 눌러야 칸이 된다
+    const done = page.locator(".report-editor");
+    equal(await done.locator("input:visible, select:visible, textarea:visible").count(), 0, "확정 정리에 입력칸이 없다");
+    equal((await done.locator(".report-head-actions > button, .report-head-actions .report-more").allInnerTexts()).join("|"), "⋯|닫기", "머리 단추는 둘");
+    expect(/포함 기간|포함된 진행일지/.test(await done.locator("[data-testid=report-facts]").innerText()), "사실 한 줄");
+    await done.locator(".report-more").click();
+    await page.getByRole("button", { name: "받는 사람 바꾸기" }).click();
+    equal(await done.locator(".report-meta input").count(), 1, "부르면 받는 사람 칸이 나온다");
+    await done.locator(".report-meta").getByRole("button", { name: "취소" }).click();
+    equal(await done.locator(".report-meta").count(), 0, "취소하면 다시 글로");
+    await done.getByRole("button", { name: /부탁 적기|고치기/ }).click();
     await page.locator(".feedback-text").fill("원가 근거 자료를 다음 주까지 보완할 것");
     await page.getByRole("button", { name: "부탁 저장" }).click();
     await page.waitForTimeout(600);
@@ -7094,6 +7105,106 @@ async function main() {
     await box.fill(before);
     await save.click();
     await page.waitForFunction(() => [...document.querySelectorAll(".ai-prompt-card .form-actions button")].at(-1)?.disabled, null, { timeout: 8000 });
+  });
+
+  await check("칸마다 그 칸 하나만 고쳐도 [저장] 이 켜지고 되돌리면 꺼진다 — 일지 · 일 정보 · 역할 · 개요 · 정리 · 부탁 · 설정 모두 (가정용 TODO 90)", async () => {
+    const bad = [], seen = [];
+    // 이 칸들은 저장할 값이 아니다 — 찾기 · 고르기 도우미 · 바로 듣는 것(자동 저장 켜기 · 서식 고르기)
+    const NOT_VALUE = /찾기|자동 저장|고칠 서식|거르기/;
+    const sweep = async (where, root, save) => {
+      await root.waitFor({ timeout: 8000 });
+      await page.waitForTimeout(300);
+      if (!(await save.isDisabled())) bad.push(`${where}: 고치기 전부터 켜져 있음`);
+      const fields = root.locator("input:visible, select:visible, textarea:visible");
+      const total = await fields.count();
+      for (let i = 0; i < total; i += 1) {
+        const field = fields.nth(i);
+        const info = await field.evaluate((el) => ({ tag: el.tagName, type: el.type, value: el.value, off: el.disabled || el.readOnly, number: el.type === "number" || /numeric|decimal/.test(el.inputMode) || (el.value !== "" && /^-?[\d.,]+$/.test(el.value)),
+          options: el.tagName === "SELECT" ? [...el.options].filter((o) => !o.disabled).map((o) => o.value) : [],
+          name: el.getAttribute("aria-label") || (el.closest("label")?.innerText ?? "").split("\n")[0] || el.placeholder || el.dataset.testid || "?" }));
+        if (info.off || ["file", "password", "search", "radio"].includes(info.type) || NOT_VALUE.test(info.name)) continue;
+        const set = async (back) => {
+          if (info.type === "checkbox") return field.click();
+          if (info.tag === "SELECT") { const other = info.options.find((v) => v !== info.value); return other === undefined ? undefined : field.selectOption(back ? info.value : other); }
+          if (info.type === "date") return field.fill(back ? info.value : info.value === "2026-03-10" ? "2026-03-11" : "2026-03-10");
+          return field.fill(back ? info.value : info.number ? String(Number(info.value.replace(/,/g, "") || 0) + 1) : `${info.value}가`);
+        };
+        if (info.tag === "SELECT" && info.options.length < 2) continue;
+        seen.push(`${where}·${info.name}`);
+        await set(false);
+        await page.waitForTimeout(30);
+        // 다른 까닭(날짜가 앞뒤로 어긋남 등)으로 막힌 것은 셈하지 않는다 — '바뀐 내용이 없다' 며 꺼져 있으면 빠진 것이다
+        if (await save.isDisabled() && [null, "", "바뀐 내용이 없습니다"].includes(await save.getAttribute("title"))) {
+          const why = await root.locator(".form-warn:visible").count();
+          if (!why) bad.push(`${where} › ${info.name}: 고쳐도 저장이 꺼져 있음`);
+        }
+        await set(true);
+        await page.waitForTimeout(30);
+        if (!(await save.isDisabled())) bad.push(`${where} › ${info.name}: 되돌려도 저장이 켜져 있음`);
+      }
+    };
+    const made = await api.post("/api/projects", { title: "칸마다 시험", status: "in_progress", start_date: "2026-03-02", due_date: "2027-03-20", owners: ["김민준"], effect_expected: 100, body: "## 배경\n\n글" });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-10-01", title: "칸마다 일지", body: "처음 글", spent: "3" });
+    const report = await api.post(`/api/projects/${made.id}/reports/draft`, { report_date: dayFromToday(0), audience: "가족회의" });
+    const exact = (root, name = "저장") => root.getByRole("button", { name, exact: true });
+    try {
+      await go(`#/projects/${made.id}`);
+      await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
+      const editor = page.locator(".entry-editor").first();
+      await sweep("진행일지", editor, exact(editor));
+      // 쓴 돈만 고쳐 저장까지
+      await editor.locator(".entry-spent input").fill("7");
+      await exact(editor).click();
+      await page.waitForTimeout(700);
+      equal((await api.get(`/api/projects/${made.id}/entries`)).find((one) => one.id === entry.id).spent, 7, "쓴 돈만 고쳐 저장");
+      if (await editor.count()) await exact(editor, "닫기").click();
+      const overview = page.locator("#detail-overview");
+      await overview.getByRole("button", { name: "수정", exact: true }).click();
+      await sweep("개요", overview, exact(overview));
+      await exact(overview, "취소").click();
+      const openRole = page.locator(".contrib-actions").getByRole("button", { name: /^(적기|고치기)$/ }).first();
+      await openRole.click();
+      const form = page.locator(".contrib-form");
+      await form.waitFor({ timeout: 5000 });
+      // 대표에게는 일 기간을 미리 채워 두고 그것을 '저장할 것' 으로 친다 — 한 번 저장한 뒤에 본다
+      if (await exact(form).isEnabled()) { await exact(form).click(); await page.waitForTimeout(700); await openRole.click(); }
+      await sweep("담당과 역할", form, exact(form));
+      await exact(form, "취소").click();
+      await go(`#/projects/${made.id}?report=${report.id}`);
+      await page.reload();
+      const draft = page.locator(".report-editor");
+      await sweep("정리", draft, exact(draft));
+      await api.post(`/api/reports/${report.id}/freeze`, {});
+      await go("#/"); await go(`#/projects/${made.id}?report=${report.id}`); await page.reload();
+      await draft.getByRole("button", { name: "부탁 적기" }).click();
+      await sweep("부탁", page.locator("[data-testid=report-feedback]"), page.getByRole("button", { name: "부탁 저장" }));
+      await go(`#/projects/${made.id}`);
+      await page.getByRole("button", { name: "정보 수정" }).click();
+      const info = page.locator("form", { has: page.getByRole("button", { name: "취소", exact: true }) }).first();
+      await sweep("일 정보", info, info.locator("button[type=submit]"));
+      await exact(info, "취소").click();
+      for (const tab of ["", "class", "report", "forms", "backup"]) {
+        await go(`#/settings${tab ? `?tab=${tab}` : ""}`);
+        await page.waitForTimeout(900);
+        const cards = page.locator("main .card", { has: page.locator("button", { hasText: /^저장$/ }) });
+        for (let i = 0; i < await cards.count(); i += 1) {
+          const card = cards.nth(i);
+          await sweep(`설정 ${(await card.locator("h2, h3").first().innerText()).trim()}`, card, exact(card));
+        }
+      }
+      await go("#/settings");
+      await page.locator("[data-testid=person-edit]").first().click();
+      const save = page.locator("[data-testid=person-save]");
+      await sweep("구성원", page.locator("[role=dialog], .modal, .person-editor, .person-form", { has: save }).last(), save);
+      await page.keyboard.press("Escape");
+    } finally {
+      await go("#/"); await page.reload();
+      await api.post(`/api/reports/${report.id}/unfreeze`, {}).catch(() => undefined);
+      await api.delete(`/api/projects/${made.id}`).catch(() => undefined);
+    }
+    equal(bad.length, 0, `어긋난 칸(본 칸 ${seen.length}개): ${bad.join(" | ")}`);
+    expect(seen.length > 45, `본 칸이 너무 적다 ${seen.length}: ${seen.join(", ")}`);
+    if (process.env.UI_ONLY) console.log(`      본 칸 ${seen.length}개: ${seen.join(", ")}`);
   });
 
   await check("일: 진행일지 · 개요 · 일 정보의 [저장] 은 고친 것이 있을 때만 (가정용 TODO 82 · 기업용 525)", async () => {

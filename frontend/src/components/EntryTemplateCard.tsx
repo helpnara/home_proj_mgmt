@@ -65,7 +65,7 @@ export default function EntryTemplateCard({ meta }: { meta: Meta }) {
     <div className="card wide">
       <div className="card-head">
         <IconTitle icon={NotebookPen}>진행일지 서식</IconTitle>
-        <select value={target} onChange={(event) => setTarget(event.target.value)}>
+        <select value={target} aria-label="고칠 서식" onChange={(event) => setTarget(event.target.value)}>
           <option value="">공통</option>
           {meta.types.map((type) => (
             <option key={type.key} value={type.key}>

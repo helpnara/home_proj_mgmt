@@ -1453,7 +1453,11 @@ h2 .copy-table, h1 .copy-table { margin-left: var(--sp-5); vertical-align: middl
 .feedback-actions { margin-top: var(--sp-3); justify-content: flex-start; }
 /* 읽기 전용 공유 (TODO 208) — 지시사항은 칸 대신 글로, 피보고자도 글로 */
 p.feedback-text.snapshot-text { min-height: 0; margin: 0; white-space: pre-wrap; }
-.report-meta .audience-text { display: block; padding: var(--sp-3) 0; font-size: var(--fs-sm); }
+/* 확정된 정리 (가정용 TODO 89) — 고치는 화면이 아니라 읽는 문서로: 점선 상자 없이 본문, 사실은 한 줄 글로 */
+.report-facts { margin: var(--sp-4) 0 0; font-size: var(--fs-xs); color: var(--muted-strong); }
+.report-facts b { font-weight: 600; }
+.report-editor .snapshot { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; margin-top: var(--sp-5); padding: var(--sp-5) 0 var(--sp-3); }
+.report-editor .report-facts + .report-meta { margin-bottom: var(--sp-5); }
 /* 복사 실패 — 비보안 컨텍스트에서 폴백도 안 될 때 "선택해서 Ctrl+C" 안내가 단추 글자가 된다 (TODO 208) */
 .copy-table.fail { border-color: var(--warn); color: var(--warn); white-space: normal; text-align: left; }
 

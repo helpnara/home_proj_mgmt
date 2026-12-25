@@ -97,7 +97,9 @@ export function useOthersEditing(target: string | null): PresencePerson[] {
 export function EditingNow({ target }: { target: string | null }) {
   const people = useOthersEditing(target);
   if (people.length === 0) return null;
-  const names = people.map((p) => `${p.name}${p.minutes > 0 ? `(${p.minutes}분째)` : ""}`).join(" · ");
+  // 같은 사람이 창을 여럿 열어 두었으면 이름은 한 번만(가장 오래된 창) — "이름 · 이름 · 이름" 이 되지 않게 (가정용 TODO 89)
+  const once = [...people].sort((a, b) => b.minutes - a.minutes).filter((p, i, all) => all.findIndex((q) => q.name === p.name) === i);
+  const names = once.map((p) => `${p.name}${p.minutes > 0 ? `(${p.minutes}분째)` : ""}`).join(" · ");
   return (
     <p className="editing-now" data-testid="editing-now" role="status">
       <span className="editing-pencil" aria-hidden>✏️</span>
