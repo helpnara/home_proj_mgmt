@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { storageGet, storageSet } from "../storage";
 import { isPhone } from "../phone";
 
@@ -23,9 +23,10 @@ export function usePreview(): [boolean, () => void] {
   return [on, toggle];
 }
 
-export default function PreviewToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+export default function PreviewToggle({ on, onToggle, children }: { on: boolean; onToggle: () => void; children?: ReactNode }) {
   return (
     <div className="split-head">
+      {children}
       <button type="button" className="ghost small" onClick={onToggle}>
         {on ? "미리보기 접기" : "미리보기 펼치기"}
       </button>

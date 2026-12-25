@@ -227,6 +227,20 @@ try {
   ok(["지난 정리 대비", "이 정리 인쇄", "엑셀 셀로 복사", "평문 복사"].every((name) => items79.some((t) => t.includes(name))), "[⋯] 안에 지난 정리 대비 · 인쇄 · 복사", items79.join(" · "));
   await page.locator(".sheet-backdrop").first().click({ position: { x: 20, y: 20 } });
   await check("report-open");
+  // 가정용 TODO 91 — [내용 비우기] 한 번으로 비우고 되돌린다
+  const area91 = editor78.locator(".split textarea"), clear91 = editor78.getByTestId("report-clear");
+  const text91 = await area91.inputValue();
+  const box91 = await editor78.locator(".split-head > button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.top), Math.round(r.right), Math.round(r.height)]; }));
+  ok(box91.length === 2 && box91[0][0] === "내용 비우기" && box91[0][1] === box91[1][1] && box91[1][2] <= 390 && box91[0][3] >= 40, "[내용 비우기] 가 미리보기 왼쪽에 한 줄로", JSON.stringify(box91));
+  await clear91.click();
+  ok(await area91.inputValue() === "", "누르면 비워진다");
+  await page.waitForTimeout(900);
+  const seen91 = await editor78.evaluate((el) => { const r = (q) => { const b = el.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; };
+    return { tabs: Math.round(document.querySelector(".detail-tabs").getBoundingClientRect().bottom), bar: r(".md-toolbar"), head: r(".split-head"), area: r(".split textarea"), high: innerHeight }; });
+  ok(seen91.bar[0] >= seen91.tabs - 2 && seen91.head[0] >= seen91.bar[1] - 2 && seen91.area[0] >= seen91.head[1] - 2 && seen91.area[1] <= seen91.high, "비운 뒤 서식 단추 줄 · 두 단추 · 빈 칸이 겹치지 않고 한 화면에", JSON.stringify(seen91));
+  await check("report-cleared");
+  await clear91.click();
+  ok(await area91.inputValue() === text91, "되돌리면 원래 글이 돌아온다");
   // 가정용 TODO 89 — 확정하면 읽는 문서로: 입력칸 · 점선 상자 · "고치는 중" 이 없다
   page.once("dialog", (dialog) => dialog.accept());
   await editor78.getByRole("button", { name: "정리 확정" }).click();

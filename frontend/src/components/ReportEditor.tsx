@@ -60,6 +60,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const [showVersions, setShowVersions] = useState(false);
   const [body, setBody] = useState(report.body ?? "");
   const [audience, setAudience] = useState(report.audience ?? "");
+  const [cleared, setCleared] = useState<string | null>(null);   // [내용 비우기] 로 비운 글 — 되돌릴 수 있게
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [previewing, setPreviewing] = useState<Attachment | null>(null);
@@ -198,7 +199,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
     setFeedback(report.feedback ?? "");
     setFeedbackDirty(false);
   }, [report.id, report.feedback]);
-  useLayoutEffect(() => { setAudienceOpen(false); setFeedbackOpen(false); }, [report.id, frozen]);
+  useLayoutEffect(() => { setAudienceOpen(false); setFeedbackOpen(false); setCleared(null); }, [report.id, frozen]);
 
   async function save(): Promise<void> {
     // 보낸 글을 잡아 둔다 — 왕복 사이에 더 쳤으면 "저장 안 됨" 이 그대로 남아야 한다 (TODO 211 ⑤)
@@ -293,7 +294,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   function insertAtCursor(snippet: string) {
     const textarea = textareaRef.current;
     const start = textarea ? textarea.selectionStart : body.length;
-    setBody((prev) => `${prev.slice(0, start)}\n${snippet}\n${prev.slice(start)}`);
+    // 빈 칸이면 앞뒤에 빈 줄을 더하지 않는다
+    setBody((prev) => (prev.trim() ? `${prev.slice(0, start)}\n${snippet}\n${prev.slice(start)}` : `${snippet.trim()}\n`));
     setDirty(true);
   }
 
@@ -343,7 +345,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       setShowPrompt(false);
       return;
     }
-    if (dirty && editable) {
+    // 비워 둔 채로 프롬프트를 다시 열면 저장하지 않는다 — 저장된 글(요약할 거리)까지 비워진다 (가정용 TODO 91)
+    if (dirty && editable && body.trim()) {
       try {
         await save();
       } catch (err) {
@@ -716,7 +719,26 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         <>
         <div className="md-zone">
           <MdToolbar target={textareaRef} />
-          <PreviewToggle on={preview} onToggle={togglePreview} />
+          <PreviewToggle on={preview} onToggle={togglePreview}>
+            {/* 가정용 TODO 91 — AI 가 준 글을 붙여 넣기 전에 비운다(휴대폰에서 글 전체를 골라 지우기 어렵다). 묻지 않는 대신 바로 되돌릴 수 있다 */}
+            {!body.trim() && cleared !== null ? (
+              <button type="button" className="ghost small" data-testid="report-clear" onClick={() => { setBody(cleared); setDirty(true); setCleared(null); }}>
+                비운 내용 되돌리기
+              </button>
+            ) : (
+              <button type="button" className="ghost small" data-testid="report-clear" disabled={!body.trim()}
+                title="글 칸을 비웁니다. [저장] 하기 전에는 원래 글이 그대로 남아 있습니다."
+                onClick={(event) => {
+                  const zone = event.currentTarget.closest(".md-zone");
+                  setCleared(body); setBody(""); setDirty(true);
+                  textareaRef.current?.focus({ preventScroll: true });
+                  // 긴 글이 사라지면 칸이 짧아진다 — 단추 줄부터 빈 칸까지 보이게
+                  requestAnimationFrame(() => scrollEditorIntoView(zone as HTMLDivElement | null));
+                }}>
+                내용 비우기
+              </button>
+            )}
+          </PreviewToggle>
           <div className={preview ? "split" : "split solo"}>
             <textarea
               ref={textareaRef}

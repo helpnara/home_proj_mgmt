@@ -7334,6 +7334,45 @@ async function main() {
     }
   });
 
+  await check("가정용 91 — [내용 비우기] 로 비우고 되돌리고, AI 답을 붙여 넣으면 깨끗한 마크다운으로 들어간다", async () => {
+    const made = await api.post("/api/projects", { title: "비우기 시험", status: "in_progress", start_date: "2026-03-02" });
+    await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(0), title: "견적", body: "- 세 곳에서 견적 받음" });
+    const report = await api.post(`/api/projects/${made.id}/reports/draft`, { report_date: dayFromToday(0) });
+    try {
+      await go(`#/projects/${made.id}?report=${report.id}`);
+      const editor = page.locator(".report-editor"), area = editor.locator(".split textarea"), clear = editor.getByTestId("report-clear");
+      await area.waitFor({ timeout: 8000 });
+      const before = await area.inputValue();
+      expect(before.includes("세 곳에서 견적"), "초안에 진행 내용이 있다");
+      const spots = await editor.locator(".split-head > button").evaluateAll((all) => all.map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().top)]));
+      expect(spots[0][0] === "내용 비우기" && spots[1][0].startsWith("미리보기") && spots[0][1] < spots[1][1] && spots[0][2] === spots[1][2], `미리보기 왼쪽에 나란히: ${JSON.stringify(spots)}`);
+      await clear.click();
+      equal(await area.inputValue(), "", "비워짐");
+      expect(await area.evaluate((el) => document.activeElement === el), "바로 붙여 넣을 수 있게 글 칸에 커서");
+      equal((await clear.innerText()).trim(), "비운 내용 되돌리기", "되돌리는 단추로");
+      // 비운 채로 프롬프트를 열어도 요약할 거리(저장된 글)는 그대로다
+      await editor.getByRole("button", { name: "AI 요약 프롬프트" }).click();
+      await page.waitForFunction(() => document.querySelector(".ai-prompt-box")?.value.includes("세 곳에서 견적"), null, { timeout: 8000 });
+      expect((await page.locator(".ai-prompt-box").inputValue()).includes("- **배경** : "), "새 기본 지시문");
+      equal((await api.get(`/api/reports/${report.id}`)).body, before, "저장된 글은 그대로");
+      await clear.click();
+      equal(await area.inputValue(), before, "되돌림");
+      await clear.click();
+      const answer = "- **배경** : 물이 샘\n- **내용** : 욕실 실리콘 다시 쏘기\n- **진행** : 견적 세 곳 받음\n- **계획** : 미정";
+      const paste = (text) => area.evaluate((el, value) => { const data = new DataTransfer(); data.setData("text/plain", value); el.focus(); return el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })); }, text);
+      equal(await paste("```markdown\n" + answer + "\n```"), false, "울타리째 온 글은 이 도구가 넣는다");
+      equal(await area.inputValue(), `${answer}\n`, "울타리를 벗기고 앞뒤 빈 줄 없이");
+      equal(await paste("```js\nlet a = 1;\n```"), true, "다른 코드는 건드리지 않는다");
+      equal((await clear.innerText()).trim(), "내용 비우기", "글이 있으면 다시 비우기");
+      await editor.getByRole("button", { name: "저장", exact: true }).click();
+      await page.waitForTimeout(700);
+      equal((await api.get(`/api/reports/${report.id}`)).body.trim(), answer, "저장됨");
+    } finally {
+      await go("#/"); await page.reload();
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("PC 폭에서도 [미리보기 접기] 가 눌린다 — 서식 띠가 덮지 않는다 (가정용 TODO 82 · 기업용 493)", async () => {
     const made = await api.post("/api/projects", { title: "미리보기 단추 시험" });
     try {

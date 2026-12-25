@@ -82,20 +82,22 @@ def test_family_prompt_has_money_and_owners(client):
     client.post(f"/api/projects/{project['id']}/entries", json={"date": "2026-02-01", "title": "견적", "body": "세 곳 견적", "spent": 40})
     report = client.post(f"/api/projects/{project['id']}/reports/draft", json={"report_date": "2026-02-10"}).json()
     text = client.get(f"/api/reports/{report['id']}/ai-prompt").json()["text"]
-    assert "가족 살림꾼" in text and "[함께 정할 일]" in text
+    assert "가족 살림꾼" in text and "함께 정할 일" in text
     assert "담당: 엄마" in text
     assert "돈: 예산 100만원 · 지금까지 쓴 돈 40만원 · 예산의 40%" in text
 
 
-def test_family_prompt_asks_for_clean_markdown():
-    """가정용 TODO 17 — 출력 꼴이 마크다운: 과제는 ##, 목록은 하이픈, 여럿이면 하위 항목. ○ ■ — 로 목록을 만들지 않는다."""
+def test_family_prompt_asks_for_one_short_summary():
+    """가정용 TODO 91 — 일지 묶음 전체를 한 건, 다섯 줄 안팎으로. 배경 → (필요하면) 목적 → 내용 → 진행 → 계획, 마크다운 그대로 복사."""
+    import re
+
     from app.services.ai_prompt import DEFAULT_PREFIX
 
-    form = DEFAULT_PREFIX[DEFAULT_PREFIX.index("[쓰는 꼴"):]
-    assert "# 이번 주 한 일" in form and "## 일 이름" in form
-    assert "- **결과**\n  - 000\n  - 000" in form
-    for mark in ("○", "■", "\n—", "①"):
-        assert mark not in form, mark
+    form = DEFAULT_PREFIX.split("```markdown\n")[1].split("\n```")[0]
+    assert re.findall(r"^- \*\*(.+?)\*\* : ", form, re.M) == ["배경", "목적", "내용", "진행", "계획"]
+    assert len(form.split("\n")) == 5
+    assert "한 건으로 합쳐 다섯 줄 안팎" in DEFAULT_PREFIX and "필요 없으면 줄째 뺀다" in DEFAULT_PREFIX
+    assert len(DEFAULT_PREFIX) < 1500            # 지시문이 길면 정작 진행 내용이 묻힌다
 
 
 def test_prompt_carries_past_frozen_reports(client):

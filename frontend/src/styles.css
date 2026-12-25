@@ -308,7 +308,7 @@ a.tag.tag-link:hover, a.tag.tag-link:focus-visible { box-shadow: inset 0 0 0 1px
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-7); margin-top: var(--sp-6); }
 /* 미리보기를 접으면 입력 칸이 두 배가 된다 */
 .split.solo { grid-template-columns: 1fr; }
-.split-head { display: flex; justify-content: flex-end; margin-top: var(--sp-5); margin-bottom: -6px; }
+.split-head { display: flex; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-5); margin-bottom: -6px; }
 .preview { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-6) var(--sp-8); overflow: auto; background: var(--neutral-0); }
 
 .markdown { font-size: var(--fs-sm); }
@@ -2620,6 +2620,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 /* 가정용 TODO 82 (기업용 493) — 서식 띠가 이 단추 위를 덮어 [미리보기 접기]를 눌러도 띠가 받았다 → 단추 줄을 띠보다 위로 */
 /* 글을 쓰는 동안만, 글 칸(.md-zone)이 끝나는 데까지만 붙는다 — 아래의 첨부 · 저장 단추를 덮지 않게 */
 .md-toolbar:has(~ .split textarea:focus) { position: sticky; top: max(env(safe-area-inset-top, 0px), calc(var(--top-strip, 0px) + var(--md-top, 0px))); z-index: 4; background: var(--surface); }
+/* 정리 편집기는 오른쪽 단추가 둘(내용 비우기 · 미리보기) — 서식 단추와 겹치지 않게 자리를 더 비운다 (가정용 TODO 91) */
+@media (min-width: 721px) { .md-toolbar:has(+ .split-head > button + button) { padding-right: 290px; } }
 .md-toolbar + .split-head { margin-top: -38px; pointer-events: none; position: relative; z-index: 5; }
 .md-toolbar + .split-head > * { pointer-events: auto; }
 .md-btn { min-width: 32px; height: 30px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: var(--fs-sm); line-height: 1; cursor: pointer; }
@@ -3458,7 +3460,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .md-row .md-btn.md-heading { flex-grow: 1.5; }
   .md-row-more { flex-wrap: wrap; margin-top: var(--sp-2); }
   .md-row-more .md-btn.md-repair { flex: 0 0 auto; padding: 0 var(--sp-4); }
-  .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); }
+  .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); z-index: 0; }
   .md-btn { height: 42px; }
   .split { grid-template-columns: 1fr; }
   textarea { min-height: 180px; }
@@ -3807,7 +3809,7 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .project-detail[data-tab="people"] .detail-left > :not(#detail-people),
   .project-detail[data-tab="files"] .detail-left > :not(#detail-files) { display: none; }
   /* 가정용 TODO 78 — 정리를 열면 편집기로 내려 준다: 위에 붙은 탭 줄(과 맨 위 띠)에 머리가 가리지 않게 */
-  #detail-report-editor { scroll-margin-top: calc(var(--top-strip, 0px) + 64px); }
+  :is(#detail-report-editor, #detail-report-editor .md-zone) { scroll-margin-top: calc(var(--top-strip, 0px) + 64px); }
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════

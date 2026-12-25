@@ -207,8 +207,15 @@ export function handleEditorPaste(
     }
     return true;
   }
-  // 글자(마크다운)로만 온 바깥 그림 — 주소 대신 안내 줄 (225)
   const plain = data.getData("text/plain");
+  // AI 답을 통째로 복사하면 ```markdown 울타리째 온다 — 그대로 두면 글이 코드로 보인다. 울타리만 벗긴다 (가정용 TODO 91)
+  const fenced = /^\s*```(?:markdown|md)[ \t]*\r?\n([\s\S]*?)\r?\n?```\s*$/i.exec(plain);
+  if (fenced && !fenced[1].includes("```")) {
+    event.preventDefault();
+    handlers.onInsert(fenced[1]);
+    return true;
+  }
+  // 글자(마크다운)로만 온 바깥 그림 — 주소 대신 안내 줄 (225)
   if (!html && plain) {
     const cleaned = markdownExternalImages(plain);
     if (cleaned !== null) {
