@@ -2,8 +2,12 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "re
 import { api } from "../api";
 import {
   type Active, type Edit, type LineKind, type Wrap,
-  activeAt, enterInList, insertLink, insertTable, linkProject, linkQuery, repairLineBreaks, shiftLines, toggleLine, toggleWrap,
+  activeAt, cycleHeading, enterInList, insertLink, insertTable, linkProject, linkQuery, repairLineBreaks, shiftLines, toggleLine, toggleWrap,
 } from "../mdEdit";
+import { usePhone } from "../phone";
+import { storageGet, storageSet } from "../storage";
+
+const MORE_KEY = "md-toolbar-more";
 
 // 321 2단계 — `>>` 일 연결의 후보(일 전체를 한 번 받아 둔다 — 치는 동안 서버를 부르지 않게)
 type Pick = { id: string; title: string; status: string };
@@ -61,6 +65,24 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
   // 목록 자리(화면 기준) — 커서 바로 밑, 모자라면 위. 편집 칸 폭을 넘지 않는다
   const [pickPos, setPickPos] = useState<{ left: number; top: number; width: number; above: number } | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const phone = usePhone();
+  const [more, setMore] = useState(() => storageGet(MORE_KEY) === "on");
+
+  // 가정용 TODO 87 — 휴대폰은 글을 쓰는 동안 이 줄이 위(탭 줄 바로 아래)에 붙어 따라온다(붙이는 것은 CSS).
+  // 아이폰은 글자판이 올라오면 화면 자체가 아니라 '보이는 창' 만 내려가 위에 붙은 것이 창 밖에 남는다 — 그만큼 내려 준다
+  useLayoutEffect(() => {
+    if (!phone) return;
+    const view = window.visualViewport;
+    const sync = () => {
+      const tabs = document.querySelector<HTMLElement>(".detail-tabs")?.offsetHeight ?? 0;
+      barRef.current?.style.setProperty("--md-top", `${Math.round(Math.max(tabs, view?.offsetTop ?? 0))}px`);
+    };
+    sync();
+    view?.addEventListener("scroll", sync);
+    view?.addEventListener("resize", sync);
+    return () => { view?.removeEventListener("scroll", sync); view?.removeEventListener("resize", sync); };
+  }, [phone]);
 
   const apply = (edit: Edit | null) => {
     const area = target.current;
@@ -230,30 +252,55 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
     </button>
   );
 
+  // 가정용 TODO 87 — 단추 하나하나. 넓은 화면은 모두 늘어놓고, 휴대폰은 자주 쓰는 일곱 + [⋯] 로 나눠 세운다
+  const bold = btn("B", "굵게 (Ctrl+B)", active.wraps.includes("**"), () => wrap("**"), "md-bold");
+  const italic = btn("I", "기울임 (Ctrl+I)", active.wraps.includes("*"), () => wrap("*"), "md-italic");
+  const strike = btn("S", "줄 긋기 (~~)", active.wraps.includes("~~"), () => wrap("~~"), "md-strike");
+  const code = btn("</>", "코드", active.wraps.includes("`"), () => wrap("`"));
+  const bullet = btn("•", "글머리 목록 (-)", active.line === "bullet", () => line("bullet"));
+  const number = btn("1.", "번호 목록 (1.)", active.line === "number", () => line("number"));
+  const task = btn("☐", "할 일 목록 (- [ ])", active.line === "task", () => line("task"));
+  const quote = btn("❝", "인용 (>)", active.line === "quote", () => line("quote"));
+  const outdent = btn("⇤", "내어쓰기 (Shift+Tab) — 칸에서 나가려면 Esc 다음 Tab", false, () => run((t, s, e) => shiftLines(t, s, e, false)));
+  const indent = btn("⇥", "들여쓰기 (Tab)", false, () => run((t, s, e) => shiftLines(t, s, e, true)));
+  const table = btn("표", "표 넣기 (3 × 3)", false, () => run((t, s) => insertTable(t, s)));
+  const link = btn("링크", "링크 (Ctrl+K)", false, () => run((t, s, e) => insertLink(t, s, e)));
+  const repair = btn("줄바꿈 고치기", "웹 · 메모에서 붙여넣은 글의 보이지 않는 줄바꿈 · 빈칸을 고칩니다", false, () => run((t) => {
+    const fixed = repairLineBreaks(t);
+    return fixed === null ? null : { from: 0, to: t.length, insert: fixed, selStart: 0, selEnd: 0 };
+  }), "md-repair");
+  const heading = active.line === "h1" || active.line === "h2" || active.line === "h3" ? active.line : null;
+  // 접힌 줄에 켜진 서식이 있으면 [⋯] 에 표시한다
+  const hiddenOn = active.line === "quote" || active.wraps.some((w) => w !== "**");
+
   return (
-    <div className="md-toolbar" role="toolbar" aria-label="마크다운 서식" data-testid="md-toolbar">
-      {btn("B", "굵게 (Ctrl+B)", active.wraps.includes("**"), () => wrap("**"), "md-bold")}
-      {btn("I", "기울임 (Ctrl+I)", active.wraps.includes("*"), () => wrap("*"), "md-italic")}
-      {btn("S", "줄 긋기 (~~)", active.wraps.includes("~~"), () => wrap("~~"), "md-strike")}
-      {btn("</>", "코드", active.wraps.includes("`"), () => wrap("`"))}
-      <span className="md-sep" aria-hidden />
-      {btn("제목1", "제목 1 (#)", active.line === "h1", () => line("h1"))}
-      {btn("제목2", "제목 2 (##)", active.line === "h2", () => line("h2"))}
-      {btn("제목3", "제목 3 (###)", active.line === "h3", () => line("h3"))}
-      <span className="md-sep" aria-hidden />
-      {btn("•", "글머리 목록 (-)", active.line === "bullet", () => line("bullet"))}
-      {btn("1.", "번호 목록 (1.)", active.line === "number", () => line("number"))}
-      {btn("☐", "할 일 목록 (- [ ])", active.line === "task", () => line("task"))}
-      {btn("❝", "인용 (>)", active.line === "quote", () => line("quote"))}
-      {btn("⇤", "내어쓰기 (Shift+Tab) — 칸에서 나가려면 Esc 다음 Tab", false, () => run((t, s, e) => shiftLines(t, s, e, false)))}
-      {btn("⇥", "들여쓰기 (Tab)", false, () => run((t, s, e) => shiftLines(t, s, e, true)))}
-      <span className="md-sep" aria-hidden />
-      {btn("표", "표 넣기 (3 × 3)", false, () => run((t, s) => insertTable(t, s)))}
-      {btn("링크", "링크 (Ctrl+K)", false, () => run((t, s, e) => insertLink(t, s, e)))}
-      {btn("줄바꿈 고치기", "웹 · 메모에서 붙여넣은 글의 보이지 않는 줄바꿈 · 빈칸을 고칩니다", false, () => run((t) => {
-        const fixed = repairLineBreaks(t);
-        return fixed === null ? null : { from: 0, to: t.length, insert: fixed, selStart: 0, selEnd: 0 };
-      }), "md-repair")}
+    <div className={phone ? "md-toolbar compact" : "md-toolbar"} role="toolbar" aria-label="마크다운 서식" data-testid="md-toolbar" ref={barRef}>
+      {phone ? (
+        <>
+          <div className="md-row">
+            {btn(heading ? `제목${heading.slice(1)}` : "제목", "제목 — 누를 때마다 제목2 · 제목3 · 제목1 · 없음", !!heading, () => run(cycleHeading), "md-heading")}
+            {bullet}{number}{task}{bold}{indent}
+            <button type="button" className={`md-btn md-more${!more && hiddenOn ? " on" : ""}`} aria-label={more ? "서식 접기" : "서식 더 보기"} aria-expanded={more}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { setMore(!more); storageSet(MORE_KEY, more ? "" : "on"); }}>
+              {more ? "접기" : "⋯"}
+            </button>
+          </div>
+          {more && <div className="md-row md-row-more">{italic}{strike}{code}{quote}{outdent}{table}{link}{repair}</div>}
+        </>
+      ) : (
+        <>
+          {bold}{italic}{strike}{code}
+          <span className="md-sep" aria-hidden />
+          {btn("제목1", "제목 1 (#)", active.line === "h1", () => line("h1"))}
+          {btn("제목2", "제목 2 (##)", active.line === "h2", () => line("h2"))}
+          {btn("제목3", "제목 3 (###)", active.line === "h3", () => line("h3"))}
+          <span className="md-sep" aria-hidden />
+          {bullet}{number}{task}{quote}{outdent}{indent}
+          <span className="md-sep" aria-hidden />
+          {table}{link}{repair}
+        </>
+      )}
       {picks !== null && (
         <div className="md-picks" role="listbox" aria-label="일 연결" data-testid="md-picks" ref={listRef}
           style={pickPos ? { left: pickPos.left, top: pickPos.top, width: pickPos.width } : undefined}

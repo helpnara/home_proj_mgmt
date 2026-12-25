@@ -264,12 +264,40 @@ try {
   const blankBefore = await blankArea.inputValue();
   await blankArea.fill("");
   await blankArea.tap();
-  for (const [name, mark] of [["제목 2 (##)", "## "], ["글머리 목록 (-)", "- "], ["번호 목록 (1.)", "1. "], ["할 일 목록 (- [ ])", "- [ ] "]]) {
+  for (const [name, mark] of [["제목 — 누를 때마다 제목2 · 제목3 · 제목1 · 없음", "## "], ["제목 — 누를 때마다 제목2 · 제목3 · 제목1 · 없음", "### "], ["글머리 목록 (-)", "- "], ["번호 목록 (1.)", "1. "], ["할 일 목록 (- [ ])", "- [ ] "]]) {
     await page.locator(".entry-editor [data-testid=md-toolbar]").getByRole("button", { name, exact: true }).tap();
     const now = await blankArea.inputValue();
     ok(now === mark && await blankArea.evaluate((el) => document.activeElement === el && el.selectionStart === el.value.length), `휴대폰 — 빈 칸에서 ${name}`, JSON.stringify(now));
   }
   if (OUT) await page.screenshot({ path: join(OUT, "blank-line.png") });
+  // 가정용 TODO 87 — 옆으로 밀지 않는다: 일곱이 한 줄에 다 보이고, [⋯] 로 나머지가 아래에 펼쳐지고, 글을 쓰는 동안 위에 붙는다
+  const mdBar = page.locator(".entry-editor [data-testid=md-toolbar]");
+  const barNow = () => mdBar.evaluate((el) => { const r = el.getBoundingClientRect(); const b = [...el.querySelectorAll(".md-btn")].map((x) => x.getBoundingClientRect());
+    return { n: b.length, out: b.filter((x) => x.right > r.right + 1 || x.left < r.left - 1).length, rows: new Set(b.map((x) => Math.round(x.top))).size, slide: el.scrollWidth > el.clientWidth + 1, thin: Math.min(...b.map((x) => x.width)), top: r.top, tabs: document.querySelector(".detail-tabs").getBoundingClientRect().bottom }; });
+  let mb = await barNow();
+  ok(mb.n === 7 && mb.rows === 1 && !mb.out && !mb.slide && mb.thin >= 36, "서식 단추 일곱이 한 줄에 다 보인다", JSON.stringify(mb));
+  await mdBar.getByRole("button", { name: "서식 더 보기" }).tap();
+  mb = await barNow();
+  ok(mb.n === 15 && !mb.out && !mb.slide && await blankArea.evaluate((el) => document.activeElement === el), "[⋯] 로 나머지가 펼쳐지고 글 칸을 떠나지 않는다", JSON.stringify(mb));
+  await blankArea.fill("");
+  await mdBar.getByRole("button", { name: "인용 (>)" }).tap();
+  ok(await blankArea.inputValue() === "> ", "펼친 단추도 듣는다", await blankArea.inputValue());
+  await check("md-toolbar-more");
+  await mdBar.getByRole("button", { name: "서식 접기" }).tap();
+  ok(await mdBar.locator(".md-more.on").count() === 1, "접으면 숨은 서식(인용)이 켜져 있다고 [⋯] 에 보인다");
+  const scrolledFrom = await page.evaluate(() => window.scrollY);
+  await blankArea.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top + 40));
+  await page.waitForTimeout(150);
+  mb = await barNow();
+  ok(Math.abs(mb.top - mb.tabs) <= 2, "글을 쓰는 동안 단추 줄이 탭 줄 바로 아래에 붙는다", JSON.stringify(mb));
+  await page.evaluate(() => { Object.defineProperty(window.visualViewport, "offsetTop", { value: 120, configurable: true }); window.visualViewport.dispatchEvent(new Event("scroll")); });
+  await page.waitForTimeout(100);
+  ok((await barNow()).top >= 119, "글자판에 밀려 보이는 창이 내려가면(아이폰) 그만큼 따라 내려온다", JSON.stringify(await barNow()));
+  await page.evaluate(() => { delete window.visualViewport.offsetTop; window.visualViewport.dispatchEvent(new Event("scroll")); });
+  await blankArea.evaluate((el) => el.blur());
+  await page.waitForTimeout(100);
+  ok((await barNow()).top < mb.tabs - 10, "손을 떼면 제자리로 — 첨부 · 저장을 가리지 않는다", JSON.stringify(await barNow()));
+  await page.evaluate((y) => window.scrollTo(0, y), scrolledFrom);
   await blankArea.fill(blankBefore);   // 되돌려 두어야 떠날 때 묻지 않는다
   await go(`#/projects/${ids[0]}`);
   await page.getByRole("button", { name: "정보 수정" }).click();

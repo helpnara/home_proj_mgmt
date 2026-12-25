@@ -53,6 +53,14 @@ eq("제목2 → 제목1 갈아 끼우기", apply(t, md.toggleLine(t, s, e, "h1")
 [t, s, e] = at("인|용");
 eq("인용", apply(t, md.toggleLine(t, s, e, "quote")), "> 인용");
 
+// 가정용 TODO 87 — 휴대폰 [제목] 하나로 돌아간다
+for (const [now, next] of [["", "## "], ["## ", "### "], ["### ", "# "], ["# ", ""], ["- ", "## "]]) {
+  eq(`제목 돌리기 — "${now}글" → "${next}글"`, show(`${now}글`, md.cycleHeading(`${now}글`, now.length, now.length)), `${next}글|`);
+  eq(`제목 돌리기 — 빈 줄 "${now}" → "${next}"`, show(now, md.cycleHeading(now, now.length, now.length)), `${next}|`);
+}
+[t, s, e] = at("[\n## 가\n나]");
+eq("제목 돌리기 — 여러 줄은 글이 있는 첫 줄 기준", apply(t, md.cycleHeading(t, s, e)), "\n### 가\n### 나");
+
 // 가정용 TODO 86 — 빈 줄에 커서만 두고 눌러도 기본 형태가 나온다
 const MARKS = { h1: "# ", h2: "## ", h3: "### ", bullet: "- ", number: "1. ", task: "- [ ] ", quote: "> " };
 for (const [kind, mark] of Object.entries(MARKS)) {

@@ -3445,10 +3445,17 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .filters > :is(input, select, label), .toolbar .filters > * { flex: 1 1 44%; min-width: 0; width: auto; }
   .filters input:not([type="checkbox"]):not([type="radio"]) { width: auto; }
   /* 일지 편집 — 도구 단추는 한 줄(가로로 민다), 미리보기는 본문 아래 */
-  .md-toolbar { flex-wrap: nowrap; overflow-x: auto; padding-right: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .md-toolbar::-webkit-scrollbar { display: none; }
+  /* 가정용 TODO 87 — 옆으로 미는 대신 자주 쓰는 일곱을 폭에 맞춰 나누고 나머지는 [⋯] 로 아래에 펼친다 */
+  .md-toolbar { display: block; padding: var(--sp-2) 0; margin: var(--sp-2) 0; background: var(--surface); }
+  .md-row { display: flex; gap: var(--sp-2); }
+  .md-row .md-btn { flex: 1 1 0; min-width: 36px; padding: 0 var(--sp-1); white-space: nowrap; }
+  .md-row .md-btn.md-heading { flex-grow: 1.5; }
+  .md-row-more { flex-wrap: wrap; margin-top: var(--sp-2); }
+  .md-row-more .md-btn.md-repair { flex: 0 0 auto; padding: 0 var(--sp-4); }
+  /* 글을 쓰는 동안만 붙는다 — 그 밖에는 첨부 · 저장 단추를 가리지 않게 제자리에 */
+  .md-toolbar:has(~ .split textarea:focus) { position: sticky; top: calc(var(--top-strip, 0px) + var(--md-top, 0px)); z-index: 4; }
   .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); }
-  .md-btn { flex: none; min-width: 42px; height: 42px; }
+  .md-btn { height: 42px; }
   .split { grid-template-columns: 1fr; }
   textarea { min-height: 180px; }
   .editor-footer .form-actions { margin-left: 0; flex: 1 1 100%; }

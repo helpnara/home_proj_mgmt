@@ -109,6 +109,18 @@ export function toggleLine(text: string, start: number, end: number, kind: LineK
   return { from: a, to: b, insert, selStart: single ? a + insert.length : a, selEnd: a + insert.length };
 }
 
+/**
+ * 휴대폰의 [제목] 단추 하나 (가정용 TODO 87) — 누를 때마다 제목2 → 제목3 → 제목1 → 없음.
+ * 일지 서식이 `## 내용` 이라 제목2 부터 선다. 여러 줄이면 글이 있는 첫 줄을 기준으로 함께 바꾼다.
+ */
+export function cycleHeading(text: string, start: number, end: number): Edit {
+  const [a, b] = lineSpan(text, start, end);
+  const first = text.slice(a, b).split("\n").find((line) => line.trim() !== "") ?? "";
+  const mark = first.match(PREFIX)![2];
+  const now = mark ? kindOf(mark) : null;
+  return toggleLine(text, start, end, now === "h2" ? "h3" : now === "h3" || now === "h1" ? "h1" : "h2");
+}
+
 // ── 표 · 링크 ────────────────────────────────────────────────────────────────
 export function insertTable(text: string, start: number, rows = 3, cols = 3): Edit {
   const head = Array.from({ length: cols }, (_, i) => `제목${i + 1}`);
