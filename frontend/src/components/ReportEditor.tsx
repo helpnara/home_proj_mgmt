@@ -645,48 +645,50 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
         </>
       ) : (
         <>
-        <MdToolbar target={textareaRef} />
-        <PreviewToggle on={preview} onToggle={togglePreview} />
-        <div className={preview ? "split" : "split solo"}>
-          <textarea
-            ref={textareaRef}
-            value={body}
-            onChange={(event) => {
-              setBody(event.target.value);
-              setDirty(true);
-            }}
-            onPaste={(event) =>
-              // 정리 문서야말로 엑셀 표를 그대로 옮겨 오는 일이 잦다 — 표가 그림보다 먼저다 (TODO 137)
-              handleEditorPaste(event, {
-                onInsert: (text) => {
-                  insertAtCursor(text);
-                  setDirty(true);
-                },
-                onFiles: (files) => void handleFiles(files),
-                onOffer: setPasteOffer,
-                // 섞인 붙여넣기의 그림은 그 자리에 — 정리 자료로 올리고 본문에 링크 (TODO 225)
-                onImages: (jobs, spare) =>
-                  void placeImages(
-                    jobs,
-                    spare,
-                    async (file) => {
-                      const saved = await uploadAttachment(`/api/reports/${report.id}/attachments`, file, () => undefined).promise;
-                      if (!saved.deduplicated) ledger.addUploaded(saved.id);
-                      refresh();
-                      return saved.markdown;
-                    },
-                    (marker, text) => {
-                      setBody((prev) => prev.replace(marker, text));
-                      setDirty(true);
-                    },
-                  ),
-              })
-            }
-            spellCheck={false}
-          />
-          {preview && (
-            <div className="preview markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(body, base) }} />
-          )}
+        <div className="md-zone">
+          <MdToolbar target={textareaRef} />
+          <PreviewToggle on={preview} onToggle={togglePreview} />
+          <div className={preview ? "split" : "split solo"}>
+            <textarea
+              ref={textareaRef}
+              value={body}
+              onChange={(event) => {
+                setBody(event.target.value);
+                setDirty(true);
+              }}
+              onPaste={(event) =>
+                // 정리 문서야말로 엑셀 표를 그대로 옮겨 오는 일이 잦다 — 표가 그림보다 먼저다 (TODO 137)
+                handleEditorPaste(event, {
+                  onInsert: (text) => {
+                    insertAtCursor(text);
+                    setDirty(true);
+                  },
+                  onFiles: (files) => void handleFiles(files),
+                  onOffer: setPasteOffer,
+                  // 섞인 붙여넣기의 그림은 그 자리에 — 정리 자료로 올리고 본문에 링크 (TODO 225)
+                  onImages: (jobs, spare) =>
+                    void placeImages(
+                      jobs,
+                      spare,
+                      async (file) => {
+                        const saved = await uploadAttachment(`/api/reports/${report.id}/attachments`, file, () => undefined).promise;
+                        if (!saved.deduplicated) ledger.addUploaded(saved.id);
+                        refresh();
+                        return saved.markdown;
+                      },
+                      (marker, text) => {
+                        setBody((prev) => prev.replace(marker, text));
+                        setDirty(true);
+                      },
+                    ),
+                })
+              }
+              spellCheck={false}
+            />
+            {preview && (
+              <div className="preview markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(body, base) }} />
+            )}
+          </div>
         </div>
         </>
       )}

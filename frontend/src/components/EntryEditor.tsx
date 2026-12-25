@@ -551,38 +551,40 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       </div>
 
       {/* 321 — 마크다운 도구 띠 */}
-      <MdToolbar target={textareaRef} />
-      <PreviewToggle on={preview} onToggle={togglePreview} />
+      <div className="md-zone">
+        <MdToolbar target={textareaRef} />
+        <PreviewToggle on={preview} onToggle={togglePreview} />
 
-      <div className={preview ? "split" : "split solo"}>
-        <textarea
-          ref={textareaRef}
-          value={body}
-          onChange={(event) => {
-            setBody(event.target.value);
-            markDirty();
-          }}
-          onPaste={(event) =>
-            // 엑셀 표는 표로, 캡처는 첨부로 — 판단은 한 곳(table.ts)에서 (TODO 137)
-            handleEditorPaste(event, {
-              onInsert: (text) => {
-                insertAtCursor(text);
-                markDirty();
-              },
-              onFiles: (files) => void handleFiles(files),
-              onOffer: setPasteOffer,
-              onImages: placePasted,
-            })
-          }
-          placeholder={`진행 내용을 마크다운으로 작성합니다. ${TOUCH ? "사진은 아래 [파일 첨부]로 붙입니다." : "이미지는 Ctrl+V로 바로 붙여넣을 수 있습니다."}`}
-          spellCheck={false}
-        />
-        {preview && (
-          <div
-            className="preview markdown"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(body, base) }}
+        <div className={preview ? "split" : "split solo"}>
+          <textarea
+            ref={textareaRef}
+            value={body}
+            onChange={(event) => {
+              setBody(event.target.value);
+              markDirty();
+            }}
+            onPaste={(event) =>
+              // 엑셀 표는 표로, 캡처는 첨부로 — 판단은 한 곳(table.ts)에서 (TODO 137)
+              handleEditorPaste(event, {
+                onInsert: (text) => {
+                  insertAtCursor(text);
+                  markDirty();
+                },
+                onFiles: (files) => void handleFiles(files),
+                onOffer: setPasteOffer,
+                onImages: placePasted,
+              })
+            }
+            placeholder={`진행 내용을 마크다운으로 작성합니다. ${TOUCH ? "사진은 아래 [파일 첨부]로 붙입니다." : "이미지는 Ctrl+V로 바로 붙여넣을 수 있습니다."}`}
+            spellCheck={false}
           />
-        )}
+          {preview && (
+            <div
+              className="preview markdown"
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(body, base) }}
+            />
+          )}
+        </div>
       </div>
 
       <PasteOfferBar

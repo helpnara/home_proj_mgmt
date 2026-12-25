@@ -3452,7 +3452,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .md-row .md-btn.md-heading { flex-grow: 1.5; }
   .md-row-more { flex-wrap: wrap; margin-top: var(--sp-2); }
   .md-row-more .md-btn.md-repair { flex: 0 0 auto; padding: 0 var(--sp-4); }
-  /* 글을 쓰는 동안만 붙는다 — 그 밖에는 첨부 · 저장 단추를 가리지 않게 제자리에 */
+  /* 글을 쓰는 동안만, 글 칸(.md-zone)이 끝나는 데까지만 붙는다 — 아래의 첨부 · 저장 단추를 덮지 않게 */
   .md-toolbar:has(~ .split textarea:focus) { position: sticky; top: calc(var(--top-strip, 0px) + var(--md-top, 0px)); z-index: 4; }
   .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); }
   .md-btn { height: 42px; }

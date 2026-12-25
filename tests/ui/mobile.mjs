@@ -290,10 +290,17 @@ try {
   await page.waitForTimeout(150);
   mb = await barNow();
   ok(Math.abs(mb.top - mb.tabs) <= 2, "글을 쓰는 동안 단추 줄이 탭 줄 바로 아래에 붙는다", JSON.stringify(mb));
-  await page.evaluate(() => { Object.defineProperty(window.visualViewport, "offsetTop", { value: 120, configurable: true }); window.visualViewport.dispatchEvent(new Event("scroll")); });
+  await page.evaluate(() => { window.scrollBy(0, -90);   // 글 칸이 화면에 넉넉히 있는 자리에서 — 단추 줄은 글 칸 끝까지만 따라온다
+    Object.defineProperty(window.visualViewport, "offsetTop", { value: 120, configurable: true }); window.visualViewport.dispatchEvent(new Event("scroll")); });
   await page.waitForTimeout(100);
   ok((await barNow()).top >= 119, "글자판에 밀려 보이는 창이 내려가면(아이폰) 그만큼 따라 내려온다", JSON.stringify(await barNow()));
   await page.evaluate(() => { delete window.visualViewport.offsetTop; window.visualViewport.dispatchEvent(new Event("scroll")); });
+  // 글 칸을 누른 채 맨 아래 [저장] 이 화면 위쪽에 올 때까지 내려도 단추 줄이 덮지 않는다
+  const saveButton = page.locator(".entry-editor").getByRole("button", { name: "저장", exact: true });
+  await saveButton.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 70));
+  await page.waitForTimeout(100);
+  const free = await saveButton.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, same: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el }; });
+  ok(free.top < 120 && free.same && await blankArea.evaluate((el) => document.activeElement === el), "붙어 온 단추 줄이 [저장] 을 덮지 않는다", JSON.stringify(free));
   await blankArea.evaluate((el) => el.blur());
   await page.waitForTimeout(100);
   ok((await barNow()).top < mb.tabs - 10, "손을 떼면 제자리로 — 첨부 · 저장을 가리지 않는다", JSON.stringify(await barNow()));
