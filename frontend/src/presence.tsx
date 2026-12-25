@@ -125,7 +125,7 @@ export function usePresenceList(enabled = true): Map<string, PresencePerson[]> {
 /** 목록 줄 옆 연필 — "○○ 님이 고치는 중" */
 export function PencilBadge({ people, label = "고치는 중" }: { people?: PresencePerson[]; label?: string }) {
   if (!people || people.length === 0) return null;
-  const names = people.map((p) => p.name).join(" · ");
+  const names = [...new Set(people.map((p) => p.name))].join(" · ");   // 가정용 TODO 85 — 한 사람이 휴대폰 · PC 로 함께 열어도 이름은 한 번
   return (
     <span className="pencil-badge" data-testid="pencil-badge" title={`${names} 님이 지금 ${label}`}>
       <span className="editing-pencil" aria-hidden>✏️</span>{names} {label}

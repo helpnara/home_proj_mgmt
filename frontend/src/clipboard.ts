@@ -1,3 +1,4 @@
+import { TOUCH } from "./touch";
 /**
  * 클립보드에 글을 넣는다 (TODO 208).
  *
@@ -6,7 +7,7 @@
  * 여기서는 되는 길을 차례로 밟는다 — `navigator.clipboard` → 숨긴 textarea + `execCommand("copy")`.
  * 둘 다 안 되면 false 를 돌려 주고, 부르는 쪽은 한국어로 안내한다(`COPY_FAILED`). 예외를 밖으로 내지 않는다.
  */
-export const COPY_FAILED = "복사하지 못했습니다 — 표를 드래그해 선택한 뒤 Ctrl+C 로 복사하세요";
+export const COPY_FAILED = `복사하지 못했습니다 — ${TOUCH ? "글을 길게 눌러 고른 뒤 [복사] 를 누르세요" : "표를 드래그해 선택한 뒤 Ctrl+C 로 복사하세요"}`;
 
 /** 평문을 클립보드에 넣는다. 성공하면 true. */
 export async function copyText(text: string): Promise<boolean> {

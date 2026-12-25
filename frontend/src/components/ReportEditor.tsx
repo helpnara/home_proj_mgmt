@@ -25,6 +25,7 @@ import ReportDiff from "./ReportDiff";
 import VersionPanel from "./VersionPanel";
 import { REPORT_DRAFT_DAYS, REPORT_FREEZE_AHEAD_DAYS, addDays, reportDateProblem, today } from "../inputRules";
 import InlineRetry from "./InlineRetry";
+import { TOUCH } from "../touch";
 
 interface UploadState {
   key: string;
@@ -738,7 +739,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           <h3>정리 자료 ({attachError ? "?" : attachments.length})</h3>
           {editable && (
             <div className="attach-actions">
-              <span className="hint">엑셀·이미지를 끌어다 놓아도 됩니다.</span>
+              <span className="hint">{TOUCH ? "사진 · 엑셀 파일을 골라 붙입니다." : "엑셀·이미지를 끌어다 놓아도 됩니다."}</span>
               <button className="attach-button" onClick={() => fileInputRef.current?.click()}>
                 📎 파일 첨부
               </button>

@@ -27,6 +27,7 @@ import { isReadonly } from "../readonly";
 import LeftTag from "./LeftTag";
 import { usePrinting } from "../usePrinting";
 import { saveFile } from "../saveFile";
+import { TOUCH } from "../touch";
 
 /** 기준 연도 옆의 기간 (TODO 110). 서버 home.py 의 PERIODS 와 같은 열쇠다. */
 const PERIODS: [string, string][] = [
@@ -506,7 +507,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             <li>
               <b>진행일지를 씁니다</b>
               <span className="hint">
-                일 화면에서 [기록 추가]. 그림은 Ctrl+V, 엑셀 표는 붙여넣으면 표로 바뀝니다.
+                일 화면에서 [기록 추가]. {TOUCH ? "사진은 [파일 첨부]로 붙입니다." : "그림은 Ctrl+V, 엑셀 표는 붙여넣으면 표로 바뀝니다."}
                 기록이 쌓이면 정리 초안이 자동으로 만들어집니다.
               </span>
             </li>

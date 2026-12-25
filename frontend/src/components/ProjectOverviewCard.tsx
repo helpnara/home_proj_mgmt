@@ -24,6 +24,7 @@ import ProjectFacts, { createdText } from "./ProjectFacts";
 import { formatDate } from "../util";
 
 import type { DetailView } from "./ProjectDetailState";
+import { TOUCH } from "../touch";
 
 /** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectOverviewCard({ v }: { v: DetailView }) {
@@ -196,7 +197,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
               </p>
             )}
             <div className="form-actions">
-              <span className="hint">Ctrl+S 로도 저장됩니다</span>
+              {!TOUCH && <span className="hint">Ctrl+S 로도 저장됩니다</span>}
               <button disabled={savingOverview || !overviewEdited} title={overviewEdited ? undefined : NO_CHANGE} onClick={() => void saveOverview()}>
                 {savingOverview ? "저장 중…" : "저장"}
               </button>

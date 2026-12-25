@@ -5,9 +5,11 @@ import "./styles.css";
 import { notifyError, reportClientError } from "./notify";
 import { applyFontSize } from "./components/FontSizeToggle";
 import { installCombo } from "./combo";
+import { installNoContactFill } from "./touch";
 
 applyFontSize();  // 442 — 그리기 전에 글자 크기를 정해 깜빡임이 없게
 installCombo();   // 459 — 자동완성 목록 칸을 고르기 입력으로(화면 전체 한 번)
+installNoContactFill();  // 가정용 TODO 85 — 아이폰 글자판 위의 [자동 완성 연락처]
 
 // 누구도 받지 않은 실패 (TODO 161 · 166) — 예전에는 콘솔에만 남아 단추가 "아무 일도 안 한" 것처럼 보였다.
 // 화면에 알리고, 최근 오류 기록에도 남긴다.

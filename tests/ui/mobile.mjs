@@ -433,6 +433,41 @@ try {
   ok(parseFloat(strip.tabsTop) === strip.height, "일 화면의 탭 줄 — 띠 바로 아래에 붙는다", JSON.stringify(strip));
   await phoneCtx.close();
 
+  // ── 가정용 TODO 85 — 손가락으로 쓰는 기기: Ctrl+V · 끌어다 놓기 안내 대신 할 수 있는 말, 글 칸에는 자동 완성(연락처)이 필요 없다는 표시. PC 는 그대로 ──
+  for (const [label, options, touch] of [["아이폰", { ...devices["iPhone 13"] }, true],
+    ["아이패드", { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true }, true], ["PC", { viewport: { width: 1440, height: 900 } }, false]]) {
+    const fieldCtx = await browser.newContext({ ...options, locale: "ko-KR" });
+    const field = await fieldCtx.newPage();
+    field.on("pageerror", (error) => pageErrors.push(String(error)));
+    await field.goto(`${BASE}/#/projects/${ids[0]}`);
+    await field.locator("li.entry").first().waitFor({ timeout: 10000 });
+    await field.getByRole("button", { name: /기록 추가/ }).first().click();
+    const bodyField = field.locator(".md-editor textarea, .entry-form textarea, textarea").first();
+    await bodyField.waitFor({ timeout: 10000 });
+    await bodyField.click();
+    const seen = await field.evaluate(() => ({ hint: document.querySelector(".attach-actions .hint")?.innerText ?? "", place: document.activeElement?.getAttribute("placeholder") ?? "",
+      focused: document.activeElement?.tagName, fill: document.activeElement?.getAttribute("autocomplete"),
+      bare: [...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden])")].filter((el) => !el.hasAttribute("autocomplete")).length }));
+    ok(seen.focused === "TEXTAREA" && (touch ? seen.fill === "off" && seen.bare === 0 : seen.fill === null), `${label} — 글 칸의 자동 완성 표시${touch ? "" : " 없음(브라우저 그대로)"}`, JSON.stringify(seen));
+    ok(touch ? seen.hint === "사진 · 파일을 골라 붙입니다." && !/Ctrl/.test(seen.place) : /Ctrl\+V/.test(seen.hint) && /Ctrl\+V/.test(seen.place), `${label} — 첨부 안내가 그 기기에 맞는다`, JSON.stringify(seen));
+    if (OUT) await field.locator(".attachment-panel").last().screenshot({ path: join(OUT, `attach-${label}.png`) });
+    await fieldCtx.close();
+  }
+  // 위에서 한 사람이 세 기기로 새 기록을 열었다 — 다른 창에서 보면 이름은 한 번, 단추 줄은 화면 안에
+  for (const [width, height] of [[390, 844], [820, 1180], [1024, 768], [1180, 820], [1440, 900]]) {
+    const badgeCtx = await browser.newContext({ viewport: { width, height }, isMobile: width < 1300, hasTouch: width < 1300, locale: "ko-KR" });
+    const other = await badgeCtx.newPage();
+    await other.goto(`${BASE}/#/projects/${ids[0]}`);
+    const badge = other.locator(".timeline-actions [data-testid=pencil-badge]");
+    await badge.waitFor({ timeout: 10000 });
+    const text = (await badge.innerText()).replace(/\s+/g, " ").trim();
+    const right = await other.locator(".timeline-actions > *").evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().right)));
+    ok((text.match(/ · /g) ?? []).length === 0 && /새 기록 쓰는 중$/.test(text), `${width}px — "쓰는 중" 딱지에 같은 이름은 한 번`, text);
+    ok(right <= width, `${width}px — "쓰는 중" 딱지가 있어도 [기록 추가] 줄이 화면 안에`, `${right}`);
+    if (OUT) await other.locator(".timeline-head").screenshot({ path: join(OUT, `badge-${width}.png`) });
+    await badgeCtx.close();
+  }
+
   // ── 가정용 TODO 54 — 아이패드: 세로는 메뉴를 접지 않고(두 줄 머리 · 본문 한 단), 가로는 데스크톱과 같은 두 단 ──
   const layout = async (width, height) => {
     const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, locale: "ko-KR" });

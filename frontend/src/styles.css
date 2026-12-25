@@ -334,7 +334,7 @@ a.tag.tag-link:hover, a.tag.tag-link:focus-visible { box-shadow: inset 0 0 0 1px
 .meta-line { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-top: var(--sp-3); }
 .meta-line.muted { color: var(--muted); font-size: var(--fs-xs); gap: var(--sp-7); }
 
-.timeline-head { margin: var(--sp-12) 0 var(--sp-6); }
+.timeline-head { margin: var(--sp-12) 0 var(--sp-6); column-gap: var(--sp-5); }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .entry { border-left: 3px solid var(--accent); }
 .entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-6); }
@@ -584,7 +584,7 @@ html { scroll-padding-top: calc(var(--header-h, 67px) + 10px); }
 html:has(:is(.app-header, .bulk-bar, .exp-actionbar) :focus) { scroll-padding-top: 0; }
 
 /* ── 진행일지 접기 · 검색 강조 ───────────────────── */
-.timeline-actions { display: flex; gap: var(--sp-4); align-items: center; }
+.timeline-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; min-width: 0; gap: var(--sp-4); align-items: center; }   /* 가정용 TODO 85 — "쓰는 중" 딱지가 붙으면 아이패드 가로에서 밖으로 밀렸다 */
 .entry .entry-head { cursor: pointer; }
 .entry.collapsed { padding-top: var(--sp-6); padding-bottom: var(--sp-6); opacity: 0.92; }
 .entry.collapsed .entry-head h3 { font-weight: 500; }

@@ -4,6 +4,7 @@ import { describeClipboard } from "../htmlPaste";
 import CardIntro from "./CardIntro";
 import { ClipboardCheck } from "lucide-react";
 import IconTitle from "./IconTitle";
+import { TOUCH } from "../touch";
 
 /**
  * 붙여넣기 점검 (TODO 225) — 이 칸에 붙여 넣으면 클립보드에 **무엇이 어떤 모양으로** 왔는지만 보여 준다.
@@ -25,7 +26,7 @@ export default function PasteCheckCard() {
         // 늘 빈 칸 — 붙인 것은 세기만 하고 담지 않는다(읽기 전용 칸은 브라우저에 따라 붙여넣기가 오지 않는다)
         value=""
         onChange={() => undefined}
-        placeholder="여기에 Ctrl+V"
+        placeholder={TOUCH ? "여기를 길게 눌러 붙여넣기" : "여기에 Ctrl+V"}
         onPaste={(event) => {
           event.preventDefault();
           setLines(describeClipboard(event.clipboardData));

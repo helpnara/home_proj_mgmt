@@ -11,6 +11,7 @@ import LoadError from "./LoadError";
 import { withLeftMark } from "../people";
 import StatusBadge from "./StatusBadge";
 import { usePhone } from "../phone";
+import { TOUCH } from "../touch";
 
 /**
  * 다년도 일 로드맵 (TODO 174).
@@ -329,7 +330,7 @@ export default function Roadmap({ meta, query }: Props) {
                 <i className="rm-today-swatch" />
                 오늘
               </span>
-              <span className="legend-item rm-hover-hint screen-only">막대에 마우스를 올리면 앞 · 뒤 일이 이어집니다</span>
+              {!TOUCH && <span className="legend-item rm-hover-hint screen-only">막대에 마우스를 올리면 앞 · 뒤 일이 이어집니다</span>}
             </span>
           </div>
 

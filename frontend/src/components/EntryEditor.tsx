@@ -23,6 +23,7 @@ import TagSuggestions from "./TagSuggestions";
 export const STAR_TAG = "★성과";
 import { DATE_MIN, LIMITS, dateProblem, lengthHint, titleProblem, today, warningList } from "../inputRules";
 import InlineRetry from "./InlineRetry";
+import { TOUCH } from "../touch";
 
 const AUTOSAVE_DELAY_MS = 10_000;
 const AUTOSAVE_PREF_KEY = "md-mgmt:autosave";
@@ -573,7 +574,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
               onImages: placePasted,
             })
           }
-          placeholder="진행 내용을 마크다운으로 작성합니다. 이미지는 Ctrl+V로 바로 붙여넣을 수 있습니다."
+          placeholder={`진행 내용을 마크다운으로 작성합니다. ${TOUCH ? "사진은 아래 [파일 첨부]로 붙입니다." : "이미지는 Ctrl+V로 바로 붙여넣을 수 있습니다."}`}
           spellCheck={false}
         />
         {preview && (
@@ -637,7 +638,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
         <div className="card-head">
           <h3>첨부 ({attachError ? "?" : attachments.length})</h3>
           <div className="attach-actions">
-            <span className="hint">이미지는 Ctrl+V, 파일은 끌어다 놓아도 됩니다.</span>
+            <span className="hint">{TOUCH ? "사진 · 파일을 골라 붙입니다." : "이미지는 Ctrl+V, 파일은 끌어다 놓아도 됩니다."}</span>
             <button className="attach-button" onClick={() => fileInputRef.current?.click()}>
               📎 파일 첨부
             </button>
