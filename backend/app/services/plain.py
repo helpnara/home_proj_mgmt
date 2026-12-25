@@ -30,5 +30,54 @@ def inline(text: str) -> tuple[str, int]:
     return " ".join(text.split()), count
 
 
+# 가정용 TODO 84 — 맨 주소(https://…)를 "youtu.be 링크" 로. 주소에 바로 붙은 한글(「a.com에서」)은 글로 남긴다.
+BARE_URL = re.compile(r"<?(?:https?://|www\.)([^\s/<>?#가-힣]+)((?:[/?#][^\s<>]*)?)>?", re.I)
+
+
+def short_urls(text: str) -> str:
+    """맨 주소를 짧게 — 사이트 이름만 남긴다. 주소 끝에 딸려 온 마침표 · 닫는 괄호는 글에 돌려준다."""
+    def short(found: re.Match[str]) -> str:
+        whole = (found.group(1) + found.group(2)).rstrip(".,);!")
+        tail = (found.group(1) + found.group(2))[len(whole):]
+        host = re.sub(r"^(?:www|m)\.", "", re.split(r"[/?#]", whole)[0].split(":")[0], flags=re.I)
+        return f"{host} 링크{tail}"
+
+    return BARE_URL.sub(short, text or "")
+
+
+_BULLET = re.compile(r"^(?:[-*+•]\s+|\d+[.)]\s+)")
+_CHECK = re.compile(r"^\[([ xX])\]\s*")
+_FILE_LINK = re.compile(r"(?<!!)\[[^\]]*\]\([^)]*assets/[^)]*\)")
+# 주소 · 사진에 붙이는 이름표일 뿐, 그것만으로는 할 일이 아닌 낱말
+_LABELS = {"링크", "주소", "참고", "참조", "출처", "영상", "동영상", "유튜브", "사진", "파일", "첨부", "url", "link", "youtube", "video"}
+
+
+def todo_lines(lines: list[str]) -> list[str]:
+    """계획 칸의 줄들에서 **할 일로 읽히는 줄만**, 서식 기호와 긴 주소를 걷어 내고 (가정용 TODO 84).
+
+    링크 · 사진 · 첨부만 있는 줄과 그 이름표("링크", "참고 영상")만 있는 줄, 이미 체크한 할 일은 뺀다.
+    이름표 줄은 계획 칸에 링크 · 사진이 하나라도 있을 때만 뺀다 — 이름표와 주소를 두 줄로 나눠 적기도 한다.
+    """
+    kept: list[tuple[str, bool]] = []
+    linked = False
+    for raw in lines:
+        text = _BULLET.sub("", raw.strip(), count=1)
+        check = _CHECK.match(text)
+        if check:
+            if check.group(1) != " ":
+                continue
+            text = text[check.end():]
+        bare = inline(_FILE_LINK.sub(" ", text))[0]
+        words = re.findall(r"\w+", BARE_URL.sub(" ", bare).replace("_", " "))
+        linked = linked or bool(IMAGE.search(text) or LINK.search(text) or BARE_URL.search(text))
+        if not words:
+            continue
+        shown = short_urls(inline(text)[0])
+        shown = re.sub(r"\*\*|__|`", "", shown)
+        shown = re.sub(r"(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])", r"\1", shown)
+        kept.append((" ".join(shown.split()), all(word.lower() in _LABELS for word in words)))
+    return [text for text, label in kept if not (label and linked)]
+
+
 def photos_label(count: int) -> str:
     return f"📷 사진 {count}장" if count else ""

@@ -2348,9 +2348,20 @@ async function main() {
       await go(`#/projects/${seeded.projectB}`);
       equal(await page.locator('[data-testid="next-plan"]').count(), 1, "일 화면 위쪽 한 줄");
       expect((await page.locator('[data-testid="next-plan"]').innerText()).includes("다음 주 2차 점검"), "계획 본문");
+      equal(JSON.stringify(await page.locator('[data-testid="next-plan"] li').allInnerTexts()), JSON.stringify(["다음 주 2차 점검", "정리 글 초안 작성"]), "하나에 한 줄 (가정용 84)");
       await go("#/");
       expect((await page.locator('[data-testid="home-plans"] li').count()) >= 1, "홈 목록");
       expect((await page.locator('[data-testid="home-plans"]').innerText()).includes("공정 자동화"), "일 이름");
+      // 가정용 TODO 84 — 서식 기호 · 긴 주소 없이, 링크뿐이면 줄 자체가 없다
+      const url = "https://youtu.be/AbCdEf12345?si=abcdefghijk";
+      await api.patch(`/api/entries/${entry.id}`, { body: `## 내용\n\n점검 완료\n\n## 계획\n\n**영상** 보고 따라 하기 ${url}\n` });
+      await go(`#/projects/${seeded.projectB}`); await page.reload();
+      await page.locator('[data-testid="next-plan"]').waitFor();
+      const one = await page.locator('[data-testid="next-plan"]').innerText();
+      expect(one.includes("영상 보고 따라 하기 youtu.be 링크") && !one.includes("*") && !one.includes("https"), `주소가 짧다: ${one}`);
+      await api.patch(`/api/entries/${entry.id}`, { body: `## 내용\n\n점검 완료\n\n## 계획\n\n**링크** ${url}\n` });
+      await page.reload(); await page.locator("h1").first().waitFor(); await page.waitForTimeout(800);
+      equal(await page.locator('[data-testid="next-plan"]').count(), 0, "링크뿐이면 다음 할 일이 없다");
     } finally {
       await api.delete(`/api/entries/${entry.id}`);
     }

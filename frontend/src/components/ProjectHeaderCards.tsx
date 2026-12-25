@@ -338,15 +338,20 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
         )}
 
         {/* 최근 진행일지의 계획 칸 — 다음 할 일 (TODO 112). 진행일지가 알려 주는 것을 위로 올린다. */}
-        {project.next_plan && (
-          <p className="next-plan" data-testid="next-plan">
-            <span className="muted">다음 할 일</span>{" "}
-            <a href={projectLink(project.id, { entry: project.next_plan.entry_id })} title={`${formatDate(project.next_plan.date)} 진행일지의 계획`}>
-              {project.next_plan.text}
-            </a>
-            <span className="muted"> · {formatDate(project.next_plan.date)}</span>
-          </p>
-        )}
+        {project.next_plan && (() => {
+          const plan = project.next_plan;
+          const items = plan.text.split("\n");
+          const link = { href: projectLink(project.id, { entry: plan.entry_id }), title: `${formatDate(plan.date)} 진행일지의 계획` };
+          return (
+            <div className="next-plan" data-testid="next-plan">
+              <span className="muted">다음 할 일</span>{" "}
+              {items.length === 1 && <a {...link}>{items[0]}</a>}
+              <span className="muted"> · {formatDate(plan.date)}</span>
+              {/* 가정용 TODO 84 — 여러 가지를 적었으면 하나에 한 줄(한 덩어리로 이어지지 않게) */}
+              {items.length > 1 && <ul>{items.map((item, at) => <li key={at}><a {...link}>{item}</a></li>)}</ul>}
+            </div>
+          );
+        })()}
 
         <dl className="summary-bar">
           {/* 345 — 일지 · 개요 속 남은 할 일. 누르면 줄마다 어디 있는지 펼친다 */}

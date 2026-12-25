@@ -322,8 +322,11 @@ _ANY_HEAD = _re.compile(r"^\s{0,3}#{1,6}\s")
 def plan_section(body: str | None) -> str:
     """본문에서 `## 계획`(또는 `## 다음 계획`·`## 다음`·`## 할 일`) 아래의 글만.
 
-    다음 제목이 나올 때까지다. 빈 줄과 서식 부호(`-`·`*`)는 정리하고, 아무것도 없으면 빈 문자열.
+    다음 제목이 나올 때까지다. 서식 기호와 긴 주소는 걷어 내고 링크 · 사진뿐인 줄은 뺀다(가정용 TODO 84 —
+    서식의 맨 끝이 `## 계획` 이라 글 끝에 붙인 링크가 할 일로 올라왔다). 아무것도 없으면 빈 문자열.
     """
+    from .plain import todo_lines
+
     lines = (body or "").splitlines()
     out: list[str] = []
     taking = False
@@ -335,11 +338,9 @@ def plan_section(body: str | None) -> str:
             break
         if taking:
             text = line.strip()
-            if text.startswith(("- ", "* ", "• ")):
-                text = text[2:].strip()
             if text and not text.startswith(">"):
                 out.append(text)
-    return "\n".join(out)
+    return "\n".join(todo_lines(out))
 
 
 # 최근 몇 건까지 거슬러 올라가 계획 절을 찾는가 — 상태 변경 기록(계획이 없다)을 건너뛸 여지
