@@ -226,7 +226,7 @@ export default function Help() {
               {hosted
                 ? <>인터넷 서버의 디스크에 있습니다 — 통째로 받으려면 설정 → 보관과 백업 → <b>[전체 백업 내려받기]</b>.</>
                 : <>설정 → 보관과 백업 → <b>데이터 위치</b>에 적힌 폴더입니다.</>} 일마다 폴더 하나이고 안에{" "}
-              <code>index.md</code>(개요)·<code>logs/</code>(진행일지)·<code>reports/</code>(정리)·
+              <code>index.md</code>(개요) · <code>logs/</code>(진행일지) · <code>reports/</code>(정리) ·{" "}
               <code>assets/</code>(첨부)가 있습니다. 그 폴더만 복사하면 완전한 백업입니다.
             </dd>
             <dt>다른 PC(새 서버)로 옮기려면?</dt>
