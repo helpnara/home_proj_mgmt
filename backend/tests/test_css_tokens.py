@@ -65,9 +65,9 @@ def test_spacing_uses_the_scale():
 
 
 def test_every_variable_is_defined():
-    """쓰는 변수는 모두 정의돼 있다 — `--header-h` 만 화면이 넣어 준다(App.tsx)."""
+    """쓰는 변수는 모두 정의돼 있다 — `--header-h`(App.tsx) · `--md-top`(MdToolbar.tsx, 가정용 TODO 87)만 화면이 넣어 준다."""
     declarations = list(_declarations())
-    defined = {prop for prop, _ in declarations if prop.startswith("--")} | {"--header-h"}
+    defined = {prop for prop, _ in declarations if prop.startswith("--")} | {"--header-h", "--md-top"}
     used = {name for _, value in declarations for name in re.findall(r"var\(\s*(--[\w-]+)", value)}
     assert used - defined == set()
 
