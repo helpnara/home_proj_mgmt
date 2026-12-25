@@ -30,9 +30,12 @@ export type LineKind = "h1" | "h2" | "h3" | "quote" | "bullet" | "number" | "tas
 const LIST = /^(\s*)([-*+]\s\[[ xX]\]\s|[-*+]\s|\d+[.)]\s)/;
 const PREFIX = /^(\s*)(#{1,6}\s|>\s?|[-*+]\s\[[ xX]\]\s|[-*+]\s|\d+[.)]\s)?/;
 
+/** `pos` 가 든 줄의 처음. 0 이면 0 — `lastIndexOf("\n", -1)` 은 0 번째 글자를 보아, 첫 줄이 비면 둘째 줄을 집었다(가정용 TODO 86) */
+const lineStart = (text: string, pos: number) => (pos === 0 ? 0 : text.lastIndexOf("\n", pos - 1) + 1);
+
 /** 고른 범위가 걸친 줄들의 [처음, 끝) */
 function lineSpan(text: string, start: number, end: number): [number, number] {
-  const a = text.lastIndexOf("\n", start - 1) + 1;
+  const a = lineStart(text, start);
   let b = text.indexOf("\n", end > start && text[end - 1] === "\n" ? end - 1 : end);
   if (b < 0) b = text.length;
   return [a, b];
@@ -77,7 +80,10 @@ function kindOf(prefix: string): LineKind | null {
   return null;
 }
 
-/** 고른 줄들에 줄 앞 표시를 건다. 모든 줄이 이미 그 표시면 푼다. 번호 목록은 1. 2. 3. 으로 다시 센다 */
+/**
+ * 고른 줄들에 줄 앞 표시를 건다. 모든 줄이 이미 그 표시면 푼다. 번호 목록은 1. 2. 3. 으로 다시 센다.
+ * 여러 줄을 고르면 사이의 빈 줄은 그대로 둔다. 커서만 둔 **빈 줄 하나**에는 표시를 넣고 그 뒤에 커서를 둔다(가정용 TODO 86).
+ */
 export function toggleLine(text: string, start: number, end: number, kind: LineKind): Edit {
   const [a, b] = lineSpan(text, start, end);
   const lines = text.slice(a, b).split("\n");
@@ -85,11 +91,13 @@ export function toggleLine(text: string, start: number, end: number, kind: LineK
     const m = line.match(PREFIX)!;
     return { indent: m[1], prefix: m[2] ?? "", rest: line.slice(m[0].length) };
   });
-  const all = parsed.every((p) => p.rest.trim() === "" || kindOf(p.prefix) === kind);
+  const single = lines.length === 1;
+  const blank = (p: { prefix: string; rest: string }) => !single && !p.prefix && p.rest.trim() === "";
+  const all = parsed.every((p) => blank(p) || kindOf(p.prefix) === kind);
   let n = 0;
   const out = parsed.map((p) => {
     if (all) return p.indent + p.rest;                       // 풀기
-    if (p.rest.trim() === "" && !p.prefix) return p.indent + p.rest;   // 빈 줄은 그대로
+    if (blank(p)) return p.indent + p.rest;                  // 여러 줄 사이의 빈 줄은 그대로
     n += 1;
     // 제목 · 인용은 들여쓰기를 둘 자리가 없다 — 앞 빈칸을 뗀다
     const indent = kind === "h1" || kind === "h2" || kind === "h3" ? "" : p.indent;
@@ -98,7 +106,6 @@ export function toggleLine(text: string, start: number, end: number, kind: LineK
   });
   const insert = out.join("\n");
   // 커서가 한 줄이면 글 끝으로, 여러 줄이면 바꾼 덩어리 전체를 고른다
-  const single = lines.length === 1;
   return { from: a, to: b, insert, selStart: single ? a + insert.length : a, selEnd: a + insert.length };
 }
 
@@ -220,7 +227,7 @@ export function repairLineBreaks(text: string): string | null {
 export interface Active { wraps: Wrap[]; line: LineKind | null }
 
 export function activeAt(text: string, caret: number): Active {
-  const a = text.lastIndexOf("\n", caret - 1) + 1;
+  const a = lineStart(text, caret);
   const b = text.indexOf("\n", caret) < 0 ? text.length : text.indexOf("\n", caret);
   const line = text.slice(a, b);
   const m = line.match(PREFIX)!;

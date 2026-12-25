@@ -5398,6 +5398,53 @@ async function main() {
     await page.locator(".entry-editor").getByRole("button", { name: "닫기", exact: true }).click();
   });
 
+  await check("가정용 86 — 빈 줄에서 서식 단추: 기본 형태가 나오고, 다른 단추면 바뀌고, 한 번 더 누르면 지워진다(진행일지 · 개요 · 정리)", async () => {
+    const MARKS = [["제목 1 (#)", "# "], ["제목 2 (##)", "## "], ["제목 3 (###)", "### "], ["글머리 목록 (-)", "- "], ["번호 목록 (1.)", "1. "], ["할 일 목록 (- [ ])", "- [ ] "], ["인용 (>)", "> "]];
+    const press = async (area, bar, where) => {
+      await area.waitFor({ timeout: 8000 });
+      const before = await area.inputValue();
+      for (const start of ["", "윗글\n"]) {
+        await area.fill(start);
+        await area.evaluate((el) => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+        for (const [name, mark] of MARKS) {   // 앞 단추의 빈 표시가 남은 채로 다음 단추 — 갈아 끼운다
+          const button = bar.getByRole("button", { name, exact: true });
+          await button.click();
+          equal(await area.inputValue(), start + mark, `${where} — ${name}`);
+          equal(await button.getAttribute("aria-pressed"), "true", `${where} — ${name} 켜진 표시`);
+        }
+        await page.keyboard.type("이어 씀");
+        equal(await area.inputValue(), `${start}> 이어 씀`, `${where} — 커서는 표시 뒤`);
+        await area.fill(start);
+        await area.evaluate((el) => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+        const bullet = bar.getByRole("button", { name: "글머리 목록 (-)", exact: true });
+        await bullet.click(); await bullet.click();
+        equal(await area.inputValue(), start, `${where} — 한 번 더 누르면 지워진다`);
+      }
+      await area.fill(before);
+    };
+    await go(`#/projects/${seeded.projectA}`);
+    await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
+    const notice = page.locator("[data-testid=lock-notice]");
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    await press(page.locator(".entry-editor textarea").first(), page.locator(".entry-editor [data-testid=md-toolbar]"), "진행일지");
+    await page.locator(".entry-editor").getByRole("button", { name: "닫기", exact: true }).click();
+    await page.locator("#detail-overview").getByRole("button", { name: "수정", exact: true }).click();
+    const overview = page.locator("#detail-overview");
+    await press(overview.locator("textarea").first(), overview.locator("[data-testid=md-toolbar]"), "개요");
+    await overview.getByRole("button", { name: "취소", exact: true }).click();
+    // 정리 초안 — 새로 하나 만들어 눌러 보고 지운다
+    const made = await api.post(`/api/projects/${seeded.projectA}/reports/draft`, { report_date: dayFromToday(33), audience: "대표" });
+    try {
+      await go(`#/projects/${seeded.projectA}?report=${made.id}`);
+      await page.reload();
+      const editor = page.locator(".report-editor");
+      await press(editor.locator("textarea").first(), editor.locator("[data-testid=md-toolbar]"), "정리");
+    } finally {
+      await api.delete(`/api/reports/${made.id}`);
+      await go("#/"); await page.reload();
+    }
+  });
+
   await check("마크다운 2단계 (321) — 읽기 화면 할 일 체크 → 파일에 [x] · >> 로 일 연결", async () => {
     const entries = await api.get(`/api/projects/${seeded.projectA}/entries`);
     const entry = entries[0];

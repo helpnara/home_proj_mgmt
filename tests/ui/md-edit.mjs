@@ -53,6 +53,24 @@ eq("제목2 → 제목1 갈아 끼우기", apply(t, md.toggleLine(t, s, e, "h1")
 [t, s, e] = at("인|용");
 eq("인용", apply(t, md.toggleLine(t, s, e, "quote")), "> 인용");
 
+// 가정용 TODO 86 — 빈 줄에 커서만 두고 눌러도 기본 형태가 나온다
+const MARKS = { h1: "# ", h2: "## ", h3: "### ", bullet: "- ", number: "1. ", task: "- [ ] ", quote: "> " };
+for (const [kind, mark] of Object.entries(MARKS)) {
+  for (const [where, before, after] of [["빈 칸", "", ""], ["글 아래 빈 줄", "가\n", ""], ["글 사이 빈 줄", "가\n", "\n나"], ["글 위 빈 줄", "", "\n나"]]) {
+    const text = before + after, pos = before.length;
+    const once = md.toggleLine(text, pos, pos, kind);
+    eq(`${where} — ${kind} 넣고 커서는 그 뒤`, show(text, once), `${before}${mark}|${after}`);
+    const put = apply(text, once);
+    eq(`${where} — ${kind} 한 번 더 누르면 지운다`, show(put, md.toggleLine(put, once.selStart, once.selEnd, kind)), `${before}|${after}`);
+  }
+  for (const [other, next] of Object.entries(MARKS)) if (other !== kind) eq(`빈 ${kind} → ${other} 로 바꾼다`, show(mark, md.toggleLine(mark, mark.length, mark.length, other)), `${next}|`);
+}
+eq("들여쓴 빈 줄 — 목록은 들여쓰기 그대로", show("- 가\n  ", md.toggleLine("- 가\n  ", 6, 6, "bullet")), "- 가\n  - |");
+[t, s, e] = at("[- 가\n\n- 나]");
+eq("여러 줄 — 사이 빈 줄이 있어도 풀린다", apply(t, md.toggleLine(t, s, e, "bullet")), "가\n\n나");
+[t, s, e] = at("[- 가\n- ]");
+eq("여러 줄 — 빈 항목도 함께 바뀐다", apply(t, md.toggleLine(t, s, e, "task")), "- [ ] 가\n- [ ] ");
+
 // 목록에서 Enter
 [t] = at("1. 가나|");
 eq("번호 다음", show(t, md.enterInList(t, t.length)), "1. 가나\n2. |");

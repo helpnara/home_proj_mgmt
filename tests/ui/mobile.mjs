@@ -259,6 +259,18 @@ try {
   const spent = await page.locator(".entry-editor .entry-spent").first().boundingBox();
   ok(!!day && !!spent && day.y < spent.y + spent.height && spent.y < day.y + day.height && spent.x >= day.x + day.width - 1, "일지 편집 — 날짜와 쓴 돈이 한 줄", day && spent ? `${Math.round(day.y)} / ${Math.round(spent.y)}` : "없음");
   await check("entry-editor");
+  // 가정용 TODO 86 — 손가락으로 눌러도: 빈 줄에 기본 형태가 나온다
+  const blankArea = page.locator(".entry-editor textarea").first();
+  const blankBefore = await blankArea.inputValue();
+  await blankArea.fill("");
+  await blankArea.tap();
+  for (const [name, mark] of [["제목 2 (##)", "## "], ["글머리 목록 (-)", "- "], ["번호 목록 (1.)", "1. "], ["할 일 목록 (- [ ])", "- [ ] "]]) {
+    await page.locator(".entry-editor [data-testid=md-toolbar]").getByRole("button", { name, exact: true }).tap();
+    const now = await blankArea.inputValue();
+    ok(now === mark && await blankArea.evaluate((el) => document.activeElement === el && el.selectionStart === el.value.length), `휴대폰 — 빈 칸에서 ${name}`, JSON.stringify(now));
+  }
+  if (OUT) await page.screenshot({ path: join(OUT, "blank-line.png") });
+  await blankArea.fill(blankBefore);   // 되돌려 두어야 떠날 때 묻지 않는다
   await go(`#/projects/${ids[0]}`);
   await page.getByRole("button", { name: "정보 수정" }).click();
   await check("project-form");
