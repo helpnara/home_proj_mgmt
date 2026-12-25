@@ -6008,7 +6008,7 @@ async function main() {
       try {
         await go("#/"); await page.reload(); await page.waitForTimeout(1200);
         const news = await page.locator("[data-testid=family-news]").innerText();
-        expect(news.includes("「좋아요 달 일지」에 👍") && news.includes("메모") && news.includes("숙소는 바닷가 쪽?"), `소식: ${news}`);
+        expect(news.replace(/\u2060/g, "").replace(/\u00a0/g, " ").includes("「좋아요 달 일지」에 👍") && news.includes("메모") && news.includes("숙소는 바닷가 쪽?"), `소식: ${news}`);
         const href = await page.locator("[data-testid=family-news] a.news-title").first().getAttribute("href");
         expect(href.includes(`entry=${entry70.id}`) && !href.includes("what="), `👍 소식은 '바뀐 곳' 없이 그 일지로: ${href}`);
       } finally {
