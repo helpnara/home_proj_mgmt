@@ -1,3 +1,4 @@
+import { useAutoGrow } from "../autoGrow";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PopMenu from "./PopMenu";
 import { api } from "../api";
@@ -85,6 +86,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   const rootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(textareaRef, body);
   const [pasteOffer, setPasteOffer] = useState<PasteOffer | null>(null);
   const closeOffer = useCallback(() => setPasteOffer(null), []);
 

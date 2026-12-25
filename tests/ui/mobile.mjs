@@ -285,6 +285,16 @@ try {
   await check("md-toolbar-more");
   await mdBar.getByRole("button", { name: "서식 접기" }).tap();
   ok(await mdBar.locator(".md-more.on").count() === 1, "접으면 숨은 서식(인용)이 켜져 있다고 [⋯] 에 보인다");
+  // 가정용 TODO 88 — 쓴 만큼 길어진다: 칸 안이 따로 굴러가지 않고, 쓰는 줄이 화면에 보이고, 지우면 줄어든다
+  await blankArea.fill("짧게");
+  const lowBox = (await blankArea.boundingBox()).height;
+  await blankArea.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+  for (let i = 1; i <= 25; i += 1) await page.keyboard.type(`\n줄 ${i}`);
+  await page.waitForTimeout(100);
+  const grown = await blankArea.evaluate((el) => ({ h: el.offsetHeight, inside: el.scrollHeight > el.clientHeight + 1, end: Math.round(el.getBoundingClientRect().bottom), screen: innerHeight }));
+  ok(grown.h > lowBox + 300 && !grown.inside && grown.end - 40 < grown.screen, "글 칸이 쓴 만큼 길어지고 쓰는 줄이 보인다", JSON.stringify([lowBox, grown]));
+  await blankArea.fill("짧게");
+  ok((await blankArea.boundingBox()).height === lowBox, "지우면 줄어든다", String((await blankArea.boundingBox()).height));
   const scrolledFrom = await page.evaluate(() => window.scrollY);
   await blankArea.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top + 40));
   await page.waitForTimeout(150);

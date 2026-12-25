@@ -1,4 +1,5 @@
 import TitleIcon from "./TitleIcon";
+import { useAutoGrow } from "../autoGrow";
 import { FileText } from "lucide-react";
 import { api } from "../api";
 import { renderMarkdown } from "../markdown";
@@ -31,6 +32,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
   const {
     meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, openingOverview, overviewEdited, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
   } = v;
+  useAutoGrow(overviewAreaRef, overviewDraft);
 
   return (
     <>

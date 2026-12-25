@@ -1,3 +1,4 @@
+import { useAutoGrow } from "../autoGrow";
 import { storageGet, storageSet } from "../storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
@@ -146,6 +147,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   const rootRef = useRef<HTMLDivElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);   // Ctrl+S = 이 단추 (가정용 TODO 15)
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(textareaRef, body);
   // 엑셀 표를 넣은 직후의 [그림으로 바꾸기] (TODO 149)
   const [pasteOffer, setPasteOffer] = useState<PasteOffer | null>(null);
   const closeOffer = useCallback(() => setPasteOffer(null), []);

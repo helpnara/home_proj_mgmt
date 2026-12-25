@@ -5445,6 +5445,58 @@ async function main() {
     }
   });
 
+  await check("가정용 88 — 글 칸이 쓴 만큼 길어지고 지우면 줄어든다(미리보기를 접어도), 쓰는 줄이 보이고 단추 줄이 따라온다", async () => {
+    const grows = async (zone, where) => {
+      const area = zone.locator("textarea").first();
+      await area.waitFor({ timeout: 8000 });
+      const now = () => area.evaluate((el) => { const bar = el.closest(".md-zone").querySelector(".md-toolbar").getBoundingClientRect(); const head = document.querySelector(".app-header");
+        return { h: el.offsetHeight, inside: el.scrollHeight > el.clientHeight + 1, bar: Math.round(bar.top), barEnd: Math.round(bar.bottom), 
+          end: Math.round(el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop) + el.value.split("\n").length * parseFloat(getComputedStyle(el).lineHeight)),   // 마지막 줄의 아래(미리보기를 따라 칸이 글보다 길 수 있다)
+          head: getComputedStyle(head).position === "sticky" ? head.offsetHeight : 0, screen: innerHeight }; });
+      const before = await area.inputValue();
+      await area.fill("짧게");
+      const small = await now();
+      await area.click();
+      await area.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+      for (let i = 1; i <= 40; i += 1) await page.keyboard.type(`\n줄 ${i}`);
+      await page.waitForTimeout(100);
+      let big = await now();
+      expect(big.h > small.h + 400 && !big.inside, `${where} — 길어진다: ${JSON.stringify([small, big])}`);
+      expect(big.end <= big.screen && big.end > big.barEnd, `${where} — 쓰는 줄이 화면 안: ${JSON.stringify(big)}`);
+      await page.evaluate(() => window.scrollBy(0, -40));
+      big = await now();
+      expect(big.bar >= big.head - 1 && big.barEnd < big.screen, `${where} — 단추 줄이 보인다: ${JSON.stringify(big)}`);
+      await area.fill("짧게");
+      equal((await now()).h, small.h, `${where} — 지우면 줄어든다`);
+      await area.fill(before);
+    };
+    await go(`#/projects/${seeded.projectA}`);
+    await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
+    const notice = page.locator("[data-testid=lock-notice]");
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    const zone = page.locator(".entry-editor .md-zone");
+    await zone.waitFor({ timeout: 8000 });
+    await grows(zone, "진행일지");
+    const toggle = zone.getByRole("button", { name: /^미리보기/ });
+    await toggle.click();
+    await grows(zone, "진행일지 · 미리보기 바꿈");
+    await toggle.click();
+    await page.locator(".entry-editor").getByRole("button", { name: "닫기", exact: true }).click();
+    const overview = page.locator("#detail-overview");
+    await overview.getByRole("button", { name: "수정", exact: true }).click();
+    await grows(overview.locator(".md-zone"), "개요");
+    await overview.getByRole("button", { name: "취소", exact: true }).click();
+    const made = await api.post(`/api/projects/${seeded.projectA}/reports/draft`, { report_date: dayFromToday(33), audience: "대표" });
+    try {
+      await go(`#/projects/${seeded.projectA}?report=${made.id}`);
+      await page.reload();
+      await grows(page.locator(".report-editor .md-zone"), "정리");
+    } finally {
+      await api.delete(`/api/reports/${made.id}`);
+      await go("#/"); await page.reload();
+    }
+  });
+
   await check("마크다운 2단계 (321) — 읽기 화면 할 일 체크 → 파일에 [x] · >> 로 일 연결", async () => {
     const entries = await api.get(`/api/projects/${seeded.projectA}/entries`);
     const entry = entries[0];

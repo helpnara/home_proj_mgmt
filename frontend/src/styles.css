@@ -2614,7 +2614,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 /* 321 — 마크다운 도구 띠. [미리보기 접기]와 한 줄에 서게 오른쪽 자리를 비워 두고, 미리보기 단추를 그 자리로 올린다 */
 .md-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-3); padding-right: 150px; min-height: 32px; }
 /* 가정용 TODO 82 (기업용 493) — 서식 띠가 이 단추 위를 덮어 [미리보기 접기]를 눌러도 띠가 받았다 → 단추 줄을 띠보다 위로 */
-.md-toolbar + .split-head { margin-top: -38px; pointer-events: none; position: relative; z-index: 1; }
+/* 글을 쓰는 동안만, 글 칸(.md-zone)이 끝나는 데까지만 붙는다 — 아래의 첨부 · 저장 단추를 덮지 않게 */
+.md-toolbar:has(~ .split textarea:focus) { position: sticky; top: max(env(safe-area-inset-top, 0px), calc(var(--top-strip, 0px) + var(--md-top, 0px))); z-index: 4; background: var(--surface); }
+.md-toolbar + .split-head { margin-top: -38px; pointer-events: none; position: relative; z-index: 5; }
 .md-toolbar + .split-head > * { pointer-events: auto; }
 .md-btn { min-width: 32px; height: 30px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: var(--fs-sm); line-height: 1; cursor: pointer; }
 .md-btn:hover { background: var(--neutral-50); filter: none; }
@@ -3452,8 +3454,6 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .md-row .md-btn.md-heading { flex-grow: 1.5; }
   .md-row-more { flex-wrap: wrap; margin-top: var(--sp-2); }
   .md-row-more .md-btn.md-repair { flex: 0 0 auto; padding: 0 var(--sp-4); }
-  /* 글을 쓰는 동안만, 글 칸(.md-zone)이 끝나는 데까지만 붙는다 — 아래의 첨부 · 저장 단추를 덮지 않게 */
-  .md-toolbar:has(~ .split textarea:focus) { position: sticky; top: calc(var(--top-strip, 0px) + var(--md-top, 0px)); z-index: 4; }
   .md-toolbar + .split-head { margin-top: 0; margin-bottom: var(--sp-3); }
   .md-btn { height: 42px; }
   .split { grid-template-columns: 1fr; }

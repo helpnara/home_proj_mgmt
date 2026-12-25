@@ -69,14 +69,16 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
   const phone = usePhone();
   const [more, setMore] = useState(() => storageGet(MORE_KEY) === "on");
 
-  // 가정용 TODO 87 — 휴대폰은 글을 쓰는 동안 이 줄이 위(탭 줄 바로 아래)에 붙어 따라온다(붙이는 것은 CSS).
+  // 가정용 TODO 87 — 글을 쓰는 동안 이 줄이 위(휴대폰은 탭 줄 바로 아래)에 붙어 따라온다(붙이는 것은 CSS). TODO 88 부터 넓은 화면도.
   // 아이폰은 글자판이 올라오면 화면 자체가 아니라 '보이는 창' 만 내려가 위에 붙은 것이 창 밖에 남는다 — 그만큼 내려 준다
   useLayoutEffect(() => {
-    if (!phone) return;
     const view = window.visualViewport;
     const sync = () => {
       const tabs = document.querySelector<HTMLElement>(".detail-tabs")?.offsetHeight ?? 0;
-      barRef.current?.style.setProperty("--md-top", `${Math.round(Math.max(tabs, view?.offsetTop ?? 0))}px`);
+      // 넓은 화면은 맨 위 메뉴 줄이 붙어 있다 — 그 뒤로 숨지 않게(TODO 88)
+      const menu = document.querySelector<HTMLElement>(".app-header");
+      const head = menu && getComputedStyle(menu).position === "sticky" ? menu.offsetHeight : 0;
+      barRef.current?.style.setProperty("--md-top", `${Math.round(Math.max(tabs, head, view?.offsetTop ?? 0))}px`);
     };
     sync();
     view?.addEventListener("scroll", sync);
