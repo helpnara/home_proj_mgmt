@@ -3126,7 +3126,7 @@ label.inline-label > select { width: auto; }
 .news-lines a.plain-link { display: inline; color: inherit; text-decoration: none; }
 .news-lines a.plain-link:hover { text-decoration: underline; }
 .news-lines b { font-weight: 600; }
-.news-excerpt, .news-sep { color: var(--muted-strong); }
+.news-excerpt { color: var(--muted-strong); }
 .count-wait { visibility: hidden; }   /* 가정용 TODO 81 — 아직 모르는 수의 자리(0 으로 보였다 바뀌지 않게, 폭은 그대로) */
 .news-gone { color: var(--muted-strong); font-size: var(--fs-xs); }   /* 가정용 TODO 76 — 지금은 지운 일지 */
 /* 가정용 TODO 76 — 주소의 일지가 이 일에 없다(지웠다) — 진행일지 머리 바로 아래 한 상자 */

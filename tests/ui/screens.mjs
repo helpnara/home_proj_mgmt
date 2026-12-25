@@ -5228,6 +5228,8 @@ async function main() {
       mk({ at: `${day}T22:40:00`, name: "나팀원", action: "첨부 추가", project_id: a, project_title: "소식 시험 일", count: 2 }),
       mk({ at: `${day}T22:30:00`, name: "나팀원", action: "개요 수정", project_id: a, project_title: "소식 시험 일" }),
       mk({ at: `${day}T22:20:00`, name: "나팀원", action: "메모에 답", project_id: a, project_title: "소식 시험 일", entry_id: 902, entries: [{ id: 902, title: "필터 주문", date: day, spent: null, excerpt: "" }] }),
+      mk({ at: `${day}T22:15:00`, name: "나팀원", action: "좋아요", project_id: a, project_title: "소식 시험 일", entry_id: 903, entries: [{ id: 903, title: "여행 숙소", date: day, spent: null, excerpt: "" }] }),
+      mk({ at: `${day}T22:14:00`, name: "나팀원", action: "좋아요", project_id: a, project_title: "소식 시험 일", entry_id: 904, entries: [{ id: 904, title: "장보기", date: day, spent: null, excerpt: "" }] }),
       mk({ at: `${day}T22:10:00`, name: "가팀원", action: "답 지우기", project_id: null, project_title: null }),
       mk({ at: `${day}T20:10:00`, name: "가팀원", action: "진행일지 추가", project_id: "2026-없는일-012", project_title: null }),
     ];
@@ -5243,19 +5245,14 @@ async function main() {
       const first = groups.nth(0);
       const people = first.locator("[data-testid=news-person]");
       equal(await people.count(), 2, "사람 둘");
-      // 긴 것(일지)이 하나면 그 사람의 소식이 모두 한 줄 — "새 일로 만듦 · 새 일지 「제목」 쓴 돈 — 본문 첫 줄"
-      equal(await people.nth(0).locator(".news-lines > li").count(), 1, "한 줄로 이음");
-      const line = (await people.nth(0).locator(".news-lines > li").innerText()).replace(/\s+/g, " ");
-      expect(line.includes("새 일로 만듦 · 새 일지 「배추 주문」 12만원 절임 배추 20kg"), `첫 사람의 줄: ${line}`);
+      // 가정용 TODO 83 — 소식 하나에 한 줄(짧은 것도 "·" 로 잇지 않는다)
+      const rows = async (person) => (await person.locator(".news-lines > li").allInnerTexts()).map((line) => line.replace(/\u2060/g, "").replace(/\s+/g, " ").trim());
+      equal(JSON.stringify(await rows(people.nth(0))), JSON.stringify(["새 일로 만듦", "새 일지 「배추 주문」 12만원 절임 배추 20kg"]), "첫 사람의 줄");
       // 가정용 TODO 75 — 본문 첫 줄은 제목 아래 따로 한 줄(작은 회색)
       const excerptBox = await people.nth(0).locator(".news-excerpt-line").evaluate((el) => ({ display: getComputedStyle(el).display, text: el.textContent }));
       expect(excerptBox.display === "block" && excerptBox.text.includes("절임 배추 20kg"), `발췌 줄: ${JSON.stringify(excerptBox)}`);
-      const second = (await people.nth(1).locator(".news-lines").innerText()).replace(/\s+/g, " ");
-      expect(second.includes("「필터 주문」 메모에 답함") && second.includes("파일 2개 올림") && second.includes("개요 고침"), `둘째 사람: ${second}`);
-      equal(await people.nth(1).locator(".news-lines > li").count(), 1, "짧은 소식은 한 줄");
-      // 이은 것이 실제로 한 줄에 선다(링크가 줄바꿈 상자가 아니다)
-      const heights = await people.nth(1).locator(".news-lines > li").evaluate((li) => [li.getBoundingClientRect().height, parseFloat(getComputedStyle(li).lineHeight)]);
-      expect(heights[0] < heights[1] * 1.6, `한 줄 높이: ${heights}`);
+      const second = await rows(people.nth(1));
+      equal(JSON.stringify([...second].sort()), JSON.stringify(["개요 고침", "「필터 주문」 메모에 답함", "「여행 숙소」에 👍", "「장보기」에 👍", "📎 파일 2개 올림"].sort()), "둘째 사람 — 👍 도 하나에 한 줄");
       // 지운 일 — 번호 대신 "(지운 일)", 누를 수 없다
       const gone = groups.nth(1);
       expect((await gone.innerText()).includes("(지운 일)") && !(await gone.innerText()).includes("2026-없는일-012"), `지운 일: ${await gone.innerText()}`);

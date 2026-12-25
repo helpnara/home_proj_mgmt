@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import QuickWrite from "./QuickWrite";
 import StartDueBox from "./StartDueBox";
 import SortHeader from "./SortHeader";
@@ -623,7 +623,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         // 한 일에 올라온 것 — 같은 일지를 쓰고 고친 것은 "새 일지" 한 줄로, 여러 번 고친 것도 한 줄로
         // 가정용 TODO 34 — **일 → 사람 → 내용**: 한 일 안에서 사람마다 따로 모은다(누가 무엇을 했는지가 먼저 읽히게)
         // 가정용 TODO 37 — 내용을 채우고 촘촘하게: 새 일지는 제목 · 쓴 돈 · **본문 첫 줄**, 짧은 소식(새 일 · 개요 · 파일 …)은 `·` 로 한 줄에 잇는다
-        type Part = { key: string; text: ReactNode; item: EditItem; long?: boolean; lead?: boolean; tip?: string };
+        type Part = { key: string; text: ReactNode; item: EditItem; tip?: string };
         const SHORT: Record<string, string> = {
           "개요 수정": "개요 고침", "역할 · 회고 수정": "돌아보기 적음", "진행일지 삭제": "일지 지움", "첨부 삭제": "파일 지움",
           "진행일지 옮기기": "일지를 다른 일로 옮김", "진행일지 이어 쓰기": "다음 단계로 이어 씀", "완료 · 보류 요청": "완료 · 보류를 부탁함",
@@ -633,7 +633,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           const out: Part[] = [];
           const fresh = new Set<number>();
           const first = items.find((item) => item.action === "새 일 추가" || item.action === "과제 추가");
-          if (first) out.push({ key: `p${first.at}`, text: <><b>새 일</b>로 만듦</>, item: first, lead: true });
+          if (first) out.push({ key: `p${first.at}`, text: <><b>새 일</b>로 만듦</>, item: first });
           for (const item of items) {
             if (item.action !== "진행일지 추가") continue;
             const entries = item.entries ?? [];
@@ -643,7 +643,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               if (fresh.has(entry.id)) continue;
               fresh.add(entry.id);
               out.push({
-                key: `e${entry.id}`, long: true, tip: entry.excerpt || undefined, item: { ...item, entry_id: entry.id },
+                key: `e${entry.id}`, tip: entry.excerpt || undefined, item: { ...item, entry_id: entry.id },
                 text: <>새 일지 <b>「{entry.title || "제목 없음"}」</b>{money(entry.spent)}{entry.excerpt ? <span className="news-excerpt news-excerpt-line">{entry.excerpt}</span> : null}</>,   // 가정용 TODO 75 — 발췌는 제목 아래 따로 한 줄
               });
             }
@@ -655,7 +655,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             const id = entry?.id ?? item.entry_id ?? -1;
             if (fresh.has(id) || edited.has(id)) continue;
             edited.add(id);
-            out.push({ key: `m${id}${item.at}`, long: Boolean(entry), item,
+            out.push({ key: `m${id}${item.at}`, item,
               text: <>일지 {entry ? <b>「{entry.title || "제목 없음"}」</b> : null} 고침{item.gone ? <> <span className="news-gone">(지금은 지운 일지)</span></> : null}</> });
           }
           // 일지 하나에 한 일(메모 · 답 · 할 일 체크) — 일지 제목과 함께, 같은 일지는 한 번만 (가정용 TODO 38: 메모 남기기 · 할 일 체크)
@@ -672,14 +672,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               out.push({ key: `${mark}${id}${item.at}`, text: action === "메모 남기기" ? <>{title ?? "일지"}{tail}{goneTag}</> : <>{title}{title ? " " : ""}{tail}{goneTag}</>, item });
             }
           }
+          const LIKED = "\u2060에\u00a0👍";   // 가정용 TODO 83 — 앞 낱말에 붙인다: 👍 만 다음 줄로 떨어지지 않게
           // 가정용 TODO 70 — 내가 쓴 일지 · 메모에 남이 누른 👍 (서버가 글쓴이의 소식에만 보낸다)
           for (const item of items) {
             if (item.action !== "좋아요" && item.action !== "메모에 좋아요") continue;
             const entry = (item.entries ?? [])[0];
             const title = entry ? <b>「{entry.title || "제목 없음"}」</b> : "일지";
             out.push({ key: `l${item.key}`, item, text: item.action === "좋아요"
-              ? <>{title}에 👍</>
-              : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}에 👍</> });
+              ? <>{title}{LIKED}</>
+              : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}{LIKED}</> });
           }
           // 가정용 TODO 76 — 옮긴 일지는 **옮겨 간 일** 밑에 선다(소식이 지금 자리를 따라간다): "「제목」 일지를 이 일로 옮김"
           for (const item of items) {
@@ -696,18 +697,6 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             out.push({ key: action, text: <>{SHORT[action] ?? action}</>, item: items.find((item) => item.action === action)! });
           }
           return out;
-        };
-        // 줄로 나누기 — 긴 것(일지)이 하나 이하면 모두 한 줄, 여럿이면 일지마다 한 줄 + 짧은 것끼리 한 줄("새 일로 만듦" 은 맨 앞 줄에)
-        const newsOf = (items: EditItem[]): Part[][] => {
-          const parts = partsOf(items);
-          const longs = parts.filter((part) => part.long);
-          if (longs.length <= 1) return parts.length ? [parts] : [];
-          const rows = longs.map((part) => [part]);
-          const lead = parts.filter((part) => !part.long && part.lead);
-          const rest = parts.filter((part) => !part.long && !part.lead);
-          rows[0].unshift(...lead);
-          if (rest.length) rows.push(rest);
-          return rows;
         };
         const unread = groups.filter((group) => group.items.some((item) => !isSeen(item))).length;
         const visible = lines("edits", groups);
@@ -742,16 +731,12 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       <div key={name} className="news-person" data-testid="news-person">
                         <span className="news-who">{name}</span>
                         <ul className="news-lines">
-                          {newsOf(group.items.filter((item) => item.name === name)).map((row) => (
-                            <li key={row[0].key} className={row.some((part) => part.tip) ? "has-excerpt" : undefined} title={row.find((part) => part.tip)?.tip}>
-                              {row.map((news, index) => (
-                                <Fragment key={news.key}>
-                                  {index > 0 && <span className="news-sep" aria-hidden="true"> · </span>}
-                                  {news.item.project_id && !gone
-                                    ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
-                                    : news.text}
-                                </Fragment>
-                              ))}
+                          {/* 가정용 TODO 83 — 소식 하나에 한 줄. 짧은 것끼리 "·" 로 잇던 것(TODO 37)은 👍 여럿이 한 덩어리로 붙어 보였다 */}
+                          {partsOf(group.items.filter((item) => item.name === name)).map((news) => (
+                            <li key={news.key} className={news.tip ? "has-excerpt" : undefined} title={news.tip}>
+                              {news.item.project_id && !gone
+                                ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
+                                : news.text}
                             </li>
                           ))}
                         </ul>
