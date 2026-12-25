@@ -464,6 +464,8 @@ try {
     const right = await other.locator(".timeline-actions > *").evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().right)));
     ok((text.match(/ · /g) ?? []).length === 0 && /새 기록 쓰는 중$/.test(text), `${width}px — "쓰는 중" 딱지에 같은 이름은 한 번`, text);
     ok(right <= width, `${width}px — "쓰는 중" 딱지가 있어도 [기록 추가] 줄이 화면 안에`, `${right}`);
+    const title = await other.locator(".timeline-head h2").evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    ok(title < 1.5, `${width}px — "쓰는 중" 딱지가 있어도 제목은 한 줄`, `${title}`);
     if (OUT) await other.locator(".timeline-head").screenshot({ path: join(OUT, `badge-${width}.png`) });
     await badgeCtx.close();
   }
