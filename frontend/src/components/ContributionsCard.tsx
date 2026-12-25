@@ -1,3 +1,4 @@
+import { NO_CHANGE } from "../unsaved";
 import TitleIcon from "./TitleIcon";
 import { formatDate } from "../util";
 import { Users } from "lucide-react";
@@ -271,6 +272,10 @@ export function ContributionForm({
   const stars = project.star_entries ?? [];
   const filledFromProject = ownerView && ((!row.from && Boolean(defaultFrom)) || (!row.to && Boolean(defaultTo)));
   const [retro, setRetro] = useState<Record<RetroKey, string>>({ did: row.did, result: row.result });
+  // 가정용 TODO 82 (기업용 525) — 고친 것이 있을 때만 [저장]. 일 기간으로 채워 둔 날짜는 아직 저장 전이라 고친 것으로 친다
+  const snapshot = JSON.stringify([role, part, chosenSkills, from, to, praise, milestones.filter((item) => item.date || item.text.trim()), retro]);
+  const [initialSnapshot] = useState(snapshot);
+  const edited = filledFromProject || snapshot !== initialSnapshot;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 연 때의 수정 시각 — 그 사이 누가 먼저 고쳤으면 409 (TODO 233 R7)
@@ -279,6 +284,7 @@ export function ContributionForm({
   const baseRev = useRef(row.rev);
 
   async function save() {
+    if (busy || !edited) return;
     setBusy(true);
     setError(null);
     try {
@@ -421,7 +427,7 @@ export function ContributionForm({
       )}
       {error && <p className="error">{error}</p>}
       <div className="form-actions">
-        <button type="submit" disabled={busy}>
+        <button type="submit" disabled={busy || !edited} title={edited ? undefined : NO_CHANGE}>
           {busy ? "저장 중…" : "저장"}
         </button>
         <button type="button" className="ghost" onClick={onCancel} disabled={busy}>

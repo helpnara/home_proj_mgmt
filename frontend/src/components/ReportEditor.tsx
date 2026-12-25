@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, useNotifyError } from "../notify";
-import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
+import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved, NO_CHANGE } from "../unsaved";
 import { EditingNow } from "../presence";
 import MdToolbar from "./MdToolbar";
 import { filesBase, renderMarkdown } from "../markdown";
@@ -65,13 +65,16 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
   const [reportDate, setReportDate] = useState(report.report_date);
   // 정리 자리에서 받은 지시 (TODO 107). 확정된 정리에만 적고, 본문과 따로 저장한다.
   const [feedback, setFeedback] = useState(report.feedback ?? "");
-  const [feedbackDirty, setFeedbackDirty] = useState(false);
+  const [feedbackTouched, setFeedbackDirty] = useState(false);
+  const feedbackDirty = feedbackTouched && feedback !== (report.feedback ?? "");
   const [preview, togglePreview] = usePreview();
   // "지난주와 뭐가 달라졌나" — 정리 자리에서 가장 많이 받는 질문이다.
   const [showDiff, setShowDiff] = useState(false);
   // AI 에게 넘길 글. 곧바로 복사하지 않고 **먼저 보여 준다** (TODO 71).
   const [showPrompt, setShowPrompt] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [touched, setDirty] = useState(false);
+  // 가정용 TODO 82 (기업용 525) — 건드렸어도 되돌려 처음과 같으면 고친 것이 아니다
+  const dirty = touched && (body !== (report.body ?? "") || audience !== (report.audience ?? "") || (reportDate || report.report_date) !== report.report_date);
   // 편집 한 번의 장부 (TODO 213 ⑥) — 이번에 올린 정리 자료 · 지우기로 한 정리 자료(첨부 번호)
   const ledger = useEditLedger<number>();
   // 이 편집에서 마지막으로 저장한 때 — 버릴 때 "마지막 저장 이후" 로 묻는다
@@ -330,7 +333,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
       onKeyDown={(event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
           event.preventDefault();
-          if (editable) void runSave(); // 읽기 전용이면 아무 일도 (208)
+          if (editable && (dirty || !ledger.empty)) void runSave(); // 읽기 전용이면 아무 일도 (208)
         }
       }}
       onDragOver={editable ? (event) => event.preventDefault() : undefined}
@@ -851,7 +854,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
                 data-write
                 className="ghost"
                 disabled={busy || (!dirty && ledger.empty) || Boolean(dateError)}
-                title={dateError ?? undefined}
+                title={dateError ?? (!dirty && ledger.empty ? NO_CHANGE : undefined)}
                 onClick={() => void runSave()}
               >
                 {busy ? "저장 중…" : "저장"}

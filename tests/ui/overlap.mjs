@@ -8,6 +8,7 @@
  * 실행:  node tests/ui/overlap.mjs [결과 폴더]     → 결과 폴더/audit.json, 화면에 갈래별 건수 ({} 이면 깨끗)
  * 화면 시험(screens.mjs)과 따로 둔다 — 한 번에 144 화면을 훑어 느리고, 디자인을 크게 바꾼 뒤에 돌리는 것이다.
  */
+import { BROKEN_WORDS } from "./wrapcheck.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
@@ -129,6 +130,7 @@ const AUDIT = () => {
   }
   return out;
 };
+const audit = async (page) => [...await page.evaluate(AUDIT), ...await page.evaluate(BROKEN_WORDS)];   // 가정용 TODO 82 (기업용 519) — 단어 중간에서 꺾인 짧은 글도
 // 열고 닫는 것까지 — 폼 · 창 · 메뉴를 연 상태 (route, 누를 단추 이름)
 const actions = [
   ["projects+새 일 추가", "#/projects", "새 일 추가"], ["detail+기록 추가", `#/projects/${ids[0]}`, "기록 추가"], ["detail+개요 수정", `#/projects/${ids[0]}`, "수정"],
@@ -151,7 +153,7 @@ for (const width of WIDTHS) {
   for (const [name, hash] of routes) {
     await page.goto(`${BASE}/${hash}`); await page.waitForTimeout(1300);
     // 숨은 설명 펼치기는 하지 않는다 — 기본 화면 그대로
-    const found = await page.evaluate(AUDIT);
+    const found = await audit(page);
     for (const f of found) all.push({ width, route: name, ...f });
     // 휴대폰의 일 화면은 탭으로 나뉜다 — 탭마다 본다
     if (phone && name.startsWith("detail")) {
@@ -159,7 +161,7 @@ for (const width of WIDTHS) {
         const button = page.locator(`.detail-tabs [data-tab=${tab}]`);
         if (!(await button.count())) continue;
         await button.click(); await page.waitForTimeout(500);
-        for (const f of await page.evaluate(AUDIT)) all.push({ width, route: `${name}/${tab}`, ...f });
+        for (const f of await audit(page)) all.push({ width, route: `${name}/${tab}`, ...f });
       }
     }
   }
@@ -168,7 +170,7 @@ for (const width of WIDTHS) {
     const btn = (label === "수정" ? page.locator(".detail-left .card-head button", { hasText: /^수정$/ }) : page.getByRole("button", { name: new RegExp(label) })).first();
     if (!(await btn.count())) { if (!phone) all.push({ width, route: name, kind: "단추없음", where: label }); continue; }   // 휴대폰은 들어가는 길이 다른 것이 있다(아래 탭 줄 · ⋯)
     await btn.click().catch(() => {}); await page.waitForTimeout(700);
-    for (const f of await page.evaluate(AUDIT)) all.push({ width, route: name, ...f });
+    for (const f of await audit(page)) all.push({ width, route: name, ...f });
   }
   await context.close();
 }

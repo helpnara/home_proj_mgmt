@@ -1,3 +1,4 @@
+import { NO_CHANGE } from "../unsaved";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { BackupStatus } from "../types";
@@ -78,7 +79,7 @@ export default function BackupCard() {
 
   useEffect(load, [load]);
   // 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
-  useEditedUnsaved("settings:backup", { dir, dir2, keep, weekly, monthly, hours, skipAssets }, saved, busy);
+  const edited = useEditedUnsaved("settings:backup", { dir, dir2, keep, weekly, monthly, hours, skipAssets }, saved, busy);
 
   // 칸 옆에서 먼저 (TODO 214 U4 · U5)
   const problems = {
@@ -114,7 +115,7 @@ export default function BackupCard() {
   }
 
   return (
-    <div className="card wide backup-card" onKeyDown={enterToSave(() => void save(), !busy && !hasProblem)}>
+    <div className="card wide backup-card" onKeyDown={enterToSave(() => void save(), !busy && !hasProblem && edited)}>
       <IconTitle icon={CalendarClock}>자동 백업</IconTitle>
       <CardIntro id="backup">
         정한 폴더로 <b>전체 자료를 zip 한 벌</b>씩 내보냅니다. 폴더를 <b>네트워크 드라이브나
@@ -377,7 +378,7 @@ export default function BackupCard() {
           }}>
           {checking ? "점검 중…" : "지금 점검"}
         </button>
-        <button disabled={busy || hasProblem} onClick={() => void save()}>
+        <button disabled={busy || hasProblem || !edited} title={edited ? undefined : NO_CHANGE} onClick={() => void save()}>
           {busy && !backingUp && !checking ? "저장 중…" : "저장"}
         </button>
       </div>

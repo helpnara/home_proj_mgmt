@@ -110,11 +110,8 @@ def _number(value: float | None) -> str | None:
     return None if value is None else f"{value:,.2f}".rstrip("0").rstrip(".")
 
 
-def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
-    """일의 정보 표 (TODO 241) — 면담 · 구성원 역량 말고는 모두. 일 화면의 머리 · [정보 수정] 에 있는 칸들.
-
-    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 함께하는 사람 · 선행 · 이어지는 일 · 접수 · 등록 · 함께 돌아볼 일 여부.
-    """
+def info_rows(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[tuple[str, str]]:
+    """일의 정보 칸들 — 적은 것만 (이름, 값). 내보내기의 표와 AI 요약 프롬프트(가정용 TODO 82)가 함께 쓴다."""
     from .projects import _predecessors_of, _successors_of
 
     def titled(ids: list[str]) -> str:
@@ -159,6 +156,15 @@ def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str],
         ("등록", created),
         ("정리", "따로 정리하지 않는 일" if project["no_report"] else None),
     ]
+    return [(label, str(value)) for label, value in rows if value]
+
+
+def _info_table(conn: sqlite3.Connection, project: sqlite3.Row, tags: list[str], type_labels: dict) -> list[str]:
+    """일의 정보 표 (TODO 241) — 면담 · 구성원 역량 말고는 모두. 일 화면의 머리 · [정보 수정] 에 있는 칸들.
+
+    빈 칸은 줄째 뺀다. 금액 · 완료일 · 분류 넷 · 함께하는 사람 · 선행 · 이어지는 일 · 접수 · 등록 · 함께 돌아볼 일 여부.
+    """
+    rows = info_rows(conn, project, tags, type_labels)
     cell = lambda text: str(text).replace("|", "\\|").replace("\n", " ")  # noqa: E731
     lines = ["## 일의 정보", "", "| 항목 | 내용 |", "|---|---|"]
     lines += [f"| {label} | {cell(value)} |" for label, value in rows if value]

@@ -38,3 +38,28 @@ def test_keys_that_could_escape_the_folder_are_refused(client):
     for key in ("../x", "entry:..", "overview:a/b", "foo:1", "entry:new-" + "가" * 200):
         assert client.put(f"/api/drafts/{key}", json={"content": "x"}).status_code in (400, 404, 405)
     assert client.get("/api/drafts").json()["items"] == []
+
+
+def test_a_draft_equal_to_the_saved_text_is_not_listed(client):
+    """가정용 TODO 82 (기업용 533) — 저장된 내용과 같은 임시 글은 "저장 안 한 글" 이 아니다. 목록에서 빼고 치운다. 조금이라도 다르면 그대로."""
+    pid = client.post("/api/projects", json={"title": "일"}).json()["id"]
+    client.patch(f"/api/projects/{pid}", json={"body": "## 배경\n\n개선 필요\n"})
+    entry = client.post(f"/api/projects/{pid}/entries", json={"date": "2026-09-01", "title": "첫 기록", "body": "본문", "tags": ["가", "나"]}).json()
+    report = client.post(f"/api/projects/{pid}/reports/draft", json={}).json()
+    mine = {"date": "2026-09-01", "title": "첫 기록", "body": "본문", "tags": "가, 나"}
+    same = {f"overview:{pid}": "## 배경\r\n\r\n개선 필요  \n\n", f"entry:{entry['id']}": mine,
+            f"report:{report['id']}": report["body"],
+            f"entry:new-{pid}": {"date": "2026-09-05", "title": "", "body": client.get(f"/api/projects/{pid}").json()["entry_template"], "tags": ""}}
+    for key, content in same.items():
+        assert client.put(f"/api/drafts/{key}", json={"content": content}).status_code == 200
+    assert client.get("/api/drafts").json()["items"] == []
+    assert all(client.get(f"/api/drafts/{key}").json()["content"] is None for key in same)
+
+    changed = {f"overview:{pid}": "## 배경\n\n개선 필요함", f"report:{report['id']}": report["body"] + "\n더",
+               f"entry:new-{pid}": {**mine, "body": ""}}
+    for key, content in changed.items():
+        client.put(f"/api/drafts/{key}", json={"content": content})
+    assert {item["key"] for item in client.get("/api/drafts").json()["items"]} == set(changed)
+    for part in ({"date": "2026-09-02"}, {"title": "둘"}, {"body": "본문 더"}, {"tags": "가"}):
+        client.put(f"/api/drafts/entry:{entry['id']}", json={"content": {**mine, **part}})
+        assert f"entry:{entry['id']}" in {item["key"] for item in client.get("/api/drafts").json()["items"]}, part

@@ -188,6 +188,48 @@ def _describe(conn: sqlite3.Connection, key: str) -> dict[str, Any]:
     return out
 
 
+def _text(value: Any) -> str:
+    """견줄 글 — 줄바꿈 꼴과 끝의 빈칸 · 빈 줄 차이는 같은 것으로 본다."""
+    return "\n".join(line.rstrip() for line in str(value or "").replace("\r\n", "\n").split("\n")).strip()
+
+
+def _same_as_saved(conn: sqlite3.Connection, key: str, content: Any) -> bool:
+    """533 — 남은 글이 이미 저장된 내용과 같은가. 같으면 "저장 안 한 글" 이 아니다. 알 수 없으면 False(남겨 둔다)."""
+    kind, _, ident = key.partition(":")
+    if kind == "overview":
+        row = conn.execute("SELECT body FROM project WHERE id = ?", (ident,)).fetchone()
+        return bool(row) and isinstance(content, str) and _text(content) == _text(row["body"])
+    if kind == "report":
+        row = conn.execute("SELECT body, feedback, frozen_at FROM report WHERE id = ?", (int(ident),)).fetchone()
+        if not row:
+            return False
+        if isinstance(content, str):
+            return not row["frozen_at"] and _text(content) == _text(row["body"])
+        return isinstance(content, dict) and "feedback" in content and _text(content["feedback"]) == _text(row["feedback"])
+    if kind == "entry" and ident.startswith("new-") and isinstance(content, dict):      # 서식만 있는 새 기록 — 쓴 것이 없다
+        from . import settings as settings_service
+
+        row = conn.execute("SELECT type FROM project WHERE id = ?", (ident[len("new-"):],)).fetchone()
+        return (bool(row) and not _text(content.get("title")) and not _text(content.get("tags"))
+                and _text(content.get("body")) in ("", _text(settings_service.entry_template(row["type"]))))
+    if kind == "entry" and ident.isdigit() and isinstance(content, dict):
+        row = conn.execute("SELECT date, title, body FROM entry WHERE id = ?", (int(ident),)).fetchone()
+        if not row or any(_text(content.get(name)) != _text(row[name]) for name in ("title", "body")):
+            return False
+        saved = {tag["name"] for tag in conn.execute(
+            "SELECT t.name FROM tag t JOIN entry_tag et ON et.tag_id = t.id WHERE et.entry_id = ?", (int(ident),))}
+        tags = {tag.strip() for tag in str(content.get("tags") or "").split(",")}
+        return str(content.get("date") or "") == str(row["date"] or "") and tags - {""} == saved
+    return False
+
+
+def _drop_if_unchanged(key: str, record: dict[str, Any], person: str | None) -> None:
+    """목록을 읽는 사이 새로 쓴 글이면 지우지 않는다."""
+    with _lock:
+        if _read(key, person) == record:
+            drop(key, person)
+
+
 def listing(conn: sqlite3.Connection, person: str | None = None) -> list[dict[str, Any]]:
     """남아 있는 임시 보관 전부 — 새 것부터. 글 내용은 싣지 않는다(목록에는 무엇 · 어디만). 그 사람(없으면 대표)의 것만."""
     folder = _dir(person)
@@ -202,6 +244,12 @@ def listing(conn: sqlite3.Connection, person: str | None = None) -> list[dict[st
             if record is not None:
                 records.append((key, record))
     # 색인 조회(_describe)는 잠금 밖에서 — 파일은 이미 다 읽었다
+    # 가정용 TODO 82 (기업용 533) — 저장된 내용과 같은 것은 "저장 안 한 글" 이 아니다: 치우고 보이지 않는다
+    stale = [(key, record) for key, record in records if _same_as_saved(conn, key, record["content"])]
+    for key, record in stale:
+        _drop_if_unchanged(key, record, person)
+    gone = {key for key, _ in stale}
+    records = [(key, record) for key, record in records if key not in gone]
     items = [{"key": key, "updated_at": record.get("updated_at"), **_describe(conn, key)} for key, record in records]
     items.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
     return items

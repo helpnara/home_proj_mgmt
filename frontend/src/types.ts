@@ -624,9 +624,15 @@ export interface LinkFixReport {
     rel_path: string;
     links: number;
     frozen: boolean;
+    /** 507 — 다른 일의 첨부를 가리키던 링크(이 일로 복사해 고침) */
+    cross?: boolean;
   }[];
   document_count: number;
   link_count: number;
+  /** 507 — 다른 일의 첨부를 가리키던 링크 수 · 그 가운데 삭제 보관함에서 찾은 수 · 어디에도 없어 못 고친 것 */
+  cross_links?: number;
+  cross_from_trash?: number;
+  cross_missing?: { project_id: string; project_title?: string; rel_path: string; link: string }[];
   /** 확정된 정리라 건너뛴 문서 수 — 포함하겠다고 하면 0 이 된다 */
   skipped_frozen: number;
 }
@@ -806,6 +812,8 @@ export interface Home {
     open_tasks?: { total: number; projects: number; items: OpenTask[] };
     /** 347 — 재검토일이 지난 보류 일 */
     hold_review?: { total: number; items: { id: string; title: string; review_on: string; hold_reason: string }[] };
+    /** 가정용 TODO 82 (기업용 513) — 시작일이 지난 예정 일([진행 중으로] · [시작일 미루기]) */
+    start_due?: { total: number; items: { id: string; title: string; start_date: string; days: number; owners: string[] }[] };
     /** 가정용 TODO 13 — 예산의 80% 를 넘게 쓴 끝나지 않은 일 */
     budget_alerts?: { total: number; items: { id: string; title: string; effect_expected: number; effect_verified: number; percent: number }[] };
     /** 가정용 TODO 20 — 30일 안에 마감(kind=due) · 시작(kind=start, 예정 일)하는 일. days 는 오늘부터 남은 날 */
@@ -1331,6 +1339,9 @@ export interface OpenTask {
 export interface MyWorkProject {
   /** 345 — 이 일의 남은 할 일 수 */
   open_tasks?: number;
+  /** 513 — 시작일이 지났는데 아직 예정(상태는 대표이 바꾼다) */
+  start_overdue?: boolean;
+  start_date?: string | null;
 }
 export interface SuccessionPlan {
   /** 348 — 연 때의 지문 */

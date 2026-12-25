@@ -890,7 +890,8 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
     try {
       const result = await api.bulkProjects(payload);
       if (result.failed.length) {
-        notifyError(`${result.done.length}개는 바꿨고 ${result.failed.length}개는 못 바꿨습니다 — ${result.failed.map((f) => `${f.id}: ${f.error}`).join(" · ")}`);
+        const titles = new Map((await api.projectOptions().catch(() => [])).map((p) => [p.id, p.title]));
+        notifyError(`${result.done.length}개는 바꿨고 ${result.failed.length}개는 못 바꿨습니다 — ${result.failed.map((f) => `${f.id} ${titles.get(f.id) ?? ""}: ${f.error}`).join(" · ")}`);
       } else {
         notifyInfo(action === "archive" ? `${result.done.length}개를 삭제 보관함으로 옮겼습니다 — 설정 › 삭제 보관함에서 되돌립니다.` : `${result.done.length}개를 바꿨습니다.`);
       }

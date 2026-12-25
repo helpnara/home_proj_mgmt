@@ -291,6 +291,10 @@ def _owned_attachments(conn: sqlite3.Connection, row: sqlite3.Row) -> list[sqlit
         for report in conn.execute("SELECT body, rel_path FROM report WHERE project_id = ?", (project_id,))
     ]
     used_elsewhere = referenced_paths(others)
+    # 가정용 TODO 82 (기업용 507) — 다른 일의 글이 가리키는 파일(옛 [다음 단계로 이어 쓰기]의 링크)도 남긴다
+    from . import crosslinks
+
+    used_elsewhere |= crosslinks.refs_into(conn, project_id)
     return [
         attachment
         for attachment in conn.execute(

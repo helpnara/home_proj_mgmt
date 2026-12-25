@@ -2,7 +2,7 @@ import { storageGet, storageSet } from "../storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { attempt, notifyError } from "../notify";
-import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved } from "../unsaved";
+import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved, NO_CHANGE } from "../unsaved";
 import { EditingNow } from "../presence";
 import MdToolbar from "./MdToolbar";
 import { filesBase, renderMarkdown } from "../markdown";
@@ -64,6 +64,8 @@ function draftKey(projectId: string, entryId: number | null): string {
   return `entry:${entryId ?? `new-${projectId}`}`;
 }
 
+const textKey = (text: { date: string; title: string; body: string; tags: string }) => JSON.stringify([text.date, text.title, text.body, text.tags]);
+
 /**
  * 열쇠들을 **한 번씩만** 지운다 (TODO 215). 있는 기록을 고칠 때는 "처음 연 열쇠" 와 "이 기록의 열쇠" 가 똑같이
  * `entry:186` 이라 DELETE 가 같은 파일에 동시에 두 번 갔다 — 윈도우에서 뒤의 것이 WinError 5 로 최근 오류에 쌓였다.
@@ -96,7 +98,9 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   const [autosave, setAutosave] = useState(
     () => storageGet(AUTOSAVE_PREF_KEY) === "on", // 사이트 데이터가 막힌 PC 에서도 (TODO 212)
   );
-  const [dirty, setDirty] = useState(false);
+  // 가정용 TODO 82 (기업용 525) — 마지막으로 저장한 글(처음에는 연 때의 글)과 견준다. 전에는 한 번이라도 건드리면 되돌려도 "저장 안 됨" 이었다
+  const [savedText, setSavedText] = useState(() => textKey({ date, title, body, tags }));
+  const dirty = textKey({ date, title, body, tags }) !== savedText;
   // 편집 한 번의 장부 (TODO 213) — 이번에 올린 첨부 · 지우기로 한 첨부(첨부 번호)
   const ledger = useEditLedger<number>();
   // 첨부를 올리느라 먼저 만든 새 기록 — [저장](또는 켜 둔 자동 저장)이 한 번 돌기 전까지는 **임시**다.
@@ -110,6 +114,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   // 떠날 때 묻는다 (TODO 162) — 임시 보관은 이 편집기가 처음부터 해 왔다.
   // 장부가 비어 있지 않아도 묻는다. 다만 떠날 때는 **지우지 않는다** — 임시 보관이 남아 다시 이어 쓰므로(TODO 213 의 남는 것).
   useUnsaved(`entry:${initial?.id ?? `new-${projectId}`}`, dirty || !ledger.empty || provisionalId !== null);
+  const unsaved = dirty || !ledger.empty || provisionalId !== null;   // [저장] · Ctrl+S 가 할 일이 있나
   // 이 편집에서 마지막으로 저장한 때 — 버릴 때 "마지막 (자동) 저장 이후" 로 묻는다 (TODO 213 ④)
   const [lastSave, setLastSave] = useState<{ at: string; auto: boolean } | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -182,7 +187,9 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
     const original = { body: initial?.body ?? "", title: initial?.title ?? "" };
     void loadDraft<EntryDraft>(
       draftKey(projectId, initial?.id ?? null),
-      (draft) => draft?.body === original.body && draft?.title === original.title,
+      // 가정용 TODO 82 (기업용 533) — 있는 기록은 날짜 · 태그만 고치다 만 것도 되살린다(전에는 표시만 남고 되살아나지 않았다)
+      (draft) => draft?.body === original.body && draft?.title === original.title
+        && (!initial?.id || ((draft?.date ?? initial.date) === initial.date && (draft?.tags ?? "") === (initial.tags ?? []).join(", "))),
     ).then((draft) => {
       if (!alive || !draft || typeof draft !== "object") return;
       setDate(draft.date ?? todayIso());
@@ -191,7 +198,6 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
       setTags(draft.tags ?? "");
       if (draft.spent !== undefined) setSpent(draft.spent);
       setRestored(true);
-      setDirty(true);
     });
     return () => {
       alive = false;
@@ -239,7 +245,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
         await ledger.commit((id) => api.deleteAttachment(id));
         setLastSave({ at: clockNow(), auto: origin === "auto" });
       }
-      setDirty(false);
+      setSavedText(textKey(current)); // 보내는 사이에 더 친 글은 "저장 안 됨" 으로 남는다
       setRestored(false);
       dropDrafts(draftKey(projectId, initial?.id ?? null), draftKey(projectId, entry.id));
       // 서버가 막지 않고 알린 것 (D5) — 닫으면 아래 알림으로, 열어 두면 편집기 안에
@@ -266,8 +272,8 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
     return () => window.clearTimeout(timer);
   }, [autosave, dirty, date, title, body, tags, spent, save, blocker]);
 
+  /** 칸을 고칠 때 — 앞의 오류를 걷는다 */
   function markDirty() {
-    setDirty(true);
     setError(null);
   }
 
@@ -696,7 +702,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           자동 저장 (입력이 멈추면 10초 뒤)
         </label>
         <span className="muted save-state">
-          {dirty || !ledger.empty || provisionalId !== null
+          {unsaved
             ? "저장 안 됨"
             : lastSave
               ? `${lastSave.at} ${lastSave.auto ? "자동 저장됨" : "저장됨"}`
@@ -734,8 +740,8 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           <button
             ref={saveButtonRef}
             type="button"
-            disabled={busy || discarding || Boolean(blocker)}
-            title={blocker ?? undefined}
+            disabled={busy || discarding || Boolean(blocker) || !unsaved}
+            title={blocker ?? (unsaved ? undefined : NO_CHANGE)}
             onClick={async () => {
               setBusy(true);
               try {

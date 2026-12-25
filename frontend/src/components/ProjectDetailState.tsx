@@ -209,7 +209,8 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   const overviewOriginal = project?.body ?? "";
   const overviewDirty = editingOverview && overviewDraft !== overviewOriginal;
   // 편집 중에 올린 첨부가 있어도 묻는다. 떠날 때는 지우지 않는다 — 임시 보관이 그 첨부를 가리킨다 (TODO 213 의 남는 것)
-  useUnsaved(overviewKey, overviewDirty || (editingOverview && !overviewLedger.empty));
+  const overviewEdited = overviewDirty || (editingOverview && !overviewLedger.empty);   // 가정용 TODO 82 (기업용 525) — [저장] 을 켤 때
+  useUnsaved(overviewKey, overviewEdited);
   useDraftKeeper(editingOverview ? overviewKey : null, overviewDraft, overviewDraft === overviewOriginal);
   // 317 — 이 일의 글을 지금 다른 창에서 고치는 사람(15초마다)
   const editingNow = usePresenceList();
@@ -253,7 +254,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   }, [project, openDraft, projectId]);
 
   async function saveOverview() {
-    if (!project || savingOverview) return;
+    if (!project || savingOverview || !overviewEdited) return;
     setSavingOverview(true);
     const saved = await attempt(() =>
       api.updateProject(project.id, {
@@ -413,7 +414,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   }, [editingEntryId]);
 
   return {
-    openingOverview, missingEntry, setMissingEntry, printing, projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
+    overviewEdited, openingOverview, missingEntry, setMissingEntry, printing, projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
   };
 }
 

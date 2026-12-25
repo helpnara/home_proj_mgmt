@@ -113,3 +113,27 @@ def test_prompt_carries_past_frozen_reports(client):
     assert "지난 정리" not in none
     assert client.get(f"/api/reports/{now['id']}/ai-prompt?past=11").status_code == 422
     assert draft_old["id"]
+
+
+def test_prompt_carries_why_and_until_when(client):
+    """가정용 TODO 82 (기업용 527) — 진행 내용만으로는 왜 하는 일인지 · 언제까지인지 AI 가 모른다. 일의 정보와 **쓴** 개요를 참고로."""
+    overview = "## 왜 하나\n\n베란다에 물이 샌다\n\n![사진](assets/leak.png)\n\n## 목표\n\n> 무엇이 되면 끝인지 — 예: 욕실 실리콘 다시 쏘기, 여권 갱신 접수\n"
+    project = client.post("/api/projects", json={"title": "베란다 방수", "status": "in_progress", "start_date": "2026-10-01",
+                                                 "due_date": "2026-11-30", "owners": ["김민호"], "effect_expected": 50, "body": overview}).json()
+    report = _report(client, project["id"], date="2026-10-20")
+    text = client.get(f"/api/reports/{report['id']}/ai-prompt").json()["text"]
+    info = text.split("--- 일의 정보(참고) ---")[1].split("---")[0]
+    assert "기간: 2026-10-01 ~ 2026-11-30" in info and "상태: 진행중" in info
+    assert "일 번호" not in info and "담당" not in info            # 관리용 칸 · 위 사실 줄과 겹치는 것은 뺀다
+    assert text.count("김민호") == 1
+    written = text.split("--- 일의 개요(참고) ---")[1].split("--- 진행 내용 ---")[0]
+    assert "베란다에 물이 샌다" in written and "leak.png" not in written
+    assert "무엇이 되면 끝인지" not in written and "목표" not in written      # 서식의 안내만 있는 구분은 뺀다
+    assert text.index("--- 일의 개요(참고) ---") < text.index("--- 진행 내용 ---")
+
+
+def test_prompt_without_overview_has_no_overview_block(client):
+    project = _project(client)
+    report = _report(client, project["id"])
+    text = client.get(f"/api/reports/{report['id']}/ai-prompt").json()["text"]
+    assert "--- 일의 개요(참고) ---" not in text and "--- 일의 정보(참고) ---" in text

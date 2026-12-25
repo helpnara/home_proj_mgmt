@@ -108,12 +108,68 @@ def run(conn: sqlite3.Connection, *, apply: bool, include_frozen: bool) -> dict[
         if project_touched:
             touched_dirs.append(directory)
 
+    # 가정용 TODO 82 (기업용 507) — 다른 일의 첨부를 가리키는 링크(`/files/<폴더>/…`, 옛 [다음 단계로 이어 쓰기])를 그 글의 일로 복사해 일 안 링크로.
+    # 원본이 이미 지워졌으면 삭제 보관함에서 찾아 복사한다. 어디에도 없으면 못 찾은 것으로 센다(링크는 그대로).
+    from . import crosslinks
+
+    cross_links = cross_from_trash = 0
+    cross_missing: list[dict[str, Any]] = []
+    for position, project in enumerate(projects, start=1):
+        running.report(position, len(projects), phase="다른 일 첨부 링크 살피기")
+        if not conn.execute(
+                "SELECT 1 FROM entry WHERE project_id = ? AND body LIKE '%/files/%' UNION ALL "
+                "SELECT 1 FROM report WHERE project_id = ? AND body LIKE '%/files/%' UNION ALL "
+                "SELECT 1 FROM project WHERE id = ? AND body LIKE '%/files/%' LIMIT 1",
+                (project["id"], project["id"], project["id"])).fetchone():
+            continue
+        directory = project_dir(conn, project["id"])
+        project_touched = False
+        for doc_info in _documents(conn, project["id"]):
+            path = directory / doc_info["rel_path"]
+            if not path.is_file():
+                continue
+            try:
+                doc = md.load(path)
+            except Exception:
+                continue
+            if not crosslinks.links(doc.body):
+                continue
+            if doc_info["frozen"] and not include_frozen:
+                skipped_frozen += 1
+                continue
+            fixed, stats = crosslinks.localize_body(doc.body or "", directory, doc_info["doc_dir"], apply=apply)
+            count = stats["copied"] + stats["from_trash"]
+            for url in stats["missing"]:
+                cross_missing.append({"project_id": project["id"], "project_title": project["title"], "rel_path": doc_info["rel_path"], "link": url})
+            if count == 0:
+                continue
+            cross_links += count
+            cross_from_trash += stats["from_trash"]
+            total_links += count
+            changed.append({
+                "project_id": project["id"],
+                "project_title": project["title"],
+                "kind": doc_info["kind"],
+                "rel_path": doc_info["rel_path"],
+                "links": count,
+                "frozen": doc_info["frozen"],
+                "cross": True,
+            })
+            if apply and fixed != doc.body:
+                md.save(path, md.MarkdownDoc(doc.meta, fixed))
+                project_touched = True
+        if project_touched and directory not in touched_dirs:
+            touched_dirs.append(directory)
+
     if apply:
         for directory in touched_dirs:
             index_project(conn, directory)
         conn.commit()
 
     return {
+        "cross_links": cross_links,
+        "cross_from_trash": cross_from_trash,
+        "cross_missing": cross_missing,
         "applied": apply,
         "documents": changed,
         "document_count": len(changed),

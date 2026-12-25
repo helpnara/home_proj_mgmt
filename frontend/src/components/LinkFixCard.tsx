@@ -75,7 +75,8 @@ export default function LinkFixCard() {
         이름에 <b>공백이나 괄호</b>가 있는 첨부는 예전에 넣은 링크가 그 자리에서 끊겨 그림이
         안 뜹니다. 지금은 넣을 때 <code>&lt;…&gt;</code> 로 감싸므로 새 문서는 괜찮고, 이미 쌓인
         문서만 여기서 한 번에 고칩니다. 고치는 것은 <b>이 일의 실제 첨부를 가리키는 링크뿐</b>이고,
-        본문의 다른 글은 건드리지 않습니다.
+        본문의 다른 글은 건드리지 않습니다. <b>다른 일의 첨부를 가리키는 링크</b>(예전 [다음 단계로 이어 쓰기])도 함께 봅니다 —
+        그 파일을 글이 있는 일로 복사해 링크를 고치고, 원본이 지워졌으면 삭제 보관함에서 찾아 옵니다.
       </CardIntro>
 
       <label className="check-label">
@@ -111,6 +112,20 @@ export default function LinkFixCard() {
             <p className="hint">
               <b>문서 {report.document_count}건 · 링크 {report.link_count}개</b>가 고쳐질 대상입니다.
               {report.skipped_frozen > 0 && ` 확정된 정리 ${report.skipped_frozen}건은 제외했습니다.`}
+            </p>
+          )}
+          {(report.cross_links ?? 0) > 0 && (
+            <p className="hint" data-testid="link-fix-cross">
+              이 가운데 다른 일의 첨부를 가리키는 링크 {report.cross_links}개
+              {(report.cross_from_trash ?? 0) > 0 && ` (삭제 보관함에서 찾은 것 ${report.cross_from_trash}개)`}
+              {report.applied ? "는 글이 있는 일로 복사했습니다." : "는 글이 있는 일로 복사합니다."}
+            </p>
+          )}
+          {(report.cross_missing ?? []).length > 0 && (
+            <p className="warn-text" data-testid="link-fix-missing">
+              원본 파일을 찾지 못한 링크 {report.cross_missing!.length}개 — 삭제 보관함에도 없어 그대로 두었습니다:{" "}
+              {report.cross_missing!.slice(0, 5).map((item) => `${item.project_id} ${item.project_title ?? ""} — ${item.rel_path}`).join(" · ")}
+              {report.cross_missing!.length > 5 && " …"}
             </p>
           )}
           {report.documents.length > 0 && (

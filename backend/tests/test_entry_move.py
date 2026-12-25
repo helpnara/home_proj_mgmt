@@ -81,3 +81,86 @@ def test_390_reported_entry_is_not_moved_but_can_continue(client):
     copy = client.get(f"/api/entries/{made.json()['id']}").json()
     assert copy["project_id"] == two and "에서 이어짐" in copy["body"] and one in copy["body"]
     assert client.get(f"/api/entries/{entry_id}").json()["project_id"] == one   # 원문은 그대로
+
+
+def _with_file(client, project_id, name="측정 결과.xlsx"):
+    entry_id = _entry(client, project_id)
+    up = client.post(f"/api/entries/{entry_id}/attachments", files={"file": (name, io.BytesIO(b"x-bytes"), "application/octet-stream")}).json()
+    client.patch(f"/api/entries/{entry_id}", json={"body": f"본문\n{up['markdown']}"})
+    return entry_id, up
+
+
+def _opens(client, project_id, body):
+    import re
+    dir_name = client.get(f"/api/projects/{project_id}").json()["dir_name"]
+    links = re.findall(r"\]\(<?(\.\./assets/[^)>]+)>?\)", body)
+    assert links, body
+    return [client.get(f"/files/{dir_name}/{link[3:]}").status_code for link in links]
+
+
+def test_507_continue_copies_attachments_so_deleting_the_original_keeps_links(client):
+    one = _project(client, "1단계")
+    two = _project(client, "2단계", predecessors=[one])
+    entry_id, _ = _with_file(client, one)
+    new_id = client.post(f"/api/entries/{entry_id}/continue", json={"project_id": two}).json()["id"]
+    body = client.get(f"/api/entries/{new_id}").json()["body"]
+    assert "/files/" not in body                      # 원래 일를 가리키지 않는다 — 옮겨 간 일 안의 파일
+    assert any(f["orig_name"].endswith("측정 결과.xlsx") or "측정 결과" in f["rel_path"]
+               for f in client.get(f"/api/projects/{two}/attachments").json()["items"])
+    assert client.delete(f"/api/entries/{entry_id}").status_code in (200, 204)
+    assert _opens(client, two, body) == [200]
+    # 원래 일의 이름을 바꿔도(폴더 이름이 바뀜) 산다
+    client.patch(f"/api/projects/{one}", json={"title": "1단계 — 새 이름"})
+    assert _opens(client, two, body) == [200]
+
+
+def _old_style(client, one, two, entry_id, up):
+    """507 전의 이어 쓰기 — 원래 일의 파일을 가리키는 링크만 가진 일지."""
+    from urllib.parse import quote
+    dir_name = client.get(f"/api/projects/{one}").json()["dir_name"]
+    rel = next(f["rel_path"] for f in client.get(f"/api/projects/{one}/attachments").json()["items"])
+    url = f"/files/{quote(dir_name)}/{quote(rel)}"
+    new_id = _entry(client, two, title="옛 이어 쓰기", body=f"이어 씀\n[측정 결과.xlsx]({url})", date="2026-10-05")
+    return new_id, url
+
+
+def test_507_files_linked_from_another_project_survive_delete_and_cleanup(client):
+    one = _project(client, "1단계")
+    two = _project(client, "2단계", predecessors=[one])
+    entry_id, up = _with_file(client, one)
+    _, url = _old_style(client, one, two, entry_id, up)
+    # 원문에서 링크를 지워도 고아가 아니다 → [정리]가 치우지 않는다
+    client.patch(f"/api/entries/{entry_id}", json={"body": "본문만"})
+    assert [f["orphan"] for f in client.get(f"/api/projects/{one}/attachments").json()["items"]] == [False]
+    client.post(f"/api/projects/{one}/attachments/cleanup")
+    assert client.get(url).status_code == 200
+    # 원문 일지를 지워도 남는다
+    assert client.delete(f"/api/entries/{entry_id}").status_code in (200, 204)
+    assert client.get(url).status_code == 200
+
+
+def test_507_link_fix_copies_cross_project_files_even_from_trash(client):
+    one = _project(client, "1단계")
+    two = _project(client, "2단계", predecessors=[one])
+    entry_id, up = _with_file(client, one)
+    new_id, url = _old_style(client, one, two, entry_id, up)
+    # 이미 끊긴 상태를 만든다 — 그 첨부를 지워 삭제 보관함으로
+    attachment_id = client.get(f"/api/projects/{one}/attachments").json()["items"][0]["id"]
+    assert client.delete(f"/api/attachments/{attachment_id}").status_code in (200, 204)
+    assert client.get(url).status_code == 404
+    scan = client.get("/api/maintenance/link-fix").json()
+    assert scan["cross_links"] == 1 and scan["cross_from_trash"] == 1 and scan["cross_missing"] == []
+    assert "/files/" in client.get(f"/api/entries/{new_id}").json()["body"]     # 세기만 — 아직 그대로
+    done = client.post("/api/maintenance/link-fix", json={}).json()
+    assert done["applied"] and done["cross_links"] == 1
+    body = client.get(f"/api/entries/{new_id}").json()["body"]
+    assert "/files/" not in body and _opens(client, two, body) == [200]
+    # 다시 세면 고칠 것이 없다
+    assert client.get("/api/maintenance/link-fix").json()["cross_links"] == 0
+
+
+def test_507_link_fix_reports_links_whose_file_is_gone(client):
+    two = _project(client, "2단계")
+    _entry(client, two, title="끊긴 글", body="[없음](/files/2026-999-%EC%97%86%EB%8A%94%EA%B3%BC%EC%A0%9C/assets/2026-01-01/001-x.txt)")
+    scan = client.post("/api/maintenance/link-fix", json={}).json()
+    assert scan["cross_links"] == 0 and len(scan["cross_missing"]) == 1

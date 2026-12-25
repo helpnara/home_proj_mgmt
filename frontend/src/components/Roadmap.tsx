@@ -631,7 +631,7 @@ function LineageBlock({
                   <MineTag id={item.id} />
                   {/* 한 단계에 여럿인 줄기만 — 누가 누구를 이었는지 글자로 (TODO 180) */}
                   {branching && item.predecessors.length > 0 && (
-                    <span className="rm-preds" title={`앞선 일: ${item.predecessors.join(", ")}`}>
+                    <span className="rm-preds" title={`앞선 일: ${named(rows, item.predecessors)}`}>
                       ← {item.predecessors.join(", ")}
                     </span>
                   )}
@@ -667,6 +667,7 @@ function LineageBlock({
           <Bar
             key={item.id}
             item={item}
+            rows={rows}
             index={index}
             pct={pct}
             today={today}
@@ -712,8 +713,14 @@ function textWidth(text: string): number {
   }
 }
 
+/** 535 — 번호만으로는 무슨 일인지 모른다: 번호와 이름을 함께 */
+function named(rows: RoadmapProject[], ids: string[]): string {
+  return ids.map((id) => `${id} ${rows.find((row) => row.id === id)?.title ?? ""}`.trim()).join(", ");
+}
+
 function Bar({
   item,
+  rows,
   index,
   pct,
   today,
@@ -723,6 +730,7 @@ function Bar({
   onActive,
 }: {
   item: RoadmapProject;
+  rows: RoadmapProject[];
   index: number;
   pct: (time: number) => number;
   today: number;
@@ -744,7 +752,7 @@ function Bar({
     `${label} · ${item.start_date ? formatDate(item.start_date) : "시작일 없음"} ~ ${item.end_date ? formatDate(item.end_date) : "마감일 없음"}`,
     (item.owners ?? []).length ? `담당 ${(item.owners ?? []).join(", ")}` : "",
     item.effect_expected != null ? `예산 ${effectNumber(item.effect_expected)}만원` : "",
-    item.predecessors.length ? `앞선 일 ${item.predecessors.join(", ")}` : "",
+    item.predecessors.length ? `앞선 일 ${named(rows, item.predecessors)}` : "",
   ]
     .filter(Boolean)
     .join("\n");

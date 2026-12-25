@@ -8,6 +8,7 @@
  * * 칸 오른쪽 ▾ 자리를 누르거나, 비어 있거나, 이미 목록의 한 항목과 같으면 → **목록 전체**(지금 값은 표시).
  * * 글을 고쳐 쓰는 중이면 → 그 글이 든 항목만(띄어쓰기 · 대소문자 무시).
  * * ↑ · ↓ 옮기기 · Enter 고르기 · Esc 닫기 · 목록 밖 글도 그대로 적을 수 있다(전과 같음).
+ * * 535 — `<option value="2026-003">일명</option>` 처럼 값과 다른 이름이 있으면 **함께** 보이고, 이름으로도 거른다(적히는 것은 값).
  * * 쉼표로 여럿 적는 칸(`data-combo="multi"` — 담당자 · 유관부서 담당자 · 접수 리더)은 **골라 담기**(461): 적힌 이름 모두 ✓,
  *   누르면 더하거나 빼고 목록은 열어 둔 채. 이름을 치는 중에 고르면 치던 자리를 채운다.
  *
@@ -21,6 +22,7 @@ let listId = "";
 let box: HTMLUListElement | null = null;
 let items: string[] = [];
 let active = -1;
+let names = new Map<string, string>();   // 값 → 함께 보일 이름(값과 다를 때만)
 let typed = false;   // 글을 고쳐 쓰는 중인가(그때만 거른다)
 let openedFor = "";  // 목록을 연 때의 칸 값 — 그 뒤 화면이 값을 바꿨으면(칩으로 넣고 비움 등) 목록은 낡았다
 
@@ -29,12 +31,18 @@ const isMulti = (el: HTMLInputElement) => el.dataset.combo === "multi";
 
 function options(): string[] {
   const list = listId ? document.getElementById(listId) : null;
+  names = new Map();
   if (!list) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const option of list.querySelectorAll("option")) {
     const value = (option as HTMLOptionElement).value;
-    if (value && !seen.has(value)) { seen.add(value); out.push(value); }
+    if (value && !seen.has(value)) {
+      seen.add(value);
+      out.push(value);
+      const name = (option as HTMLOptionElement).label.replace(/\s+/g, " ").trim();
+      if (name && name !== value) names.set(value, name);
+    }
   }
   return out;
 }
@@ -80,9 +88,9 @@ function place() {
   if (!box || !input) return;
   const r = input.getBoundingClientRect();
   const below = window.innerHeight - r.bottom;
-  box.style.left = `${Math.round(r.left)}px`;
   box.style.minWidth = `${Math.round(r.width)}px`;
-  box.style.maxWidth = `${Math.max(Math.round(r.width), 360)}px`;
+  box.style.maxWidth = `${Math.min(Math.max(Math.round(r.width), names.size ? 640 : 360), window.innerWidth - 16)}px`;
+  box.style.left = `${Math.max(8, Math.min(Math.round(r.left), window.innerWidth - box.offsetWidth - 8))}px`;   // 창 밖으로 나가지 않게
   if (below < 180 && r.top > below) {
     box.style.top = "";
     box.style.bottom = `${Math.round(window.innerHeight - r.top + 2)}px`;
@@ -99,7 +107,7 @@ function open(all: boolean) {
   const part = currentPart(input);
   const exact = every.some((value) => value === part);
   const chosen = new Set(isMulti(input) ? tokens(input) : [input.value.trim()]);
-  items = all || !part || exact || !typed ? every : every.filter((value) => norm(value).includes(norm(part)));
+  items = all || !part || exact || !typed ? every : every.filter((value) => norm(`${value} ${names.get(value) ?? ""}`).includes(norm(part)));
   if (!items.length) { close(); return; }
   if (!box) {
     box = document.createElement("ul");
@@ -125,6 +133,14 @@ function open(all: boolean) {
     const li = document.createElement("li");
     li.dataset.value = value;
     li.textContent = value;
+    const name = names.get(value);
+    if (name) {
+      const span = document.createElement("span");
+      span.className = "combo-name";
+      span.textContent = name;
+      li.append(" ", span);
+      li.title = `${value} ${name}`;
+    }
     li.setAttribute("role", "option");
     li.id = `combo-opt-${index}`;
     if (chosen.has(value)) { li.classList.add("current"); li.setAttribute("aria-selected", "true"); }

@@ -1,3 +1,4 @@
+import { NO_CHANGE } from "../unsaved";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
@@ -262,7 +263,7 @@ function PersonDialog({
           </button>
         )}
         <button type="button" className="ghost" disabled={busy} onClick={close}>취소</button>
-        <button type="button" data-testid="person-save" disabled={busy || !ok || (!isNew && !dirty)} onClick={() => onSave(draft)}>
+        <button type="button" data-testid="person-save" disabled={busy || !ok || (!isNew && !dirty)} title={!isNew && !dirty ? NO_CHANGE : undefined} onClick={() => onSave(draft)}>
           {busy ? "저장 중…" : "저장"}
         </button>
       </div>

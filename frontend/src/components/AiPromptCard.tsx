@@ -1,3 +1,4 @@
+import { NO_CHANGE } from "../unsaved";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useEditedUnsaved } from "../util";
@@ -22,7 +23,7 @@ export default function AiPromptCard() {
   const setError = useNotifyError(); // 351 — 실행 오류는 화면 아래 알림 한 곳으로
   // 마지막으로 불러온 글 — 고치다 메뉴를 누르면 묻는다 (TODO 211 ②)
   const [saved, setSaved] = useState<{ prefix: string; suffix: string } | null>(null);
-  useEditedUnsaved("settings:ai-prompt", { prefix, suffix }, saved, busy);
+  const edited = useEditedUnsaved("settings:ai-prompt", { prefix, suffix }, saved, busy);
 
   useEffect(() => {
     api
@@ -91,10 +92,10 @@ export default function AiPromptCard() {
       </p>
       {notice && <p className="hint notice">{notice}</p>}
       <div className="form-actions">
-        <button className="ghost" onClick={() => setPrefix("")}>
+        <button className="ghost" disabled={!prefix} onClick={() => setPrefix("")}>
           기본 지시문으로
         </button>
-        <button disabled={busy} onClick={() => void save()}>
+        <button disabled={busy || !edited} title={edited ? undefined : NO_CHANGE} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}
         </button>
       </div>

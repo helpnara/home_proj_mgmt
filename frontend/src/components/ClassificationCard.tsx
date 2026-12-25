@@ -1,3 +1,4 @@
+import { NO_CHANGE } from "../unsaved";
 import { useEffect, useState } from "react";
 import { usePhone } from "../phone";
 import { api } from "../api";
@@ -44,14 +45,15 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
     setLists(next);
   }, [meta.classifications]);
 
-  useEditedUnsaved("settings:intake", { lists }, saved, busy);
+  const edited = useEditedUnsaved("settings:intake", { lists }, saved, busy);
 
   const listProblems = Object.fromEntries(
     meta.classifications.map((info) => [info.key, info.key === "nature" && !(lists[info.key] ?? "").trim() ? null   // 성격은 더할 값이 없어도 된다(고정 넷)
       : listProblem(lists[info.key] ?? "", info.key === "nature" ? CLASS_MAX_ITEMS - RHYTHMS.length : CLASS_MAX_ITEMS, CLASS_MAX_LEN)]),
   ) as Record<string, string | null>;
   const problemCount = Object.values(listProblems).filter(Boolean).length;
-  const canSave = !busy && problemCount === 0;
+  const canSave = !busy && problemCount === 0 && edited;   // 가정용 TODO 82 (기업용 525) — 고친 것이 있을 때만
+
 
   // 가정용 TODO 12 — 가족용 기본 목록(체험 자료와 같은 값)으로 채운다. [저장] 을 눌러야 바뀌고, 저장할 때 쓰는 값이 빠지면 묻는다
   async function fillDefaults() {
@@ -142,7 +144,7 @@ export default function ClassificationCard({ meta, onSaved }: { meta: Meta; onSa
           기본값으로
         </button>
         {problemCount > 0 && <span className="form-warn">고칠 칸 {problemCount}곳 — 칸 옆의 안내를 보세요.</span>}
-        <button disabled={!canSave} onClick={() => void save()}>
+        <button disabled={!canSave} title={edited ? undefined : NO_CHANGE} onClick={() => void save()}>
           {busy ? "저장 중…" : "저장"}
         </button>
       </div>

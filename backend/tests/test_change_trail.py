@@ -50,3 +50,27 @@ def test_on_time_rate_uses_the_first_due_date(client):
     client.patch(f"/api/projects/{b['id']}", json={"status": "done", "completed_at": "2026-08-15"})
     on_time = client.get("/api/home", params={"year": "2026"}).json()["team"]["on_time"]
     assert on_time == {"done_with_due": 2, "on_time": 1, "moved": 1}
+
+
+def test_513_planned_projects_past_start_date(client):
+    """513 — 시작일이 지난 예정 일는 홈에 알리고(자동으로 바꾸지 않음), [진행 중으로](여러 건) · [시작일 미루기]."""
+    late = client.post("/api/projects", json={"title": "시작일 지난 예정", "status": "planned", "start_date": "2026-10-01", "owners": ["김서연"]}).json()
+    today = client.post("/api/projects", json={"title": "오늘 시작 예정", "status": "planned", "start_date": "2026-10-20"}).json()
+    later = client.post("/api/projects", json={"title": "다음 달 예정", "status": "planned", "start_date": "2026-11-15"}).json()
+    blank = client.post("/api/projects", json={"title": "시작일 없는 예정", "status": "planned"}).json()
+    other = client.post("/api/projects", json={"title": "또 지난 예정", "status": "planned", "start_date": "2026-10-10"}).json()
+    started = client.post("/api/projects", json={"title": "이미 진행", "status": "in_progress", "start_date": "2026-09-01"}).json()
+    due = client.get("/api/home").json()["this_week"]["start_due"]
+    assert [i["id"] for i in due["items"]] == [late["id"], other["id"]] and due["total"] == 2        # 오래 지난 것 먼저 · 당일은 아직
+    first = due["items"][0]
+    assert first["days"] == 19 and first["owners"] == ["김서연"] and first["start_date"] == "2026-10-01"
+    assert client.get(f"/api/projects/{late['id']}").json()["status"] == "planned"                    # 자동으로 바꾸지 않는다
+    # [진행 중으로] — 여러 건 한 번에(기존 일괄 바꾸기), 진행일지에 상태 줄
+    out = client.post("/api/projects/bulk", json={"ids": [late["id"]], "status": "in_progress"}).json()
+    assert out["done"] == [late["id"]]
+    assert any(e["title"] == "(상태) 예정 → 진행중" for e in _entries(client, late["id"]))
+    # [시작일 미루기]
+    client.patch(f"/api/projects/{other['id']}", json={"start_date": "2026-11-02"})
+    assert client.get("/api/home").json()["this_week"]["start_due"]["total"] == 0
+    for p in (today, later, blank, started):
+        assert client.get(f"/api/projects/{p['id']}").json()["status"] in ("planned", "in_progress")

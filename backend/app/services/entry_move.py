@@ -14,7 +14,7 @@
 막는 것 — **확정 정리에 들어간 일지**는 옮기지 않는다(앞 단계 정리 이력과 근거가 어긋난다) → 이어 쓰기를 권한다(409).
 
 이어 쓰기(`continue`) — 원문은 그대로 두고, 옮겨 갈 일에 새 일지(오늘 날짜): 맨 위 "← 원래 일 · 날짜 · 제목 에서 이어짐" 링크 +
-원문 본문(첨부 링크는 원래 일의 파일을 가리키게 바꾼다 — 파일은 복사하지 않는다).
+원문 본문. 첨부는 옮겨 갈 일로 **복사**하고 링크도 그 일 안을 가리킨다(507 — 전에는 원래 일의 파일을 가리키기만 해 원문을 지우면 끊겼다).
 """
 from __future__ import annotations
 
@@ -185,6 +185,14 @@ def continue_entry(conn: sqlite3.Connection, entry_id: int, target_id: str, auth
         return whole.replace(f"<{link}>" if angled else link, url, 1)
 
     body = _REF_PATTERN.sub(absolute, doc.body or "")
+    # 가정용 TODO 82 (기업용 507) — 첨부를 **옮겨 갈 일로 복사**하고 링크도 그 일 안의 상대 경로로. 전에는 원래 일의 파일을 가리키기만 해서,
+    # 원문 일지를 지우거나(첨부가 삭제 보관함으로) 원래 일의 이름을 바꾸면 이어 쓴 쪽 링크가 끊겼다.
+    from . import crosslinks
+    from .entries import require_project_folder
+
+    target_dir = project_dir(conn, target_id)
+    require_project_folder(target_dir)
+    body, _ = crosslinks.localize_body(body, target_dir, "logs", apply=True)
     head = (f"> ← [{source_id} · {row['date']} · {row['title']}](#/projects/{quote(source_id)}?entry={entry_id}) 에서 이어짐\n\n")
     new_id = create_entry(conn, target_id, {"date": clock.today().isoformat(), "title": row["title"],
                                              "body": head + body, "author": author})

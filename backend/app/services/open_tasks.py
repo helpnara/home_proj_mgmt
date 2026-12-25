@@ -79,7 +79,8 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
         for item in carried_tasks(conn, project_id):
             by_project[project_id] = by_project.get(project_id, 0) + 1
             items.append({"project_id": project_id, "project_title": title["title"] if title else "", "entry_id": item["entry_id"],
-                          "date": item["date"], "line": item["line"], "text": item["text"], "from_project": item["from_project"]})
+                          "date": item["date"], "line": item["line"], "text": item["text"], "from_project": item["from_project"],
+                          "from_title": item["from_title"]})
     return {"total": len(items), "by_project": by_project, "items": items[:limit]}
 
 

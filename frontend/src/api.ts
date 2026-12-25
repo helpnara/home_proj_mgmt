@@ -10,6 +10,8 @@ import { isManager } from "./me";
  */
 let projectOptionsCache: Promise<{ id: string; title: string }[]> | null = null;
 
+export const hasProjectOptions = () => projectOptionsCache !== null;
+
 export function forgetProjectOptions(): void {
   projectOptionsCache = null;
 }
@@ -154,8 +156,8 @@ export const api = {
       return created;
     }),
   /** 앞선 일 자동완성용 번호 · 제목 (TODO 212) — 창마다 한 번, 바뀌면 다시 */
-  projectOptions: () => {
-    if (!projectOptionsCache) {
+  projectOptions: (fresh = false) => {
+    if (fresh || !projectOptionsCache) {
       projectOptionsCache = request<Project[]>("/api/projects")
         .then((rows) => rows.map((row) => ({ id: row.id, title: row.title })))
         .catch((err: unknown) => {

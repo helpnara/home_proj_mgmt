@@ -6,7 +6,7 @@ import { api } from "../api";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { isReadonly } from "../readonly";
 import { canEditEntry, canEditProject, canWrite, getMe } from "../me";
-import { hasDraft } from "../unsaved";
+import DraftWaiting from "./DraftWaiting";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
@@ -150,11 +150,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 </div>
                 <div className="entry-actions">
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
-                  {hasDraft(`entry:${entry.id}`) && (
-                    <span className="draft-waiting" title="저장하지 않은 고친 내용이 남아 있습니다 — [수정] 을 누르면 되살아납니다">
-                      작성 중
-                    </span>
-                  )}
+                  <DraftWaiting draftKey={`entry:${entry.id}`} onOpen={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))} />
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
                   {/* 가정용 TODO 38 — 답이 없는 메모가 있으면 알린다. 누르면 일지를 펼쳐 댓글 칸을 보인다(답은 메모마다 [답글]) */}
                   {toAnswer > 0 && (
@@ -285,11 +281,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
             </button>
           )}
           {/* 쓰다 만 새 기록이 브라우저에 남아 있으면 알린다 — 전에는 편집기를 열어야 알 수 있었다 (TODO 162) */}
-          {!creatingEntry && hasDraft(`entry:new-${projectId}`) && (
-            <span className="draft-waiting" title="저장하지 않고 남은 기록이 있습니다 — [기록 추가] 를 누르면 되살아납니다">
-              작성 중이던 기록 있음
-            </span>
-          )}
+          {!creatingEntry && <DraftWaiting draftKey={`entry:new-${projectId}`} onOpen={() => setCreatingEntry(true)} />}
           {/* 317 — 다른 창에서 이 일에 새 기록을 쓰는 중 */}
           <PencilBadge people={editingNow.get(`entry:new-${projectId}`)} label="새 기록 쓰는 중" />
           <button onClick={() => setCreatingEntry(true)}>기록 추가</button>

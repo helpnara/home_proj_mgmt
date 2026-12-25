@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import QuickWrite from "./QuickWrite";
+import StartDueBox from "./StartDueBox";
 import SortHeader from "./SortHeader";
 import { useLocalSort } from "../localSort";
 import type { ReactNode } from "react";
@@ -552,7 +553,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const feedbackCut = feedbackAll.length - feedback.length;
   const feedbackTotal = Math.max(0, (week.feedback_open?.total ?? 0) - feedbackCut);
   const retroBox = !showMine && retroDue.length > 0;
-  const reportSide = retroBox || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || feedbackTotal > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || upcomingTotal > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
+  const reportSide = retroBox || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || feedbackTotal > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.start_due?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || upcomingTotal > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
   // ── [현황] 탭 — 매일 여는 이유 (TODO 232 ① · 가정용 TODO 43) ─────────────────
   // 가정용 TODO 43 — 맨 위 한 줄: 우리 집 지금. 숫자는 가족 전체이고 누르면 그 목록으로 간다
   const now = (
@@ -790,7 +791,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {drafts.length > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>작성 중이던 글 {drafts.length}건</b> 저장하지 않고 남은 글입니다. 누르면 그 편집기가 열리고 글이 되살아납니다.
+            <b>저장 안 한 글 {drafts.length}건</b> 고치다가 저장하지 않은 글입니다. 누르면 그 편집기가 열리고 글이 되살아납니다.
           </p>
           <ul className="home-drafts home-unsaved">
             {lines("unsaved", drafts).map((item) => (
@@ -806,7 +807,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   className="ghost small"
                   title="남은 글을 지웁니다 — 되돌릴 수 없습니다"
                   onClick={() => {
-                    if (window.confirm(`"${item.where || item.label}" 의 ${item.label} — 작성 중이던 글을 버릴까요?`))
+                    if (window.confirm(`"${item.where || item.label}" 의 ${item.label} — 저장하지 않은 글을 버릴까요?`))
                       dropDraft(item.key);
                   }}
                 >
@@ -897,7 +898,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                 <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
                 {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
                 <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
-                <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project}에서 넘어옴` : ""}</span>
+                <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project} ${item.from_title ?? ""} 에서 넘어옴` : ""}</span>
               </li>
             ))}
           </ul>
@@ -938,6 +939,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </ul>
         </section>
       )}
+      {/* 가정용 TODO 82 (기업용 513) — 시작일이 지난 예정 일(자동으로 바꾸지 않음) */}
+      {(week.start_due?.total ?? 0) > 0 && <StartDueBox data={week.start_due!} onChanged={load} />}
       {/* 347 — 재검토일이 지난 보류 일 */}
       {(week.hold_review?.total ?? 0) > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>

@@ -155,6 +155,9 @@
 b, strong, th { font-weight: 600; }
 
 * { box-sizing: border-box; }
+/* 가정용 TODO 82 (기업용 519) — 한글이 단어 중간에서 꺾이지 않게("남 / 겨"). 기본값은 한글을 낱글자 어디서나 끊는다.
+   줄은 띄어쓰기에서 바뀌고, 한 단어가 칸보다 길 때만 단어 안에서 끊는다. break-word 는 anywhere 와 달리 칸의 최소 너비를 단어 너비로 지킨다 */
+body { word-break: keep-all; overflow-wrap: break-word; }
 
 body {
   margin: 0;
@@ -1635,9 +1638,19 @@ button.linkish.on { font-weight: 600; text-decoration: underline; }
 .render-error { border-left: 3px solid var(--danger); }
 /* 쓰다 만 새 기록이 브라우저에 남아 있다 (TODO 162) */
 .draft-waiting {
-  align-self: center; font-size: var(--fs-xs); color: var(--warn); white-space: nowrap;
-  padding: var(--sp-1) var(--sp-4); border: 1px dashed var(--warn); border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; align-self: center; vertical-align: middle; min-height: 0; height: auto;
+  font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; color: var(--warn); white-space: nowrap;
+  padding: var(--sp-1) var(--sp-4); border: 1px dashed var(--warn); border-radius: var(--radius-pill); background: none;
 }
+/* 가정용 TODO 82 (기업용 533) — 제목 옆에 바짝 붙어 있었다 · 누르면 그 글이 열린다 */
+h2 > .draft-waiting { margin-left: var(--sp-5); }
+button.draft-waiting { cursor: pointer; }
+button.draft-waiting:hover { background: var(--warning-100); color: var(--warn); }
+/* 가정용 TODO 82 (기업용 513) — 시작일이 지난 예정 일 */
+.start-due-actions { display: flex; align-items: center; gap: var(--sp-5); margin: var(--sp-2) 0; flex-wrap: wrap; }
+.home-start-due li { flex-wrap: wrap; }
+.start-due-move { display: inline-flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.start-due-move input[type="date"] { width: auto; }
 .problems-banner { margin-bottom: var(--sp-6); }
 .problems-banner .card-head-actions { display: flex; gap: var(--sp-3); }
 
@@ -1655,6 +1668,9 @@ button.linkish.on { font-weight: 600; text-decoration: underline; }
 /* 과제 상세의 줄기는 아래 "단계 흐름"(TODO 176)이 그린다 — 한 줄 띠는 한 단계에 과제가 여럿이면 꺾였다 */
 /* 선행 과제 고르기 — 칩으로 여럿 (TODO 172) */
 .predecessor-field { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); grid-column: 1 / -1; }
+/* 가정용 TODO 82 (기업용 535) — 넣은 일이 있으면 한 줄을 통째로: 이름이 길어 옆의 그룹 · 담당자 칸이 눌렸다 */
+.form-row:has(> .predecessor-field .predecessor-chip) { flex-wrap: wrap; }
+.form-row > .predecessor-field:has(.predecessor-chip) { flex: 1 1 100%; order: 1; }
 .predecessor-chips { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
 .predecessor-chips input { flex: 1 1 200px; min-width: 180px; }
 .predecessor-chip { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text); }
@@ -2592,7 +2608,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 
 /* 321 — 마크다운 도구 띠. [미리보기 접기]와 한 줄에 서게 오른쪽 자리를 비워 두고, 미리보기 단추를 그 자리로 올린다 */
 .md-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-3); padding-right: 150px; min-height: 32px; }
-.md-toolbar + .split-head { margin-top: -38px; pointer-events: none; }
+/* 가정용 TODO 82 (기업용 493) — 서식 띠가 이 단추 위를 덮어 [미리보기 접기]를 눌러도 띠가 받았다 → 단추 줄을 띠보다 위로 */
+.md-toolbar + .split-head { margin-top: -38px; pointer-events: none; position: relative; z-index: 1; }
 .md-toolbar + .split-head > * { pointer-events: auto; }
 .md-btn { min-width: 32px; height: 30px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: var(--fs-sm); line-height: 1; cursor: pointer; }
 .md-btn:hover { background: var(--neutral-50); filter: none; }
@@ -3048,6 +3065,7 @@ input[list], input[data-combo-list] {
   border-radius: var(--radius); box-shadow: var(--shadow-4); font-size: var(--fs-sm);
 }
 .combo-list li { padding: var(--sp-3) var(--sp-6); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.combo-name { margin-left: var(--sp-3); color: var(--muted-strong); }   /* 가정용 TODO 82 (기업용 535) — 번호 옆의 일 이름 */
 .combo-list li:hover, .combo-list li.active { background: var(--primary-50); color: var(--primary-600); }
 .combo-list li.current { font-weight: 600; }
 .combo-list li.current::after { content: " ✓"; color: var(--primary-500); }

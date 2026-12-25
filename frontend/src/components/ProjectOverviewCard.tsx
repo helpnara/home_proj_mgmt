@@ -5,8 +5,9 @@ import { renderMarkdown } from "../markdown";
 import { notifyError } from "../notify";
 import { isReadonly } from "../readonly";
 import { canEditProject } from "../me";
-import { discardQuestion, dropDraft, hasDraft } from "../unsaved";
+import { discardQuestion, dropDraft, NO_CHANGE } from "../unsaved";
 import { EditingNow, PencilBadge } from "../presence";
+import DraftWaiting from "./DraftWaiting";
 import MdToolbar from "./MdToolbar";
 import { uploadAttachment } from "../upload";
 import PasteOfferBar from "./PasteOffer";
@@ -27,7 +28,7 @@ import type { DetailView } from "./ProjectDetailState";
 /** 381 — 일 화면의 한 조각(예전 ProjectDetail 본체에서 옮김). 동작은 그대로 */
 export default function ProjectOverviewCard({ v }: { v: DetailView }) {
   const {
-    meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, openingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
+    meta, changed, project, setProject, change, changeOn, retroFor, setRetroFor, justCompleted, editingOverview, openingOverview, overviewEdited, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, overviewMeter, overviewDraft, setOverviewDraft, savingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, load, overviewKey, overviewDirty, editingNow, editGate, startOverviewEdit, saveOverview, attachToOverview, base,
   } = v;
 
   return (
@@ -53,11 +54,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
               </span>
             )}
             {/* 쓰다 만 개요가 데이터 폴더에 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
-            {!editingOverview && hasDraft(overviewKey) && (
-              <span className="draft-waiting" title="저장하지 않은 개요가 남아 있습니다 — [수정] 을 누르면 되살아납니다">
-                작성 중
-              </span>
-            )}
+            {!editingOverview && <DraftWaiting draftKey={overviewKey} onOpen={() => void editGate.tryEdit(overviewKey, () => void startOverviewEdit())} />}
             {!editingOverview && <PencilBadge people={editingNow.get(overviewKey)} />}
           </h2>
           <div className="overview-actions">
@@ -200,7 +197,7 @@ export default function ProjectOverviewCard({ v }: { v: DetailView }) {
             )}
             <div className="form-actions">
               <span className="hint">Ctrl+S 로도 저장됩니다</span>
-              <button disabled={savingOverview} onClick={() => void saveOverview()}>
+              <button disabled={savingOverview || !overviewEdited} title={overviewEdited ? undefined : NO_CHANGE} onClick={() => void saveOverview()}>
                 {savingOverview ? "저장 중…" : "저장"}
               </button>
             </div>

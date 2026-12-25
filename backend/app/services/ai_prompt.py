@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 
 # 비워 두었을 때 쓰는 기본 지시문. 사용자가 자기 프롬프트를 넣으면 그것이 이긴다.
@@ -124,7 +125,58 @@ SEPARATOR = "--- 진행 내용 ---"
 # 가정용 TODO 30 (기업용 462) — 이 일의 지난 확정 정리(최근 것부터). 흐름 · 말투를 잇고, 같은 말을 되풀이하지 않고, 받은 부탁에 답하게
 PAST_SEPARATOR = "--- 지난 정리(최근 것부터) — 흐름을 잇고 같은 말을 되풀이하지 말 것, 받은 부탁이 있으면 답하는 문장을 넣을 것 ---"
 PAST_DEFAULT = 3
+# 가정용 TODO 82 (기업용 527) — 진행 내용만으로는 왜 하는 일인지 · 언제까지인지 알 수 없다. 일의 정보와 개요를 **참고**로 함께 넣는다
+INFO_SEPARATOR = "--- 일의 정보(참고) ---"
+OVERVIEW_SEPARATOR = "--- 일의 개요(참고) ---"
+CONTEXT_RULE = ("[일의 정보]와 [일의 개요]는 왜 하는 일인지 · 전체 흐름을 이해하기 위한 참고입니다. 요약은 [진행 내용]을 중심으로 쓰고, "
+                "개요의 계획 · 목표를 이번에 한 일이나 이룬 결과처럼 쓰지 마세요.")
+OVERVIEW_MAX = 5_000            # 방향을 잡는 참고 — 길면 앞부분만
+_INFO_SKIP = {"일 번호", "등록", "정리", "담당", "예산 (만원)"}      # 관리용 칸 · 위의 사실 줄(담당 · 돈)에 이미 있는 것
 PAST_MAX = 10
+
+
+def overview_text(body: str | None) -> str:
+    """개요에서 **쓴 부분만** — 주석 · 사진 · 서식의 안내 문장 · 비워 둔 구분은 뺀다."""
+    from .plain import inline
+    from .projects import INDEX_TEMPLATE, LEGACY_INDEX_TEMPLATES
+
+    guides = {line.strip() for text in (INDEX_TEMPLATE, *LEGACY_INDEX_TEMPLATES) for line in text.split("\n") if line.strip().startswith(">")}
+    lines = []
+    for raw in re.sub(r"<!--.*?-->", "", body or "", flags=re.S).split("\n"):
+        if raw.strip() in guides:
+            continue
+        indent = raw[: len(raw) - len(raw.lstrip())]
+        text, _ = inline(raw)
+        if text.strip(" -*·>"):
+            lines.append(indent + text)
+
+    def level(line: str) -> int:
+        found = re.match(r"^\s*(#{1,6})\s", line)
+        return len(found.group(1)) if found else 0
+
+    kept = []
+    for i, line in enumerate(lines):
+        if level(line):
+            following = next((other for other in lines[i + 1:] if not level(other) or level(other) <= level(line)), "")
+            if not following or level(following):       # 아래에 적은 글이 하나도 없는 구분
+                continue
+        kept.append(line)
+    text = "\n".join(kept)
+    return text if len(text) <= OVERVIEW_MAX else text[:OVERVIEW_MAX].rstrip() + "\n(뒤는 줄임)"
+
+
+def project_info(conn: sqlite3.Connection, project_id: str) -> str:
+    """일의 정보 칸들 — 적은 것만 "이름: 값" 한 줄씩(상태 · 기간 · 분류 · 담당 · 함께하는 사람 · 예산 · 앞뒤 일 …)."""
+    from . import settings as settings_service
+    from .export import info_rows
+
+    project = conn.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
+    if project is None:
+        return ""
+    tags = [row["name"] for row in conn.execute(
+        "SELECT t.name FROM project_tag pt JOIN tag t ON t.id = pt.tag_id WHERE pt.project_id = ? ORDER BY t.name", (project_id,))]
+    return "\n".join(f"{label}: {' '.join(value.split())}" for label, value in info_rows(conn, project, tags, settings_service.type_labels())
+                     if label not in _INFO_SKIP)
 
 
 def build(conn: sqlite3.Connection, report_id: int, past: int = PAST_DEFAULT) -> str:
@@ -136,7 +188,7 @@ def build(conn: sqlite3.Connection, report_id: int, past: int = PAST_DEFAULT) ->
     from . import settings as settings_service
 
     row = conn.execute(
-        "SELECT r.*, p.title AS project_title FROM report r"
+        "SELECT r.*, p.title AS project_title, p.body AS overview FROM report r"
         " JOIN project p ON p.id = r.project_id WHERE r.id = ?",
         (report_id,),
     ).fetchone()
@@ -169,9 +221,13 @@ def build(conn: sqlite3.Connection, report_id: int, past: int = PAST_DEFAULT) ->
         facts.append("돈: " + " · ".join(parts_money))
 
     body = (row["body"] or "").strip()
+    info, overview = project_info(conn, row["project_id"]), overview_text(row["overview"])
     parts = [
         settings_service.ai_prompt_prefix(),
+        CONTEXT_RULE,
         "\n".join(facts),
+        f"{INFO_SEPARATOR}\n{info}" if info else "",
+        f"{OVERVIEW_SEPARATOR}\n{overview}" if overview else "",
         f"{SEPARATOR}\n{body}" if body else f"{SEPARATOR}\n(진행 내용이 비어 있습니다)",
         _past_reports(conn, row, past),   # 가정용 TODO 30 (기업용 462) — 지난 확정 정리
         settings_service.ai_prompt_suffix(),
