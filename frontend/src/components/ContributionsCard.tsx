@@ -103,12 +103,12 @@ export default function ContributionsCard({
     }
   }
 
-  // 가정용 TODO 92 — 양식을 닫으면 그 사람 줄로, 열었는데 화면 아래에 걸리면 올려 준다
+  // 가정용 TODO 92 — 긴 양식을 닫으면 그 사람 줄로. 여는 것은 옮기지 않는다(누른 단추 바로 아래에 펴진다)
   const wasEditing = useRef<string | null>(null);
   useLayoutEffect(() => {
-    const row = editing ?? wasEditing.current;
-    if (editing === wasEditing.current || row === null) return;
+    const row = wasEditing.current;
     wasEditing.current = editing;
+    if (editing !== null || row === null) return;
     keepInView(card.current?.querySelector<HTMLElement>(`[data-person="${CSS.escape(row)}"]`));
   }, [editing]);
 

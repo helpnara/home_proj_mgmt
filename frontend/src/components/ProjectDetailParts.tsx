@@ -29,7 +29,7 @@ export function KeepPlace({ v }: { v: DetailView }) {
     else if (was.overview && !now.overview) keepInView(el("detail-overview"));
     else if (was.creating && !now.creating) keepInView(el("detail-entries"));
     else if (was.report !== null && now.report === null) keepInView(el("detail-reports"));
-    else if (was.side !== now.side && now.report !== null && !now.creating && now.entry === null && was.entry === null && !now.overview)
+    else if (was.side !== now.side && now.report !== null && was.report === now.report && !now.creating && now.entry === null && was.entry === null && !now.overview)
       keepInView(el("detail-report-editor"));   // 열어 둔 정리를 확정 · 해제
   });
   return null;
