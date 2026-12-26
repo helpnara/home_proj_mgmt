@@ -7,7 +7,7 @@ import { FORM_SHOWN_WARNING, warningList } from "../inputRules";
 import { isManager } from "../me";
 import { isReadonly } from "../readonly";
 import type { Meta, Project } from "../types";
-import { formatDate, budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, openRowClick, repeatLabel, sinceText, sumBy, useLatest } from "../util";
+import { formatDate, budgetPercent, budgetTone, cellCount, cellEffect, DASH, daysUntil, dueLabel, EFFECT_UNIT, keepInView, openRowClick, repeatLabel, sinceText, sumBy, useLatest } from "../util";
 import { storageGet, storageSet, useScrollMemory } from "../storage";
 import TotalRow from "./TotalRow";
 import ProblemsBanner from "./ProblemsBanner";
@@ -150,6 +150,14 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
   // 홈의 [첫 일 만들기]가 `#/projects?new=1` 로 보낸다 (TODO 84).
   // 조건이 아니라 한 번 쓰고 마는 신호라 filters 에 넣지 않는다 — 주소에도 남기지 않는다.
   const [creating, setCreating] = useState(() => new URLSearchParams(query).get("new") === "1");
+  // 가정용 TODO 92 — 긴 양식을 닫으면 누른 단추가 있던 머리로(목록 한가운데에 떨어지지 않게), 열면 양식이 보이게
+  const wasCreating = useRef(creating);
+  useLayoutEffect(() => {
+    if (wasCreating.current === creating) return;
+    wasCreating.current = creating;
+    if (creating) keepInView(document.querySelector<HTMLElement>("[data-new-project]"));
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [creating]);
   const [error, setError] = useState<string | null>(null);
   const [reindexing, setReindexing] = useState(false);
   // 일이 늘거나 다시 읽었을 때 대시보드도 같이 갱신한다.
@@ -551,7 +559,7 @@ export default function ProjectList({ meta, onMetaChange, query }: Props) {
       <RunningLine active={reindexing} runKey="reindex" label="다시 읽기" />
 
       {creating && (
-        <div className="card">
+        <div className="card" data-new-project>
           <h2>새 일</h2>
           <ProjectForm
             meta={meta}

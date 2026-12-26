@@ -1,8 +1,8 @@
 import { NO_CHANGE } from "../unsaved";
 import TitleIcon from "./TitleIcon";
-import { formatDate } from "../util";
+import { formatDate, keepInView } from "../util";
 import { Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { getMe, isManager } from "../me";
 import { listLink, projectLink } from "../nav";
@@ -102,6 +102,15 @@ export default function ContributionsCard({
       setRemoving(null);
     }
   }
+
+  // 가정용 TODO 92 — 양식을 닫으면 그 사람 줄로, 열었는데 화면 아래에 걸리면 올려 준다
+  const wasEditing = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const row = editing ?? wasEditing.current;
+    if (editing === wasEditing.current || row === null) return;
+    wasEditing.current = editing;
+    keepInView(card.current?.querySelector<HTMLElement>(`[data-person="${CSS.escape(row)}"]`));
+  }, [editing]);
 
   useEffect(() => {
     if (!openFor) return;

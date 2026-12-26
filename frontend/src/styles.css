@@ -3808,8 +3808,9 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .project-detail[data-tab="overview"] .detail-left > :not(#detail-overview),
   .project-detail[data-tab="people"] .detail-left > :not(#detail-people),
   .project-detail[data-tab="files"] .detail-left > :not(#detail-files) { display: none; }
-  /* 가정용 TODO 78 — 정리를 열면 편집기로 내려 준다: 위에 붙은 탭 줄(과 맨 위 띠)에 머리가 가리지 않게 */
-  :is(#detail-report-editor, #detail-report-editor .md-zone) { scroll-margin-top: calc(var(--top-strip, 0px) + 64px); }
+  /* 가정용 TODO 78 · 92 — 일 화면에서는 어디로 옮기든 위에 붙은 탭 줄(과 맨 위 띠) 아래에 세운다
+     (전에는 정리 편집기만 비켜 서고 일지 · 개요 편집기는 머리가 탭 줄에 41px 가렸다) */
+  html:has(.detail-tabs) { scroll-padding-top: calc(var(--top-strip, 0px) + 54px); }
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════

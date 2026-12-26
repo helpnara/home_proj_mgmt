@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SearchX, NotebookPen } from "lucide-react";
 import EmptyState from "./EmptyState";
 import PopMenu from "./PopMenu";
@@ -10,7 +10,7 @@ import DraftWaiting from "./DraftWaiting";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
 import { formatBytes } from "../upload";
-import { formatDate, formatMoney, stampParts, formatDateTime } from "../util";
+import { formatDate, formatMoney, keepInView, stampParts, formatDateTime } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
@@ -38,6 +38,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
     if (!creatingEntry) { setSaveTo(projectId); return; }
     api.moveTargets(projectId).then((data) => setLineage(data.items.filter((item) => item.relation && canEditProject(item.id)))).catch(() => setLineage([]));
   }, [creatingEntry, projectId]);
+
+  // 가정용 TODO 92 — 저장하면 목록을 다시 읽는다. 날짜에 따라 기록의 자리가 달라지므로, 읽은 뒤 그 기록이 안 보이면 데려간다
+  const saved = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (saved.current === null || creatingEntry || editingEntryId !== null) return;
+    const row = document.getElementById(`entry-${saved.current}`);
+    if (!row) return;
+    saved.current = null;
+    keepInView(row, 0.8);
+  }, [entries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleEntry(id: number) {
     setExpandedIds((prev) => {
@@ -79,8 +89,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   setEditingEntryId(null);
                   load();
                 }}
-                onSaved={(_saved, options) => {
-                  if (options.close) setEditingEntryId(null);
+                onSaved={(entry, options) => {
+                  if (options.close) { saved.current = entry.id; setEditingEntryId(null); }
                   load();
                   onMetaChange();
                 }}
@@ -330,6 +340,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
           }}
           onSaved={(entry, options) => {
             if (options.close) {
+              saved.current = entry.id;
               setCreatingEntry(false);
               setEntrySeed(null);
               setDraftEntryId(null);

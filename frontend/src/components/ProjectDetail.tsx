@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../api";
 import { usePhone } from "../phone";
-import { DETAIL_SECTION_EVENT } from "./ProjectDetailParts";
+import { DETAIL_SECTION_EVENT, KeepPlace } from "./ProjectDetailParts";
 import ViewTabs from "./ViewTabs";
 import { backTarget } from "../nav";
 import { attempt } from "../notify";
@@ -133,6 +133,7 @@ export default function ProjectDetail(props: Props) {
         />
       )}
 
+      <KeepPlace v={v} />
       <div className={`detail-columns${editingSide ? ` editing editing-${editingSide}` : ""}`}>
       <div className="detail-left">
       <ProjectOverviewCard v={v} />

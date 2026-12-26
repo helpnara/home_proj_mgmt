@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, errorText, OFFLINE_MESSAGE } from "../api";
 import { renderMarkdown } from "../markdown";
 import { notifyError } from "../notify";
@@ -6,8 +6,34 @@ import { toggleTask } from "../mdEdit";
 import type { Report } from "../types";
 import LoadError from "./LoadError";
 import ReportEditor from "./ReportEditor";
+import { keepInView } from "../util";
+import type { DetailView } from "./ProjectDetailState";
 
 
+
+/**
+ * 일 화면에서 편집을 닫거나 확정 · 해제해 배치가 바뀔 때 다루던 것을 화면에 남긴다 (가정용 TODO 92).
+ * 여는 쪽은 편집기가 스스로 그 자리로 온다(scrollEditorIntoView). 일지 편집을 닫는 것은 ProjectDetailState 가 맡는다.
+ */
+export function KeepPlace({ v }: { v: DetailView }) {
+  const now = {
+    side: v.editingSide, report: v.openReport, creating: v.creatingEntry, entry: v.editingEntryId,
+    overview: v.editingOverview, form: v.editingProject || v.cloneDraft !== null,
+  };
+  const last = useRef(now);
+  useLayoutEffect(() => {
+    const was = last.current;
+    last.current = now;
+    const el = (id: string) => document.getElementById(id);
+    if (was.form && !now.form) window.scrollTo({ top: 0, behavior: "instant" });   // 정보 수정 · 이 일로 새 일 — 누른 단추가 있던 머리로
+    else if (was.overview && !now.overview) keepInView(el("detail-overview"));
+    else if (was.creating && !now.creating) keepInView(el("detail-entries"));
+    else if (was.report !== null && now.report === null) keepInView(el("detail-reports"));
+    else if (was.side !== now.side && now.report !== null && !now.creating && now.entry === null && was.entry === null && !now.overview)
+      keepInView(el("detail-report-editor"));   // 열어 둔 정리를 확정 · 해제
+  });
+  return null;
+}
 
 export function ReportEditorLoader({
   reportId,

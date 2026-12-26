@@ -7334,6 +7334,68 @@ async function main() {
     }
   });
 
+  await check("가정용 92 — 확정 해제 · 확정 · 저장 · 취소로 배치가 바뀌어도 다루던 것이 화면에 남는다(일지 30건)", async () => {
+    const size = page.viewportSize();
+    const made = await api.post("/api/projects", { title: "자리 지키기 시험", status: "in_progress", start_date: "2026-03-02", owners: ["김민호"], body: "## 왜 하나\n\n" + "가족이 함께 쉬려고\n\n".repeat(20) });
+    const ids = [];
+    for (let i = 0; i < 30; i += 1) ids.push((await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-i - 1), title: `자리 ${i + 1}`, body: "- 알아본 내용 한 줄\n".repeat(12) })).id);
+    const report = await api.post(`/api/projects/${made.id}/reports/draft`, { report_date: dayFromToday(0) });
+    await api.patch(`/api/reports/${report.id}`, { body: "- **배경** : 쉬려고\n- **진행** : 숙소 정함" });
+    await api.post(`/api/reports/${report.id}/freeze`, {});
+    const bad = [];
+    const at = async (what, selector) => {
+      await page.waitForTimeout(900);
+      const spot = await page.evaluate((q) => { const el = document.querySelector(q); return { top: el ? Math.round(el.getBoundingClientRect().top) : null, y: Math.round(scrollY), high: innerHeight, head: Math.round(document.querySelector(".app-header").getBoundingClientRect().bottom) }; }, selector);
+      if (spot.top === null || (spot.y > 0 && (spot.top < spot.head - 12 || spot.top > spot.high * 0.82))) bad.push(`${what} ${JSON.stringify(spot)}`);
+    };
+    const exact = (root, name) => root.getByRole("button", { name, exact: true });
+    const editor = page.locator(".report-editor"), entry = page.locator(".entry-editor"), overview = page.locator("#detail-overview");
+    try {
+      for (const [width, height] of [[1440, 900], [820, 1180]]) {
+        await page.setViewportSize({ width, height });
+        await go("#/"); await go(`#/projects/${made.id}?report=${report.id}`);
+        await editor.locator(".frozen-tag").waitFor({ timeout: 8000 });
+        await page.waitForTimeout(700);
+        await editor.getByTestId("report-more").click();
+        await page.getByRole("button", { name: "확정 해제" }).click();
+        await editor.locator(".md-toolbar").waitFor({ timeout: 8000 });
+        await at(`${width} 확정 해제`, ".report-editor");
+        await exact(editor, "정리 확정").click();
+        await editor.locator(".frozen-tag").waitFor({ timeout: 8000 });
+        await at(`${width} 정리 확정`, ".report-editor");
+        await exact(editor, "닫기").click();
+        await at(`${width} 정리 닫기`, "#detail-reports");
+        await page.locator(`#entry-${ids[3]}`).getByRole("button", { name: "수정" }).first().click();
+        await entry.waitFor({ timeout: 8000 });
+        await exact(entry, "닫기").click();
+        await at(`${width} 일지 편집 닫기`, `#entry-${ids[3]}`);
+        await page.getByRole("button", { name: "기록 추가" }).first().click();
+        await entry.locator("input[type=date]").first().fill(dayFromToday(-20));
+        await entry.locator("input[placeholder^='예:']").first().fill(`옛 날짜 ${width}`);
+        await exact(entry, "저장").click();
+        await page.waitForTimeout(900);
+        const old = (await api.get(`/api/projects/${made.id}/entries`)).find((one) => one.title === `옛 날짜 ${width}`).id;
+        await at(`${width} 옛 날짜로 저장`, `#entry-${old}`);
+        await exact(overview, "수정").click();
+        await overview.locator("textarea").fill(`고친 개요 ${width}\n\n` + "줄\n\n".repeat(25));
+        await exact(overview, "저장").click();
+        await at(`${width} 개요 저장`, "#detail-overview");
+        await page.getByRole("button", { name: "정보 수정" }).click();
+        await exact(page.locator("form"), "취소").first().click();
+        await page.waitForTimeout(500);
+        if (await page.evaluate(() => scrollY) > 0) bad.push(`${width} 정보 수정 취소 — 머리로 안 감`);
+        await page.locator(".contrib-actions").getByRole("button", { name: /^(적기|고치기)$/ }).first().click();
+        await exact(page.locator(".contrib-form"), "취소").click();
+        await at(`${width} 역할 취소`, "[data-person]");
+      }
+    } finally {
+      await page.setViewportSize(size);
+      await go("#/"); await page.reload();
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+    equal(bad.length, 0, `화면 밖으로 밀린 것: ${bad.join(" | ")}`);
+  });
+
   await check("가정용 91 — [내용 비우기] 로 비우고 되돌리고, AI 답을 붙여 넣으면 깨끗한 마크다운으로 들어간다", async () => {
     const made = await api.post("/api/projects", { title: "비우기 시험", status: "in_progress", start_date: "2026-03-02" });
     await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(0), title: "견적", body: "- 세 곳에서 견적 받음" });

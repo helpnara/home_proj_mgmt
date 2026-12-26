@@ -258,6 +258,10 @@ try {
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("[data-testid=report-more-panel]").getByRole("button", { name: "확정 해제" }).click();
   await editor78.locator(".md-toolbar").waitFor({ timeout: 8000 });
+  // 가정용 TODO 92 — 확정을 풀어도 편집기 머리가 탭 줄 아래 · 화면 안에 남는다
+  await page.waitForTimeout(900);
+  const spot92 = await editor78.evaluate((el) => ({ top: Math.round(el.getBoundingClientRect().top), tabs: Math.round(document.querySelector(".detail-tabs").getBoundingClientRect().bottom), high: innerHeight }));
+  ok(spot92.top >= spot92.tabs - 12 && spot92.top < spot92.high * 0.6, "확정 해제 뒤 편집기가 화면에 남는다", JSON.stringify(spot92));
   await page.locator(".detail-tabs [data-tab=entries]").click();
   ok(!(await editor78.isVisible()), "[진행일지] 탭에서는 정리 편집기가 숨는다");
   await page.locator(".detail-tabs [data-tab=reports]").click();

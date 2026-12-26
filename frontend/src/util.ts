@@ -110,6 +110,28 @@ export function scrollEditorIntoView(
   });
 }
 
+/**
+ * 다루던 것을 화면에 붙들어 둔다 (가정용 TODO 92).
+ *
+ * 편집을 여닫거나 확정 · 해제하면 2단 ↔ 1단으로 배치가 바뀌고 긴 양식이 사라져, 보던 자리가 화면 밖으로
+ * 수천 px 밀려났다(일지가 많을수록 멀리). 배치가 바뀐 **바로 그때**(그리기 전, useLayoutEffect 에서) 부른다.
+ * 이미 잘 보이는 자리(위 여백 ~ 화면의 `low` 만큼)에 있으면 움직이지 않는다 — 괜히 튀지 않게.
+ * 자리가 통째로 바뀐 뒤라 부드럽게 굴리면 엉뚱한 곳을 훑고 지나간다 — 곧바로 옮긴다.
+ */
+export function keepInView(el: HTMLElement | null | undefined, low = 0.5): void {
+  if (!el) return;
+  const settle = () => {
+    if (!el.isConnected || el.getClientRects().length === 0) return;   // 휴대폰의 다른 탭 등 숨은 것
+    const head = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const top = el.getBoundingClientRect().top;
+    if (top >= head - 12 && top <= window.innerHeight * low) return;
+    el.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  settle();
+  // 브라우저가 스스로 자리를 맞추는 것(scroll anchoring)이 뒤늦게 다시 옮길 수 있다 — 한 번 더 본다
+  requestAnimationFrame(settle);
+}
+
 /** 일 금액의 단위. 사내에서 쓰는 표기를 그대로 따른다 (backend/app/config.py 와 같은 값). */
 export const EFFECT_UNIT = "만원";
 

@@ -11,7 +11,7 @@ import type { EditDiff, Entry, Meta, OpenTask, Project, Report } from "../types"
 import type { Attachment } from "../upload";
 import { uploadAttachment } from "../upload";
 import { type PasteOffer, spliceAtCaret } from "../table";
-import { daysUntil, dueLabel, scrollEditorIntoView, todayIso } from "../util";
+import { daysUntil, dueLabel, keepInView, scrollEditorIntoView, todayIso } from "../util";
 import { myName } from "./ContributionsCard";
 import { diffQuery } from "./EditChanges";
 import type { ChangeMark } from "./EditChanges";
@@ -401,8 +401,8 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
   }, [editingOverview]);
 
   // 진행일지 편집을 닫으면 2단으로 되돌아가면서 그 기록이 다시 아래로 내려간다.
-  // 방금 고치던 자리로 데려다 놓는다.
-  useEffect(() => {
+  // 방금 고치던 자리로 데려다 놓는다. (가정용 TODO 92 — 그리기 전에 곧바로. 긴 기록도 머리부터 보이게)
+  useLayoutEffect(() => {
     if (editingEntryId !== null) {
       lastEditedEntry.current = editingEntryId;
       return;
@@ -410,7 +410,7 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     const entryId = lastEditedEntry.current;
     if (entryId === null) return;
     lastEditedEntry.current = null;
-    scrollEditorIntoView(document.getElementById(`entry-${entryId}`), "center");
+    keepInView(document.getElementById(`entry-${entryId}`));
   }, [editingEntryId]);
 
   return {
