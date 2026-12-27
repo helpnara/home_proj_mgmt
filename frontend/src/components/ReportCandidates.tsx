@@ -378,6 +378,8 @@ export default function ReportCandidates({ meta, query }: Props) {
       {loaded === null && !error && <p className="muted loading-line list-loading" role="status">불러오는 중…</p>}
 
       {loaded !== null && (
+      <div className="table-scroll">
+      {/* 가정용 TODO 99 — 표가 화면보다 넓으면 표만 옆으로 민다(글자를 키우면 900px 에서도 넘쳤다) */}
       <table className="grid fit-cols nowrap-rest report-candidates-table">
         <thead>
           <tr>
@@ -511,6 +513,7 @@ export default function ReportCandidates({ meta, query }: Props) {
           />
         )}
       </table>
+      </div>
       )}
     </section>
   );
