@@ -7377,8 +7377,11 @@ async function main() {
       expect(await editor.getByRole("button", { name: "저장", exact: true }).isDisabled(), "읽을 수 없으면 저장하지 않는다");
       await field.fill("100 + 14.59");
       await editor.getByRole("button", { name: "저장", exact: true }).click();
-      await page.waitForFunction(async ([id]) => (await (await fetch(`/api/entries/${id}`)).json()).spent === 114.59, [entry.id], { timeout: 8000 }).catch(() => {});
-      equal((await api.get(`/api/projects/${made.id}/entries`)).find((one) => one.id === entry.id).spent, 114.59, "셈을 적은 채 저장해도 숫자로 남는다");
+      // 저장이 끝날 때까지 기다린다(편집기가 닫힌다) — 바로 읽으면 아직 옛 값이다
+      await editor.waitFor({ state: "detached", timeout: 8000 });
+      let saved = null;
+      for (let tries = 0; tries < 20 && saved !== 114.59; tries += 1) { saved = (await api.get(`/api/entries/${entry.id}`)).spent; if (saved !== 114.59) await page.waitForTimeout(300); }
+      equal(saved, 114.59, "셈을 적은 채 저장해도 숫자로 남는다");
     } finally {
       await go("#/"); await page.reload();
       await api.delete(`/api/projects/${made.id}`).catch(() => {});
