@@ -7367,6 +7367,63 @@ async function main() {
     }
   });
 
+  await check("가정용 100 — 본문의 사진은 가벼운 한 벌로 · 오기 전에 자리를 잡고 · 크게 보면 원본", async () => {
+    const made = await api.post("/api/projects", { title: "가벼운 사진 시험", status: "in_progress", start_date: "2026-03-02" });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(0), title: "큰 사진", body: "## 내용\n\n글\n" });
+    const state = () => page.evaluate((id) => { const box = document.querySelector(`#entry-${id}`); const imgs = [...box.querySelectorAll(".markdown img")];
+      return { high: Math.round(box.getBoundingClientRect().height), imgs: imgs.map((img) => ({ src: img.getAttribute("src"), sized: img.classList.contains("sized"), lazy: img.loading, box: Math.round(img.getBoundingClientRect().height), long: Math.max(img.naturalWidth, img.naturalHeight), done: img.complete && img.naturalWidth > 0 })) }; }, entry.id);
+    try {
+      await go(`#/projects/${made.id}`);
+      // 휴대폰 사진처럼 크고 무거운 그림 둘(가로 · 세로) — 무늬가 잘아 눌러도 크다
+      const marks = await page.evaluate(async (id) => {
+        const out = [];
+        for (const [w, h] of [[2400, 1800], [1500, 2000]]) {
+          const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+          const pen = canvas.getContext("2d"); const noise = pen.createImageData(w, h);
+          for (let i = 0; i < noise.data.length; i += 4) { noise.data[i] = (i * 7) % 251; noise.data[i + 1] = (i * 13) % 241; noise.data[i + 2] = Math.random() * 255; noise.data[i + 3] = 255; }
+          pen.putImageData(noise, 0, 0);
+          const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+          const form = new FormData(); form.append("file", new File([blob], `photo${out.length + 1}.jpg`, { type: "image/jpeg" }));
+          const saved = await (await fetch(`/api/entries/${id}/attachments`, { method: "POST", body: form })).json();
+          out.push({ mark: saved.markdown, size: blob.size, width: saved.width, height: saved.height, url: saved.url });
+        }
+        return out;
+      }, entry.id);
+      equal(`${marks[0].width}x${marks[0].height} ${marks[1].width}x${marks[1].height}`, "2400x1800 1500x2000", "서버가 사진의 크기를 알려 준다");
+      await api.patch(`/api/entries/${entry.id}`, { body: `## 내용\n\n글\n\n${marks[0].mark}\n\n글 사이\n\n${marks[1].mark}\n` });
+      // 사진을 늦게 보내 — 오기 전에 자리가 잡혀 있는지 본다
+      let light = 0;
+      await page.route("**/files/**", async (route) => { await new Promise((wait) => setTimeout(wait, 1200)); await route.continue(); });
+      page.on("response", (reply) => { if (reply.url().includes("/files/") && reply.url().includes("v=view")) light += Number(reply.headers()["content-length"] || 0); });
+      await go("#/"); await go(`#/projects/${made.id}?entry=${entry.id}`);
+      await page.locator(`#entry-${entry.id} .markdown img`).first().waitFor({ state: "attached", timeout: 8000 });
+      await page.waitForTimeout(400);
+      const before = await state();
+      expect(before.imgs.length === 2 && before.imgs.every((img) => !img.done && img.sized && img.lazy === "lazy" && img.src.endsWith("v=view")), `가벼운 한 벌을 늦게 받는다 — ${JSON.stringify(before.imgs)}`);
+      expect(before.imgs.every((img) => img.box > 200), `사진이 오기 전에 자리를 잡는다 — ${before.imgs.map((img) => img.box).join(" · ")}`);
+      await page.waitForFunction((id) => [...document.querySelectorAll(`#entry-${id} .markdown img`)].every((img) => img.complete && img.naturalWidth > 0), entry.id, { timeout: 15000 });
+      await page.waitForTimeout(400);
+      const after = await state();
+      expect(Math.abs(after.high - before.high) <= 4, `사진이 와도 아래 글이 밀리지 않는다 — ${before.high} → ${after.high}`);
+      equal(after.imgs.map((img) => img.long).join(" "), "1400 1400", "받은 것은 긴 변 1,400 의 가벼운 사진");
+      expect(light > 0 && light < (marks[0].size + marks[1].size) / 2, `원본보다 훨씬 가볍다 — ${light} / ${marks[0].size + marks[1].size}`);
+      // 크게 보기 — 가벼운 사진을 먼저, 곧 원본으로. [원본 열기] 는 원본
+      await page.locator(`#entry-${entry.id} .markdown img`).first().click();
+      const viewer = page.getByTestId("photo-viewer");
+      await viewer.waitFor({ timeout: 5000 });
+      await viewer.locator(".photo-stage img[data-full]").waitFor({ timeout: 15000 });
+      const big = await viewer.locator(".photo-stage img").evaluate((img) => ({ src: img.getAttribute("src"), long: Math.max(img.naturalWidth, img.naturalHeight) }));
+      expect(!big.src.includes("v=view") && big.long === 2400, `크게 보면 원본 — ${JSON.stringify(big)}`);
+      const link = await viewer.getByRole("link", { name: "원본 열기" }).getAttribute("href");
+      expect(link.endsWith(marks[0].url) && !link.includes("v=view"), `[원본 열기] 는 원본의 주소 — ${link}`);
+      await page.keyboard.press("Escape");
+    } finally {
+      await page.unroute("**/files/**");
+      await go("#/"); await page.reload();
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 97 — 쓴 돈: 본문에 적은 금액을 골라 더하기 · 칸에서 바로 셈", async () => {
     const made = await api.post("/api/projects", { title: "쓴 돈 더하기 시험", status: "in_progress", start_date: "2026-03-02", effect_expected: 500 });
     const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "실적 정리",

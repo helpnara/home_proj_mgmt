@@ -1,6 +1,6 @@
 import MarkdownIt from "markdown-it";
 
-import { photoRatio } from "./photos";
+import { photoSize } from "./photos";
 
 const renderer = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
@@ -18,10 +18,18 @@ renderer.renderer.rules.image = (tokens, idx, options, env, self) => {
   const src = tokens[idx].attrGet("src");
   if (src) {
     const full = resolveHref(src, env?.base);
-    tokens[idx].attrSet("src", full);
-    // 가정용 TODO 94 — 전에 잰 가로세로 비가 있으면 처음부터 단다(사진 묶음의 줄이 그릴 때마다 흔들리지 않게)
-    const ratio = photoRatio(full);
-    if (ratio) tokens[idx].attrSet("style", `--ar:${ratio}`);
+    // 가정용 TODO 100 — 이 서버의 사진은 **가벼운 한 벌**(?v=view)을 받는다. 크게 보기 · 원본 열기는 원본(PhotoViewer 가 v 를 뗀다).
+    // 줄일 것이 없으면 서버가 원본을 그대로 준다. 화면 밖의 사진은 가까이 갈 때 받는다(loading=lazy)
+    const local = full.startsWith("/files/") && /\.(jpe?g|png|webp|bmp|tiff?)$/i.test(full.split(/[?#]/)[0]);
+    tokens[idx].attrSet("src", local ? `${full}${full.includes("?") ? "&" : "?"}v=view` : full);
+    tokens[idx].attrSet("loading", "lazy");
+    tokens[idx].attrSet("decoding", "async");
+    // 가정용 TODO 94 · 100 — 크기를 알면 처음부터 단다: 사진이 오기 전에 자리가 잡히고, 사진 묶음의 줄이 흔들리지 않는다
+    const size = photoSize(full);
+    if (size) {
+      tokens[idx].attrSet("style", size.width ? `--ar:${size.ratio};--w:${size.width}px` : `--ar:${size.ratio}`);
+      if (size.width) tokens[idx].attrJoin("class", "sized");
+    }
   }
   return renderImage(tokens, idx, options, env, self);
 };

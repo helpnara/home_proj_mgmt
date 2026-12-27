@@ -1,3 +1,4 @@
+import { seedPhotoSizes } from "./photos";
 import { errorText, OFFLINE_MESSAGE } from "./api";
 export interface Attachment {
   id: number;
@@ -10,6 +11,9 @@ export interface Attachment {
   size_bytes: number | null;
   is_image: boolean;
   url: string;
+  /** 사진의 크기(세워 찍은 것은 돌린 뒤) — 그림으로 열 수 없으면 없다 (가정용 TODO 100) */
+  width?: number | null;
+  height?: number | null;
   thumb_url: string | null;
   markdown: string;
   orphan: boolean;
@@ -40,7 +44,9 @@ export function uploadAttachment<T = Attachment>(
     });
     xhr.addEventListener("load", () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(xhr.responseText) as T);
+        const saved = JSON.parse(xhr.responseText) as T;
+        seedPhotoSizes([saved as { url?: string; width?: number | null; height?: number | null }]);   // 방금 올린 사진도 미리보기에서 자리를 잡는다 (가정용 TODO 100)
+        resolve(saved);
       } else {
         // 다른 요청과 같은 말로 (TODO 165) — 사유가 목록(422)이어도, 글이 아닌 500 이어도
         let body: unknown = null;
@@ -74,7 +80,9 @@ export function uploadRaw<T>(endpoint: string, file: File, onProgress: (loaded: 
     });
     xhr.addEventListener("load", () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(xhr.responseText) as T);
+        const saved = JSON.parse(xhr.responseText) as T;
+        seedPhotoSizes([saved as { url?: string; width?: number | null; height?: number | null }]);   // 방금 올린 사진도 미리보기에서 자리를 잡는다 (가정용 TODO 100)
+        resolve(saved);
       } else {
         let body: unknown = null;
         try {

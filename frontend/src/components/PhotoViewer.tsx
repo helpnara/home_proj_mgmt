@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import Modal from "./Modal";
+import { originalPhoto } from "../photos";
 
-type Photo = { src: string; alt: string };
+/** light — 본문에 보이던 가벼운 사진(이미 받아 둔 것) · full — 원본 (가정용 TODO 100) */
+type Photo = { light: string; full: string; alt: string };
 
 /**
  * 사진 크게 보기 (가정용 TODO 94).
@@ -22,10 +24,11 @@ export default function PhotoViewer() {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
       const img = (event.target as HTMLElement | null)?.closest?.(".markdown img") as HTMLImageElement | null;
       if (!img || img.closest("a") || !img.naturalWidth) return;
-      const all = [...img.closest(".markdown")!.querySelectorAll<HTMLImageElement>("img")].filter((one) => !one.closest("a") && one.naturalWidth > 0);
+      // 화면 밖이라 아직 받지 않은 사진(loading=lazy)도 차례에 넣는다 — 못 여는 그림(다 받았는데 크기가 0)만 뺀다
+      const all = [...img.closest(".markdown")!.querySelectorAll<HTMLImageElement>("img")].filter((one) => !one.closest("a") && !(one.complete && one.naturalWidth === 0));
       const at = all.indexOf(img);
       if (at < 0) return;
-      setView({ list: all.map((one) => ({ src: one.currentSrc || one.src, alt: one.alt })), at });
+      setView({ list: all.map((one) => { const light = one.currentSrc || one.src; return { light, full: originalPhoto(light), alt: one.alt }; }), at });
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -45,9 +48,22 @@ export default function PhotoViewer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // 가정용 TODO 100 — 가벼운 사진을 먼저 띄우고(이미 받아 둔 것이라 바로 뜬다) 원본을 다 받으면 바꾼다
+  const [ready, setReady] = useState<Record<string, boolean>>({});
+  const wanted = view ? view.list[view.at].full : null;
+  useEffect(() => {
+    if (!wanted || ready[wanted]) return;
+    const probe = new Image();
+    let alive = true;
+    probe.onload = () => { if (alive) setReady((now) => ({ ...now, [wanted]: true })); };
+    probe.src = wanted;
+    return () => { alive = false; probe.onload = null; };
+  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!view) return null;
   const { list, at } = view;
   const photo = list[at];
+  const shown = photo.light === photo.full || ready[photo.full] ? photo.full : photo.light;
   const close = () => setView(null);
   const step = (by: number) => setView((now) => (now && now.list[now.at + by] ? { ...now, at: now.at + by } : now));
 
@@ -56,7 +72,7 @@ export default function PhotoViewer() {
       <div className="photo-viewer-bar">
         {list.length > 1 && <span className="photo-count" data-testid="photo-count">{at + 1} / {list.length}</span>}
         <span className="photo-name">{photo.alt}</span>
-        <a className="button-like" href={photo.src} target="_blank" rel="noreferrer">원본 열기</a>
+        <a className="button-like" href={photo.full} target="_blank" rel="noreferrer">원본 열기</a>
         <button type="button" onClick={close}>닫기</button>
       </div>
       {/* 사진 밖(어두운 곳)을 누르면 닫는다 — 창이 화면을 다 덮어 바깥이 따로 없다 */}
@@ -69,7 +85,7 @@ export default function PhotoViewer() {
           const moved = event.changedTouches[0].clientX - from;
           if (Math.abs(moved) > 50) step(moved < 0 ? 1 : -1);
         }}>
-        <img key={photo.src} src={photo.src} alt={photo.alt} onClick={(event) => event.stopPropagation()} />
+        <img key={photo.full} src={shown} alt={photo.alt} data-full={shown === photo.full ? "1" : undefined} onClick={(event) => event.stopPropagation()} />
         {list.length > 1 && (
           <>
             <button type="button" className="photo-nav prev" aria-label="이전 사진" disabled={at === 0}

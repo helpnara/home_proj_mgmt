@@ -2,6 +2,7 @@ import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus
 import type { Attachment } from "./upload";
 import type { RepeatTidyItem, Contribution, EditItem, Health, LoginEvent, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
+import { seedPhotoSizes } from "./photos";
 import { isManager } from "./me";
 
 /**
@@ -276,12 +277,13 @@ export const api = {
   /** 가정용 TODO 70 — 👍 누르기(on) · 거두기. memo 가 있으면 그 메모(답)에 */
   likeEntry: (id: number, on: boolean, memo?: string) =>
     request<Entry>(`/api/entries/${id}/like`, { method: "POST", body: JSON.stringify({ on, ...(memo ? { memo } : {}) }) }),
+  // 가정용 TODO 100 — 첨부 목록을 받는 대로 사진 크기를 적어 둔다(본문을 그리기 전에 — 사진이 오기 전에 자리가 잡힌다)
   listEntryAttachments: (entryId: number) =>
-    request<Attachment[]>(`/api/entries/${entryId}/attachments`),
+    request<Attachment[]>(`/api/entries/${entryId}/attachments`).then((items) => { seedPhotoSizes(items); return items; }),
   projectAttachments: (projectId: string) =>
     request<{ items: Attachment[]; total_bytes: number; orphan_count: number }>(
       `/api/projects/${projectId}/attachments`,
-    ),
+    ).then((data) => { seedPhotoSizes(data.items); return data; }),
   deleteAttachment: (id: number) => request<void>(`/api/attachments/${id}`, { method: "DELETE" }),
   settings: () => request<AppSettings>("/api/settings"),
   settingsDefaults: () =>
@@ -433,7 +435,7 @@ export const api = {
       body: JSON.stringify({ done }),
     }),
   deleteReport: (id: number) => request<void>(`/api/reports/${id}`, { method: "DELETE" }),
-  listReportAttachments: (id: number) => request<Attachment[]>(`/api/reports/${id}/attachments`),
+  listReportAttachments: (id: number) => request<Attachment[]>(`/api/reports/${id}/attachments`).then((items) => { seedPhotoSizes(items); return items; }),
   /** 지난 정리 대비 변경분 (T11). */
   reportDiff: (id: number) => request<ReportDiff>(`/api/reports/${id}/diff`),
   /** 일을 가로질러 정리를 찾는다 (T13). */

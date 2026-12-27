@@ -386,6 +386,9 @@ button.small { padding: var(--sp-2) var(--sp-5); font-size: var(--fs-xs); }
    자리를 받고 같은 비로 늘어나므로 한 줄의 사진은 높이가 같다. 너무 커지지 않게 1.5배까지만 늘린다(그 줄은 끝이 남는다).
    휴대폰은 그대로(한 장씩 세로로) — 줄바꿈(<br>)을 남겨 두고 넓은 화면에서만 숨긴다. 인쇄도 그대로. */
 .markdown img { cursor: zoom-in; }
+/* 가정용 TODO 100 — 크기를 아는 사진(.sized — 서버가 알려 준다)은 사진이 오기 전에 자리를 잡는다: 전에는 한 장씩 도착할 때마다 아래 글이 밀렸다.
+   보이는 크기는 전과 같다 — 칸 폭 · 원본 폭 · 높이 420px 가운데 가장 작은 것에 맞춘다(작은 그림을 키우지 않는다) */
+.markdown img.sized { width: min(100%, var(--w), calc(420px * var(--ar))); height: auto; max-height: none; aspect-ratio: var(--ar); background: var(--neutral-100); }
 .markdown a img { cursor: pointer; }
 @media screen and (min-width: 720px) {
   .markdown p.photos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3); --ph: 180px; }
@@ -3733,6 +3736,7 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .entry .markdown { font-size: 9.5pt; }
   .entry-files { border-top: 0 !important; padding-top: 0 !important; margin-top: 1.5mm !important; font-size: 8pt; }
   .markdown img { max-height: 70mm; break-inside: avoid; }
+  .markdown img.sized { width: auto; max-width: 100%; max-height: 70mm; aspect-ratio: auto; background: none; }   /* 가정용 TODO 100 — 인쇄는 전처럼 높이 70mm 안에서 */
   .markdown pre, .markdown blockquote, .markdown table { break-inside: avoid; }
 
   /* 정리 목록(정리이력 · 일 상세) — 상자 대신 줄, 펼쳐 둔 본문은 끝까지 */

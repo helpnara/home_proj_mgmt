@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel
 
 from ..deps import get_db, RowId
@@ -231,9 +231,9 @@ def list_report_attachments(report_id: RowId, conn: sqlite3.Connection = Depends
 
 @router.post("/api/reports/{report_id}/attachments", status_code=201)
 def upload_report_attachment(
-    report_id: RowId, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
+    report_id: RowId, background: BackgroundTasks, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
-    from .attachments import _serialize as serialize_attachment
+    from .attachments import _serialize as serialize_attachment, warm_after_upload
 
     try:
         row = svc.report_row(conn, report_id)
@@ -260,6 +260,7 @@ def upload_report_attachment(
     dir_name = conn.execute(
         "SELECT dir_name FROM project WHERE id = ?", (row["project_id"],)
     ).fetchone()["dir_name"]
+    warm_after_upload(background, dir_name, saved)
     return serialize_attachment(saved, dir_name, doc_dir)
 
 

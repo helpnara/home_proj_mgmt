@@ -326,6 +326,134 @@ def readable_image(path: Path, sha256: str | None) -> bool:
     return readable
 
 
+# ── 가정용 TODO 100 — 본문에 보일 가벼운 사진 · 사진의 크기 ─────────────────────────────────────
+# 휴대폰 사진은 한 장에 4~10MB 다. 본문에 작게 보일 때도 원본을 그대로 받아, 사진을 많이 붙인 일지는 뜨는 데 오래 걸리고
+# (7장이면 30~70MB) 크기를 받아 봐야 알아서 한 장씩 도착할 때마다 배치가 다시 잡혔다.
+#   · 화면용 한 벌(긴 변 VIEW_MAX) 을 `.index/thumbs/<sha>.view.jpg` 에 만들어 둔다 — 원본은 건드리지 않는다. 지워도 다시 만든다(백업에 안 든다).
+#   · 사진의 가로 · 세로를 `<sha>.size` 에 적어 둔다 — 화면이 사진이 오기 전에 자리를 잡는다.
+#   · 세워 찍은 사진(EXIF 방향)은 **돌린 뒤의 모습**으로 — 브라우저는 원본을 돌려 보이지만 줄인 사진에는 그 표시가 없다.
+VIEW_MAX = 1400
+VIEW_KEEP_BYTES = 600 * 1024     # 긴 변이 VIEW_MAX 안이고 이보다 가벼우면 원본을 그대로 쓴다
+_NO_VIEW_SUFFIXES = {".gif", ".svg", ".svgz", ".ico"}   # 움직이는 그림 · 벡터는 줄이지 않는다
+_size_cache: dict[str, tuple[int, int] | None] = {}
+_view_locks: dict[str, "threading.Lock"] = {}
+_view_guard = None
+
+
+def _thumb_dir() -> Path:
+    path = get_settings().index_dir / "thumbs"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def image_size(path: Path, sha256: str | None) -> tuple[int, int] | None:
+    """사진의 (가로, 세로) — 세워 찍은 것은 돌린 뒤. 그림으로 열 수 없으면 None. 내용(sha256)마다 한 번만 읽는다."""
+    key = sha256 or ""
+    if key and key in _size_cache:
+        return _size_cache[key]
+    note = _thumb_dir() / f"{key}.size" if key else None
+    if note is not None and note.exists():
+        try:
+            width, height = (int(part) for part in note.read_text(encoding="ascii").split())
+            _size_cache[key] = (width, height)
+            return width, height
+        except (OSError, ValueError):
+            pass
+    from PIL import Image
+
+    try:
+        with Image.open(path) as image:
+            width, height = image.size
+            if image.getexif().get(0x0112) in (5, 6, 7, 8):   # 옆으로 누운 채 저장된 사진
+                width, height = height, width
+    except FileNotFoundError:
+        return None
+    except Exception:
+        if key:
+            _size_cache[key] = None
+        return None
+    if key:
+        _size_cache[key] = (width, height)
+        try:
+            note.write_text(f"{width} {height}", encoding="ascii")
+        except OSError:
+            pass
+    return width, height
+
+
+def view_image(path: Path, sha256: str | None) -> Path | None:
+    """본문에 보일 가벼운 사진의 자리. 줄일 것이 없거나(이미 작다) 줄일 수 없으면(움직이는 그림 · 열 수 없는 꼴) None — 그때는 원본을 쓴다."""
+    import threading
+
+    global _view_guard
+    if not sha256 or path.suffix.lower() in _NO_VIEW_SUFFIXES:
+        return None
+    folder = _thumb_dir()
+    cached = folder / f"{sha256}.view.jpg"
+    skip = folder / f"{sha256}.view.none"
+    if cached.exists():
+        return cached
+    if skip.exists():
+        return None
+    if _view_guard is None:
+        _view_guard = threading.Lock()
+    with _view_guard:
+        lock = _view_locks.setdefault(sha256, threading.Lock())
+    with lock:   # 같은 사진을 두 요청이 함께 줄이지 않게(큰 사진은 메모리를 많이 쓴다)
+        if cached.exists():
+            return cached
+        if skip.exists():
+            return None
+        from PIL import Image, ImageOps
+
+        fd, tmp_name = tempfile.mkstemp(dir=str(folder), suffix=".tmp")
+        os.close(fd)
+        try:
+            try:
+                original = path.stat().st_size
+                with Image.open(path) as image:
+                    if getattr(image, "n_frames", 1) > 1:        # 움직이는 그림(webp · png)
+                        skip.touch()
+                        return None
+                    if max(image.size) <= VIEW_MAX and original <= VIEW_KEEP_BYTES:
+                        skip.touch()
+                        return None
+                    image.draft("RGB", (VIEW_MAX, VIEW_MAX))     # JPEG 는 줄여서 읽는다 — 빠르고 메모리를 덜 쓴다
+                    image = ImageOps.exif_transpose(image)
+                    if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+                        flat = Image.new("RGB", image.size, (255, 255, 255))   # 비치는 곳은 흰 바탕(화면의 카드가 희다)
+                        flat.paste(image.convert("RGBA"), mask=image.convert("RGBA").split()[-1])
+                        image = flat
+                    else:
+                        image = image.convert("RGB")
+                    image.thumbnail((VIEW_MAX, VIEW_MAX), Image.LANCZOS)
+                    image.save(tmp_name, "JPEG", quality=84, optimize=True, progressive=True)
+            except FileNotFoundError:
+                return None
+            except Exception:   # 열 수 없는 그림 · 너무 큰 그림 — 원본을 그대로 보인다
+                try:
+                    skip.touch()
+                except OSError:
+                    pass
+                return None
+            if Path(tmp_name).stat().st_size >= original:   # 줄여도 가벼워지지 않으면 원본이 낫다
+                skip.touch()
+                return None
+            os.replace(tmp_name, cached)
+        finally:
+            Path(tmp_name).unlink(missing_ok=True)
+    return cached
+
+
+def warm_view(path: Path, sha256: str | None) -> None:
+    """올린 뒤에 미리 만들어 둔다 — 처음 보는 사람이 기다리지 않게. 실패해도 조용히(볼 때 다시 해 본다)."""
+    try:
+        image_size(path, sha256)
+        view_image(path, sha256)
+    except Exception:
+        pass
+
+
 def thumbnail(conn: sqlite3.Connection, attachment_id: int) -> Path:
     """썸네일은 vault/.index/thumbs 아래 캐시한다 (일 폴더를 어지럽히지 않는다)."""
     row, path = attachment_file(conn, attachment_id)

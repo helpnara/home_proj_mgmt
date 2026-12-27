@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 
 from ..config import get_settings
@@ -31,7 +31,11 @@ def _serialize(row: dict, dir_name: str, doc_dir: str = svc.ENTRY_DOC_DIR) -> di
             path = None
         thumb = path is not None and svc.readable_image(path, row.get("sha256"))
         image = thumb
+    # 가정용 TODO 100 — 사진의 크기(세워 찍은 것은 돌린 뒤). 화면이 사진이 오기 전에 자리를 잡는다
+    size = svc.image_size(path, row.get("sha256")) if thumb and path is not None else None
     return {
+        "width": size[0] if size else None,
+        "height": size[1] if size else None,
         "id": row["id"],
         "entry_id": row["entry_id"],
         "report_id": row["report_id"],
@@ -59,7 +63,7 @@ def _dir_name(conn: sqlite3.Connection, project_id: str) -> str:
 
 @router.post("/api/entries/{entry_id}/attachments", status_code=201)
 def upload_to_entry(
-    entry_id: RowId, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
+    entry_id: RowId, background: BackgroundTasks, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
     entry = conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone()
     if entry is None:
@@ -80,7 +84,20 @@ def upload_to_entry(
         raise
     except OSError as exc:
         raise HTTPException(status_code=507, detail=f"파일을 저장하지 못했습니다 (저장 공간 · 경로를 확인하세요): {exc}") from exc
-    return _serialize(saved, _dir_name(conn, entry["project_id"]))
+    dir_name = _dir_name(conn, entry["project_id"])
+    warm_after_upload(background, dir_name, saved)
+    return _serialize(saved, dir_name)
+
+
+def warm_after_upload(background: BackgroundTasks, dir_name: str, saved: dict) -> None:
+    """가정용 TODO 100 — 사진이면 화면용 한 벌을 답을 보낸 뒤에 만들어 둔다(올리는 사람을 기다리게 하지 않는다)."""
+    if not svc.is_image(saved.get("mime")):
+        return
+    try:
+        path = paths.safe_join(get_settings().projects_dir / dir_name, saved["rel_path"])
+    except ValueError:
+        return
+    background.add_task(svc.warm_view, path, saved.get("sha256"))
 
 
 @router.get("/api/entries/{entry_id}/attachments")
@@ -161,7 +178,7 @@ def download_entry_attachments(entry_id: RowId, conn: sqlite3.Connection = Depen
 
 @router.post("/api/projects/{project_id}/attachments", status_code=201)
 def upload_to_project(
-    project_id: str, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
+    project_id: str, background: BackgroundTasks, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)
 ) -> dict:
     """개요에 직접 붙이는 첨부.
 
@@ -184,6 +201,7 @@ def upload_to_project(
         raise
     except OSError as exc:
         raise HTTPException(status_code=507, detail=f"파일을 저장하지 못했습니다 (저장 공간 · 경로를 확인하세요): {exc}") from exc
+    warm_after_upload(background, dir_name, saved)
     return _serialize(saved, dir_name, svc.PROJECT_DOC_DIR)
 
 
@@ -254,9 +272,12 @@ def delete_attachment(attachment_id: RowId, conn: sqlite3.Connection = Depends(g
 
 @router.get("/files/{dir_name}/{rel_path:path}")
 def serve_project_file(
-    dir_name: str, rel_path: str, conn: sqlite3.Connection = Depends(get_db)
+    dir_name: str, rel_path: str, v: str = Query("", max_length=8), conn: sqlite3.Connection = Depends(get_db)
 ) -> FileResponse:
-    """md 본문의 상대 경로 링크를 그대로 열기 위한 정적 서빙."""
+    """md 본문의 상대 경로 링크를 그대로 열기 위한 정적 서빙.
+
+    `?v=view` (가정용 TODO 100) — 본문에 보일 **가벼운 사진**을 준다(긴 변 1,400px). 줄일 것이 없거나 줄일 수 없으면 원본 그대로.
+    크게 보기 · [원본 열기] · 내려받기는 `v` 없이 원본을 받는다."""
     known = conn.execute("SELECT 1 FROM project WHERE dir_name = ?", (dir_name,)).fetchone()
     if known is None:
         raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.")
@@ -266,6 +287,14 @@ def serve_project_file(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not target.is_file():
         raise HTTPException(status_code=404, detail="파일을 찾을 수 없습니다.")
+    if v == "view":
+        row = conn.execute(
+            "SELECT a.sha256, a.mime FROM attachment a JOIN project p ON p.id = a.project_id WHERE p.dir_name = ? AND a.rel_path = ?",
+            (dir_name, target.relative_to((get_settings().projects_dir / dir_name).resolve()).as_posix()),
+        ).fetchone()
+        light = svc.view_image(target, row["sha256"]) if row is not None and svc.is_image(row["mime"]) else None
+        if light is not None:
+            return FileResponse(light, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
     return file_response(target)
 
 
