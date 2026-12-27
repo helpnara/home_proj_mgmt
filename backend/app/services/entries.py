@@ -319,12 +319,16 @@ _PLAN_HEAD = _re.compile(r"^\s{0,3}#{2,3}\s*(다음\s*)?(계획|할\s*일)\s*$|^
 _ANY_HEAD = _re.compile(r"^\s{0,3}#{1,6}\s")
 
 
-def plan_section(body: str | None) -> str:
+def plan_section(body: str | None, tasks: bool = True) -> str:
     """본문에서 `## 계획`(또는 `## 다음 계획`·`## 다음`·`## 할 일`) 아래의 글만.
+
+    `tasks=False` 면 체크하지 않은 할 일(`- [ ]`) 줄을 뺀다 (가정용 TODO 93) — 홈은 그 줄을 "일지 속 남은 할 일" 에
+    이미 세우므로 "다음 할 일" 에 또 올리면 같은 글이 두 번 보였다. 가르는 규칙은 남은 할 일과 같은 것을 쓴다.
 
     다음 제목이 나올 때까지다. 서식 기호와 긴 주소는 걷어 내고 링크 · 사진뿐인 줄은 뺀다(가정용 TODO 84 —
     서식의 맨 끝이 `## 계획` 이라 글 끝에 붙인 링크가 할 일로 올라왔다). 아무것도 없으면 빈 문자열.
     """
+    from .open_tasks import OPEN_TASK
     from .plain import todo_lines
 
     lines = (body or "").splitlines()
@@ -338,6 +342,8 @@ def plan_section(body: str | None) -> str:
             break
         if taking:
             text = line.strip()
+            if not tasks and OPEN_TASK.match(line):
+                continue
             if text and not text.startswith(">"):
                 out.append(text)
     return "\n".join(todo_lines(out))
@@ -360,12 +366,12 @@ def latest_plan(conn: sqlite3.Connection, project_id: str) -> dict[str, Any] | N
     return latest_plan_from_rows(rows)
 
 
-def latest_plan_from_rows(rows: list[sqlite3.Row]) -> dict[str, Any] | None:
+def latest_plan_from_rows(rows: list[sqlite3.Row], tasks: bool = True) -> dict[str, Any] | None:
     """`latest_plan` 의 규칙을 **이미 모아 둔 줄**(최근 것부터)에 적용한다 — 홈이 일마다 묻지 않고 한 번에 모아 쓴다 (TODO 190)."""
     for row in rows:
         if str(row["title"] or "").startswith("(상태)"):
             continue
-        text = plan_section(row["body"])
+        text = plan_section(row["body"], tasks)
         if text:
             return {"entry_id": row["id"], "date": row["date"], "text": text}
         return None

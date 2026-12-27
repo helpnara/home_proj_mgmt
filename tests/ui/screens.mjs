@@ -2363,6 +2363,16 @@ async function main() {
       await go("#/");
       expect((await page.locator('[data-testid="home-plans"] li').count()) >= 1, "홈 목록");
       expect((await page.locator('[data-testid="home-plans"]').innerText()).includes("공정 자동화"), "일 이름");
+      // 가정용 TODO 93 — ☐ 로 적은 계획은 홈에서 "일지 속 남은 할 일" 한 곳에만(일 화면 위쪽은 적은 그대로)
+      await api.patch(`/api/entries/${entry.id}`, { body: "## 내용\n\n점검 완료\n\n## 계획\n\n- [ ] 겹치면 안 되는 할 일\n- 글로 적은 계획\n" });
+      await page.reload(); await page.locator("[data-testid=home-open-tasks]").waitFor();
+      const twice = await page.evaluate(() => document.querySelector(".home-week, main").innerText.split("겹치면 안 되는 할 일").length - 1);
+      const boxes = await page.evaluate(() => [...document.querySelectorAll(".wk-box")].filter((box) => box.innerText.includes("겹치면 안 되는 할 일")).map((box) => box.querySelector("b")?.innerText ?? ""));
+      equal(boxes.length, 1, `☐ 계획이 든 상자: ${boxes.join(" | ")}`);
+      expect(boxes[0].startsWith("일지 속 남은 할 일") && twice >= 1, "남은 할 일 상자에만");
+      expect((await page.locator('[data-testid="home-plans"]').innerText()).includes("글로 적은 계획"), "글로 적은 계획은 다음 할 일에");
+      await go(`#/projects/${seeded.projectB}`);
+      equal(JSON.stringify(await page.locator('[data-testid="next-plan"] li').allInnerTexts()), JSON.stringify(["겹치면 안 되는 할 일", "글로 적은 계획"]), "일 화면 위쪽은 적은 그대로");
       // 가정용 TODO 84 — 서식 기호 · 긴 주소 없이, 링크뿐이면 줄 자체가 없다
       const url = "https://youtu.be/AbCdEf12345?si=abcdefghijk";
       await api.patch(`/api/entries/${entry.id}`, { body: `## 내용\n\n점검 완료\n\n## 계획\n\n**영상** 보고 따라 하기 ${url}\n` });

@@ -41,6 +41,31 @@ def test_plans_read_without_marks_and_long_addresses(text, shown):
     assert plan(text) == shown
 
 
+@pytest.mark.parametrize("text, shown", [
+    ("- [ ] 전화하기", ""),                                   # 모두 ☐ 면 홈의 다음 할 일에는 없다
+    ("- [ ] 전화하기\n- 견적 비교", "견적 비교"),            # ☐ 가 아닌 줄만
+    ("1. [ ] 전화하기\n* [ ] 예약\n숙소 보기", "숙소 보기"),
+    ("- [x] 끝낸 일\n- [ ] 남은 일", ""),
+])
+def test_home_plans_leave_open_tasks_to_their_own_box(text, shown):
+    """가정용 TODO 93 — ☐ 로 적은 계획은 "일지 속 남은 할 일" 한 곳에만."""
+    assert plan_section(f"## 계획\n\n{text}\n", tasks=False) == shown
+
+
+def test_checkbox_plan_shows_once_on_home(client):
+    made = client.post("/api/projects", json={"title": "기념일", "status": "in_progress"}).json()
+    mixed = client.post("/api/projects", json={"title": "여행", "status": "in_progress"}).json()
+    client.post(f"/api/projects/{made['id']}/entries", json={"title": "선물", "body": "## 내용\n\n샀다\n\n## 계획\n\n- [ ] 인증사진 등록\n"})
+    client.post(f"/api/projects/{mixed['id']}/entries", json={"title": "숙소", "body": "## 계획\n\n- [ ] 예약금 보내기\n- 일정표 다듬기\n"})
+    week = client.get("/api/home").json()["this_week"]
+    assert [(item["project_title"], item["text"]) for item in week["plans"]] == [("여행", "일정표 다듬기")]
+    assert week["plans_total"] == 1
+    assert sorted(item["text"] for item in week["open_tasks"]["items"]) == ["예약금 보내기", "인증사진 등록"]
+    # 일 화면 위쪽은 적은 계획을 그대로 보인다
+    assert client.get(f"/api/projects/{made['id']}").json()["next_plan"]["text"] == "인증사진 등록"
+    assert client.get(f"/api/projects/{mixed['id']}").json()["next_plan"]["text"] == "예약금 보내기\n일정표 다듬기"
+
+
 def test_news_excerpt_shortens_bare_address():
     assert _excerpt(f"## 내용\n\n{URL}\n", "제목") == "youtu.be 링크"
     assert plain.short_urls("주소 없는 글") == "주소 없는 글"

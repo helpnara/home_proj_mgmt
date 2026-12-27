@@ -626,7 +626,10 @@ def _owner_gaps(conn: sqlite3.Connection) -> tuple[list[dict], int]:
 
 
 def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
-    """마지막 진행일지에 계획을 적어 둔 **진행 중인** 일 (TODO 112). 최근 기록 순."""
+    """마지막 진행일지에 계획을 적어 둔 **진행 중인** 일 (TODO 112). 최근 기록 순.
+
+    ☐ 로 적은 계획은 뺀다 (가정용 TODO 93) — "일지 속 남은 할 일" 이 체크할 때까지 세워 둔다. 계획이 모두 ☐ 인 일은 여기 없다.
+    """
     from .entries import PLAN_LOOKBACK, latest_plan_from_rows
 
     active = {key for key, _, candidate in STATUSES if candidate}
@@ -644,7 +647,7 @@ def _plans(conn: sqlite3.Connection) -> tuple[list[dict], int]:
     for project in conn.execute("SELECT id, title, status FROM project ORDER BY updated_at DESC"):
         if project["status"] not in active:
             continue
-        plan = latest_plan_from_rows(recent.get(project["id"], []))
+        plan = latest_plan_from_rows(recent.get(project["id"], []), tasks=False)
         if plan:
             found.append({
                 "project_id": project["id"],

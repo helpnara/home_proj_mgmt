@@ -1036,7 +1036,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {week.plans.length > 0 && (
         <section className="wk-box wk-info" data-tone={"info"}>
           <p className="hint">
-            <b>다음 할 일</b> 진행일지의 <code>## 계획</code>에 적어 둔 것입니다.
+            <b>다음 할 일</b> 진행일지의 <code>## 계획</code>에 적어 둔 것입니다{(week.open_tasks?.total ?? 0) > 0 && " — ☐ 로 적은 것은 위 '일지 속 남은 할 일' 에"}.
           </p>
           <ul className="home-plans" data-testid="home-plans">
             {lines("plans", week.plans).map((item) => (
