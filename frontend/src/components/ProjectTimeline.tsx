@@ -16,6 +16,7 @@ import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
+import { saveFile } from "../saveFile";
 import MemoThread, { openMemoCount } from "./MemoThread";
 import LikeButton from "./LikeButton";
 import TagLink from "./TagLink";
@@ -254,6 +255,17 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       <span className="muted">{formatBytes(file.size_bytes)}</span>
                     </a>
                   ))}
+                  {/* 가정용 TODO 96 — 첨부가 여럿이면 zip 하나로. 홈 화면 앱(아이폰)은 화면을 옮기지 않고 받아 둔다 */}
+                  {(filesByEntry.get(entry.id) ?? []).length > 1 && (
+                    <a className="button-like ghost small files-all" data-testid="entry-files-all" href={`/api/entries/${entry.id}/attachments.zip`}
+                      title={`첨부 ${(filesByEntry.get(entry.id) ?? []).length}개를 zip 파일 하나로 받습니다`}
+                      onClick={(event) => {
+                        const size = (filesByEntry.get(entry.id) ?? []).reduce((sum, file) => sum + (file.size_bytes ?? 0), 0);
+                        if (saveFile(event.currentTarget.getAttribute("href") ?? "", { size })) event.preventDefault();
+                      }}>
+                      한번에 내려받기
+                    </a>
+                  )}
                 </div>
               )}
             </li>

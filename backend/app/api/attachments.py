@@ -95,6 +95,70 @@ def list_entry_attachments(entry_id: RowId, conn: sqlite3.Connection = Depends(g
     return [_serialize(dict(row), dir_name) for row in rows]
 
 
+# 이미 눌린 꼴 — 다시 누르지 않는다(사진 · 영상이 대부분이라 시간만 든다)
+_PACKED = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mp3", ".m4a",
+           ".zip", ".7z", ".gz", ".rar", ".pdf", ".docx", ".xlsx", ".pptx", ".hwpx"}
+
+
+@router.get("/api/entries/{entry_id}/attachments.zip")
+def download_entry_attachments(entry_id: RowId, conn: sqlite3.Connection = Depends(get_db)) -> FileResponse:
+    """가정용 TODO 96 — 한 진행일지의 첨부를 zip 하나로. 사진을 여러 장 붙인 일지에서 하나씩 눌러 받지 않게.
+
+    전체 백업처럼 작업 자리(`.work/`)에 흘려 쓰고 보낸 뒤 지운다 — 메모리에 올리지 않는다.
+    이름은 올릴 때의 이름. 같은 이름이 여럿이면(휴대폰 사진은 모두 `image.jpg`) 뒤에 번호를 붙인다.
+    """
+    import uuid
+    import zipfile
+
+    from starlette.background import BackgroundTask
+
+    from ..services import workspace
+
+    entry = conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone()
+    if entry is None:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.")
+    base = get_settings().projects_dir / _dir_name(conn, entry["project_id"])
+    files: list[tuple[Path, str]] = []
+    for row in conn.execute("SELECT rel_path, orig_name FROM attachment WHERE entry_id = ? ORDER BY rel_path", (entry_id,)):
+        try:
+            target = paths.safe_join(base, row["rel_path"])
+        except ValueError:
+            continue
+        if target.is_file():
+            files.append((target, row["orig_name"] or target.name))
+    if not files:
+        raise HTTPException(status_code=404, detail="받을 첨부가 없습니다.")
+    folder = workspace.work_dir("export")
+    try:
+        workspace.ensure_space(folder, sum(path.stat().st_size for path, _ in files), "첨부 묶음 만들기")
+    except workspace.SpaceError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+    part = folder / f"{uuid.uuid4().hex}.zip.part"
+    used: set[str] = set()
+    try:
+        with zipfile.ZipFile(part, "w") as bundle:
+            for path, orig in files:
+                name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", orig).strip(" .") or path.name
+                stem, dot, suffix = name.rpartition(".")
+                if not dot:
+                    stem, suffix = name, ""
+                count, unique = 1, name
+                while unique.casefold() in used:
+                    count += 1
+                    unique = f"{stem} ({count}){dot}{suffix}"
+                used.add(unique.casefold())
+                bundle.write(path, unique, compress_type=zipfile.ZIP_STORED if path.suffix.lower() in _PACKED else zipfile.ZIP_DEFLATED)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+    title = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", entry["title"] or "").strip()[:60]
+    filename = " ".join(word for word in (entry["date"], title, "첨부") if word) + ".zip"
+    ascii_name = re.sub(r"[^A-Za-z0-9._-]+", "-", filename).strip("-") or "attachments.zip"
+    return FileResponse(part, media_type="application/zip",
+                        headers={"Content-Disposition": f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"},
+                        background=BackgroundTask(part.unlink, missing_ok=True))
+
+
 @router.post("/api/projects/{project_id}/attachments", status_code=201)
 def upload_to_project(
     project_id: str, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)

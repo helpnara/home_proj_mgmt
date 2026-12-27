@@ -166,7 +166,10 @@ for (const width of WIDTHS) {
     : { viewport: { width, height: 900 }, hasTouch: width < 1200 });
   const page = await context.newPage();
   page.on("dialog", (d) => d.accept().catch(() => {}));
+  // 가정용 TODO 95 — 다른 기기가 새 기록을 쓰는 중이면 진행일지 머리에 "쓰는 중" 딱지가 선다(좁은 단에서 [기록 추가] 를 덮었다). 잊히지 않게 화면마다 다시 알린다
+  const writing = () => call("POST", "/api/presence/beat", { target: `entry:new-${ids[0]}`, client: "audit-other-device", idle: 0 });
   for (const [name, hash] of routes) {
+    if (name.startsWith("detail")) await writing();
     await page.goto(`${BASE}/${hash}`); await page.waitForTimeout(1300);
     // 숨은 설명 펼치기는 하지 않는다 — 기본 화면 그대로
     const found = await audit(page);
@@ -182,6 +185,7 @@ for (const width of WIDTHS) {
     }
   }
   for (const [name, hash, label] of actions) {
+    if (name.startsWith("detail")) await writing();
     await page.goto(`${BASE}/${hash}`); await page.reload(); await page.waitForTimeout(1300);
     const btn = (label === "수정" ? page.locator(".detail-left .card-head button", { hasText: /^수정$/ }) : page.getByRole("button", { name: new RegExp(label) })).first();
     if (!(await btn.count())) { if (!phone) all.push({ width, route: name, kind: "단추없음", where: label }); continue; }   // 휴대폰은 들어가는 길이 다른 것이 있다(아래 탭 줄 · ⋯)
