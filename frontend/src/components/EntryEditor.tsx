@@ -1,6 +1,6 @@
 import { useAutoGrow } from "../autoGrow";
 import { storageGet, storageSet } from "../storage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { attempt, notifyError } from "../notify";
 import { clockNow, discardQuestion, dropDraft, loadDraft, useDraftKeeper, useEditLedger, useUnsaved, NO_CHANGE } from "../unsaved";
@@ -11,11 +11,12 @@ import VersionPanel from "./VersionPanel";
 import type { Entry } from "../types";
 import type { Attachment } from "../upload";
 import { formatBytes, formatRate, uploadAttachment } from "../upload";
+import { amountsIn, evalMoney, isSum, moneyText, sumAmounts } from "../money";
 import PasteOfferBar from "./PasteOffer";
 import { type PasteOffer, handleEditorPaste } from "../table";
 import type { ImageJob } from "../htmlPaste";
 import { placeImages } from "../pasteImages";
-import { scrollEditorIntoView, todayIso } from "../util";
+import { formatMoney, scrollEditorIntoView, todayIso } from "../util";
 import AttachmentList from "./AttachmentList";
 import PreviewToggle, { usePreview } from "./PreviewToggle";
 import TagSuggestions from "./TagSuggestions";
@@ -96,7 +97,19 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
   // 가정용 TODO 13 — 쓴 돈(만원). 빈 칸 = 적지 않음, 음수 = 들어온 돈
   const [spent, setSpent] = useState(initial?.spent == null ? "" : String(initial.spent));
   const showSpent = (budget ?? 0) > 0 || initial?.spent != null;
-  const spentError = spent.trim() && !Number.isFinite(Number(spent.replace(/,/g, ""))) ? "쓴 돈은 숫자로 적어 주세요 (만원)" : null;
+  // 가정용 TODO 97 — 칸에서 바로 더한다("30+35.5+80820원"). 읽을 수 없을 때만 막는다
+  const spentValue = spent.trim() ? evalMoney(spent) : null;
+  const spentError = spent.trim() && spentValue === null ? "쓴 돈은 숫자나 덧셈으로 적어 주세요 (만원 · 예: 30+5.5)" : null;
+  // 가정용 TODO 97 — 본문에 적은 금액을 모아 더한다. 무엇을 셀지는 사람이 고른다(? · 예정 · 계획 칸의 금액은 처음부터 꺼 둔다)
+  const [sumOpen, setSumOpen] = useState(false);
+  const [sumPicked, setSumPicked] = useState<Record<string, boolean>>({});
+  const amounts = useMemo(() => (sumOpen ? amountsIn(body) : []), [sumOpen, body]);
+  const counted = (item: { key: string; unsure: boolean }) => sumPicked[item.key] ?? !item.unsure;
+  const sumTotal = sumAmounts(amounts, counted);
+  const sumCount = amounts.filter(counted).length;
+  // 휴대폰은 쓴 돈 칸과 목록 사이에 제목 · 태그가 끼어 목록이 화면 아래에 선다 — 펼치면 보이는 데까지만 데려간다
+  const sumRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (sumOpen) sumRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [sumOpen]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [autosave, setAutosave] = useState(
@@ -232,7 +245,7 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           .map((tag) => tag.trim())
           .filter(Boolean),
         // 가정용 TODO 13 — 칸이 서 있을 때만 보낸다. 빈 칸은 ""(지우기)
-        ...(showSpent ? { spent: current.spent.replace(/,/g, "").trim() } : {}),
+        ...(showSpent ? { spent: current.spent.trim() ? moneyText(evalMoney(current.spent) ?? 0) : "" } : {}),
       };
       const created = !current.entryId;
       const entry = current.entryId
@@ -499,19 +512,34 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           <label className="entry-spent">
             {/* 가정용 TODO 22 — 이름을 한 묶음으로(칸 이름이 세로로 쌓여 "(만원)" 이 다음 줄로 갔다) */}
             <span>쓴 돈 <span className="muted">(만원)</span></span>
-            <input
-              value={spent}
-              inputMode="decimal"
-              aria-label="쓴 돈"
-              aria-invalid={spentError ? true : undefined}
-              onChange={(event) => {
-                setSpent(event.target.value);
-                markDirty();
-              }}
-              placeholder="예: 30 · 환급은 -5"
-              title="이 일지에서 쓴 돈. 일의 쓴 돈은 일지 쓴 돈의 합으로 채워집니다. 들어온 돈(환급 · 판매)은 앞에 - 를 붙입니다"
-            />
-            {spentError && <span className="form-warn">{spentError}</span>}
+            <span className="spent-line">
+              <input
+                value={spent}
+                inputMode="text"
+                aria-label="쓴 돈"
+                aria-invalid={spentError ? true : undefined}
+                onChange={(event) => {
+                  setSpent(event.target.value);
+                  markDirty();
+                }}
+                // 가정용 TODO 97 — 셈을 적었으면 칸을 벗어날 때(또는 Enter) 숫자로 바꿔 준다
+                onBlur={() => { if (spentValue !== null && isSum(spent)) setSpent(moneyText(spentValue)); }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || spentValue === null || !isSum(spent)) return;
+                  event.preventDefault();
+                  setSpent(moneyText(spentValue));
+                }}
+                placeholder="예: 30 · 30+5.5 · 환급은 -5"
+                title="이 일지에서 쓴 돈(만원). 30+35.5 처럼 적으면 더해 줍니다. 일의 쓴 돈은 일지 쓴 돈의 합으로 채워집니다. 들어온 돈(환급 · 판매)은 앞에 - 를 붙입니다"
+              />
+              <button type="button" className="ghost small" data-testid="spent-sum-open" aria-expanded={sumOpen}
+                title="본문에 적은 금액(30만원 · 80,820원 …)을 모아 더합니다" onClick={() => setSumOpen((open) => !open)}>
+                본문 금액 더하기
+              </button>
+            </span>
+            {spentError
+              ? <span className="form-warn">{spentError}</span>
+              : spentValue !== null && isSum(spent) && <span className="hint spent-equals" data-testid="spent-equals">= {formatMoney(spentValue)}만원</span>}
           </label>
         )}
         <label>
@@ -553,6 +581,46 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
           />
         </label>
       </div>
+
+      {showSpent && sumOpen && (
+        <div className="spent-sum" data-testid="spent-sum" role="group" aria-label="본문 금액 더하기" ref={sumRef}>
+          {amounts.length === 0 ? (
+            <p className="hint">본문에 금액이 없습니다 — <b>30만원 · 35.5만원 · 80,820원</b>처럼 적으면 여기에 모입니다.</p>
+          ) : (
+            <>
+              <p className="hint">
+                <b>본문에서 찾은 금액 {amounts.length}건</b> 셀 것만 체크해 주세요. 뒤에 ? 가 붙었거나 예정 · 견적 · 계획 칸에 적은 금액은 꺼 두었습니다.
+              </p>
+              <ul className="spent-sum-list">
+                {amounts.map((item) => (
+                  <li key={item.key}>
+                    <label>
+                      <input type="checkbox" checked={counted(item)}
+                        onChange={(event) => { const on = event.target.checked; setSumPicked((now) => ({ ...now, [item.key]: on })); }} />
+                      <b className="spent-sum-amount">{item.raw}</b>
+                      <span className="spent-sum-line">{item.context}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="spent-sum-foot">
+            {amounts.length > 0 && (
+              <span className="spent-sum-total" data-testid="spent-sum-total">
+                합계 <b>{formatMoney(sumTotal)}만원</b> <span className="muted">({sumCount}건)</span>
+              </span>
+            )}
+            {amounts.length > 0 && (
+              <button type="button" data-testid="spent-sum-apply" disabled={sumCount === 0}
+                onClick={() => { setSpent(moneyText(sumTotal)); markDirty(); setSumOpen(false); }}>
+                쓴 돈에 넣기
+              </button>
+            )}
+            <button type="button" className="ghost" onClick={() => setSumOpen(false)}>닫기</button>
+          </div>
+        </div>
+      )}
 
       {/* 321 — 마크다운 도구 띠 */}
       <div className="md-zone">

@@ -7344,6 +7344,47 @@ async function main() {
     }
   });
 
+  await check("가정용 97 — 쓴 돈: 본문에 적은 금액을 골라 더하기 · 칸에서 바로 셈", async () => {
+    const made = await api.post("/api/projects", { title: "쓴 돈 더하기 시험", status: "in_progress", start_date: "2026-03-02", effect_expected: 500 });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "실적 정리",
+      body: ["- 할머니", "  - 용돈 30만원(?) → 못 드린 것 같기도", "  - 방문해서 용돈(30만원) 전달 완료", "- 자전거 구입(35.5만원, 7/12@가게)", "- 선물 : 80,820원(가게 하나), 98,100원(가게 둘)", "", "## 계획", "", "- 인증사진 등록 예정 : 38만원"].join("\n") });
+    try {
+      await go("#/"); await go(`#/projects/${made.id}`);
+      await page.locator(`#entry-${entry.id}`).getByRole("button", { name: "수정" }).first().click();
+      const editor = page.locator(".entry-editor"), field = editor.getByLabel("쓴 돈"), panel = editor.getByTestId("spent-sum");
+      await editor.waitFor({ timeout: 8000 });
+      await editor.getByTestId("spent-sum-open").click();
+      await panel.waitFor({ timeout: 5000 });
+      const rows = () => panel.locator(".spent-sum-list li").evaluateAll((all) => all.map((li) => `${li.querySelector("input").checked ? "☑" : "☐"}${li.querySelector(".spent-sum-amount").innerText}`));
+      equal((await rows()).join(" "), "☐30만원 ☑30만원 ☑35.5만원 ☑80,820원 ☑98,100원 ☐38만원", "금액을 모두 찾고 ? · 계획 칸의 금액은 꺼 둔다");
+      equal((await editor.getByTestId("spent-sum-total").innerText()).replace(/\s+/g, " "), "합계 83.39만원 (4건)", "체크한 것의 합");
+      await panel.locator(".spent-sum-list input").nth(0).check();
+      equal((await editor.getByTestId("spent-sum-total").innerText()).replace(/\s+/g, " "), "합계 113.39만원 (5건)", "체크를 바꾸면 합이 따라 바뀐다");
+      // 본문을 고치면 목록도 따라온다(고른 것은 그대로)
+      await editor.locator(".split textarea").first().evaluate((el) => { el.focus(); el.setSelectionRange(0, 0); });
+      await page.keyboard.type("- 택시 1만 2천원\n");
+      expect((await rows())[0] === "☑1만 2천원" && (await rows())[1] === "☑30만원", `본문을 고치면 목록이 따라온다 — ${(await rows()).join(" ")}`);
+      await editor.getByTestId("spent-sum-apply").click();
+      equal(await field.inputValue(), "114.59", "[쓴 돈에 넣기]");
+      equal(await panel.count(), 0, "넣으면 목록을 접는다");
+      // 칸에서 바로 셈 — 치는 동안 답을 보이고, 칸을 벗어나면 숫자로
+      await field.fill("30+35.5+80820원");
+      equal(await editor.getByTestId("spent-equals").innerText(), "= 73.58만원", "치는 동안 답");
+      await field.press("Tab");
+      equal(await field.inputValue(), "73.58", "칸을 벗어나면 숫자로");
+      await field.fill("삼십만원");
+      expect((await editor.locator(".entry-spent .form-warn").innerText()).includes("숫자나 덧셈"), "읽을 수 없으면 알린다");
+      expect(await editor.getByRole("button", { name: "저장", exact: true }).isDisabled(), "읽을 수 없으면 저장하지 않는다");
+      await field.fill("100 + 14.59");
+      await editor.getByRole("button", { name: "저장", exact: true }).click();
+      await page.waitForFunction(async ([id]) => (await (await fetch(`/api/entries/${id}`)).json()).spent === 114.59, [entry.id], { timeout: 8000 }).catch(() => {});
+      equal((await api.get(`/api/projects/${made.id}/entries`)).find((one) => one.id === entry.id).spent, 114.59, "셈을 적은 채 저장해도 숫자로 남는다");
+    } finally {
+      await go("#/"); await page.reload();
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 96 — 일지의 첨부가 여럿이면 [한번에 내려받기] 로 zip 하나", async () => {
     const made = await api.post("/api/projects", { title: "첨부 묶음 시험", status: "in_progress", start_date: "2026-03-02" });
     const many = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "영수증 모음", body: "글" });

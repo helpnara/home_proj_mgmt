@@ -2634,6 +2634,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); 
 .editing-now { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius); background: var(--warning-50); border: 1px solid var(--warning-200); color: var(--warning-700); font-size: var(--fs-sm); }
 .pencil-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: var(--sp-3); padding: 0 var(--sp-4); border-radius: var(--radius-pill); font-size: var(--fs-xs); background: var(--warning-50); color: var(--warning-700); white-space: nowrap; }
 .editing-pencil { display: inline-block; animation: pencil-roll 1.2s ease-in-out infinite; transform-origin: 50% 80%; }
+/* 가정용 TODO 95 — 띠의 연필이 굴러가며 바로 뒤 이름 글자에 닿았다(기울어진 만큼 + 2px). 딱지(.pencil-badge)는 사이(gap)가 있다 */
+.editing-now .editing-pencil { margin-right: var(--sp-3); }
 @keyframes pencil-roll { 0%, 100% { transform: rotate(-12deg) translateX(0); } 50% { transform: rotate(12deg) translateX(2px); } }
 @media (prefers-reduced-motion: reduce) { .editing-pencil { animation: none; } }
 /* 318 — 부드러운 잠금 안내(읽기 모드) */
@@ -2904,6 +2906,20 @@ button.like-count:hover, button.like-count.on { color: var(--accent-strong); tex
 /* 가정용 TODO 24 (v111 피드백) — 날짜는 날짜만큼 · 쓴 돈 칸을 넓혀 "예: 30 · 환급은 -5" 가 다 보이게(제목이 그만큼 줄어든다) */
 .form-row > label.entry-day-field { flex: 0 0 auto; }   /* 가정용 TODO 29 — 이름이 진행일지 날짜(.entry-date, block · 고정폭 글꼴)와 겹쳐 날짜 칸이 4px 위로 갔다 */
 .entry-spent input { width: 13em; }
+/* 가정용 TODO 97 — 쓴 돈 칸 옆 [본문 금액 더하기] · 그 아래 펼치는 금액 목록 */
+.spent-line { display: flex; align-items: center; gap: var(--sp-3); }
+.spent-line > button { flex: none; white-space: nowrap; }
+.spent-equals { font-variant-numeric: tabular-nums; }
+.spent-sum { margin: 0 0 var(--sp-6); padding: var(--sp-5) var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius); background: var(--neutral-50); }
+.spent-sum > .hint { margin: 0 0 var(--sp-4); }
+.spent-sum-list { list-style: none; margin: 0 0 var(--sp-5); padding: 0; display: grid; gap: var(--sp-1); }
+.spent-sum-list label { display: grid; grid-template-columns: auto 7.5em minmax(0, 1fr); align-items: baseline; column-gap: var(--sp-4); padding: var(--sp-2) 0; font-size: var(--fs-sm); cursor: pointer; }
+.spent-sum-list input { align-self: center; }
+.spent-sum-amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.spent-sum-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-strong); }
+.spent-sum-list li:has(input:not(:checked)) :is(.spent-sum-amount, .spent-sum-line) { color: var(--muted); font-weight: 400; }
+.spent-sum-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-4); }
+.spent-sum-total { margin-right: auto; font-variant-numeric: tabular-nums; }
 .entry-spent .form-warn { white-space: normal; max-width: 12em; }
 .entry-spent-tag { background: var(--neutral-100); }
 .entry-spent-tag.income { color: var(--success-700); }
@@ -3490,6 +3506,11 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .timeline-actions { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
   .entry-find { flex: 1 1 8em; width: auto; min-width: 0; }
   .entry-spent input { width: 100%; }
+  .spent-line { flex-wrap: wrap; }
+  .spent-line > input { flex: 1 1 100%; }
+  .spent-line > button { flex: 1 1 auto; }
+  .spent-sum-list label { grid-template-columns: auto 6.5em minmax(0, 1fr); padding: var(--sp-4) 0; }
+  .spent-sum-line { white-space: normal; }
   .entry-spent .form-warn { max-width: none; }
   .form-row.class-row > label:not(.entry-day-field):not(.entry-spent):not(.half) { flex: 1 1 40%; }
   .predecessor-chips input { min-width: 0; flex: 1 1 100%; }

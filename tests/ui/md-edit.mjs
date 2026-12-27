@@ -127,5 +127,33 @@ eq(">> 빈칸 뒤면 아님", md.linkQuery(">>가 나", 5), null);
 { const tx = "관련 >>일|"; const c = tx.indexOf("|"); const t2 = tx.replace("|", "");
   eq("일 링크 넣기", show(t2, md.linkProject(t2, c, "P-12", "새 [일]")), "관련 [새 일](#/projects/P-12)|"); }
 
+// 가정용 TODO 97 — 본문의 금액 읽기 · 쓴 돈 칸의 덧셈
+{
+  const outMoney = join(mkdtempSync(join(tmpdir(), "money-")), "money.mjs");
+  await esbuild.build({ entryPoints: [join(front, "src", "money.ts")], bundle: true, format: "esm", outfile: outMoney, logLevel: "silent" });
+  const money = await import(outMoney);
+  const body = ["## 내용", "", "- 할머니", "  - 용돈 30만원(?) → 못 드린 것 같기도", "  - 방문해서 용돈(30만원) 전달 완료", "- 자전거 구입(35.5만원, 7/12@가게)", "- 엄마 : 용돈 30만원",
+    "- 선물 구입(9/13@백화점)", "  - 80,820원(가게 하나), 98,100원(가게 둘)", "- 아빠 : 용돈 30만원", "- 장인어른 : 예정", "", "## 계획", "", "- [ ] 인증사진 등록 예정 : 38만원"].join("\n");
+  const found = money.amountsIn(body);
+  eq("금액을 차례대로 읽는다", found.map((a) => a.raw), ["30만원", "30만원", "35.5만원", "30만원", "80,820원", "98,100원", "30만원", "38만원"]);
+  eq("만원으로", found.map((a) => a.manwon), [30, 30, 35.5, 30, 8.08, 9.81, 30, 38]);
+  eq("? · 계획 칸의 금액은 처음부터 뺀다", found.map((a) => a.unsure), [true, false, false, false, false, false, false, true]);
+  eq("같은 글도 가를 수 있다", found.filter((a) => a.raw === "30만원").map((a) => a.key), ["30만원#1", "30만원#2", "30만원#3", "30만원#4"]);
+  eq("줄의 글(글머리 빼고)", found[2].context, "자전거 구입(35.5만원, 7/12@가게)");
+  eq("고른 것의 합", money.sumAmounts(found, (a) => !a.unsure), 143.39);
+  eq("단위 여러 가지", money.amountsIn("보증금1억원 / 월세240만원 · 1억 2,000만원 · 12만 3천원 · 5천원 · 1,200원 · 환급 -5만원").map((a) => a.manwon), [10000, 240, 12000, 12.3, 0.5, 0.12, -5]);
+  eq("글머리의 - 는 빼기가 아니다 · 범위의 - 도", money.amountsIn("- 30만원\n10-20만원").map((a) => a.manwon), [30, 20]);
+  eq("금액이 아닌 것", money.amountsIn("7/12 방문 · 3명 · 병원 · 2026년\n```\n30만원\n```").length, 0);
+  eq("예정 · 견적 줄", money.amountsIn("견적 120만원\n잔금 50만원 예정\n계약금 10만원").map((a) => a.unsure), [true, true, false]);
+  eq("칸의 덧셈", money.evalMoney("30+35.5+30+8.08+9.81+30"), 143.39);
+  eq("그냥 숫자 · 쉼표 · 음수", [money.evalMoney("143.39"), money.evalMoney("1,200"), money.evalMoney("-5"), money.evalMoney(" 30 ")], [143.39, 1200, -5, 30]);
+  eq("단위를 붙여서", money.evalMoney("30만원+80820원+98,100원+5천원"), 48.39);
+  eq("곱하기 · 괄호 · 빼기", [money.evalMoney("(30+5)*2-10"), money.evalMoney("30×3"), money.evalMoney("100/4")], [60, 90, 25]);
+  eq("치는 중인 끝의 +", money.evalMoney("30+35.5+"), 65.5);
+  eq("읽을 수 없는 것", [money.evalMoney("삼십"), money.evalMoney("30+가"), money.evalMoney("(30"), money.evalMoney(""), money.evalMoney("1/0")], [null, null, null, null, null]);
+  eq("셈인가", [money.isSum("30+5"), money.isSum("80820원"), money.isSum("30-5"), money.isSum("-5"), money.isSum("143.39"), money.isSum("1,200")], [true, true, true, false, false, false]);
+  eq("칸에 넣을 글", [money.moneyText(143.392), money.moneyText(30)], ["143.39", "30"]);
+}
+
 console.log(`\n마크다운 편집 규칙 ${pass}건 통과, ${fail}건 실패`);
 process.exit(fail ? 1 : 0);
