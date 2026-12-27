@@ -159,11 +159,14 @@ const all = [];
 //   아이폰 390(휴대폰 배치) · 아이패드 미니 세로 744 · 세로 820 · 옛 가로 1024 · 가로 1180 · 데스크톱 900 · 1100 · 1440 · 1920.
 //   `UI_WIDTHS=390,820` 으로 골라 돌릴 수 있다. 720px 아래는 휴대폰처럼(터치 · 좁은 화면), 1199px 까지는 터치 화면으로 연다.
 const WIDTHS = (process.env.UI_WIDTHS ?? "390,744,820,900,1024,1100,1180,1440,1920").split(",").map(Number);
+// 가정용 TODO 99 — 글자 크기 단계(0 작게 · 1 보통 · 2 크게)를 골라 돈다. `UI_FONT=2` — 글자가 커지면 넘치고 겹치는 곳이 따로 생긴다
+const FONT = process.env.UI_FONT ?? "0";
 for (const width of WIDTHS) {
   const phone = width <= 720;
   const context = await browser.newContext(phone
     ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
     : { viewport: { width, height: 900 }, hasTouch: width < 1200 });
+  if (FONT !== "0") await context.addInitScript((level) => { try { window.localStorage.setItem("md-font-large", level); } catch { /* 없음 */ } }, FONT);
   const page = await context.newPage();
   page.on("dialog", (d) => d.accept().catch(() => {}));
   // 가정용 TODO 95 — 다른 기기가 새 기록을 쓰는 중이면 진행일지 머리에 "쓰는 중" 딱지가 선다(좁은 단에서 [기록 추가] 를 덮었다). 잊히지 않게 화면마다 다시 알린다

@@ -6453,20 +6453,39 @@ async function main() {
   });
 
   console.log("\n[가정용 23] 기업용 화면 개선 벤치마킹 — 글자 크게 · 카드 제목 아이콘 · 색과 글자 · 불러오는 중");
-  await check("머리 띠 [가+] → 글자 한 단계 크게 · 새로 열어도 기억 · 우리집일 가로 넘침 없음 → [가−] 로 되돌림", async () => {
+  await check("머리 띠 [가−][가+] → 글자 세 단계(작게 100% · 보통 110% · 크게 125%) · 새로 열어도 기억 · 가로 넘침 없음 (가정용 99)", async () => {
     await go("#/projects");
-    const toggle = page.locator("[data-testid=font-toggle]");
+    const toggle = page.locator("[data-testid=font-toggle]"), down = page.getByTestId("font-down"), up = page.getByTestId("font-up");
     await toggle.waitFor({ timeout: 8000 });
-    const before = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-sm")));
-    await toggle.click();
-    expect(await page.evaluate(() => document.documentElement.classList.contains("font-large")), "글자 크게 켜짐");
-    await page.reload(); await page.waitForTimeout(800);
-    const after = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-sm")));
-    expect(after > before, `글자 크기 ${before} → ${after}`);
-    equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth > 0), false, "가로 넘침");
-    equal(await toggle.innerText(), "가−", "되돌리기 단추");
-    await toggle.click();
-    expect(!(await page.evaluate(() => document.documentElement.classList.contains("font-large"))), "보통으로");
+    const size = () => page.evaluate(() => ({ sm: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs-sm")), body: parseFloat(getComputedStyle(document.querySelector("main")).fontSize),
+      cls: [...document.documentElement.classList].filter((name) => name.startsWith("font-")).join(" "), wide: document.documentElement.scrollWidth - innerWidth > 0, kept: localStorage.getItem("md-font-large") }));
+    try {
+      const small = await size();
+      equal(`${small.sm} ${small.cls}`, "15 ", "처음은 작게");
+      expect(await down.isDisabled() && await up.isEnabled(), "작게에서는 [가−] 가 흐리다");
+      await up.click();
+      const normal = await size();
+      equal(`${normal.sm} ${normal.cls} ${normal.kept}`, "16.5 font-large 1", "보통 — 예전의 [가+] 와 같은 크기");
+      expect(await down.isEnabled() && await up.isEnabled(), "보통에서는 둘 다 눌린다");
+      await up.click();
+      const large = await size();
+      equal(`${large.sm} ${large.cls} ${large.kept}`, "18.5 font-xlarge 2", "크게");
+      expect(Math.abs(large.sm / small.sm - 1.25) < 0.03 && Math.abs(normal.sm / small.sm - 1.1) < 0.02, `작게의 110% · 125% — ${normal.sm / small.sm} · ${large.sm / small.sm}`);
+      expect(await up.isDisabled(), "크게에서는 [가+] 가 흐리다");
+      equal(await toggle.getAttribute("aria-label"), "글자 크기 — 지금 크게", "지금 단계를 읽어 준다");
+      await page.reload(); await page.waitForTimeout(800);
+      const again = await size();
+      equal(`${again.sm} ${again.cls}`, "18.5 font-xlarge", "새로 열어도 크게");
+      expect(again.body >= 18, `본문 글자도 커진다 — ${again.body}`);
+      for (const hash of ["#/projects", "#/", "#/roadmap", "#/history", "#/settings"]) { await go(hash); await page.waitForTimeout(500); equal((await size()).wide, false, `크게에서 가로 넘침 — ${hash}`); }
+      await go("#/projects");
+      await down.click();
+      equal((await size()).cls, "font-large", "[가−] 로 보통");
+      await down.click();
+      equal(`${(await size()).cls}|${(await size()).kept}`, "|0", "[가−] 로 작게");
+    } finally {
+      await page.evaluate(() => { localStorage.removeItem("md-font-large"); document.documentElement.classList.remove("font-large", "font-xlarge"); });
+    }
   });
 
   await check("일 화면 카드 제목에 아이콘 · 다가오는 일 7일 안은 '임박' 글자", async () => {
@@ -6677,11 +6696,15 @@ async function main() {
     await go("#/projects");
     const select = page.locator(".filters select").first();
     await select.waitFor({ timeout: 8000 });
-    equal(Math.round((await select.boundingBox()).height), 36, "보통");
-    await page.locator("[data-testid=font-toggle]").click();
+    equal(Math.round((await select.boundingBox()).height), 36, "작게");
+    await page.getByTestId("font-up").click();
     await page.waitForTimeout(300);
-    equal(Math.round((await select.boundingBox()).height), 40, "글자 크게");
-    await page.locator("[data-testid=font-toggle]").click();
+    equal(Math.round((await select.boundingBox()).height), 40, "보통");
+    await page.getByTestId("font-up").click();
+    await page.waitForTimeout(300);
+    equal(Math.round((await select.boundingBox()).height), 44, "크게 (가정용 99)");
+    await page.getByTestId("font-down").click();
+    await page.getByTestId("font-down").click();
   });
 
 

@@ -3019,8 +3019,19 @@ h3 > .title-icon { width: 28px; height: 28px; margin-right: var(--sp-4); }
 /* ── 442 글자 크게 — 토큰만 한 단계(배치는 그대로). 머리 띠 [가+] 로 켜고 이 PC 에 기억 ───────────────── */
 /* 가정용 TODO 30 (기업용 456) — [가+] 글자 크게면 컨트롤도 함께 한 단계(36 → 40 · 28 → 32) — 글자가 커져도 칸 안에 넉넉히 */
 html.font-large { --fs-xs: 14.5px; --fs-sm: 16.5px; --fs-md: 18.5px; --fs-lg: 22px; --fs-xl: 26px; --fs-2xl: 30px; --control-h: 40px; --control-h-sm: 32px; }
-.font-toggle { min-width: 38px; padding: 0 var(--sp-4); font-weight: 700; }
-.font-toggle.on { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-500); }
+/* 가정용 TODO 99 — 세 단계: 작게(처음 그대로, 100%) · 보통(위의 font-large, 약 110%) · 크게(아래, 125% — 크롬에서 125% 로 볼 때의 글자 크기) */
+html.font-xlarge { --fs-xs: 16px; --fs-sm: 18.5px; --fs-md: 21px; --fs-lg: 25px; --fs-xl: 30px; --fs-2xl: 35px; --control-h: 44px; --control-h-sm: 36px; }
+/* 머리 띠의 [가−][가+] — 붙여 놓은 한 쌍. 끝 단계에서는 그쪽 단추가 흐려진다 */
+.font-toggle { display: inline-flex; flex: none; }
+.font-toggle > button { min-width: 38px; padding: 0 var(--sp-4); font-weight: 700; }
+.font-toggle > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.font-toggle > button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+.font-toggle > button:not(:disabled):hover { position: relative; }
+/* 휴대폰 [더보기] 안의 한 줄 — 이름 + 세 단계(지금 것이 눌린 모양) */
+.pop-font { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); }
+.pop-font-name { flex: 1; min-width: 0; }
+.pop-font > button { flex: none; }
+.pop-font > button.on { background: var(--primary-50); color: var(--primary-600); border-color: var(--primary-500); }
 
 /* ── 444 흐린 글자 대비 — 4.5:1 에 못 미치던 곳만 한 단계 진하게(전수 계산) ───────────────────────── */
 .grid tfoot td.total-none, .report-audience.missing { color: var(--neutral-600); }
@@ -3115,7 +3126,7 @@ tr.candidate-group-row > td { background: var(--neutral-100); font-size: var(--f
    단추 · 칩 · 링크 단추 · 작은 숫자 딱지는 **어디서나 36**. 작은 단추(small)는 높이가 아니라 글자 · 좌우 여백으로 작게.
    글처럼 보이는 단추(linkish · link-button · 설명 ▾ · 일지 접기)와 표 머리 정렬 · 탭은 제 모양을 지킨다 */
 :is(button.small, .button-like.small, a.button-link, button.chip, .chip:is(button, a), button.search-chip, button.stat-chip, button.dash-chip, .dash-chip:is(button, a),
-    button.people-pill, button.gap-chip, button.summary-chip, .dash-mini, .dash-fold, .report-open, button.copy-table, button.font-toggle, button.mine-toggle) {
+    button.people-pill, button.gap-chip, button.summary-chip, .dash-mini, .dash-fold, .report-open, button.copy-table, .font-toggle > button, button.mine-toggle) {
   box-sizing: border-box; min-height: var(--control-h); height: var(--control-h); padding-top: 0; padding-bottom: 0;
   display: inline-flex; align-items: center; }
 /* 체크 칸 이름표가 한 줄(글 한 줄)이면 어디서나 36 · 가운데 — 여러 줄 설명이 붙은 것은 그대로 늘어난다 */
@@ -3426,6 +3437,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
 @media screen and (max-width: 720px) {
   :root { --control-h: 44px; --control-h-sm: 36px; --tabs-h: 58px; --safe-b: env(safe-area-inset-bottom, 0px); --top-strip: calc(var(--sp-4) + env(safe-area-inset-top, 0px)); }
   html.font-large { --control-h: 48px; --control-h-sm: 40px; }
+  html.font-xlarge { --control-h: 52px; --control-h-sm: 44px; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { overflow-wrap: break-word; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }   /* 칸마다 따로 정한 작은 글자(분류 목록 · 거르기)도 모두 — 16px 아래면 아이폰이 화면을 확대한다 */
@@ -3622,7 +3634,7 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 
 @media print {
   /* 글자 — 화면의 px 눈금을 종이의 pt 눈금으로 (큰 글씨를 켜 두었어도 종이는 같은 크기) */
-  :root, html.font-large { --fs-xs: 8pt; --fs-sm: 9pt; --fs-md: 10pt; --fs-lg: 12pt; --fs-xl: 14pt; --fs-2xl: 20pt; }
+  :root, html.font-large, html.font-xlarge { --fs-xs: 8pt; --fs-sm: 9pt; --fs-md: 10pt; --fs-lg: 12pt; --fs-xl: 14pt; --fs-2xl: 20pt; }
   html, body { background: var(--neutral-0) !important; }
   body { font-size: 9.5pt; line-height: 1.55; color: var(--neutral-900); -webkit-print-color-adjust: exact; print-color-adjust: exact;
     orphans: 3; widows: 3; word-break: keep-all; overflow-wrap: anywhere; }

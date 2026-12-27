@@ -129,6 +129,31 @@ try {
   ok(page.url().includes("#/roadmap"), "더보기 › 로드맵으로 간다", page.url());
   ok(await page.locator(".pop-panel.sheet").count() === 0, "고르면 시트가 닫힌다");
   await go("#/");
+  // 가정용 TODO 99 — 더보기의 글자 크기 세 단계(작게 · 보통 · 크게)
+  await page.locator("[data-testid=tab-more]").click();
+  const font99 = page.getByTestId("font-toggle-item");
+  await font99.waitFor({ timeout: 5000 });
+  const picks99 = await font99.locator("button").evaluateAll((all) => all.map((b) => `${b.innerText.trim()}${b.getAttribute("aria-pressed") === "true" ? "●" : ""}:${Math.round(b.getBoundingClientRect().height)}`));
+  ok(picks99.map((p) => p.split(":")[0]).join(" ") === "작게● 보통 크게" && picks99.every((p) => Number(p.split(":")[1]) >= 36), "글자 크기 세 단추(지금은 작게) · 누를 만한 크기", picks99.join(" "));
+  const row99 = await font99.evaluate((el) => { const r = el.getBoundingClientRect(); const last = [...el.querySelectorAll("button")].pop().getBoundingClientRect(); return last.right <= r.right + 1 && r.right <= innerWidth; });
+  ok(row99, "세 단추가 한 줄에 화면 안에");
+  await page.getByTestId("font-pick-2").click();
+  await page.waitForTimeout(500);
+  const big99 = await page.evaluate(() => ({ cls: document.documentElement.classList.contains("font-xlarge"), sm: getComputedStyle(document.documentElement).getPropertyValue("--fs-sm").trim(), wide: document.documentElement.scrollWidth > innerWidth + 1,
+    tabs: [...document.querySelectorAll(".mobile-tabs :is(a.tab, .tab-more > button, .tab-write > button)")].every((t) => t.scrollWidth <= t.clientWidth + 1), field: parseFloat(getComputedStyle(document.querySelector(".search-box input")).fontSize) }));
+  ok(big99.cls && big99.sm === "18.5px" && !big99.wide && big99.tabs && big99.field >= 18, "크게 — 글자가 커지고 넘치지 않는다(탭 이름 · 입력 칸도)", JSON.stringify(big99));
+  await check("font-large-home");
+  for (const hash of ["#/projects", `#/projects/${ids[0]}`, "#/reports", "#/history", "#/roadmap", "#/settings"]) {
+    await go(hash); await page.waitForTimeout(400);
+    ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `크게에서 가로 넘침 없음 ${hash}`);
+  }
+  await check("font-large-settings");
+  await go("#/");
+  await page.locator("[data-testid=tab-more]").click();
+  await page.getByTestId("font-pick-0").click();
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.documentElement.classList.contains("font-xlarge") && !document.documentElement.classList.contains("font-large")), "작게로 되돌린다");
+  await go("#/");
   await page.locator("[data-testid=tab-write]").click();
   await sheetOk("write-sheet", "[data-testid=tab-write-panel]");
   await page.keyboard.press("Escape");
