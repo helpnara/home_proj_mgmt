@@ -31,6 +31,20 @@ export default function PhotoViewer() {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
+  // ← → 는 창이 열려 있는 동안 어디에 포커스가 있든 듣는다 (가정용 TODO 98) — 창 안에서만 들으면 창이 뜬 직후(포커스가 들어오기 전)의 키를 놓쳤다
+  const open = view !== null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const by = event.key === "ArrowRight" ? 1 : -1;
+      setView((now) => (now && now.list[now.at + by] ? { ...now, at: now.at + by } : now));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!view) return null;
   const { list, at } = view;
   const photo = list[at];
@@ -38,11 +52,7 @@ export default function PhotoViewer() {
   const step = (by: number) => setView((now) => (now && now.list[now.at + by] ? { ...now, at: now.at + by } : now));
 
   return (
-    <Modal label="사진 크게 보기" onClose={close} className="photo-viewer" testId="photo-viewer"
-      onKeyDown={(event) => {
-        if (event.key === "ArrowLeft") step(-1);
-        if (event.key === "ArrowRight") step(1);
-      }}>
+    <Modal label="사진 크게 보기" onClose={close} className="photo-viewer" testId="photo-viewer">
       <div className="photo-viewer-bar">
         {list.length > 1 && <span className="photo-count" data-testid="photo-count">{at + 1} / {list.length}</span>}
         <span className="photo-name">{photo.alt}</span>
