@@ -153,7 +153,7 @@ def download_entry_attachments(entry_id: RowId, conn: sqlite3.Connection = Depen
         raise
     title = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", entry["title"] or "").strip()[:60]
     filename = " ".join(word for word in (entry["date"], title, "첨부") if word) + ".zip"
-    ascii_name = re.sub(r"[^A-Za-z0-9._-]+", "-", filename).strip("-") or "attachments.zip"
+    ascii_name = f"attachments-{entry['date']}.zip"   # `filename*` 를 모르는 도구가 쓸 이름
     return FileResponse(part, media_type="application/zip",
                         headers={"Content-Disposition": f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"},
                         background=BackgroundTask(part.unlink, missing_ok=True))

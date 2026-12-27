@@ -7344,6 +7344,37 @@ async function main() {
     }
   });
 
+  await check("가정용 96 — 일지의 첨부가 여럿이면 [한번에 내려받기] 로 zip 하나", async () => {
+    const made = await api.post("/api/projects", { title: "첨부 묶음 시험", status: "in_progress", start_date: "2026-03-02" });
+    const many = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "영수증 모음", body: "글" });
+    const single = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-2), title: "한 장", body: "글" });
+    const upload = async (entryId, name, text) => { const form = new FormData(); form.append("file", new Blob([text], { type: "text/plain" }), name);
+      const reply = await fetch(`${BASE}/api/entries/${entryId}/attachments`, { method: "POST", body: form }); expect(reply.status === 201, `올리기 ${reply.status}`); };
+    try {
+      for (const [name, text] of [["영수증 1.txt", "하나"], ["영수증 2.txt", "둘"], ["영수증 3.txt", "셋"]]) await upload(many.id, name, text);
+      await upload(single.id, "메모.txt", "한 장");
+      await go("#/"); await go(`#/projects/${made.id}`);
+      const button = page.locator(`#entry-${many.id} [data-testid=entry-files-all]`);
+      await button.waitFor({ timeout: 8000 });
+      equal(await button.innerText(), "한번에 내려받기", "단추 이름");
+      equal(await button.getAttribute("href"), `/api/entries/${many.id}/attachments.zip`, "받는 주소");
+      const spot = await button.evaluate((el) => { const row = el.closest(".entry-files").getBoundingClientRect(), box = el.getBoundingClientRect(); const chip = el.closest(".entry-files").querySelector(".file-chip").getBoundingClientRect();
+        return { right: Math.round(row.right - box.right), tall: Math.round(box.height - chip.height) }; });
+      expect(spot.right <= 1 && Math.abs(spot.tall) <= 4, `첨부 줄 오른쪽 끝 · 칩과 비슷한 키 — ${JSON.stringify(spot)}`);
+      equal(await page.locator(`#entry-${single.id} .file-chip`).count(), 1, "한 개짜리 일지의 첨부");
+      equal(await page.locator(`#entry-${single.id} [data-testid=entry-files-all]`).count(), 0, "첨부가 하나면 단추가 없다");
+      const reply = await fetch(`${BASE}/api/entries/${many.id}/attachments.zip`);
+      const bytes = new Uint8Array(await reply.arrayBuffer());
+      expect(reply.status === 200 && reply.headers.get("content-type") === "application/zip" && bytes[0] === 0x50 && bytes[1] === 0x4b, `zip 이 온다 — ${reply.status} ${reply.headers.get("content-type")}`);
+      expect(decodeURIComponent(reply.headers.get("content-disposition")).includes("영수증 모음 첨부.zip"), `파일 이름 — ${reply.headers.get("content-disposition")}`);
+      const names = new TextDecoder().decode(bytes);
+      expect(["영수증 1.txt", "영수증 2.txt", "영수증 3.txt"].every((name) => names.includes(name)), "세 파일이 다 들어 있다");
+    } finally {
+      await go("#/");
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 94 — 연달아 붙인 사진은 넓은 화면에서 줄 맞춰 나란히(자르지 않고) · 휴대폰은 그대로 · 누르면 크게", async () => {
     const size = page.viewportSize();
     const made = await api.post("/api/projects", { title: "사진 묶음 시험", status: "in_progress", start_date: "2026-03-02" });

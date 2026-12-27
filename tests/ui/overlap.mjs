@@ -185,7 +185,6 @@ for (const width of WIDTHS) {
     }
   }
   for (const [name, hash, label] of actions) {
-    if (name.startsWith("detail")) await writing();
     await page.goto(`${BASE}/${hash}`); await page.reload(); await page.waitForTimeout(1300);
     const btn = (label === "수정" ? page.locator(".detail-left .card-head button", { hasText: /^수정$/ }) : page.getByRole("button", { name: new RegExp(label) })).first();
     if (!(await btn.count())) { if (!phone) all.push({ width, route: name, kind: "단추없음", where: label }); continue; }   // 휴대폰은 들어가는 길이 다른 것이 있다(아래 탭 줄 · ⋯)

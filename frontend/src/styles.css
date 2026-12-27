@@ -523,7 +523,7 @@ button { white-space: nowrap; }
 .file-chip { display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--neutral-0); color: var(--text); text-decoration: none; font-size: var(--fs-xs); }
 .file-chip:hover { border-color: var(--accent); color: var(--accent); }
 /* 가정용 TODO 96 — [한번에 내려받기] 는 첨부 줄 오른쪽 끝(줄이 넘치면 다음 줄의 오른쪽 끝) */
-.entry-files .files-all { margin-left: auto; flex: none; }
+.entry-files a.files-all { display: inline-flex; align-items: center; margin-left: auto; flex: none; min-height: 0; height: auto; padding: var(--sp-2) var(--sp-5); border-radius: var(--radius-pill); font-size: var(--fs-xs); line-height: inherit; }
 
 /* ── 과제 속성(성격) ─────────────────────────────── */
 .type-badge { display: inline-block; padding: var(--sp-1) var(--sp-5); border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 600;
