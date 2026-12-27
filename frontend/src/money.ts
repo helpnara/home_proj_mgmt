@@ -16,14 +16,20 @@ export interface FoundAmount {
   manwon: number;
   /** 그 줄의 글(글머리 · 체크 표시는 뺀다) */
   context: string;
+  /** 그 줄에서 이 금액의 앞 · 뒤 글 — 한 줄에 금액이 여럿일 때 어느 것인지 짚어 보이려고 (가정용 TODO 98) */
+  before: string;
+  after: string;
   /** 처음부터 빼 두는 것 — 뒤에 "?" 가 붙었거나, 예정 · 예상 · 견적이거나, 계획 칸에 적은 금액 */
   unsure: boolean;
 }
 
 const NUM = "(\\d[\\d,]*(?:\\.\\d+)?)";
-// 1 부호 · 2 억 3 (억 뒤) 만 · 4 만 5 (만 뒤) 천 · 6 천 · 7 원
+// 1 부호 · 2 억 3 (억 뒤) 만 · 4 만 5 (만 뒤) 천 · 6 천 · 7 원 · 8 단위 없이 세 자리씩 끊어 적은 수
+// 8 (가정용 TODO 98) — "예상가격 : 255.270 (정가 319,000원…)" 의 앞 금액처럼 "원" 을 안 붙이고 쉼표 · 점으로 끊어 적은 수도 원으로 읽는다.
+//   사람 수 · 걸음 수 같은 것(1,200명 · 12,000보 · 3,000km)과 영문 뒤에 붙은 수(v1.234)는 뺀다
 const AMOUNT = new RegExp(
-  `(?:(?<![\\d\\w가-힣)])([-−]))?(?<![\\d.,])(?:${NUM}\\s*억\\s*(?:${NUM}\\s*만\\s*)?원?|${NUM}\\s*만\\s*(?:${NUM}\\s*천\\s*)?원|${NUM}\\s*천\\s*원|${NUM}\\s*원)`,
+  `(?:(?<![\\d\\w가-힣)])([-−]))?(?<![\\d.,])(?:${NUM}\\s*억\\s*(?:${NUM}\\s*만\\s*)?원?|${NUM}\\s*만\\s*(?:${NUM}\\s*천\\s*)?원|${NUM}\\s*천\\s*원|${NUM}\\s*원`
+  + `|((?<![A-Za-z#@/])\\d{1,3}(?:[,.]\\d{3})+)(?![\\d,.]|\\s*(?:%|명|개|건|장|권|회|번|보|점|살|세|km|kg|cm|mm|ml|[mgL](?![A-Za-z]))))`,
   "g",
 );
 const PLAN_HEAD = /^\s{0,3}#{2,3}\s*(다음\s*)?(계획|할\s*일)\s*$|^\s{0,3}#{2,3}\s*다음\s*$/;
@@ -31,6 +37,9 @@ const ANY_HEAD = /^\s{0,3}#{1,6}\s/;
 const NOT_YET = /예정|예상|견적/;
 
 const number = (text: string | undefined): number => (text ? Number(text.replace(/,/g, "")) : 0);
+/** 원으로 적은 수 — "255.270" 처럼 점으로 세 자리씩 끊은 것은 끊는 점이다(원에는 소수가 없다) */
+const won = (text: string | undefined): number => (text ? Number(/^\d{1,3}(?:\.\d{3})+$/.test(text) ? text.replace(/\./g, "") : text.replace(/,/g, "")) : 0);
+const plain = (text: string): string => text.replace(/\*\*|__|`/g, "");
 export const roundMoney = (value: number): number => Math.round(value * 100) / 100;
 
 /** 본문에서 금액을 모두 — 나온 차례대로 */
@@ -43,13 +52,14 @@ export function amountsIn(body: string): FoundAmount[] {
     if (text.trimStart().startsWith("```")) { fenced = !fenced; return; }
     if (fenced) return;
     if (ANY_HEAD.test(text)) { plan = PLAN_HEAD.test(text); return; }
-    const context = text.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, "").replace(/\*\*|__|`/g, "").trim();
+    const lead = /^\s*(?:(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?/.exec(text)![0].length;
+    const context = plain(text.slice(lead)).trim();
     for (const found of text.matchAll(AMOUNT)) {
-      const [whole, sign, eok, eokMan, man, manCheon, cheon, won] = found;
+      const [whole, sign, eok, eokMan, man, manCheon, cheon, wonText, bare] = found;
       const value = eok !== undefined ? number(eok) * 10000 + number(eokMan)
         : man !== undefined ? number(man) + number(manCheon) / 10
           : cheon !== undefined ? number(cheon) / 10
-            : number(won) / 10000;
+            : won(wonText ?? bare) / 10000;
       if (!Number.isFinite(value) || value === 0) continue;
       const raw = whole.trim();
       const nth = (seen.get(raw) ?? 0) + 1;
@@ -57,6 +67,8 @@ export function amountsIn(body: string): FoundAmount[] {
       const after = text.slice((found.index ?? 0) + whole.length, (found.index ?? 0) + whole.length + 4);
       out.push({
         key: `${raw}#${nth}`, line, raw, manwon: roundMoney(sign ? -value : value), context,
+        before: plain(text.slice(Math.min(lead, found.index ?? 0), found.index ?? 0)).trimStart(),
+        after: plain(text.slice((found.index ?? 0) + whole.length)).trimEnd(),
         unsure: plan || /^\s*\(?\s*\?/.test(after) || NOT_YET.test(text),
       });
     }

@@ -145,6 +145,12 @@ eq(">> 빈칸 뒤면 아님", md.linkQuery(">>가 나", 5), null);
   eq("글머리의 - 는 빼기가 아니다 · 범위의 - 도", money.amountsIn("- 30만원\n10-20만원").map((a) => a.manwon), [30, 20]);
   eq("금액이 아닌 것", money.amountsIn("7/12 방문 · 3명 · 병원 · 2026년\n```\n30만원\n```").length, 0);
   eq("예정 · 견적 줄", money.amountsIn("견적 120만원\n잔금 50만원 예정\n계약금 10만원").map((a) => a.unsure), [true, true, false]);
+  // 가정용 TODO 98 — 한 줄의 금액을 저마다 · 단위 없이 끊어 적은 수
+  { const line = money.amountsIn("- ※ 예상가격 : 255.270 (정가 319,000원에서 20% 할인 수준)");
+    eq("단위 없이 점으로 끊은 금액도 따로", line.map((a) => [a.raw, a.manwon, a.unsure]), [["255.270", 25.53, true], ["319,000원", 31.9, true]]);
+    eq("줄에서 제 금액의 앞 · 뒤", [line[0].before, line[0].after, line[1].before, line[1].after], ["※ 예상가격 : ", " (정가 319,000원에서 20% 할인 수준)", "※ 예상가격 : 255.270 (정가 ", "에서 20% 할인 수준)"]); }
+  eq("쉼표로 끊은 수 · 점으로 끊고 원", money.amountsIn("결제 1,234,567 완료 · 255.270원 · 35.5만원").map((a) => a.manwon), [123.46, 25.53, 35.5]);
+  eq("금액이 아닌 끊은 수", money.amountsIn("참가 1,200명 · 12,000보 · 3,000km · 5,000개 · v1.234 · 2026.12.27 · 득표 12,345 건 · 30.5").length, 0);
   eq("칸의 덧셈", money.evalMoney("30+35.5+30+8.08+9.81+30"), 143.39);
   eq("그냥 숫자 · 쉼표 · 음수", [money.evalMoney("143.39"), money.evalMoney("1,200"), money.evalMoney("-5"), money.evalMoney(" 30 ")], [143.39, 1200, -5, 30]);
   eq("단위를 붙여서", money.evalMoney("30만원+80820원+98,100원+5천원"), 48.39);

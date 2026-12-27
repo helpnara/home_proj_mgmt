@@ -2915,9 +2915,13 @@ button.like-count:hover, button.like-count.on { color: var(--accent-strong); tex
 .spent-sum-list { list-style: none; margin: 0 0 var(--sp-5); padding: 0; display: grid; gap: var(--sp-1); }
 .spent-sum-list label { display: grid; grid-template-columns: auto 7.5em minmax(0, 1fr); align-items: baseline; column-gap: var(--sp-4); padding: var(--sp-2) 0; font-size: var(--fs-sm); cursor: pointer; }
 .spent-sum-list input { align-self: center; }
+.spent-sum-cell { display: grid; justify-items: end; min-width: 0; }
 .spent-sum-amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.spent-sum-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-strong); }
+.spent-sum-manwon { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spent-sum-line { min-width: 0; overflow-wrap: anywhere; color: var(--muted-strong); }
+.spent-sum-line mark { background: var(--warning-100); color: inherit; }
 .spent-sum-list li:has(input:not(:checked)) :is(.spent-sum-amount, .spent-sum-line) { color: var(--muted); font-weight: 400; }
+.spent-sum-list li:has(input:not(:checked)) mark { background: var(--neutral-150); }
 .spent-sum-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-4); }
 .spent-sum-total { margin-right: auto; font-variant-numeric: tabular-nums; }
 .entry-spent .form-warn { white-space: normal; max-width: 12em; }
@@ -3510,7 +3514,6 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .spent-line > input { flex: 1 1 100%; }
   .spent-line > button { flex: 1 1 auto; }
   .spent-sum-list label { grid-template-columns: auto 6.5em minmax(0, 1fr); padding: var(--sp-4) 0; }
-  .spent-sum-line { white-space: normal; }
   .entry-spent .form-warn { max-width: none; }
   .form-row.class-row > label:not(.entry-day-field):not(.entry-spent):not(.half) { flex: 1 1 40%; }
   .predecessor-chips input { min-width: 0; flex: 1 1 100%; }

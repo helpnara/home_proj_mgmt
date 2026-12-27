@@ -7358,6 +7358,9 @@ async function main() {
       const rows = () => panel.locator(".spent-sum-list li").evaluateAll((all) => all.map((li) => `${li.querySelector("input").checked ? "☑" : "☐"}${li.querySelector(".spent-sum-amount").innerText}`));
       equal((await rows()).join(" "), "☐30만원 ☑30만원 ☑35.5만원 ☑80,820원 ☑98,100원 ☐38만원", "금액을 모두 찾고 ? · 계획 칸의 금액은 꺼 둔다");
       equal((await editor.getByTestId("spent-sum-total").innerText()).replace(/\s+/g, " "), "합계 83.39만원 (4건)", "체크한 것의 합");
+      // 가정용 TODO 98 — 한 줄에 금액이 둘이면 줄마다 제 금액을 짚고, 만원이 아닌 것은 어떻게 읽었는지 보인다
+      equal((await panel.locator(".spent-sum-list li mark").allInnerTexts()).join(" "), "30만원 30만원 35.5만원 80,820원 98,100원 38만원", "줄마다 제 금액을 짚는다");
+      equal((await panel.locator(".spent-sum-list .spent-sum-manwon").allInnerTexts()).join(" "), "8.08만원 9.81만원", "원으로 적은 것은 만원으로도");
       await panel.locator(".spent-sum-list input").nth(0).check();
       equal((await editor.getByTestId("spent-sum-total").innerText()).replace(/\s+/g, " "), "합계 113.39만원 (5건)", "체크를 바꾸면 합이 따라 바뀐다");
       // 본문을 고치면 목록도 따라온다(고른 것은 그대로)

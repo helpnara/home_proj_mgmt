@@ -597,8 +597,13 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
                     <label>
                       <input type="checkbox" checked={counted(item)}
                         onChange={(event) => { const on = event.target.checked; setSumPicked((now) => ({ ...now, [item.key]: on })); }} />
-                      <b className="spent-sum-amount">{item.raw}</b>
-                      <span className="spent-sum-line">{item.context}</span>
+                      <span className="spent-sum-cell">
+                        <b className="spent-sum-amount">{item.raw}</b>
+                        {/* 만원으로 적지 않은 것은 어떻게 읽었는지 함께(80,820원 → 8.08만원 · 255.270 → 25.53만원) */}
+                        {!/만\s*원$/.test(item.raw) && <small className="spent-sum-manwon">{formatMoney(item.manwon)}만원</small>}
+                      </span>
+                      {/* 가정용 TODO 98 — 한 줄에 금액이 여럿이면 줄마다 제 금액을 짚어 보인다 */}
+                      <span className="spent-sum-line">{item.before}<mark>{item.raw}</mark>{item.after}</span>
                     </label>
                   </li>
                 ))}
