@@ -101,6 +101,22 @@ const AUDIT = () => {
     if (modalOpen && (!modalOpen.contains(A.el) || !modalOpen.contains(B.el))) continue;
     if (hit(A.r, B.r, 2)) out.push({ kind: "부품겹침", where: path(A.el) + "  ×  " + path(B.el), text: `${(A.el.innerText || A.el.value || "").trim().slice(0, 20)} / ${(B.el.innerText || B.el.value || "").trim().slice(0, 20)}` });
   }
+  // 글자가 단추 · 입력 칸에 바짝 붙음 (가정용 TODO 95) — 겹치지는 않아도 사이가 6px 이 안 되면 한 덩어리로 읽힌다("돌아보기 비어 있음[적기]")
+  // 테두리나 바탕이 있는 것만 본다(글자처럼 보이는 단추 · 링크는 글 속에 섞여도 된다). 같은 줄(세로로 반 넘게 겹침)에서 좌우 사이를 잰다
+  const NEAR = 6;
+  const boxed = (el) => { if (!el.matches("button, a.button-like, select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]), textarea")) return false;
+    const s = getComputedStyle(el); return (parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== "none" && s.borderLeftColor !== "rgba(0, 0, 0, 0)") || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(s.backgroundColor); };
+  const controls = [...document.querySelectorAll("main button, main a.button-like, main select, main input, main textarea, .modal button, .modal a.button-like, .modal select, .modal input, .modal textarea")].filter((el) => vis(el) && boxed(el))
+    .map((el) => ({ el, r: clip(el.getBoundingClientRect(), clipOf(el.parentElement)) })).filter((b) => live(b.r));
+  for (const C of controls) for (const T of texts) {
+    if (C.el.contains(T.el) || layerOf(C.el) !== layerOf(T.el)) continue;
+    if (modalOpen && !modalOpen.contains(C.el)) continue;
+    const share = Math.min(C.r.bottom, T.r.bottom) - Math.max(C.r.top, T.r.top);
+    if (share <= (T.r.bottom - T.r.top) / 2) continue;
+    const gap = Math.max(T.r.left - C.r.right, C.r.left - T.r.right);
+    if (gap >= NEAR || gap < -(T.r.right - T.r.left) / 2) continue;   // 글자가 반 넘게 들어가 있으면 그 칸에 얹은 글(칸 안 안내 · 단위)
+    out.push({ kind: "붙음", where: path(T.el) + "  ↔  " + path(C.el), text: `${T.n.textContent.trim().slice(0, 24)} / ${(C.el.innerText || C.el.value || C.el.getAttribute("aria-label") || C.el.placeholder || "").trim().slice(0, 16)}`, d: Math.round(gap * 10) / 10 });
+  }
   // 잘린 글자 · 상자 밖으로 나간 글자
   for (const el of document.querySelectorAll("main button, main .tag, main .status, main .dash-chip, main .people-pill, main th, main h1, main h2, main h3, main label, main .home-stat-label, main .home-stat strong, main .view-tab, main a.button-like")) {
     if (!vis(el)) continue; const s = getComputedStyle(el);
