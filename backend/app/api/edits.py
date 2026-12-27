@@ -4,6 +4,7 @@ from __future__ import annotations
 import sqlite3
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
 
 from ..deps import get_db
 from ..services import edits as svc
@@ -37,7 +38,28 @@ def recent(request: Request, conn: sqlite3.Connection = Depends(get_db), days: i
                           "key": "|".join(str(like.get(k) or "") for k in ("name", "project_id", "entry_id", "action", "at")),
                           "entries": [like["entry"]]})
         items.sort(key=lambda item: item.get("at", ""), reverse=True)
+    # 가정용 TODO 102 — 이 사람이 확인한 소식인지 함께 알려 준다(계정에 적어 둔 것 — 기기끼리 같다)
+    from ..services import news_seen
+
+    done = news_seen.seen(me)
+    for item in items:
+        item["seen"] = bool(item.get("key")) and item["key"] in done
     return {"days": days, "items": items}
+
+
+class SeenIn(BaseModel):
+    keys: list[str] = Field(default_factory=list, max_length=2000)
+
+
+@router.post("/seen")
+def mark_seen(payload: SeenIn, request: Request) -> dict:
+    """가정용 TODO 102 — 소식을 확인했다고 적는다(계정마다). 글 · 일은 바꾸지 않는다."""
+    from .. import who
+    from ..services import news_seen
+
+    user = who.of(request)
+    me = user.name if user.role in who.NAMED and user.name else ""
+    return {"count": news_seen.mark(me, payload.keys)}
 
 
 @router.get("/diff")

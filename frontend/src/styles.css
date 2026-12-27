@@ -1166,6 +1166,13 @@ a.bar-col:hover .bar { border-color: var(--accent); background: var(--primary-10
 a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 
 .home-member-table td, .home-member-table th { white-space: nowrap; }
+/* 가정용 TODO 105 — 표를 옆으로 밀어도 첫 칸(사람 · 속성 · 달 이름)은 남는다. 전에는 이름이 화면 밖으로 나가 숫자가 누구 것인지 알 수 없었다.
+   표가 다 들어오는 넓은 화면에서는 달라지는 것이 없다. 긴 이름은 두 줄로 접어 첫 칸이 화면을 다 먹지 않게 */
+.table-scroll > :is(.home-member-table, .spent-month-table) :is(th, td):first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border);
+  white-space: normal; overflow-wrap: anywhere; min-width: 4.5em; max-width: 9em; }
+.table-scroll > .home-member-table thead th:first-child { background: var(--neutral-50); }
+.table-scroll > table.grid.home-member-table { overflow: visible; }   /* 표의 넘침 숨김이 붙박기를 막는다 — 둥근 모서리는 테두리가 그대로 그린다 */
 .home-member-table td:first-child a { color: var(--accent-strong); text-decoration: none; font-weight: 600; }
 .home-member-table td:first-child a:hover { text-decoration: underline; }
 
@@ -1291,6 +1298,8 @@ a.bar-col.on .bar-label { color: var(--accent-strong); font-weight: 600; }
 }
 /* 두 칸으로 나뉘면 칸이 좁아지므로 수 카드도 함께 줄인다 */
 .home-top .home-stat { min-width: 96px; padding: var(--sp-5) var(--sp-6); }
+/* 가정용 TODO 103 — 숫자 칸이 남는 폭을 고르게 나눠 카드를 채운다(휴대폰에서 셋 + 둘로 서며 둘째 줄 오른쪽이 비었다 — 이제 둘째 줄의 둘이 넓어진다) */
+.home-team .home-stats > .home-stat:not(.effect) { flex: 1 1 96px; }
 .home-top .home-stat.effect { min-width: 100%; }
 .home-top .home-stat.effect strong { font-size: var(--fs-md); }
 @media (min-width: 1500px) {
@@ -2339,7 +2348,8 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-500); width: auto; }
 
 /* ── 카드 · 표 — 흰 상자 + 1px 테두리 · 안쪽 24 (예시 영상) ───────────────────────── */
-.card { border-color: var(--card-border); box-shadow: none; padding: var(--sp-12); }
+/* 가정용 TODO 103 — 안쪽 여백을 변수로: 카드 바닥의 설명 띠가 이 값만큼만 밖으로 나간다(24px 로 박아 두어, 여백이 14px 인 휴대폰에서는 띠가 카드보다 좌우로 10px 씩 넓었다) */
+.card { --card-pad-x: var(--sp-12); --card-pad-y: var(--sp-12); border-color: var(--card-border); box-shadow: none; padding: var(--card-pad-y) var(--card-pad-x); }
 .grid { border-color: var(--border); box-shadow: none; }
 .grid th { font-weight: 500; background: var(--neutral-50); }
 /* 강조 카드 — 파란 2px 테두리 (예시의 "추천" 카드) */
@@ -3016,7 +3026,7 @@ h3 > .title-icon { width: 28px; height: 28px; margin-right: var(--sp-4); }
  * 제목 바로 밑 설명은 머리의 일부(255) — 선을 긋지 않는다. 내용 뒤에 오는 마지막 설명 · 범례는 카드 바닥의 옅은 띠,
  * 카드 끝의 저장 · 실행 단추 줄은 위에 가는 선. 진행일지 카드(사람이 쓴 글)는 그대로. */
 .card:not(.entry) > :is(p.hint, p.explain, .ts-map-legend, .card-foot):last-child:not(:is(h2, h3, .card-head, .card-title-row, .icon-title) + *):not(:first-child) {
-  margin-left: -24px; margin-right: -24px; margin-bottom: -24px; padding: var(--sp-5) var(--sp-12); background: var(--neutral-50); border-top: 1px solid var(--border);
+  margin-left: calc(-1 * var(--card-pad-x, 24px)); margin-right: calc(-1 * var(--card-pad-x, 24px)); margin-bottom: calc(-1 * var(--card-pad-y, 24px)); padding: var(--sp-5) var(--card-pad-x, 24px); background: var(--neutral-50); border-top: 1px solid var(--border);
   border-radius: 0 0 var(--radius) var(--radius); }
 /* 448 — 위 간격은 이름표 세기 0(:where) 로 — 높이를 맞춘 짝 카드의 "설명은 바닥으로"(margin-top: auto) 규칙이 이긴다.
  * 예전에는 이 규칙이 그것을 덮어, 키가 늘어난 카드(연도별 추이 · 설정 짝 카드)에서 띠가 카드 가운데에 떴다 */
@@ -3203,6 +3213,13 @@ label.inline-label > select { width: auto; }
 .news-group { padding: var(--sp-3) var(--sp-3); border-top: 1px solid var(--border); }
 .news-group:first-child { border-top: 0; }
 .news-head { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--sp-4); }
+/* 가정용 TODO 102 — 새 소식의 묶음에는 끝에 [확인]. 확인한 소식은 아래 [확인한 소식 N곳 ▾] 에 접힌다 */
+.news-head:has(> .news-ok) { grid-template-columns: 14px minmax(0, 1fr) auto auto; }
+.news-ok { font-size: var(--fs-xs); white-space: nowrap; }
+.news-done-toggle { display: block; margin: var(--sp-4) 0 0; }
+.news-list.news-done { margin-top: var(--sp-2); }
+.news-likes { font-size: inherit; color: inherit; padding: 0; }
+.news-likes-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
 .news-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; }
 .news-title.gone { font-weight: 400; color: var(--muted-strong); }
 .news-meta { font-size: var(--fs-xs); color: var(--muted-strong); white-space: nowrap; }
@@ -3525,7 +3542,7 @@ body.family-other .project-detail :is(button:not([class]), button.commit, button
   .export-panel.sheet a { min-height: 50px; justify-content: center; }
 
   /* ⑥ 화면마다 — 한 줄에 나란하던 것은 줄을 바꾸고, 칸은 화면 폭을 다 쓴다 */
-  .card { padding: var(--sp-8) var(--sp-7); }
+  .card { --card-pad-x: var(--sp-7); --card-pad-y: var(--sp-8); padding: var(--card-pad-y) var(--card-pad-x); }
   :is(.card-head, .page-head, .home-head, .toolbar, .filters, .form-actions, .editor-footer, .attach-actions) { flex-wrap: wrap; row-gap: var(--sp-4); }
   .card-head > :is(h1, h2, h3), .page-head > div:first-child { flex: 1 1 auto; min-width: 9em; }
   .form-row { flex-wrap: wrap; }
@@ -3830,6 +3847,8 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .my-turn-empty { margin: var(--sp-2) 0 var(--sp-4); }
 .my-done-line { margin: var(--sp-2) 0; }
 .my-work-links { align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); }
+/* 가정용 TODO 101 — [내 진행 중인 일 N건 ▾] 의 위아래 바깥 여백이 달라(위 6 · 아래 2) 옆의 [내 우리집일 →] 보다 글자가 2px 아래에 있었다 */
+.my-work-links > .home-more { margin-top: 0; margin-bottom: 0; }
 
 @media (max-width: 720px) {
   /* 숫자 줄 — 가정용 TODO 62: 옆으로 밀면 끝 칸이 안 보여 한눈에 보는 맛이 없다. 작은 칸 두 줄(3 + 2)로

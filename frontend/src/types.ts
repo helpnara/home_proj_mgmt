@@ -365,6 +365,8 @@ export interface EditItem {
   memo?: string | null;
   /** 가정용 TODO 76 — 가리키던 일지가 지금은 없다(지웠다). 일지로 잇지 않고 일만 연다 */
   gone?: boolean;
+  /** 가정용 TODO 102 — 이 계정이 확인한 소식(서버에 적혀 있다) */
+  seen?: boolean;
 }
 
 /** 구성원이 고친 곳 (TODO 305) — 고치기 전 보관본 ↔ 지금 */

@@ -283,7 +283,7 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
 # 가정용 TODO 58 — 2단계 인증(`auth/login/…` · `auth/second/…`)도 본인의 로그인 설정이다. 누가 무엇을 할 수 있는지는 끝점이 본다
 # 가정용 TODO 70 — 👍(봤어요). 보기만 계정에 열어 주는 단 하나의 쓰기다(글 · 일은 그대로 못 고친다)
 LIKE_PATH = re.compile(r"^/api/entries/\d+/like$")
-_FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave))$")
+_FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave)|edits/seen)$")   # edits/seen — 가정용 TODO 102: 자기 소식을 확인했다고 적는 것
 
 
 def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:

@@ -173,6 +173,26 @@ const SLICE_LIMIT = 8;
  * 두 표가 **같은 부품**을 쓴다. 따로 짜면 언젠가 한쪽만 고치게 되고,
  * 같은 화면의 두 표가 다르게 세기 시작한다 (구성원별·속성별에서 배운 것, TODO 75).
  */
+/** 가정용 TODO 104 — 그래프의 막대 위 숫자: 만원을 반올림한 정수. 1만원이 안 되는 것은 0 으로 보이지 않게 */
+function wholeMoney(value: number): string {
+  const rounded = Math.round(value);
+  if (rounded === 0) return value > 0 ? "1 미만" : value < 0 ? "-1 미만" : "0";
+  return rounded.toLocaleString("ko-KR");
+}
+
+/** 가정용 TODO 102 — 👍 여럿을 한 줄로: "👍 6개 ▾" — 누르면 어느 글인지 펼친다 */
+function NewsLikes({ count, children }: { count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="linkish news-likes" data-testid="news-likes" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+        👍 {count}개 {open ? "▴" : "▾"}
+      </button>
+      {open && <ul className="news-likes-list" data-testid="news-likes-list">{children}</ul>}
+    </>
+  );
+}
+
 function SliceTable({
   meta,
   title,
@@ -391,12 +411,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const [editsArrived, setEditsArrived] = useState(false);
   // 305 — 본 것 표시(이 브라우저에 기억). 가정용 TODO 32 — 미리보기 · 종류 칩 · 접기는 걷음(일을 열면 바뀐 곳이 표시된다)
   const [editSeen, setEditSeen] = useState<Set<string>>(() => loadSeen());
-  const markSeen = (keys: string[]) => setEditSeen((now) => {
-    const next = new Set(now);
-    keys.forEach((key) => next.add(key));
-    saveSeen(next);
-    return next;
-  });
+  const markSeen = (keys: string[]) => {
+    if (keys.length) void api.markEditsSeen(keys).catch(() => undefined);   // 가정용 TODO 102 — 계정에 적는다(휴대폰에서 확인하면 PC 도 확인)
+    setEditSeen((now) => {
+      const next = new Set(now);
+      keys.forEach((key) => next.add(key));
+      saveSeen(next);   // 서버에 닿지 않을 때를 위해 이 기기에도 — 다음에 열 때 계정으로 옮겨진다
+      return next;
+    });
+  };
   // 회고를 적을 일 — 내 것, 끝난 지 1년 안 (TODO 237 A3). 구성원 PC 에서도 본다(그 사람 것)
   const [retroDue, setRetroDue] = useState<RetroDue["items"]>([]);
   // 가정용 TODO 43 — 내 차례(이름으로 로그인한 가족). 가족 카드에서 같은 줄을 빼려고 홈이 읽어 카드에 넘긴다
@@ -423,7 +446,15 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
     // 자동 백업 띠는 관리자(서버 PC)만 (TODO 289) — 서버를 돌보는 일은 서버 PC 몫(247), 대표는 띠를 봐도 고칠 것이 없다
     if (canServerCare()) api.backupStatus().then(setBackup).catch(() => setBackup(null));   // 가정용 TODO 41 — 인터넷 서버에서는 대표에게
     // 가정용 TODO 37 — 자기 답을 고치거나 지운 것은 뒷정리라 소식에서 뺀다("그 밖 — 답 지우기" 로 보였다)
-    api.recentEdits().then((data) => setTeamEdits(data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기"))).catch(() => setTeamEdits([])).finally(() => setEditsArrived(true));
+    api.recentEdits().then((data) => {
+      const items = data.items.filter((item) => item.action !== "답 고치기" && item.action !== "답 지우기");
+      setTeamEdits(items);
+      // 가정용 TODO 102 — 확인은 계정에 적혀 있다(기기끼리 같다). 이 기기에만 적혀 있던 읽음은 처음 한 번 계정으로 옮긴다
+      const kept = loadSeen();
+      const carry = items.filter((item) => item.key && !item.seen && kept.has(item.key)).map((item) => item.key!);
+      if (carry.length) void api.markEditsSeen(carry).catch(() => undefined);
+      setEditSeen(new Set([...items.filter((item) => item.seen && item.key).map((item) => item.key!), ...carry]));
+    }).catch(() => setTeamEdits([])).finally(() => setEditsArrived(true));
   }, []);
   // 띠가 떠 있으면 1분 뒤 한 번 더 — 서버를 켜자마자 연 홈은 첫 자동 백업(켠 뒤 20초)이 끝나기 전 상태를 보고 있을 수 있다 (TODO 289)
   const backupWarn = backupWarning(backup);
@@ -606,13 +637,19 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {teamEdits.length > 0 && (() => {
         const isSeen = (item: EditItem) => Boolean(item.key && editSeen.has(item.key));
         type Group = { id: string; title: string; items: EditItem[] };
-        const groups: Group[] = [];
-        for (const item of teamEdits) {   // 새 것부터 왔으므로 먼저 만난 일이 위
-          const id = item.project_id ?? "etc";
-          let group = groups.find((g) => g.id === id);
-          if (!group) { group = { id, title: item.project_id ? item.project_title ?? item.project_id : "그 밖", items: [] }; groups.push(group); }
-          group.items.push(item);
-        }
+        const groupsOf = (list: EditItem[]) => {
+          const groups: Group[] = [];
+          for (const item of list) {   // 새 것부터 왔으므로 먼저 만난 일이 위
+            const id = item.project_id ?? "etc";
+            let group = groups.find((g) => g.id === id);
+            if (!group) { group = { id, title: item.project_id ? item.project_title ?? item.project_id : "그 밖", items: [] }; groups.push(group); }
+            group.items.push(item);
+          }
+          return groups;
+        };
+        // 가정용 TODO 102 — **줄 단위로** 가른다: 확인한 일에 새 소식이 생기면 새 줄만 위에, 확인한 줄은 아래 접힌 쪽에
+        const fresh = groupsOf(teamEdits.filter((item) => !isSeen(item)));
+        const done = groupsOf(teamEdits.filter(isSeen));
         const today = todayIso();
         const whenLabel = (at: string) => {
           const day = at.slice(0, 10);
@@ -624,7 +661,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         // 한 일에 올라온 것 — 같은 일지를 쓰고 고친 것은 "새 일지" 한 줄로, 여러 번 고친 것도 한 줄로
         // 가정용 TODO 34 — **일 → 사람 → 내용**: 한 일 안에서 사람마다 따로 모은다(누가 무엇을 했는지가 먼저 읽히게)
         // 가정용 TODO 37 — 내용을 채우고 촘촘하게: 새 일지는 제목 · 쓴 돈 · **본문 첫 줄**, 짧은 소식(새 일 · 개요 · 파일 …)은 `·` 로 한 줄에 잇는다
-        type Part = { key: string; text: ReactNode; item: EditItem; tip?: string };
+        type Part = { key: string; text: ReactNode; item: EditItem; tip?: string; /** 가정용 TODO 102 — 👍 여럿을 한 줄로 묶은 것 */ likes?: Part[] };
         const SHORT: Record<string, string> = {
           "개요 수정": "개요 고침", "역할 · 회고 수정": "돌아보기 적음", "진행일지 삭제": "일지 지움", "첨부 삭제": "파일 지움",
           "진행일지 옮기기": "일지를 다른 일로 옮김", "진행일지 이어 쓰기": "다음 단계로 이어 씀", "완료 · 보류 요청": "완료 · 보류를 부탁함",
@@ -675,14 +712,18 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           }
           const LIKED = "\u2060에\u00a0👍";   // 가정용 TODO 83 — 앞 낱말에 붙인다: 👍 만 다음 줄로 떨어지지 않게
           // 가정용 TODO 70 — 내가 쓴 일지 · 메모에 남이 누른 👍 (서버가 글쓴이의 소식에만 보낸다)
+          const likes: Part[] = [];
           for (const item of items) {
             if (item.action !== "좋아요" && item.action !== "메모에 좋아요") continue;
             const entry = (item.entries ?? [])[0];
             const title = entry ? <b>「{entry.title || "제목 없음"}」</b> : "일지";
-            out.push({ key: `l${item.key}`, item, text: item.action === "좋아요"
+            likes.push({ key: `l${item.key}`, item, text: item.action === "좋아요"
               ? <>{title}{LIKED}</>
               : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}{LIKED}</> });
           }
+          // 가정용 TODO 102 — 👍 는 가벼운 소식이다: 둘이 넘으면 한 줄("👍 6개 ▾")로 묶고, 누르면 어느 글인지 펼친다(그림에서는 👍 만으로 열 줄이 넘었다)
+          if (likes.length > 1) out.push({ key: "likes", item: likes[0].item, text: null, likes });
+          else out.push(...likes);
           // 가정용 TODO 76 — 옮긴 일지는 **옮겨 간 일** 밑에 선다(소식이 지금 자리를 따라간다): "「제목」 일지를 이 일로 옮김"
           for (const item of items) {
             if (item.action !== "진행일지 옮기기") continue;
@@ -699,55 +740,67 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           }
           return out;
         };
-        const unread = groups.filter((group) => group.items.some((item) => !isSeen(item))).length;
-        const visible = lines("edits", groups);
+        const allKeys = teamEdits.map((item) => item.key ?? "").filter(Boolean);
+        const doneOpen = Boolean(openLists["edits-done"]) || printing;
+        const renderGroup = (group: Group, isNew: boolean) => {
+          const first = group.items[0];
+          const keys = group.items.map((item) => item.key ?? "").filter(Boolean);
+          const people = [...new Set(group.items.map((item) => item.name))];
+          // 지웠거나 번호가 바뀐 일 — 이름을 찾지 못한다. 번호 대신 "(지운 일)" 로, 누를 수 없게(눌러도 열 일이 없다)
+          const gone = Boolean(first.project_id) && first.project_title == null;
+          const read = () => { if (isNew && keys.length) markSeen(keys); };
+          const linked = (news: Part) => (news.item.project_id && !gone
+            ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
+            : news.text);
+          return (
+            <li key={group.id} className={isNew ? "news-group unread" : "news-group edit-seen"} data-testid={isNew ? "edit-line" : "edit-line-done"}>
+              <div className="news-head">
+                <span className="news-dot-cell">{isNew && <span className="edit-dot" role="img" aria-label="새 소식" />}</span>
+                {first.project_id && !gone
+                  ? <a className="news-title" href={projectLink(first.project_id, changeLinkParams(first))} onClick={read}>{group.title}</a>
+                  : <span className={gone ? "news-title gone" : "news-title"} title={gone ? `지웠거나 번호가 바뀐 일입니다 (${first.project_id})` : undefined}>{gone ? "(지운 일)" : group.title}</span>}
+                <span className="news-meta">{whenLabel(first.at)}</span>
+                {/* 가정용 TODO 102 — 일을 열지 않고도 확인으로 넘긴다 */}
+                {isNew && <button type="button" className="link-button news-ok" data-testid="news-ok" title="이 일의 소식을 확인한 것으로 — 아래 [확인한 소식] 으로 내려갑니다" onClick={read}>확인</button>}
+              </div>
+              {people.map((name) => (
+                <div key={name} className="news-person" data-testid="news-person">
+                  <span className="news-who">{name}</span>
+                  <ul className="news-lines">
+                    {/* 가정용 TODO 83 — 소식 하나에 한 줄. 짧은 것끼리 "·" 로 잇던 것(TODO 37)은 👍 여럿이 한 덩어리로 붙어 보였다 */}
+                    {partsOf(group.items.filter((item) => item.name === name)).map((news) => (
+                      <li key={news.key} className={news.tip ? "has-excerpt" : undefined} title={news.tip}>
+                        {news.likes
+                          ? <NewsLikes count={news.likes.length}>{news.likes.map((one) => <li key={one.key}>{linked(one)}</li>)}</NewsLikes>
+                          : linked(news)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </li>
+          );
+        };
         return (
           <section className="wk-box wk-info family-news" data-tone={"info"} data-testid="family-news">
             <p className="hint">
-              <b>최근 7일{unread > 0 ? ` — ${unread}곳에 새 소식` : " 소식"}</b> 누르면 바뀐 곳이 표시된 채 열립니다.
-              {unread > 0 && (
-                <> <button type="button" className="link-button" data-testid="edits-seen-all"
-                  onClick={() => markSeen(teamEdits.map((item) => item.key ?? "").filter(Boolean))}>모두 읽음</button></>
+              <b>최근 7일{fresh.length > 0 ? ` — ${fresh.length}곳에 새 소식` : " 소식"}</b> {fresh.length > 0 ? "누르면 바뀐 곳이 표시된 채 열립니다." : "새 소식이 없습니다."}
+              {fresh.length > 0 && (
+                <> <button type="button" className="link-button" data-testid="edits-seen-all" onClick={() => markSeen(allKeys)}>모두 확인</button></>
               )}
             </p>
-            <ul className="news-list">
-              {visible.map((group) => {
-                const first = group.items[0];
-                const keys = group.items.map((item) => item.key ?? "").filter(Boolean);
-                const isNew = group.items.some((item) => !isSeen(item));
-                const people = [...new Set(group.items.map((item) => item.name))];
-                // 지웠거나 번호가 바뀐 일 — 이름을 찾지 못한다. 번호 대신 "(지운 일)" 로, 누를 수 없게(눌러도 열 일이 없다)
-                const gone = Boolean(first.project_id) && first.project_title == null;
-                const read = () => { if (keys.length) markSeen(keys); };
-                return (
-                  <li key={group.id} className={isNew ? "news-group unread" : "news-group edit-seen"} data-testid="edit-line">
-                    <div className="news-head">
-                      <span className="news-dot-cell">{isNew && <span className="edit-dot" role="img" aria-label="새 소식" />}</span>
-                      {first.project_id && !gone
-                        ? <a className="news-title" href={projectLink(first.project_id, changeLinkParams(first))} onClick={read}>{group.title}</a>
-                        : <span className={gone ? "news-title gone" : "news-title"} title={gone ? `지웠거나 번호가 바뀐 일입니다 (${first.project_id})` : undefined}>{gone ? "(지운 일)" : group.title}</span>}
-                      <span className="news-meta">{whenLabel(first.at)}</span>
-                    </div>
-                    {people.map((name) => (
-                      <div key={name} className="news-person" data-testid="news-person">
-                        <span className="news-who">{name}</span>
-                        <ul className="news-lines">
-                          {/* 가정용 TODO 83 — 소식 하나에 한 줄. 짧은 것끼리 "·" 로 잇던 것(TODO 37)은 👍 여럿이 한 덩어리로 붙어 보였다 */}
-                          {partsOf(group.items.filter((item) => item.name === name)).map((news) => (
-                            <li key={news.key} className={news.tip ? "has-excerpt" : undefined} title={news.tip}>
-                              {news.item.project_id && !gone
-                                ? <a className="plain-link" href={projectLink(news.item.project_id, changeLinkParams(news.item))} onClick={read}>{news.text}</a>
-                                : news.text}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </li>
-                );
-              })}
-            </ul>
-            {more("edits", groups.length)}
+            {fresh.length > 0 && <ul className="news-list">{lines("edits", fresh).map((group) => renderGroup(group, true))}</ul>}
+            {more("edits", fresh.length)}
+            {/* 가정용 TODO 102 — 확인한 소식은 접어 둔다(7일이 지나면 전처럼 사라진다). 전에는 확인해도 자리가 그대로라 새 소식이 묻혔다 */}
+            {done.length > 0 && (
+              <>
+                <button type="button" className="linkish home-more news-done-toggle" data-testid="news-done-toggle" aria-expanded={doneOpen}
+                  onClick={() => setOpenLists((now) => ({ ...now, "edits-done": !now["edits-done"] }))}>
+                  확인한 소식 {done.length}곳 {doneOpen ? "▴" : "▾"}
+                </button>
+                {doneOpen && <ul className="news-list news-done" data-testid="news-done">{done.map((group) => renderGroup(group, false))}</ul>}
+              </>
+            )}
           </section>
         );
       })()}
@@ -1337,7 +1390,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                     <div key={item.month} className={`spent-col${item.month === peak.month ? " peak" : ""}${item.spent ? "" : " none"}`}
                       title={`${monthLabel(item.month)} — 쓴 돈 ${formatMoney(item.spent)}만원${item.income ? ` · 들어온 돈 ${formatMoney(item.income)}만원` : ""}`}>
                       <span className="spent-plot">
-                        <span className="spent-value">{item.spent ? formatMoney(item.spent) : ""}</span>
+                        {/* 가정용 TODO 104 — 막대 위는 정수로(1,457.79 → 1,458). 정확한 값은 올렸을 때의 글 · 아래 표에 */}
+                        <span className="spent-value">{item.spent ? wholeMoney(item.spent) : ""}</span>
                         <span className="spent-bar" style={{ height: `${(item.spent / peak.spent) * 100}%` }} />
                       </span>
                       <span className="spent-label">{monthLabel(item.month)}</span>

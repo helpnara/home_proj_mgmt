@@ -345,6 +345,8 @@ export const api = {
     request<{ name: string; has_password: boolean }>("/api/people/password", { method: "POST", body: JSON.stringify({ name, password }) }),
   // 구성원이 고친 것 — 대표 홈 (TODO 233 ⑥)
   recentEdits: () => request<{ days: number; items: EditItem[] }>("/api/edits/recent"),
+  /** 가정용 TODO 102 — 소식을 확인했다고 계정에 적는다(기기끼리 같다) */
+  markEditsSeen: (keys: string[]) => request<{ count: number }>("/api/edits/seen", { method: "POST", body: JSON.stringify({ keys }) }),
   // 305 — 구성원이 고친 곳(고치기 전 보관본 ↔ 지금)
   editDiff: (params: Record<string, string | number | undefined>) => {
     const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
