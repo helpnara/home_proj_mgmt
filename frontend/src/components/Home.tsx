@@ -721,8 +721,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
               ? <>{title}{LIKED}</>
               : <>{title}의 메모 {item.memo ? <span className="news-excerpt">“{item.memo.length > 24 ? `${item.memo.slice(0, 24)}…` : item.memo}”</span> : null}{LIKED}</> });
           }
-          // 가정용 TODO 102 — 👍 는 가벼운 소식이다: 둘이 넘으면 한 줄("👍 6개 ▾")로 묶고, 누르면 어느 글인지 펼친다(그림에서는 👍 만으로 열 줄이 넘었다)
-          if (likes.length > 1) out.push({ key: "likes", item: likes[0].item, text: null, likes });
+          // 가정용 TODO 102 — 👍 는 가벼운 소식이다: 셋부터는 한 줄("👍 6개 ▾")로 묶고, 누르면 어느 글인지 펼친다(그림에서는 👍 만으로 열 줄이 넘었다)
+          if (likes.length > 2) out.push({ key: "likes", item: likes[0].item, text: null, likes });   // 둘까지는 그대로 한 줄씩(어느 글인지 바로 보인다)
           else out.push(...likes);
           // 가정용 TODO 76 — 옮긴 일지는 **옮겨 간 일** 밑에 선다(소식이 지금 자리를 따라간다): "「제목」 일지를 이 일로 옮김"
           for (const item of items) {

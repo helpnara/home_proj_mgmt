@@ -5215,7 +5215,7 @@ async function main() {
         return { bg: getComputedStyle(el).backgroundColor, title: ct.color, tw: Number(ct.fontWeight), line: cl.color, lw: Number(cl.fontWeight), underline: ct.textDecorationLine }; };
       const fresh = await line.evaluate(looks);
       expect(fresh.bg !== "rgba(0, 0, 0, 0)" && fresh.tw >= 700 && fresh.title !== fresh.line && fresh.underline === "none", `안 읽은 묶음 모양: ${JSON.stringify(fresh)}`);
-      equal(await line.locator("button").count(), 0, "묶음 안에 단추 없음");
+      equal(await line.locator("button").count(), 1, "묶음 안의 단추는 [확인] 하나 (가정용 TODO 102)");
       await line.locator("a").first().click();
       const band = page.locator("[data-testid=edit-band]");
       await band.waitFor({ timeout: 8000 });
@@ -5227,16 +5227,22 @@ async function main() {
       await band.getByRole("button", { name: "표시 끄기" }).click();
       equal(await page.locator("[data-testid=edit-inline-overview]").count(), 0, "표시 끄기");
       await go("#/");
-      // 가정용 TODO 32 — 열어 본 줄은 그 자리에 흐리게 남고 ● 가 사라진다(접지 않는다)
-      await page.locator("[data-testid=edit-line]").first().waitFor({ timeout: 8000 });
-      expect(await page.locator("[data-testid=edit-line]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 읽음");
+      // 가정용 TODO 102 — 열어 본 소식은 [확인한 소식 N곳 ▾] 아래로 접힌다(전에는 그 자리에 흐리게 남아 새 소식이 묻혔다)
+      const doneToggle = page.locator("[data-testid=news-done-toggle]");
+      await doneToggle.waitFor({ timeout: 8000 });
+      equal(await page.locator("[data-testid=edit-line]").count(), 0, "눌러 간 소식은 새 소식 목록에 없다");
+      expect((await doneToggle.innerText()).includes("확인한 소식 1곳"), `접힌 줄: ${await doneToggle.innerText()}`);
+      equal(await page.locator("[data-testid=edit-line-done]").count(), 0, "접혀 있다");
+      await doneToggle.click();
+      await page.locator("[data-testid=edit-line-done]").first().waitFor({ timeout: 8000 });
+      expect(await page.locator("[data-testid=edit-line-done]").first().evaluate((el) => el.classList.contains("edit-seen")), "눌러 간 줄은 읽음");
       // 가정용 TODO 63 — 읽은 뒤에도 일 이름(진한 글자 · 굵게)과 내용(회색 · 보통)이 구분된다. 바탕은 없어진다
-      const old = await page.locator("[data-testid=edit-line]").first().evaluate((el) => { const t = el.querySelector(".news-title"); const l = el.querySelector(".news-lines");
+      const old = await page.locator("[data-testid=edit-line-done]").first().evaluate((el) => { const t = el.querySelector(".news-title"); const l = el.querySelector(".news-lines");
         const ct = getComputedStyle(t), cl = getComputedStyle(l);
         return { bg: getComputedStyle(el).backgroundColor, title: ct.color, tw: Number(ct.fontWeight), line: cl.color, lw: Number(cl.fontWeight) }; });
       expect(old.bg === "rgba(0, 0, 0, 0)" && old.tw >= 600 && old.lw < 600 && old.title !== old.line, `읽은 묶음 — 이름과 내용이 구분: ${JSON.stringify(old)}`);
       expect(old.title !== fresh.title, `읽은 뒤 이름 색이 바뀐다: ${fresh.title} → ${old.title}`);
-      equal(await page.locator("[data-testid=edit-line]").first().locator(".edit-dot").count(), 0, "읽은 줄에는 ● 없음");
+      equal(await page.locator("[data-testid=edit-line-done]").first().locator(".edit-dot").count(), 0, "읽은 줄에는 ● 없음");
     } finally {
       await page.unroute("**/api/edits/recent");
       await page.unroute("**/api/edits/diff**");
@@ -7680,6 +7686,100 @@ async function main() {
     } finally {
       await go("#/"); await page.reload();
       await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
+  await check("가정용 102 — 가족 소식: 확인한 것은 접고(계정에 적는다) · 일을 열지 않고 [확인] · 👍 셋부터 한 줄로 묶기 · 새 소식이 없으면 한 줄", async () => {
+    const a = seeded.projectA;
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const mk = (o) => ({ entry_id: null, count: 1, first_at: o.at, first_real: "", first_base: "", key: `${o.name}|${o.project_id}|${o.entry_id ?? ""}|${o.action}|${o.at}`, entries: [], ...o });
+    const like = (n, id, title) => mk({ at: `${day}T21:0${n}:00`, name: "나팀원", action: "좋아요", project_id: a, project_title: "소식 시험 일", entry_id: id, entries: [{ id, title, date: day, spent: null, excerpt: "" }] });
+    const items = [
+      mk({ at: `${day}T22:30:00`, name: "가팀원", action: "개요 수정", project_id: a, project_title: "소식 시험 일" }),
+      like(3, 911, "하나"), like(2, 912, "둘"), like(1, 913, "셋"),
+      // 다른 기기에서 이미 확인한 소식 — 서버가 seen 으로 알려 준다(이 창의 기억에는 없다)
+      mk({ at: `${day}T20:00:00`, name: "가팀원", action: "개요 수정", project_id: seeded.projectB ?? "2026-다른일-002", project_title: "어제 확인한 일", seen: true }),
+    ];
+    const sent = [];
+    await page.route("**/api/edits/recent", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ days: 7, items }) }));
+    await page.route("**/api/edits/seen", (route) => { sent.push(...(route.request().postDataJSON()?.keys ?? [])); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ count: sent.length }) }); });
+    try {
+      await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith("md-mgmt-edit-seen")) localStorage.removeItem(key); });
+      await go("#/");
+      await page.reload();
+      const box = page.locator("[data-testid=family-news]");
+      await box.waitFor({ timeout: 8000 });
+      const fresh = box.locator("[data-testid=edit-line]");
+      equal(await fresh.count(), 1, "새 소식은 한 곳 — 다른 기기에서 확인한 것은 위에 서지 않는다");
+      const toggle = box.locator("[data-testid=news-done-toggle]");
+      expect((await toggle.innerText()).includes("확인한 소식 1곳"), `접힌 줄: ${await toggle.innerText()}`);
+      expect(!(await box.innerText()).includes("어제 확인한 일"), "확인한 소식은 접혀 있다");
+      // 👍 셋은 한 줄 — 누르면 어느 글인지 펼친다
+      const likes = box.locator("[data-testid=news-likes]");
+      expect((await likes.innerText()).includes("👍 3개"), `👍 묶음: ${await likes.innerText()}`);
+      equal(await box.locator("[data-testid=news-likes-list]").count(), 0, "묶음은 접혀 있다");
+      await likes.click();
+      equal(await box.locator("[data-testid=news-likes-list] > li").count(), 3, "펼치면 셋");
+      expect((await box.locator("[data-testid=news-likes-list]").innerText()).includes("「하나」"), "펼친 줄에 글 제목");
+      // [확인] — 일을 열지 않고 넘긴다. 계정에 적는다(서버로 보낸다)
+      await fresh.first().locator("[data-testid=news-ok]").click();
+      await page.waitForFunction(() => document.querySelectorAll("[data-testid=edit-line]").length === 0, null, { timeout: 5000 });
+      expect(new URL(page.url()).hash === "#/" || new URL(page.url()).hash === "", `일을 열지 않는다: ${page.url()}`);
+      equal(sent.length, 4, `확인한 소식 넷(개요 고침 + 👍 셋)을 계정에 적는다: ${sent.length}`);
+      expect((await box.innerText()).includes("새 소식이 없습니다"), `새 소식이 없으면 한 줄: ${(await box.innerText()).slice(0, 60)}`);
+      equal(await box.locator("[data-testid=edits-seen-all]").count(), 0, "새 소식이 없으면 [모두 확인] 도 없다");
+      expect((await toggle.innerText()).includes("확인한 소식 2곳"), `접힌 줄: ${await toggle.innerText()}`);
+      await toggle.click();
+      equal(await box.locator("[data-testid=edit-line-done]").count(), 2, "펼치면 확인한 두 곳");
+      equal(await box.locator("[data-testid=edit-line-done] [data-testid=news-ok]").count(), 0, "확인한 소식에는 [확인] 이 없다");
+    } finally {
+      await page.unroute("**/api/edits/recent");
+      await page.unroute("**/api/edits/seen");
+    }
+  });
+
+  await check("가정용 101 · 103~106 — 내 차례 아래 줄 세로 맞춤 · 가족 현황 칸 · 막대 위 정수 · 표 첫 칸 붙박기 · 조작 줄의 칸은 가운데(양식은 왼쪽)", async () => {
+    await go("#/projects");
+    await page.locator(".filters select").first().waitFor({ timeout: 8000 });
+    const align = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((el) => el.getBoundingClientRect().width > 0).map((el) => getComputedStyle(el).textAlign), sel);
+    const controls = await align(".filters select, .filters input[type=search], .app-header .search-box input");
+    expect(controls.length >= 3 && controls.every((v) => v === "center"), `조작 줄의 칸은 가운데: ${controls}`);
+    await go(`#/projects/${seeded.projectA}`);
+    await page.getByRole("button", { name: "정보 수정" }).click();
+    await page.locator(".project-form input").first().waitFor({ timeout: 8000 });
+    const form = await align(".project-form :is(select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=search]))");
+    expect(form.length >= 4 && form.every((v) => v !== "center"), `글을 적는 양식은 왼쪽 그대로: ${form}`);
+    await go("#/?tab=status");
+    await page.locator(".home-team").waitFor({ timeout: 8000 });
+    const values = (await page.locator(".spent-value").allTextContents()).filter(Boolean);
+    expect(values.every((v) => /^-?[\d,]+$|미만$/.test(v)), `막대 위 숫자는 정수: ${values}`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.locator(".home-team").waitFor({ timeout: 8000 });
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => {
+        const card = document.querySelector(".home-team"); const cr = card.getBoundingClientRect();
+        const inner = cr.right - parseFloat(getComputedStyle(card).paddingRight);
+        const tiles = [...card.querySelectorAll(".home-stats > .home-stat:not(.effect)")].map((t) => t.getBoundingClientRect());
+        const rows = {}; for (const t of tiles) (rows[Math.round(t.top)] ??= []).push(t.right);
+        const strips = [...document.querySelectorAll(".home-top > .card")].map((c) => { const p = c.querySelector(":scope > :is(p.hint, p.explain):last-child"); if (!p) return 0; const a = c.getBoundingClientRect(), b = p.getBoundingClientRect(); return Math.max(a.left - b.left, b.right - a.right); });
+        const box = [...document.querySelectorAll(".table-scroll")].find((b) => b.querySelector(".home-member-table, .spent-month-table") && b.scrollWidth > b.clientWidth + 20);
+        let stuck = null;
+        if (box) { const cell = box.querySelector("tbody tr > :first-child"); const before = cell.getBoundingClientRect().left; box.scrollLeft = 120; stuck = Math.abs(cell.getBoundingClientRect().left - before); box.scrollLeft = 0; }
+        return { gaps: Object.values(rows).map((r) => Math.round(inner - Math.max(...r))), strips, stuck, pos: getComputedStyle(document.querySelector(".home-member-table tbody td:first-child, .spent-month-table tbody tr > :first-child")).position };
+      });
+      expect(m.gaps.length >= 1 && m.gaps.every((g) => Math.abs(g) <= 2), `가족 현황의 숫자 칸이 줄마다 카드 끝까지: ${JSON.stringify(m.gaps)}`);
+      expect(m.strips.every((over) => over <= 0.5), `카드 바닥의 설명 띠가 카드보다 넓지 않다: ${JSON.stringify(m.strips)}`);
+      equal(m.pos, "sticky", "표의 첫 칸은 붙박이");
+      expect(m.stuck === null || m.stuck <= 1.5, `옆으로 밀어도 첫 칸은 그 자리: ${m.stuck}`);
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await go("#/");
+    const links = page.locator(".my-work-links");
+    if (await links.count() && await links.locator("button").count() && await links.locator("a").count()) {
+      const lift = await links.evaluate((row) => { const top = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().top; }; return Math.abs(top(row.querySelector("a")) - top(row.querySelector("button"))); });
+      expect(lift <= 0.5, `[내 진행 중인 일] 과 [내 우리집일 →] 의 글자 높이가 같다: ${lift}px`);
     }
   });
 
