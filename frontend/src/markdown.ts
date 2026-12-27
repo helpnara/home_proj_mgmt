@@ -1,5 +1,7 @@
 import MarkdownIt from "markdown-it";
 
+import { photoRatio } from "./photos";
+
 const renderer = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
 /** 상대 경로(assets/...)를 서버가 서빙하는 절대 경로로 바꾼다. */
@@ -14,9 +16,44 @@ function resolveHref(href: string, base?: string): string {
 const renderImage = renderer.renderer.rules.image!;
 renderer.renderer.rules.image = (tokens, idx, options, env, self) => {
   const src = tokens[idx].attrGet("src");
-  if (src) tokens[idx].attrSet("src", resolveHref(src, env?.base));
+  if (src) {
+    const full = resolveHref(src, env?.base);
+    tokens[idx].attrSet("src", full);
+    // 가정용 TODO 94 — 전에 잰 가로세로 비가 있으면 처음부터 단다(사진 묶음의 줄이 그릴 때마다 흔들리지 않게)
+    const ratio = photoRatio(full);
+    if (ratio) tokens[idx].attrSet("style", `--ar:${ratio}`);
+  }
   return renderImage(tokens, idx, options, env, self);
 };
+
+/**
+ * 사진 묶음 (가정용 TODO 94) — **사진만** 연달아 있는 문단(둘 이상)에 `photos` 를 단다. 넓은 화면은 이것을 여러 줄로 나란히 놓는다.
+ * 사진을 여러 장 고르면 한 줄에 하나씩 이어 들어가고(한 문단), 한 장씩 붙이면 빈 줄로 떨어지기도 한다 — 이어진 사진 문단은 하나로 합친다.
+ * 글이 섞인 문단 · 링크로 감싼 사진 · 한 장뿐인 사진은 그대로 둔다. 세 장까지는 `few`(조금 크게).
+ */
+renderer.core.ruler.after("inline", "photo_runs", (state) => {
+  const tokens = state.tokens;
+  const photosIn = (at: number): number => {
+    if (tokens[at]?.type !== "paragraph_open" || tokens[at + 1]?.type !== "inline" || tokens[at + 2]?.type !== "paragraph_close") return 0;
+    let count = 0;
+    for (const child of tokens[at + 1].children ?? []) {
+      if (child.type === "image") count += 1;
+      else if (child.type === "softbreak" || child.type === "hardbreak" || (child.type === "text" && !child.content.trim())) continue;
+      else return 0;
+    }
+    return count;
+  };
+  for (let i = 0; i < tokens.length; i += 1) {
+    let count = photosIn(i);
+    if (!count) continue;
+    for (let more = photosIn(i + 3); more && tokens[i + 3].level === tokens[i].level; more = photosIn(i + 3)) {
+      tokens[i + 1].children!.push(new state.Token("softbreak", "br", 0), ...(tokens[i + 4].children ?? []));
+      tokens.splice(i + 3, 3);
+      count += more;
+    }
+    if (count >= 2) tokens[i].attrJoin("class", count <= 3 ? "photos few" : "photos");
+  }
+});
 
 const renderLink =
   renderer.renderer.rules.link_open ??

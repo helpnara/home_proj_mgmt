@@ -7344,6 +7344,86 @@ async function main() {
     }
   });
 
+  await check("가정용 94 — 연달아 붙인 사진은 넓은 화면에서 줄 맞춰 나란히(자르지 않고) · 휴대폰은 그대로 · 누르면 크게", async () => {
+    const size = page.viewportSize();
+    const made = await api.post("/api/projects", { title: "사진 묶음 시험", status: "in_progress", start_date: "2026-03-02" });
+    const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(0), title: "나들이", body: "## 내용\n\n글\n" });
+    const measure = () => page.evaluate((id) => {
+      const body = document.querySelector(`#entry-${id} .markdown`);
+      const groups = [...body.querySelectorAll("p.photos")];
+      const box = groups[0]?.getBoundingClientRect();
+      const rows = {};
+      const photos = [...(groups[0]?.querySelectorAll("img") ?? [])].map((img) => {
+        const r = img.getBoundingClientRect();
+        (rows[Math.round(r.top)] ??= []).push({ right: Math.round(r.right), height: Math.round(r.height) });
+        return Math.abs((r.width / r.height) / (img.naturalWidth / img.naturalHeight) - 1);
+      });
+      const alone = [...body.querySelectorAll("img")].filter((img) => !img.closest("p.photos")).map((img) => Math.round(img.getBoundingClientRect().height));
+      return { groups: groups.length, name: groups[0]?.className, count: photos.length, crop: Math.max(0, ...photos), alone,
+        rows: Object.values(rows).map((row) => ({ n: row.length, gap: Math.round(box.right) - Math.max(...row.map((one) => one.right)), even: Math.max(...row.map((one) => one.height)) - Math.min(...row.map((one) => one.height)) })),
+        high: Math.round(body.getBoundingClientRect().height) };
+    }, entry.id);
+    const viewer = page.getByTestId("photo-viewer");
+    try {
+      await go(`#/projects/${made.id}`);
+      const marks = await page.evaluate(async (id) => {
+        const out = [];
+        for (const [w, h] of [[1200, 1600], [1600, 1200], [1200, 1600], [1600, 1200], [1200, 1200], [2400, 1000]]) {
+          const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+          const pen = canvas.getContext("2d"); pen.fillStyle = `hsl(${out.length * 55}, 55%, 60%)`; pen.fillRect(0, 0, w, h);
+          const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+          const form = new FormData(); form.append("file", new File([blob], `photo${out.length + 1}.png`, { type: "image/png" }));
+          out.push((await (await fetch(`/api/entries/${id}/attachments`, { method: "POST", body: form })).json()).markdown);
+        }
+        return out;
+      }, entry.id);
+      // 글이 섞인 문단(묶지 않는다) · 사진 셋 + 빈 줄 + 사진 둘(한 묶음으로) · 한 장뿐인 문단(묶지 않는다)
+      await api.patch(`/api/entries/${entry.id}`, { body: `## 내용\n\n글과 함께 ${marks[5]} 한 장\n\n${marks.slice(0, 3).join("\n")}\n\n${marks.slice(3, 5).join("\n")}\n\n## 그 밖\n\n${marks[5]}\n` });
+      const ready = async () => { await page.locator(`#entry-${entry.id} .markdown img`).first().waitFor({ timeout: 8000 });
+        await page.waitForFunction((id) => [...document.querySelectorAll(`#entry-${id} .markdown img`)].every((img) => img.complete && img.naturalWidth > 0), entry.id); await page.waitForTimeout(400); };
+      for (const [width, height] of [[1440, 900], [820, 1180]]) {
+        await page.setViewportSize({ width, height });
+        await go("#/"); await go(`#/projects/${made.id}?entry=${entry.id}`); await ready();
+        const wide = await measure();
+        const note = `${width} ${JSON.stringify(wide)}`;
+        equal(wide.groups, 1, `사진만 이어진 문단이 한 묶음 — ${note}`);
+        expect(wide.name === "photos" && wide.count === 5, `빈 줄로 떨어진 사진도 한 묶음 — ${note}`);
+        expect(wide.rows.length < 5 && wide.rows[0].n >= 2, `한 줄에 여러 장 — ${note}`);
+        expect(wide.rows[0].gap <= 2 && wide.rows.every((row) => row.even <= 1), `첫 줄은 끝이 맞고 한 줄의 사진은 높이가 같다 — ${note}`);
+        expect(wide.crop < 0.02, `사진을 자르지 않는다 — ${note}`);
+        expect(wide.alone.length === 2 && wide.alone.every((high) => high > 0 && high <= 420), `묶지 않은 사진은 그대로 — ${note}`);
+      }
+      // 누르면 크게 — 그 글의 사진 전부를 차례로(묶음 밖 사진도), ← → 로 넘기고 Esc 로 닫는다
+      await page.locator(`#entry-${entry.id} .markdown p.photos img`).nth(1).click();
+      await viewer.waitFor({ timeout: 5000 });
+      equal(await page.getByTestId("photo-count").innerText(), "3 / 7", "몇 번째 사진인지");
+      const shown = await page.evaluate(() => { const r = document.querySelector(".photo-stage img").getBoundingClientRect(); return { fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, big: r.height > innerHeight * 0.5 }; });
+      expect(shown.fits && shown.big, `화면 안에 크게 — ${JSON.stringify(shown)}`);
+      await page.keyboard.press("ArrowRight");
+      equal(await page.getByTestId("photo-count").innerText(), "4 / 7", "→ 로 다음 사진");
+      await viewer.getByRole("button", { name: "이전 사진" }).click();
+      equal(await page.getByTestId("photo-count").innerText(), "3 / 7", "단추로 이전 사진");
+      await page.keyboard.press("Escape");
+      equal(await viewer.count(), 0, "Esc 로 닫힌다");
+      // 휴대폰 폭은 그대로 — 한 장씩 세로로. 눌러 크게 보는 것은 같다
+      await page.setViewportSize({ width: 390, height: 800 });
+      await go("#/"); await go(`#/projects/${made.id}?entry=${entry.id}`); await ready();
+      const narrow = await measure();
+      expect(narrow.rows.length === 5 && narrow.rows.every((row) => row.n === 1) && narrow.crop < 0.02, `휴대폰은 한 장씩 세로로 — ${JSON.stringify(narrow)}`);
+      await page.locator(`#entry-${entry.id} .markdown p.photos img`).first().click();
+      await viewer.waitFor({ timeout: 5000 });
+      const phone = await page.evaluate(() => { const r = document.querySelector(".photo-stage img").getBoundingClientRect(); const shut = [...document.querySelectorAll(".photo-viewer-bar button")].pop().getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && shut.right <= innerWidth && shut.top >= 0; });
+      expect(phone, "휴대폰에서도 사진과 [닫기] 가 화면 안에");
+      await viewer.getByRole("button", { name: "닫기" }).click();
+      equal(await viewer.count(), 0, "[닫기] 로 닫힌다");
+    } finally {
+      await page.setViewportSize(size);
+      await go("#/"); await page.reload();
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 92 — 확정 해제 · 확정 · 저장 · 취소로 배치가 바뀌어도 다루던 것이 화면에 남는다(일지 30건)", async () => {
     const size = page.viewportSize();
     const made = await api.post("/api/projects", { title: "자리 지키기 시험", status: "in_progress", start_date: "2026-03-02", owners: ["김민호"], body: "## 왜 하나\n\n" + "가족이 함께 쉬려고\n\n".repeat(20) });

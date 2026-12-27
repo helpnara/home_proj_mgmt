@@ -11,6 +11,7 @@ import ReportCandidates from "./components/ReportCandidates";
 import ReportHistory from "./components/ReportHistory";
 import Roadmap from "./components/Roadmap";
 import ScrollTop from "./components/ScrollTop";
+import PhotoViewer from "./components/PhotoViewer";
 import Settings from "./components/Settings";
 import ModeLayer from "./components/ModeLayer";
 import { ServerUpdatingCover, UpdateBand, UpdateCover } from "./components/Update";
@@ -609,6 +610,8 @@ export default function App() {
       <Toast />
       {/* 화면마다 따로 두지 않는다 — 요청의 핵심이 "어디서나 같은 자리"다. */}
       <ScrollTop />
+      {/* 가정용 TODO 94 — 본문의 사진을 누르면 크게 */}
+      <PhotoViewer />
     </div>
   );
 }
