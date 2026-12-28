@@ -2797,7 +2797,7 @@ input.task-box:disabled { cursor: default; }
 /* 가정용 TODO 107 — 홈의 남은 할 일을 그 자리에서 체크: 진짜 체크박스 + 글. 체크한 줄은 줄을 그은 채 남고 [되돌리기] 가 선다 */
 .home-task-line { display: inline-flex; align-items: center; gap: var(--sp-5); min-width: 0; }   /* 체크박스 + 글 + [되돌리기] 한 줄 */
 .home-task-check { flex-direction: row; align-items: flex-start; gap: var(--sp-3); min-width: 0; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
-.home-task-check > input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; cursor: pointer; }
+.home-task-check > input { flex: none; width: 18px; height: 18px; margin: var(--sp-1) 0 0; cursor: pointer; }
 .home-task-check > span { min-width: 0; overflow-wrap: anywhere; }
 .home-open-tasks > li.task-done .home-task-check > span { text-decoration: line-through; color: var(--muted-strong); }
 .home-task-undo { font-size: var(--fs-xs); white-space: nowrap; }

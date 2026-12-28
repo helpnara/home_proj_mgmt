@@ -7704,8 +7704,8 @@ async function main() {
     await page.route("**/api/edits/recent", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ days: 7, items }) }));
     await page.route("**/api/edits/seen", (route) => { sent.push(...(route.request().postDataJSON()?.keys ?? [])); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ count: sent.length }) }); });
     try {
+      await go("#/");   // 화면을 연 뒤에 기억을 지운다(혼자 골라 돌리면 아직 빈 문서라 저장소를 읽지 못했다)
       await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith("md-mgmt-edit-seen")) localStorage.removeItem(key); });
-      await go("#/");
       await page.reload();
       const box = page.locator("[data-testid=family-news]");
       await box.waitFor({ timeout: 8000 });
