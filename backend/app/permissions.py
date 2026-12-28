@@ -43,6 +43,7 @@ _RULES: list[tuple[str, re.Pattern[str], str]] = [
     # 가정용 TODO 38 — 메모마다 답(댓글의 댓글) · 남이 쓴 일지의 할 일 체크(☐ ↔ ☑ 만)
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+/answer$"), "메모에 답"),
     ("POST", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/task$"), "할 일 체크"),
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/task$"), "할 일 체크"),   # 가정용 TODO 107 — 개요의 할 일 체크
     # 383 — 자기 답 고치기 · 지우기(자기 것인지는 끝점이 본다 — 대표 메모는 403)
     ("PATCH", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 고치기"),
     ("DELETE", re.compile(r"^/api/entries/(?P<memo_entry>\d+)/memo/\d+$"), "답 지우기"),
@@ -254,6 +255,8 @@ _F_MINE = "mine"      # 내가 쓴 일지
 _F_OWNER = "owner"    # 내가 담당인 일
 _F_REPORT = "report"  # 내가 담당인 일의 정리
 _F_FILE = "file"      # 첨부 — 일지에 붙었으면 그 일지를 쓴 사람, 아니면 그 일의 담당
+_F_TASK = "task"      # 할 일 체크 — 그 일의 담당이거나 그 일지를 쓴 사람 (가정용 TODO 107)
+FAMILY_TASK = "할 일 체크는 그 일의 담당이나 그 일지를 쓴 사람이 합니다 — 담당이나 대표에게 말해 주세요."
 _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects$"), _F_ANY),                                  # 새 일(만든 사람이 담당에 든다 — 끝점)
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/entries$"), _F_ANY),       # 새 일지는 어느 일에나
@@ -267,13 +270,14 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/entries/\d+/memo/\d+/answer$"), _F_ANY),
     ("PATCH", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),                    # 자기 줄인지는 끝점이 본다
     ("DELETE", re.compile(r"^/api/entries/\d+/memo/\d+$"), _F_ANY),
-    ("POST", re.compile(r"^/api/entries/\d+/task$"), _F_ANY),                          # 할 일 체크만
+    # 가정용 TODO 107 — 할 일 체크는 **담당 또는 쓴 사람**(2026-12-28 사용자 결정 — "본인이 작성한 것을 확인해야 하는 것". 전에는 누구나: TODO 38)
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/task$"), _F_TASK),
     ("POST", re.compile(r"^/api/entries/\d+/like$"), _F_ANY),                          # 가정용 TODO 70 — 👍 는 어느 일지 · 메모에나
     ("POST", re.compile(r"^/api/versions/restore$"), _F_ANY),                            # 어느 문서인지는 끝점이 본다(family_owns_path)
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), _F_FILE),
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments(/cleanup)?$"), _F_OWNER),
     ("PATCH", re.compile(r"^/api/projects/(?P<project>[^/]+)$"), _F_OWNER),
-    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/(carried|request|request/close|year-fix)$"), _F_OWNER),
+    ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/(carried|request|request/close|year-fix|task)$"), _F_OWNER),   # task — 개요의 할 일 체크(담당)
     ("PUT", re.compile(r"^/api/projects/(?P<project>[^/]+)/contributions/[^/]+$"), _F_OWNER),
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/reports/draft$"), _F_OWNER),
     ("PATCH", re.compile(r"^/api/reports/(?P<report>\d+)$"), _F_REPORT),
@@ -301,6 +305,9 @@ def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -
             row = conn.execute("SELECT author FROM entry WHERE id = ?", (int(groups["entry"]),)).fetchone()
             # 없으면 끝점이 404 로 답한다
             return Decision(True) if row is None or (row["author"] or "") == user.name else Decision(False, FAMILY_NOT_YOURS)
+        if need == _F_TASK:
+            row = conn.execute("SELECT author, project_id FROM entry WHERE id = ?", (int(groups["entry"]),)).fetchone()
+            return Decision(True) if row is None or may_check_task(conn, user, row["project_id"], row["author"]) else Decision(False, FAMILY_TASK)
         if need == _F_OWNER:
             return Decision(True) if owns(conn, unquote(groups["project"]), user.name) else Decision(False, FAMILY_NOT_OWNER)
         if need == _F_REPORT:
@@ -316,6 +323,20 @@ def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -
                 return Decision(True) if (row["author"] or "") == user.name else Decision(False, FAMILY_NOT_YOURS)
             return Decision(True) if owns(conn, row["project_id"], user.name) else Decision(False, FAMILY_NOT_OWNER)
     return Decision(False, FAMILY_LEAD_ONLY)
+
+
+def may_check_task(conn: sqlite3.Connection, user: User, project_id: str, author: str | None, overview: bool = False) -> bool:
+    """이 사람이 이 할 일을 체크해도 되나 (가정용 TODO 107) — 관리자 · 대표는 모두, 구성원은 그 일의 담당이거나 그 일지를 쓴 사람
+    (개요의 할 일은 담당만), 보기만은 못 한다. 홈이 체크박스를 세울 줄을 고를 때도 쓴다."""
+    from . import who
+
+    if user.role in (who.OWNER, who.LEADER):
+        return True
+    if user.role != who.FAMILY or not user.name:
+        return False
+    if not overview and (author or "") == user.name:
+        return True
+    return owns(conn, project_id, user.name)
 
 
 def family_owns_path(conn: sqlite3.Connection, name: str, vault_path: str) -> str:

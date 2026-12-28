@@ -236,6 +236,7 @@ class TaskToggle(BaseModel):
     line: int                     # 본문의 몇 번째 줄인가(0부터) — 화면이 그린 체크박스가 아는 번호
     checked: bool
     expect: str | None = None     # 화면이 본 그 줄의 글 — 그 사이 바뀌었으면 체크하지 않고 알린다
+    text: str | None = None       # 가정용 TODO 107 — 할 일의 글만(홈은 줄 전체를 모른다). 다르면 체크하지 않고 알린다
 
 
 @router.post("/api/entries/{entry_id}/task")
@@ -244,7 +245,7 @@ def toggle_task(entry_id: RowId, payload: TaskToggle, conn: sqlite3.Connection =
     from ..services import entry_tasks
 
     try:
-        entry_tasks.toggle(conn, entry_id, payload.line, payload.checked, payload.expect)
+        entry_tasks.toggle(conn, entry_id, payload.line, payload.checked, payload.expect, payload.text)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
     except LookupError as exc:

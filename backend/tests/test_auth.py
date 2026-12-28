@@ -369,11 +369,20 @@ def test_family_member_changes_only_own_writing(home):
     assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/{rels[dads['id']]}", "stamp": "x"}).status_code == 403
     assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/project.md", "stamp": "x"}).status_code == 403
     assert kid.post("/api/versions/restore", json={"path": f"projects/{folder}/{rels[kids['id']]}", "stamp": "x"}).status_code == 404
-    # 할 일 체크는 남이 쓴 일지여도 된다 — 글은 그대로, [ ] 만 [x] 로. 화면이 본 줄과 다르면 409
-    checked = kid.post(f"/api/entries/{dads['id']}/task", json={"line": 0, "checked": True, "expect": "- [ ] 실리콘 사기"})
+    # 가정용 TODO 107 — 할 일 체크는 **담당 또는 그 일지를 쓴 사람**(대표 · 관리자는 모두). 담당도 아니고 쓰지도 않았으면 403
+    denied = kid.post(f"/api/entries/{dads['id']}/task", json={"line": 0, "checked": True, "expect": "- [ ] 실리콘 사기"})
+    assert denied.status_code == 403 and "담당이나 그 일지를 쓴 사람" in denied.json()["detail"]
+    assert kid.post(f"/api/projects/{pid}/task", json={"line": 0, "checked": True}).status_code == 403          # 개요의 할 일은 담당만
+    # 자기가 쓴 일지의 할 일은 담당이 아니어도 체크한다 — 글은 그대로, [ ] 만 [x] 로
+    own = kid.post(f"/api/projects/{pid}/entries", json={"title": "아이 할 일", "body": "- [ ] 방 치우기"}).json()
+    done = kid.post(f"/api/entries/{own['id']}/task", json={"line": 0, "checked": True, "text": "방 치우기"})
+    assert done.status_code == 200 and done.json()["body"].startswith("- [x] 방 치우기")
+    # 대표(로그인한 엄마)는 남의 것도 — 화면이 본 줄(줄 전체 · 할 일의 글)과 다르면 409
+    checked = mom.post(f"/api/entries/{dads['id']}/task", json={"line": 0, "checked": True, "expect": "- [ ] 실리콘 사기"})
     assert checked.status_code == 200 and checked.json()["body"].startswith("- [x] 실리콘 사기\n- [ ] 환풍기 닦기")
-    assert kid.post(f"/api/entries/{dads['id']}/task", json={"line": 1, "checked": True, "expect": "- [ ] 다른 글"}).status_code == 409
-    assert kid.post(f"/api/entries/{dads['id']}/task", json={"line": 9, "checked": True}).status_code == 409
+    assert mom.post(f"/api/entries/{dads['id']}/task", json={"line": 1, "checked": True, "expect": "- [ ] 다른 글"}).status_code == 409
+    assert mom.post(f"/api/entries/{dads['id']}/task", json={"line": 1, "checked": True, "text": "다른 글"}).status_code == 409
+    assert mom.post(f"/api/entries/{dads['id']}/task", json={"line": 9, "checked": True}).status_code == 409
     # 대표(로그인한 엄마)와 관리자(서버 PC)는 남의 것도 모두 고친다
     assert mom.patch(f"/api/entries/{dads['id']}", json={"title": "엄마가 고침"}).status_code == 200
     assert mom.patch(f"/api/entries/{kids['id']}", json={"title": "엄마가 고침 2"}).status_code == 200
@@ -382,6 +391,8 @@ def test_family_member_changes_only_own_writing(home):
     assert server.patch(f"/api/projects/{pid}", json={"owners": ["엄마", "아이"]}).status_code == 200
     assert kid.patch(f"/api/projects/{pid}", json={"summary": "이제 됨"}).status_code == 200
     assert kid.post(f"/api/projects/{pid}/reports/draft", json={}).status_code == 201
+    # 담당이 되면 남이 쓴 일지의 할 일도 체크한다 (가정용 TODO 107)
+    assert kid.post(f"/api/entries/{dads['id']}/task", json={"line": 1, "checked": True, "text": "환풍기 닦기"}).status_code == 200
 
 
 def test_memos_are_threaded_like_board_comments(home):

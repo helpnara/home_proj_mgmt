@@ -1337,6 +1337,8 @@ export interface OpenTask {
   date: string | null;
   line: number;
   text: string;
+  /** 가정용 TODO 107 — 홈에서 이 줄을 체크해도 되나(담당 또는 쓴 사람 · 대표는 모두). 서버가 판정한다 */
+  can_check?: boolean;
 }
 export interface MyWorkProject {
   /** 345 — 이 일의 남은 할 일 수 */

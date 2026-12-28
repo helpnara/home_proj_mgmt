@@ -65,12 +65,12 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
             items.append({"project_id": project["id"], "project_title": project["title"], "entry_id": None, "date": None,
                           "line": line, "text": text})
     for entry in conn.execute(
-            f"SELECT e.id, e.date, e.body, p.id AS pid, p.title AS ptitle FROM entry e JOIN project p ON p.id = e.project_id"
+            f"SELECT e.id, e.date, e.body, e.author, p.id AS pid, p.title AS ptitle FROM entry e JOIN project p ON p.id = e.project_id"
             f" WHERE {where} AND e.body LIKE '%[ ]%' ORDER BY e.date, COALESCE(e.created_at, ''), e.id", params).fetchall():
         for line, text in tasks_in(entry["body"]):
             by_project[entry["pid"]] = by_project.get(entry["pid"], 0) + 1
             items.append({"project_id": entry["pid"], "project_title": entry["ptitle"], "entry_id": entry["id"],
-                          "date": entry["date"], "line": line, "text": text})
+                          "date": entry["date"], "line": line, "text": text, "author": entry["author"]})
     # 389 — 끝난 앞 단계에서 넘어온 할 일도 뒤 단계(끝나지 않은 일)의 것으로 센다
     linked = [r["project_id"] for r in conn.execute(
         f"SELECT DISTINCT pp.project_id FROM project_predecessor pp JOIN project p ON p.id = pp.project_id WHERE {where}", params)]

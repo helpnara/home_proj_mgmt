@@ -29,4 +29,17 @@ def home(
         data["this_week"]["owner_gaps"] = [
             {key: value for key, value in item.items() if key not in ("left_reason", "left_on")} for item in gaps
         ]
+    # 가정용 TODO 107 — 남은 할 일을 홈에서 체크: 이 사람이 체크해도 되는 줄에만 체크박스를 세운다(담당 또는 쓴 사람 · 대표는 모두).
+    # 끝난 앞 단계에서 넘어온 것은 일 화면에서 닫는다(체크 · 넘기지 않음 두 가지라 홈에서는 그대로 둔다)
+    from .. import permissions, who
+
+    user = who.of(request)
+    tasks = (data.get("this_week") or {}).get("open_tasks")
+    if tasks and tasks.get("items"):
+        readonly = bool(getattr(request.state, "readonly", False))
+        data["this_week"] = {**data["this_week"], "open_tasks": {**tasks, "items": [
+            {**{key: value for key, value in item.items() if key != "author"},
+             "can_check": (not readonly and not item.get("from_project")
+                           and permissions.may_check_task(conn, user, item["project_id"], item.get("author"), overview=item.get("entry_id") is None))}
+            for item in tasks["items"]]}}
     return data

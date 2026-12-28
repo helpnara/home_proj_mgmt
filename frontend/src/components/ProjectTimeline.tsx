@@ -231,12 +231,13 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                 const memo = splitMemos(entry.body);
                 return (
                   <div id={`entry-body-${entry.id}`}>
-                    {/* 본문을 고칠 수 있으면(쓴 사람 · 대표 · 관리자) 본문 저장으로, 아니면 **체크만** 바꾸는 길로 (가정용 TODO 38 — 남이 쓴 할 일도 체크는 된다) */}
+                    {/* 본문을 고칠 수 있으면(쓴 사람 · 대표 · 관리자) 본문 저장으로, 쓰지는 않았지만 **이 일의 담당**이면 체크만 바꾸는 길로.
+                        담당도 아니고 쓰지도 않았으면 체크박스는 보기만 (가정용 TODO 107 — 2026-12-28 사용자 결정. 전에는 누구나: TODO 38) */}
                     <MarkdownBody text={memo.main} base={entryBase}
                       onToggleTask={isReadonly() || !canWrite() ? undefined : canEditEntry(projectId, entry.author) ? (next) =>
                         api.updateEntry(entry.id, { body: memo.tail ? `${next.replace(/\s+$/, "")}\n\n${memo.tail}` : next, ...(entry.updated_at ? { base_updated_at: entry.updated_at } : {}) })
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })
-                      : (next, line) =>
+                      : !canEditProject(projectId) ? undefined : (next, line) =>
                         api.toggleEntryTask(entry.id, line, /^\s*(?:[-*+]|\d+[.)])\s+\[[xX]\]/.test(next.split("\n")[line] ?? ""), memo.main.split("\n")[line] ?? "")
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
                     {/* 가정용 TODO 74 — 👍 는 본문을 다 읽은 뒤: 본문 바로 아래 왼쪽(페이스북 · 밴드 · 슬랙 · 팀즈 · 깃허브처럼). 메모 줄의 👍 와 같은 자리 · 모양 */}

@@ -9,7 +9,7 @@ import { CalendarClock, ChartColumn, Compass, FolderTree, House, Layers, Tags, T
 import IconTitle from "./IconTitle";
 import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
-import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, MyWork, StatusInfo } from "../types";
+import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, MyWork, OpenTask, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
 import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest, formatDateTime } from "../util";
 import LoadError from "./LoadError";
@@ -431,6 +431,22 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   }, [showMine]);
   // [할 일] 목록 펼침 (TODO 249 ④) — 목록마다 따로
   const [openLists, setOpenLists] = useState<Record<string, boolean>>({});
+  // 가정용 TODO 107 — 홈에서 체크한 할 일(이 화면을 보는 동안만 줄을 그은 채 남긴다 — 다시 열면 목록에서 빠진다)
+  const [taskDone, setTaskDone] = useState<Record<string, boolean>>({});
+  const [taskBusy, setTaskBusy] = useState("");
+  const taskKey = (item: OpenTask) => `${item.project_id}-${item.entry_id ?? "o"}-${item.line}`;
+  const checkTask = async (item: OpenTask, checked: boolean) => {
+    const key = taskKey(item);
+    setTaskBusy(key);
+    try {
+      await api.checkHomeTask(item, checked);
+      setTaskDone((now) => ({ ...now, [key]: checked }));
+    } catch (err) {
+      notifyError((err as Error).message);   // 그 사이 바뀌었으면 서버가 체크하지 않고 알린다
+    } finally {
+      setTaskBusy("");
+    }
+  };
   // 가정용 TODO 36 — 인쇄할 때는 접어 둔 "나머지 N건"까지 다 찍는다
   const printing = usePrinting();
   const lines = <T,>(key: string, items: T[]) => (openLists[key] || printing ? items : items.slice(0, TODO_LINES));
@@ -929,17 +945,30 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {(week.open_tasks?.total ?? 0) > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>일지 속 남은 할 일 {week.open_tasks!.total}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
+            <b>일지 속 남은 할 일 {Math.max(0, week.open_tasks!.total - Object.values(taskDone).filter(Boolean).length)}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
           </p>
           <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
-            {lines("tasks", week.open_tasks!.items).map((item) => (
-              <li key={`${item.project_id}-${item.entry_id ?? "o"}-${item.line}`}>
-                <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
-                {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
-                <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
-                <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project} ${item.from_title ?? ""} 에서 넘어옴` : ""}</span>
-              </li>
-            ))}
+            {lines("tasks", week.open_tasks!.items).map((item) => {
+              const key = taskKey(item);
+              const done = Boolean(taskDone[key]);
+              return (
+                <li key={key} className={done ? "task-done" : undefined}>
+                  <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
+                  {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
+                  <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
+                  {/* 가정용 TODO 107 — 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다. 체크한 줄은 줄을 그은 채 남는다(잘못 누르면 [되돌리기]) */}
+                  {item.can_check && !isReadonly() ? (
+                    <label className="home-task-check" data-testid="home-task-check">
+                      <input type="checkbox" checked={done} disabled={taskBusy === key} onChange={(event) => void checkTask(item, event.target.checked)} />
+                      <span>{item.text}</span>
+                    </label>
+                  ) : (
+                    <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project} ${item.from_title ?? ""} 에서 넘어옴` : ""}</span>
+                  )}
+                  {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
+                </li>
+              );
+            })}
           </ul>
           {more("tasks", week.open_tasks!.items.length)}
         </section>

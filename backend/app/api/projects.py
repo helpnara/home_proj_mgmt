@@ -722,6 +722,28 @@ def close_carried(project_id: str, payload: CarriedClose, conn: sqlite3.Connecti
     return {"items": own, "carried": open_tasks.carried_tasks(conn, project_id, own)}
 
 
+class OverviewTask(BaseModel):
+    line: int
+    checked: bool = True
+    text: str | None = None
+
+
+@router.post("/{project_id}/task")
+def toggle_overview_task(project_id: str, payload: OverviewTask, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 107 — 개요의 할 일 한 줄의 체크만 바꾼다(☐ ↔ ☑). 담당 · 대표가 홈에서 그 자리에서 체크한다."""
+    from ..services import entry_tasks
+
+    try:
+        entry_tasks.toggle_overview(conn, project_id, payload.line, payload.checked, payload.text)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="일을 찾을 수 없습니다.") from exc
+    except (LookupError, ExternalChangeError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    return {"ok": True}
+
+
 @router.put("/{project_id}/contributions/{name}")
 def update_contribution(
     project_id: str, name: str, payload: ContributionUpdate, request: Request,

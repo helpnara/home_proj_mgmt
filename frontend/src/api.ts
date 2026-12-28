@@ -366,6 +366,11 @@ export const api = {
   answerEntryMemoAt: (entryId: number, index: number, text: string, expect: string) =>
     request<Entry>(`/api/entries/${entryId}/memo/${index}/answer`, { method: "POST", body: JSON.stringify({ text, expect }) }),
   /** 가정용 TODO 38 — 할 일 한 줄의 체크만 바꾼다(남이 쓴 일지여도 된다). line: 본문의 몇 번째 줄, expect: 화면이 본 그 줄 */
+  /** 가정용 TODO 107 — 홈에서 할 일 한 줄 체크: 줄 전체 대신 할 일의 글로 견준다. 개요의 할 일은 일 번호로 */
+  checkHomeTask: (task: { project_id?: string; entry_id: number | null; line: number; text: string }, checked: boolean) =>
+    task.entry_id
+      ? request<unknown>(`/api/entries/${task.entry_id}/task`, { method: "POST", body: JSON.stringify({ line: task.line, checked, text: task.text }) })
+      : request<unknown>(`/api/projects/${encodeURIComponent(task.project_id ?? "")}/task`, { method: "POST", body: JSON.stringify({ line: task.line, checked, text: task.text }) }),
   toggleEntryTask: (entryId: number, line: number, checked: boolean, expect: string) =>
     request<Entry>(`/api/entries/${entryId}/task`, { method: "POST", body: JSON.stringify({ line, checked, expect }) }),
   /** 370 — 일지에 메모(댓글) · 답 */
