@@ -2795,6 +2795,7 @@ input.task-box:disabled { cursor: default; }
 .wk-box.wk-info > p.hint:first-child > b:first-child::after { content: "참고"; background: var(--primary-50); color: var(--primary-600); }
 .wk-box .home-stale { margin-top: var(--sp-4); }
 /* 가정용 TODO 107 — 홈의 남은 할 일을 그 자리에서 체크: 진짜 체크박스 + 글. 체크한 줄은 줄을 그은 채 남고 [되돌리기] 가 선다 */
+.home-open-tasks > li { align-items: center; }   /* 날짜 · 일 이름 · 체크박스 줄의 세로 가운데를 맞춘다(체크박스의 밑줄 기준으로 글이 떠 보였다) */
 .home-task-line { display: inline-flex; align-items: center; gap: var(--sp-5); min-width: 0; }   /* 체크박스 + 글 + [되돌리기] 한 줄 */
 .home-task-check { flex-direction: row; align-items: flex-start; gap: var(--sp-3); min-width: 0; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
 .home-task-check > input { flex: none; width: 18px; height: 18px; margin: var(--sp-1) 0 0; cursor: pointer; }
@@ -3848,7 +3849,10 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
   .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .home-todo-cols .home-week-cols.two { grid-template-columns: minmax(0, 1fr); }
   .home-todo-cols .home-week-col.flow { columns: 1; }
+  /* 가정용 TODO 108 — 넓은 화면: 왼쪽 넓은 칸에 살펴볼 것(내 차례 + 가족이 함께 볼 것), 오른쪽 좁은 칸에 우리 가족 소식(사용자가 고른 "가") */
+  .home-todo-cols.merged { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 }
+@media (min-width: 1280px) { .home-todo-cols.merged { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .home-week-empty { margin: var(--sp-2) 0 0; }
 
 .my-work-lead { margin: var(--sp-2) 0 var(--sp-3); }
