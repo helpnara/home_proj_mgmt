@@ -948,16 +948,20 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <p className="hint">
             <b>일지 속 남은 할 일 {Math.max(0, week.open_tasks!.total - Object.values(taskDone).filter(Boolean).length)}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
           </p>
-          <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
-            {lines("tasks", week.open_tasks!.items).map((item) => {
+          {(() => {
+            // 가정용 TODO 107 — 체크한 줄은 아래 [완료한 할 일 N건 ▾] 로 내려 접어 둔다(목록이 길어지지 않게). 거기서 [되돌리기]
+            const all = week.open_tasks!.items;
+            const open = all.filter((item) => !taskDone[taskKey(item)]);
+            const finished = all.filter((item) => taskDone[taskKey(item)]);
+            const doneOpen = Boolean(openLists["tasks-done"]) || printing;
+            const row = (item: OpenTask, done: boolean) => {
               const key = taskKey(item);
-              const done = Boolean(taskDone[key]);
               return (
                 <li key={key} className={done ? "task-done" : undefined}>
                   <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
                   {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
                   <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
-                  {/* 가정용 TODO 107 — 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다. 체크한 줄은 줄을 그은 채 남는다(잘못 누르면 [되돌리기]) */}
+                  {/* 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다 */}
                   {item.can_check && !isReadonly() ? (
                     <span className="home-task-line">
                       <label className="home-task-check" data-testid="home-task-check">
@@ -971,9 +975,25 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   )}
                 </li>
               );
-            })}
-          </ul>
-          {more("tasks", week.open_tasks!.items.length)}
+            };
+            return (
+              <>
+                <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
+                  {lines("tasks", open).map((item) => row(item, false))}
+                </ul>
+                {more("tasks", open.length)}
+                {finished.length > 0 && (
+                  <>
+                    <button type="button" className="linkish home-more home-task-done-toggle" data-testid="home-task-done-toggle" aria-expanded={doneOpen}
+                      onClick={() => setOpenLists((now) => ({ ...now, "tasks-done": !now["tasks-done"] }))}>
+                      완료한 할 일 {finished.length}건 {doneOpen ? "▴" : "▾"}
+                    </button>
+                    {doneOpen && <ul className="home-stale home-open-tasks home-tasks-done" data-testid="home-tasks-done">{finished.map((item) => row(item, true))}</ul>}
+                  </>
+                )}
+              </>
+            );
+          })()}
         </section>
       )}
       {/* 365 — 구성원의 완료 · 보류 요청. 상태를 바꾸면(일에서) 또는 [그대로 두기]로 내려간다 */}
