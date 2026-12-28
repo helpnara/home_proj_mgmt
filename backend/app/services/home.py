@@ -514,10 +514,14 @@ PLAN_LIMIT = 6
 OWNER_GAP_LIMIT = 6
 
 
+OPEN_TASKS_SHOWN = 60
+
+
 def _open_tasks(conn: sqlite3.Connection) -> dict[str, Any]:
     from . import open_tasks
 
-    data = open_tasks.summary(conn)
+    # 가정용 TODO 107 — 홈에서 그 자리에서 체크하므로 남은 것을 모두 보낸다(전에는 5건 — 나머지는 볼 수도 체크할 수도 없었다)
+    data = open_tasks.summary(conn, limit=OPEN_TASKS_SHOWN)
     return {"total": data["total"], "projects": len(data["by_project"]), "items": data["items"]}
 
 

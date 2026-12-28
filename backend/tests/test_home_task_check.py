@@ -53,3 +53,39 @@ def test_may_check_task_rule():
     assert permissions.may_check_task(conn, who.User(who.LEADER, "할머니"), "2026-001", "엄마")
     assert permissions.may_check_task(conn, who.THE_OWNER, "2026-001", None, overview=True)
     assert not permissions.may_check_task(conn, who.User(who.VIEWER, "아이"), "2026-001", "아이")
+
+
+def test_deadline_is_read_from_task_text():
+    """가정용 TODO 107 — 글 속 날짜를 기한으로: 마지막 날짜 · '이후' 는 그날부터 · 연도 없는 날짜는 적은 날 뒤 처음 오는 날."""
+    from datetime import date
+
+    from app.services.open_tasks import deadline_in
+
+    today = date(2026, 12, 28)
+    read = lambda text, written="2026-12-20": deadline_in(text, written, today)   # noqa: E731
+    assert read("위스키 사기 (1리터는 많으니) (1/1)") == {"due": "2027-01-01", "due_kind": "by", "due_month": False, "due_days": 4}
+    assert read("사진 등록 예정(1/15 이후 배송 예정)") == {"due": "2027-01-15", "due_kind": "after", "due_month": False, "due_days": 18}
+    assert read("세금 123,450원 납부(27.5월)") == {"due": "2027-05-31", "due_kind": "by", "due_month": True, "due_days": 154}
+    assert read("1월 15일까지 주문")["due"] == "2027-01-15"
+    assert read("2027-02-03 까지 서류 내기")["due"] == "2027-02-03"
+    assert read("2027/02/03 서류")["due"] == "2027-02-03"                       # 긴 꼴 안의 02/03 을 따로 읽지 않는다
+    assert read("3월 말까지 예약") == {"due": "2027-03-31", "due_kind": "by", "due_month": True, "due_days": 93}
+    assert read("12/15 까지였던 일")["due"] == "2026-12-15" and read("12/15 까지였던 일")["due_days"] == -13   # 적은 날에서 조금 지난 것은 그해(지난 기한)
+    assert read("처음은 1/5, 미뤄서 1/20")["due"] == "2027-01-20"               # 마지막 날짜
+    # 날짜가 아닌 것 — 분수 · 양 · 금액 · 없는 날짜
+    for text in ("밀가루 1/2컵 넣기", "750ml 한 병 (1리터는 많으니)", "15.5만원 보내기", "13/45 쪽 읽기", "2/30 확인", "3월 여행 계획"):
+        assert read(text) is None, text
+
+
+def test_home_lists_all_open_tasks_soonest_deadline_first(client):
+    p = _project(client, title="기한 시험 일")
+    client.post(f"/api/projects/{p['id']}/entries", json={"date": "2026-03-01", "title": "오래된 일지", "body": "- [ ] 기한 없는 오래된 일\n"})
+    body = "\n".join(f"- [ ] 할 일 {n}" for n in range(1, 8)) + "\n- [ ] 먼 기한 (2031-05-01)\n- [ ] 가까운 기한 (2030-01-02)\n"
+    client.post(f"/api/projects/{p['id']}/entries", json={"date": "2026-03-05", "title": "많은 일지", "body": body})
+    tasks = client.get("/api/home").json()["this_week"]["open_tasks"]
+    mine = [item for item in tasks["items"] if item["project_id"] == p["id"]]
+    assert len(mine) == 10                                                     # 전에는 5건까지만 왔다
+    assert [item["text"] for item in mine][:2] == ["가까운 기한 (2030-01-02)", "먼 기한 (2031-05-01)"]   # 기한이 가까운 것부터
+    assert mine[2]["text"] == "기한 없는 오래된 일" and "due" not in mine[2]   # 기한 없는 것은 그 아래 오래된 것부터
+    listed = client.get(f"/api/projects/{p['id']}/tasks").json()["items"]
+    assert next(item for item in listed if item["text"].startswith("먼 기한"))["due"] == "2031-05-01"

@@ -4,7 +4,7 @@ import { backTarget, listLink, projectLink, screenLink } from "../nav";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { MineTag } from "../mine";
 import { formatBytes } from "../upload";
-import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, periodText, sinceText, todayIso, formatDateTime } from "../util";
+import { budgetPercent, budgetTone, EFFECT_UNIT, formatMoney, effectText, formatDate, taskDueLabel, periodText, sinceText, todayIso, formatDateTime } from "../util";
 import ExportMenu from "./ExportMenu";
 import { myName } from "./ContributionsCard";
 import { DiffLines, diffCounts } from "./EditChanges";
@@ -476,7 +476,10 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
           <ul className="open-task-list" data-testid="open-task-list">
             {openTasks.map((task) => (
               <li key={`${task.entry_id ?? "o"}-${task.line}`}>
-                <span className="muted">{task.date ? formatDate(task.date) : "개요"}</span>{" "}
+                {/* 가정용 TODO 107 — 글 속에 기한을 적어 둔 것은 적은 날 대신 기한을 */}
+                {taskDueLabel(task)
+                  ? <span className={taskDueLabel(task)!.tone ? `due due-${taskDueLabel(task)!.tone}` : "due"} title={task.date ? `적은 날 ${formatDate(task.date)}` : undefined}>{taskDueLabel(task)!.text}</span>
+                  : <span className="muted">{task.date ? formatDate(task.date) : "개요"}</span>}{" "}
                 {task.entry_id ? (
                   <a href={projectLink(project.id, { entry: String(task.entry_id) })} title={`${task.entry_title} — 그 일지로`}>☐ {task.text}</a>
                 ) : (

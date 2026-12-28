@@ -11,7 +11,7 @@ import { api } from "../api";
 import { notifyError, notifyInfo } from "../notify";
 import type { BackupStatus, EditItem, Home as HomeData, RetroDue, HomeSlice, Meta, MyWork, OpenTask, StatusInfo } from "../types";
 import { listLink, projectLink, screenLink, useAddressBar } from "../nav";
-import { formatDate, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest, formatDateTime } from "../util";
+import { formatDate, taskDueLabel, budgetPercent, budgetTone, cellEffect, formatMoney, repeatLabel, DASH, effectNumber, sinceText, sumBy, todayIso, useLatest, formatDateTime } from "../util";
 import LoadError from "./LoadError";
 import CopyTableButton from "./CopyTableButton";
 import TotalRow from "./TotalRow";
@@ -946,7 +946,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {(week.open_tasks?.total ?? 0) > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
-            <b>일지 속 남은 할 일 {Math.max(0, week.open_tasks!.total - Object.values(taskDone).filter(Boolean).length)}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.
+            <b>일지 속 남은 할 일 {Math.max(0, week.open_tasks!.total - Object.values(taskDone).filter(Boolean).length)}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다. 글에 기한을 적어 둔 것은 기한이 가까운 것부터 섭니다.
           </p>
           {(() => {
             // 가정용 TODO 107 — 체크한 줄은 아래 [완료한 할 일 N건 ▾] 로 내려 접어 둔다(목록이 길어지지 않게). 거기서 [되돌리기]
@@ -956,9 +956,14 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             const doneOpen = Boolean(openLists["tasks-done"]) || printing;
             const row = (item: OpenTask, done: boolean) => {
               const key = taskKey(item);
+              const due = taskDueLabel(item);
               return (
-                <li key={key} className={done ? "task-done" : undefined}>
-                  <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>
+                <li key={key} className={done ? "task-done" : undefined}
+                  title={item.from_project ? `${item.from_project} ${item.from_title ?? ""} 에서 넘어온 할 일` : undefined}>
+                  {/* 글 속에 기한을 적어 두었으면 적은 날 대신 기한을("1/1까지 · D-4") — 언제까지인지가 먼저다 */}
+                  {due
+                    ? <span className={due.tone && !done ? `due due-${due.tone}` : "due"} data-testid="home-task-due" title={item.date ? `적은 날 ${formatDate(item.date)}` : undefined}>{due.text}</span>
+                    : <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>}
                   {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
                   <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
                   {/* 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다 */}
@@ -971,7 +976,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                       {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
                     </span>
                   ) : (
-                    <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project} ${item.from_title ?? ""} 에서 넘어옴` : ""}</span>
+                    <span className="muted">☐ {item.text}</span>
                   )}
                 </li>
               );
@@ -979,9 +984,10 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
             return (
               <>
                 <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
-                  {lines("tasks", open).map((item) => row(item, false))}
+                  {/* 남은 것은 모두 보인다 — 접어 두면 그 자리에서 체크할 수 없다(전에는 처음 몇 건 + "나머지 N건") */}
+                  {open.map((item) => row(item, false))}
                 </ul>
-                {more("tasks", open.length)}
+                {week.open_tasks!.total > all.length && <p className="hint">나머지 {week.open_tasks!.total - all.length}건은 각 일 화면 위쪽에 있습니다.</p>}
                 {finished.length > 0 && (
                   <>
                     <button type="button" className="linkish home-more home-task-done-toggle" data-testid="home-task-done-toggle" aria-expanded={doneOpen}

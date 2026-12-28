@@ -58,6 +58,21 @@ export function dueLabel(
 }
 
 /** '2026-09-08T17:40:00+09:00' → '2026-09-08 17:40' */
+/** 가정용 TODO 107 — 할 일 글 속 기한의 표시: "1/1까지 · D-4" · "1/15 이후" · "27년 5월까지". 기한이 없으면 null */
+export function taskDueLabel(task: { due?: string | null; due_kind?: string; due_month?: boolean; due_days?: number }): { text: string; tone: "" | "warn" | "danger" } | null {
+  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(task.due ?? "");
+  if (!found) return null;
+  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3])];
+  const days = task.due_days ?? 0;
+  const otherYear = year !== new Date(year, month - 1, day - days).getFullYear();   // 서버의 오늘 기준(기한 − 남은 날수)
+  const when = task.due_month
+    ? `${otherYear ? `${String(year).slice(2)}년 ` : ""}${month}월`
+    : `${otherYear && Math.abs(days) > 180 ? `${String(year).slice(2)}.` : ""}${month}/${day}`;
+  if (task.due_kind === "after") return { text: `${when} 이후`, tone: "" };
+  const left = days < 0 ? ` · ${-days}일 지남` : days === 0 ? " · 오늘" : days <= 7 ? ` · D-${days}` : "";
+  return { text: `${when}까지${left}`, tone: days < 0 ? "danger" : days <= 7 ? "warn" : "" };
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   // 가정용 TODO 55 — "2026-09-08T17:40:00+09:00" · "2026-09-08 17:40:13" 모두 "9월 8일 17:40"(초는 뺀다). 시각이 없으면 날짜만

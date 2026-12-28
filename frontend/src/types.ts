@@ -1339,6 +1339,11 @@ export interface OpenTask {
   text: string;
   /** 가정용 TODO 107 — 홈에서 이 줄을 체크해도 되나(담당 또는 쓴 사람 · 대표는 모두). 서버가 판정한다 */
   can_check?: boolean;
+  /** 가정용 TODO 107 — 글 속에 적어 둔 기한("(1/1)" · "(27.5월)" · "1/15 이후"). due_month: 달까지만 적음, due_days: 오늘부터 며칠(지났으면 음수) */
+  due?: string;
+  due_kind?: "by" | "after";
+  due_month?: boolean;
+  due_days?: number;
 }
 export interface MyWorkProject {
   /** 345 — 이 일의 남은 할 일 수 */

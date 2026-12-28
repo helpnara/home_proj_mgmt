@@ -6,8 +6,10 @@
 """
 from __future__ import annotations
 
+import calendar
 import re
 import sqlite3
+from datetime import date, timedelta
 from typing import Any
 
 from ..config import FINISHED_STATUSES
@@ -32,6 +34,77 @@ def tasks_in(text: str | None) -> list[tuple[int, str]]:
     return out
 
 
+# ── 가정용 TODO 107 — 할 일 글 속의 기한 ─────────────────────────────────────
+# "위스키 사기 (1/1)" · "사진 등록(1/15 이후 배송 예정)" · "세금 납부(27.5월)" 처럼 글에 적어 둔 날짜를 기한으로 읽는다
+# (2026-12-28 사용자 결정 — "글 속 날짜를 자동으로"). 적은 날짜보다 "언제까지인가" 가 쓸모 있다.
+# 글의 **마지막** 날짜를 본다(기한은 대개 끝에 적는다). 뒤에 "이후 · 부터" 가 붙으면 그날부터 할 수 있는 일이다.
+# 분수("밀가루 1/2컵")를 날짜로 읽지 않게 뒤에 단위가 붙은 것은 뺀다 — 완전하지는 않다(글은 그대로 보이므로 잘못 읽어도 표시만 어긋난다).
+_UNIT_AFTER = r"(?!\s*(?:컵|개|인분|쪽|장|번|회|시간|분|박|명|큰술|작은술|스푼|배|kg|g|ml|L|l|리터|만원|원|%))"
+_DUE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?<![\d/.-])(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?![\d/])"), "ymd"),
+    (re.compile(r"(?<![\d/.-])(\d{4}|\d{2})\s*(?:\.|년)\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?"), "ym"),
+    (re.compile(r"(?<![\d/.년-])(\d{1,2})\s*월\s*(\d{1,2})\s*일"), "md"),
+    (re.compile(r"(?<![\d/.년-])(\d{1,2})\s*월\s*(?=말|까지|중순|중|안에|내로)"), "m"),
+    (re.compile(r"(?<![\d/.-])(\d{1,2})/(\d{1,2})(?![\d/])" + _UNIT_AFTER), "md"),
+]
+_AFTER = re.compile(r"^\s*(?:일\s*)?(?:이후|부터|뒤|지나)")
+
+
+def _valid(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def deadline_in(text: str, written: str | None = None, today: date | None = None) -> dict[str, Any] | None:
+    """할 일 글에서 기한을 읽는다 — `{"due": 날짜, "due_kind": "by" | "after", "due_month": 달까지만 적었나, "due_days": 오늘부터 며칠}`.
+    연도를 적지 않은 날짜는 그 글을 적은 날(`written`, 없으면 오늘) 뒤에 처음 오는 그 날짜로 본다(적은 날에서 30일 안쪽으로 지난 것은 그해)."""
+    from .. import clock
+
+    today = today or clock.today()
+    try:
+        base = date.fromisoformat((written or "")[:10])
+    except ValueError:
+        base = today
+    found: list[tuple[int, int, date, bool]] = []
+    for pattern, kind in _DUE_PATTERNS:
+        for match in pattern.finditer(text):
+            month_only = False
+            if kind == "ymd":
+                when = _valid(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            elif kind == "ym":
+                year = int(match.group(1)) + (2000 if len(match.group(1)) == 2 else 0)
+                month = int(match.group(2))
+                if not 1 <= month <= 12:
+                    continue
+                month_only = match.group(3) is None
+                when = _valid(year, month, calendar.monthrange(year, month)[1] if month_only else int(match.group(3)))
+            else:
+                month = int(match.group(1))
+                if not 1 <= month <= 12:
+                    continue
+                month_only = kind == "m"
+                def on(year: int) -> date | None:
+                    return _valid(year, month, calendar.monthrange(year, month)[1] if month_only else int(match.group(2)))
+                when = on(base.year)
+                if when is not None and when < base - timedelta(days=30):
+                    when = on(base.year + 1)
+            if when is not None:
+                found.append((match.start(), match.end(), when, month_only))
+    # 긴 꼴 안에 든 짧은 꼴(2027/01/15 속의 01/15)은 버린다 · 남은 것 가운데 글의 마지막 것
+    found = [item for item in found if not any(other is not item and other[0] <= item[0] and item[1] <= other[1] and (other[1] - other[0]) > (item[1] - item[0]) for other in found)]
+    if not found:
+        return None
+    _, end, when, month_only = max(found, key=lambda item: item[0])
+    return {"due": when.isoformat(), "due_kind": "after" if _AFTER.match(text[end:]) else "by", "due_month": month_only,
+            "due_days": (when - today).days}
+
+
+def _with_due(item: dict[str, Any]) -> dict[str, Any]:
+    return {**item, **(deadline_in(item["text"], item.get("date")) or {})}
+
+
 def project_tasks(conn: sqlite3.Connection, project_id: str) -> list[dict[str, Any]]:
     """한 일의 남은 할 일 — 개요 먼저, 그다음 진행일지 새것부터."""
     items: list[dict[str, Any]] = []
@@ -44,7 +117,7 @@ def project_tasks(conn: sqlite3.Connection, project_id: str) -> list[dict[str, A
         for line, text in tasks_in(entry["body"]):
             items.append({"source": "entry", "entry_id": entry["id"], "date": entry["date"], "entry_title": entry["title"],
                           "line": line, "text": text})
-    return items
+    return [_with_due(item) for item in items]
 
 
 def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limit: int = 5) -> dict[str, Any]:
@@ -81,6 +154,10 @@ def summary(conn: sqlite3.Connection, project_ids: list[str] | None = None, limi
             items.append({"project_id": project_id, "project_title": title["title"] if title else "", "entry_id": item["entry_id"],
                           "date": item["date"], "line": item["line"], "text": item["text"], "from_project": item["from_project"],
                           "from_title": item["from_title"]})
+    # 가정용 TODO 107 — 글 속 기한이 있는 것은 **기한이 가까운 것부터**(지난 것이 맨 위), 기한 없는 것은 그 아래 전처럼 오래 남은 것부터
+    if limit:
+        items = [_with_due(item) for item in items]
+        items = sorted([item for item in items if item.get("due")], key=lambda item: item["due"]) + [item for item in items if not item.get("due")]
     return {"total": len(items), "by_project": by_project, "items": items[:limit]}
 
 

@@ -7747,7 +7747,7 @@ async function main() {
         const response = await route.fetch(); const data = await response.json();
         const mine = (data.this_week?.open_tasks?.items ?? []).filter((item) => item.project_id === made.id);
         const base = { project_id: made.id, project_title: "홈 체크 시험 일", entry_id: entry.id, date: "2026-03-05" };
-        data.this_week.open_tasks = { total: 2, projects: 1, items: [{ ...base, line: 0, text: "홈에서 체크할 일", can_check: true }, { ...base, line: 1, text: "남의 할 일", can_check: false }] };
+        data.this_week.open_tasks = { total: 2, projects: 1, items: [{ ...base, line: 0, text: "홈에서 체크할 일", can_check: true, due: "2030-01-02", due_kind: "by", due_month: false, due_days: 3 }, { ...base, line: 1, text: "남의 할 일", can_check: false }] };
         data.checked_by_test = mine.length;
         return route.fulfill({ response, json: data });
       });
@@ -7760,8 +7760,12 @@ async function main() {
       equal(await rows.nth(0).locator("[data-testid=home-task-check] input").count(), 1, "체크할 수 있는 줄에는 체크박스");
       equal(await rows.nth(1).locator("input").count(), 0, "체크할 수 없는 줄은 보기만");
       expect((await rows.nth(1).innerText()).includes("☐ 남의 할 일"), `보기만 줄: ${await rows.nth(1).innerText()}`);
+      // 글 속 기한이 있으면 적은 날 대신 기한을("1/2까지 · D-3") — 가까우면 눈에 띄는 색
+      const dueChip = rows.nth(0).locator("[data-testid=home-task-due]");
+      expect((await dueChip.innerText()).replace(/\s+/g, " ") === "1/2까지 · D-3" && (await dueChip.getAttribute("class")).includes("due-warn"), `기한 표시: ${await dueChip.innerText()}`);
+      equal(await rows.nth(1).locator("[data-testid=home-task-due]").count(), 0, "기한 없는 줄은 적은 날");
       expect((await box.locator("p.hint b").innerText()).includes("2건"), "처음 2건");
-      await rows.nth(0).locator("[data-testid=home-task-check] input").check();
+      await rows.nth(0).locator("[data-testid=home-task-check] input").click();   // 누르면 줄이 완료 묶음으로 내려간다(같은 자리를 다시 재지 않는다)
       await page.waitForFunction(async (id) => (await (await fetch(`/api/entries/${id}`)).json()).body?.startsWith("- [x] 홈에서 체크할 일"), entry.id, { timeout: 5000 }).catch(() => {});
       const after = (await api.get(`/api/projects/${made.id}/entries`)).find((item) => item.id === entry.id).body;
       expect(after.startsWith("- [x] 홈에서 체크할 일\n- [ ] 남의 할 일"), `그 줄의 체크만 바뀐다: ${after}`);
