@@ -2,6 +2,7 @@ import { formatDate } from "../util";
 import TitleIcon from "./TitleIcon";
 import { ListChecks } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { listLink, projectLink } from "../nav";
 import type { Meta, MyWork, MyWorkProject } from "../types";
 import StatusBadge from "./StatusBadge";
@@ -97,14 +98,21 @@ function lastEntryText(item: MyWorkProject): string {
  * * 대표의 인정 한 줄 — 이 사람과 대표에게만 보인다. 2주 안의 것은 "새" 딱지.
  * * 순위 · 다른 구성원과의 비교는 만들지 않는다(242 지키는 선).
  */
-export default function MyWorkCard({ meta, work, error }: { meta: Meta; work: MyWork | null; error?: string | null }) {
+export default function MyWorkCard({ meta, work, error, embedded, extra, extraCount = 0 }: {
+  meta: Meta; work: MyWork | null; error?: string | null;
+  /** 가정용 TODO 108 — 홈의 "살펴볼 것" 카드 안에 한 묶음으로 선다(카드 테두리 · 큰 제목 없이) */
+  embedded?: boolean;
+  /** 내 차례 줄 아래에 세울 내 것(내 남은 할 일 · 저장 안 한 글)과 그 건수 */
+  extra?: ReactNode; extraCount?: number;
+}) {
   const [all, setAll] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const phone = usePhone();
   const printing = usePrinting();
 
-  if (error) return <div className="card my-work"><p className="error">{error}</p></div>;
-  if (!work) return <div className="card my-work"><p className="muted loading-line" role="status">불러오는 중…</p></div>;
+  const shell = embedded ? "my-work embedded" : "card my-work";
+  if (error) return <div className={shell}><p className="error">{error}</p></div>;
+  if (!work) return <div className={shell}><p className="muted loading-line" role="status">불러오는 중…</p></div>;
 
   const dueText = (days: number | null) =>
     days === null ? null : days < 0 ? `마감 ${-days}일 지남` : days === 0 ? "오늘 마감" : `D-${days}`;
@@ -115,11 +123,15 @@ export default function MyWorkCard({ meta, work, error }: { meta: Meta; work: My
   const showList = listOpen || printing;
 
   return (
-    <div className="card my-work" data-my-work>
-      <h2><TitleIcon icon={ListChecks} />
-        내 차례
-        <span className="hint"> · {work.name} 님이 챙길 것 {turns.length}건</span>
-      </h2>
+    <div className={shell} data-my-work>
+      {embedded ? (
+        <h3 className="care-title" data-testid="my-turn-title">내 차례<span className="hint"> · {work.name} 님이 챙길 것 {turns.length + extraCount}건</span></h3>
+      ) : (
+        <h2><TitleIcon icon={ListChecks} />
+          내 차례
+          <span className="hint"> · {work.name} 님이 챙길 것 {turns.length}건</span>
+        </h2>
+      )}
 
       {work.praises.length > 0 && (
         <div className="my-praise">
@@ -140,7 +152,7 @@ export default function MyWorkCard({ meta, work, error }: { meta: Meta; work: My
       )}
 
       {turns.length === 0 ? (
-        <p className="muted my-turn-empty" data-testid="my-turn-empty">지금 내 차례인 것이 없습니다 — 수고하셨어요.</p>
+        extraCount === 0 && !extra ? <p className="muted my-turn-empty" data-testid="my-turn-empty">지금 내 차례인 것이 없습니다 — 수고하셨어요.</p> : null
       ) : (
         <ul className="my-projects my-turns" data-testid="my-turns">
           {shown.map((item) => (
@@ -160,6 +172,8 @@ export default function MyWorkCard({ meta, work, error }: { meta: Meta; work: My
           {all ? "접기 ▴" : `나머지 ${rest}건 ▾`}
         </button>
       )}
+
+      {extra}
 
       {/* 최근 마친 내 일 (TODO 244 A4) — 끝난 지 30일 안. 할 것이 아니라 한 줄로만 */}
       {(work.recent_done?.length ?? 0) > 0 && (

@@ -3836,6 +3836,13 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 /* 가정용 TODO 63 · 66 — 왼쪽 단: 내 차례 아래에 우리 가족 소식(오른쪽 단은 살펴볼 것). 좁으면 한 단으로 차례대로 */
+/* 가정용 TODO 108 — 살펴볼 것 한 카드: 위에 내 차례, 아래에 가족이 함께 볼 것(가는 선으로 가른다) */
+.care-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin: var(--sp-5) 0 var(--sp-4); font-size: var(--fs-md); font-weight: 700; }
+.care-title > .hint { font-weight: 400; }
+.home-care-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.home-care-family { margin-top: var(--sp-8); padding-top: var(--sp-3); border-top: 1px solid var(--border); min-width: 0; }
+.my-work.embedded { min-width: 0; }
+.my-work.embedded > .my-extra { margin-top: var(--sp-5); }
 .home-todo-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); align-content: start; min-width: 0; }
 @media (min-width: 1024px) {
   .home-todo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }

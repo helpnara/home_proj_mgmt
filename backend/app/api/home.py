@@ -40,6 +40,10 @@ def home(
         data["this_week"] = {**data["this_week"], "open_tasks": {**tasks, "items": [
             {**{key: value for key, value in item.items() if key != "author"},
              "can_check": (not readonly and permissions.may_check_task(
-                 conn, user, item["project_id"], item.get("author"), overview=item.get("entry_id") is None or bool(item.get("from_project"))))}
+                 conn, user, item["project_id"], item.get("author"), overview=item.get("entry_id") is None or bool(item.get("from_project")))),
+             # 가정용 TODO 108 — 내 것(내가 담당이거나 내가 쓴 일지) — 홈의 "내 차례" 쪽에 세운다. 대표는 남의 것도 체크하므로 can_check 와 따로 본다
+             "mine": bool(user.name) and user.role in who.NAMED and (
+                 permissions.owns(conn, item["project_id"], user.name)
+                 or (not item.get("from_project") and item.get("entry_id") is not None and (item.get("author") or "") == user.name))}
             for item in tasks["items"]]}}
     return data

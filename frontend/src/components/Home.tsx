@@ -602,7 +602,8 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const feedbackCut = feedbackAll.length - feedback.length;
   const feedbackTotal = Math.max(0, (week.feedback_open?.total ?? 0) - feedbackCut);
   const retroBox = !showMine && retroDue.length > 0;
-  const reportSide = retroBox || drafts.length > 0 || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || feedbackTotal > 0 || (week.open_tasks?.total ?? 0) > 0 || (week.hold_review?.total ?? 0) > 0 || (week.start_due?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || upcomingTotal > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
+  const tasksFamily = showMine ? (week.open_tasks?.items ?? []).filter((item) => !item.mine).length + Math.max(0, (week.open_tasks?.total ?? 0) - (week.open_tasks?.items ?? []).length) : (week.open_tasks?.total ?? 0);
+  const reportSide = retroBox || (!showMine && drafts.length > 0) || week.drafts > 0 || week.stale.length > 0 || week.owner_gaps_total > 0 || week.plans.length > 0 || feedbackTotal > 0 || tasksFamily > 0 || (week.hold_review?.total ?? 0) > 0 || (week.start_due?.total ?? 0) > 0 || (week.budget_alerts?.total ?? 0) > 0 || upcomingTotal > 0 || (week.member_requests?.length ?? 0) > 0;  // 가정용 TODO 22 — 다가오는 일만 있어도
   // ── [현황] 탭 — 매일 여는 이유 (TODO 232 ① · 가정용 TODO 43) ─────────────────
   // 가정용 TODO 43 — 맨 위 한 줄: 우리 집 지금. 숫자는 가족 전체이고 누르면 그 목록으로 간다
   const now = (
@@ -823,28 +824,10 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       })()}
       </div>;
   // 가정용 TODO 22 — 한 단뿐이면(고친 것이 없음) 넓은 화면에서 상자를 두 단으로 흘려 채운다(오른쪽이 비어 보였다)
-  const checkCol = (titled: boolean, flow: boolean) => reportSide && <div className={flow ? "home-week-col flow" : "home-week-col"}>
-      {titled && <h3 className="wk-col-title">살펴볼 것</h3>}
-      {/* 회고를 적을 일 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
-      {retroBox && (
-        <section className="wk-box wk-info" data-tone={"info"}>
-          <p className="hint">
-            <b>돌아보기를 적을 일 {retroDue.length}건</b> 내가 담당한 끝난 일(1년 안)에서 돌아보기(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 일의 양식이 열립니다.
-          </p>
-          <ul className="home-stale home-retro">
-            {lines("retro", retroDue).map((item) => (
-              <li key={item.id}>
-                <span className="due">완료 {formatDate(item.completed_at)}</span>
-                <a href={projectLink(item.id, { retro: "me" })}>{item.title}</a>
-                <span className="muted">{item.id}</span>
-              </li>
-            ))}
-          </ul>
-          {more("retro", retroDue.length)}
-        </section>
-      )}
-      {/* 쓰다 만 글 (TODO 170) — 어느 일에서 쓰다 말았는지 기억하지 않아도 되게, 누르면 그 편집기로 */}
-      {drafts.length > 0 && (
+  // 가정용 TODO 108 — 저장 안 한 글 · 남은 할 일 상자는 자리가 둘이다: 이름으로 들어온 사람에게는 "내 차례" 쪽(내 것), 이름 없이 보면 살펴볼 것 쪽
+  /* 쓰다 만 글 (TODO 170) — 어느 일에서 쓰다 말았는지 기억하지 않아도 되게, 누르면 그 편집기로 */
+  const draftsBox = () => drafts.length > 0 && (
+
         <section className="wk-box wk-check" data-tone={"check"}>
           <p className="hint">
             <b>저장 안 한 글 {drafts.length}건</b> 고치다가 저장하지 않은 글입니다. 누르면 그 편집기가 열리고 글이 되살아납니다.
@@ -874,7 +857,93 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           </ul>
           {more("unsaved", drafts.length)}
         </section>
+  );
+  /* 345 — 일지 속 남은 할 일(끝나지 않은 일). which: all — 이름 없이 볼 때 전부 · mine — 내가 담당이거나 내가 쓴 것 · others — 그 밖(가족이 함께 볼 것) */
+  const tasksBox = (which: "all" | "mine" | "others") => {
+    const pool = week.open_tasks?.items ?? [];
+    const all = which === "all" ? pool : pool.filter((item) => Boolean(item.mine) === (which === "mine"));
+    const hidden = which === "mine" ? 0 : Math.max(0, (week.open_tasks?.total ?? 0) - pool.length);   // 서버가 보내지 않은 나머지(아주 많을 때)
+    if (all.length + hidden === 0) return null;
+    const open = all.filter((item) => !taskDone[taskKey(item)]);
+    const finished = all.filter((item) => taskDone[taskKey(item)]);
+    const doneKey = `tasks-done-${which}`;
+    const doneOpen = Boolean(openLists[doneKey]) || printing;
+    const name = which === "mine" ? "내 남은 할 일" : which === "others" ? "다른 가족의 남은 할 일" : "일지 속 남은 할 일";
+
+    // 가정용 TODO 107 — 체크한 줄은 아래 [완료한 할 일 N건 ▾] 로 내려 접어 둔다(목록이 길어지지 않게). 거기서 [되돌리기]
+
+    const row = (item: OpenTask, done: boolean) => {
+      const key = taskKey(item);
+      const due = taskDueLabel(item);
+      return (
+        <li key={key} className={done ? "task-done" : undefined}
+          title={item.from_project ? `${item.from_project} ${item.from_title ?? ""} 에서 넘어온 할 일` : undefined}>
+          {/* 글 속에 기한을 적어 두었으면 적은 날 대신 기한을("1/1까지 · D-4") — 언제까지인지가 먼저다 */}
+          {due
+            ? <span className={due.tone && !done ? `due due-${due.tone}` : "due"} data-testid="home-task-due" title={item.date ? `적은 날 ${formatDate(item.date)}` : undefined}>{due.text}</span>
+            : <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>}
+          {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
+          <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
+          {/* 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다 */}
+          {item.can_check && !isReadonly() ? (
+            <span className="home-task-line">
+              <label className="home-task-check" data-testid="home-task-check">
+                <input type="checkbox" checked={done} disabled={taskBusy === key} onChange={(event) => void checkTask(item, event.target.checked)} />
+                <span>{item.text}</span>
+              </label>
+              {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
+            </span>
+          ) : (
+            <span className="muted">☐ {item.text}</span>
+          )}
+        </li>
+      );
+    };
+    return (
+      <section className="wk-box wk-check" data-tone={"check"} data-tasks={which}>
+        <p className="hint">
+          <b>{name} {open.length + hidden}건</b>{" "}
+          {which === "mine" ? "내가 담당이거나 내가 쓴 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다." : which === "others" ? "다른 가족이 담당하고 적은 할 일(☐)입니다." : `일 ${week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다.`}
+          {" "}글에 기한을 적어 둔 것은 기한이 가까운 것부터 섭니다.
+        </p>
+        <ul className="home-stale home-open-tasks" data-testid={which === "others" ? "home-open-tasks-others" : "home-open-tasks"}>
+          {/* 남은 것은 모두 보인다 — 접어 두면 그 자리에서 체크할 수 없다(전에는 처음 몇 건 + "나머지 N건") */}
+          {open.map((item) => row(item, false))}
+        </ul>
+        {hidden > 0 && <p className="hint">나머지 {hidden}건은 각 일 화면 위쪽에 있습니다.</p>}
+        {finished.length > 0 && (
+          <>
+            <button type="button" className="linkish home-more home-task-done-toggle" data-testid="home-task-done-toggle" aria-expanded={doneOpen}
+              onClick={() => setOpenLists((now) => ({ ...now, [doneKey]: !now[doneKey] }))}>
+              완료한 할 일 {finished.length}건 {doneOpen ? "▴" : "▾"}
+            </button>
+            {doneOpen && <ul className="home-stale home-open-tasks home-tasks-done" data-testid="home-tasks-done">{finished.map((item) => row(item, true))}</ul>}
+          </>
+        )}
+      </section>
+    );
+  };
+  const checkCol = (titled: boolean, flow: boolean) => reportSide && <div className={flow ? "home-week-col flow" : "home-week-col"}>
+      {titled && <h3 className="wk-col-title">살펴볼 것</h3>}
+      {/* 회고를 적을 일 (TODO 237 A3) — 기억이 생생할 때. 나중에 업무 이력의 "내가 한 일 · 결과" 가 된다 */}
+      {retroBox && (
+        <section className="wk-box wk-info" data-tone={"info"}>
+          <p className="hint">
+            <b>돌아보기를 적을 일 {retroDue.length}건</b> 내가 담당한 끝난 일(1년 안)에서 돌아보기(내가 한 일 · 결과)가 비어 있습니다. 누르면 그 일의 양식이 열립니다.
+          </p>
+          <ul className="home-stale home-retro">
+            {lines("retro", retroDue).map((item) => (
+              <li key={item.id}>
+                <span className="due">완료 {formatDate(item.completed_at)}</span>
+                <a href={projectLink(item.id, { retro: "me" })}>{item.title}</a>
+                <span className="muted">{item.id}</span>
+              </li>
+            ))}
+          </ul>
+          {more("retro", retroDue.length)}
+        </section>
       )}
+      {!showMine && draftsBox()}
 
       {week.drafts > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
@@ -942,66 +1011,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           )}
         </section>
       )}
-      {/* 345 — 일지 속 남은 할 일(끝나지 않은 일) — 오래 남은 것 먼저 */}
-      {(week.open_tasks?.total ?? 0) > 0 && (
-        <section className="wk-box wk-check" data-tone={"check"}>
-          <p className="hint">
-            <b>일지 속 남은 할 일 {Math.max(0, week.open_tasks!.total - Object.values(taskDone).filter(Boolean).length)}건</b> 일 {week.open_tasks!.projects}개의 진행일지 · 개요에 체크하지 않은 할 일(☐)입니다. 글에 기한을 적어 둔 것은 기한이 가까운 것부터 섭니다.
-          </p>
-          {(() => {
-            // 가정용 TODO 107 — 체크한 줄은 아래 [완료한 할 일 N건 ▾] 로 내려 접어 둔다(목록이 길어지지 않게). 거기서 [되돌리기]
-            const all = week.open_tasks!.items;
-            const open = all.filter((item) => !taskDone[taskKey(item)]);
-            const finished = all.filter((item) => taskDone[taskKey(item)]);
-            const doneOpen = Boolean(openLists["tasks-done"]) || printing;
-            const row = (item: OpenTask, done: boolean) => {
-              const key = taskKey(item);
-              const due = taskDueLabel(item);
-              return (
-                <li key={key} className={done ? "task-done" : undefined}
-                  title={item.from_project ? `${item.from_project} ${item.from_title ?? ""} 에서 넘어온 할 일` : undefined}>
-                  {/* 글 속에 기한을 적어 두었으면 적은 날 대신 기한을("1/1까지 · D-4") — 언제까지인지가 먼저다 */}
-                  {due
-                    ? <span className={due.tone && !done ? `due due-${due.tone}` : "due"} data-testid="home-task-due" title={item.date ? `적은 날 ${formatDate(item.date)}` : undefined}>{due.text}</span>
-                    : <span className="due">{item.date ? formatDate(item.date) : "개요"}</span>}
-                  {/* 389 — 앞 단계에서 넘어온 것은 뒤 단계 일로(그 일지는 앞 단계에 있다) */}
-                  <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
-                  {/* 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다 */}
-                  {item.can_check && !isReadonly() ? (
-                    <span className="home-task-line">
-                      <label className="home-task-check" data-testid="home-task-check">
-                        <input type="checkbox" checked={done} disabled={taskBusy === key} onChange={(event) => void checkTask(item, event.target.checked)} />
-                        <span>{item.text}</span>
-                      </label>
-                      {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
-                    </span>
-                  ) : (
-                    <span className="muted">☐ {item.text}</span>
-                  )}
-                </li>
-              );
-            };
-            return (
-              <>
-                <ul className="home-stale home-open-tasks" data-testid="home-open-tasks">
-                  {/* 남은 것은 모두 보인다 — 접어 두면 그 자리에서 체크할 수 없다(전에는 처음 몇 건 + "나머지 N건") */}
-                  {open.map((item) => row(item, false))}
-                </ul>
-                {week.open_tasks!.total > all.length && <p className="hint">나머지 {week.open_tasks!.total - all.length}건은 각 일 화면 위쪽에 있습니다.</p>}
-                {finished.length > 0 && (
-                  <>
-                    <button type="button" className="linkish home-more home-task-done-toggle" data-testid="home-task-done-toggle" aria-expanded={doneOpen}
-                      onClick={() => setOpenLists((now) => ({ ...now, "tasks-done": !now["tasks-done"] }))}>
-                      완료한 할 일 {finished.length}건 {doneOpen ? "▴" : "▾"}
-                    </button>
-                    {doneOpen && <ul className="home-stale home-open-tasks home-tasks-done" data-testid="home-tasks-done">{finished.map((item) => row(item, true))}</ul>}
-                  </>
-                )}
-              </>
-            );
-          })()}
-        </section>
-      )}
+      {tasksBox(showMine ? "others" : "all")}
       {/* 365 — 구성원의 완료 · 보류 요청. 상태를 바꾸면(일에서) 또는 [그대로 두기]로 내려간다 */}
       {(week.member_requests?.length ?? 0) > 0 && (
         <section className="wk-box wk-check" data-tone={"check"}>
@@ -1059,7 +1069,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <p className="hint">
             <b>다가오는 일 {upcomingTotal}건</b> 앞으로 {week.upcoming!.days}일 안에 마감이거나 시작하는 일입니다
             {week.upcoming!.week - upcomingCut > 0 && <> — 그중 <b>7일 안 {week.upcoming!.week - upcomingCut}건</b></>}
-            {upcomingCut > 0 && <> (내 차례에 올린 {upcomingCut}건은 빼고)</>}.
+.
           </p>
           <ul className="home-stale home-upcoming" data-testid="home-upcoming">
             {lines("upcoming", upcoming).map((item) => (
@@ -1097,7 +1107,7 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
       {feedbackTotal > 0 && (
         <section className="wk-box wk-urgent" data-tone={"urgent"}>
           <p className="hint">
-            <b>답하지 않은 부탁 {feedbackTotal}건</b>{feedbackCut > 0 && <> (내 차례에 올린 {feedbackCut}건은 빼고)</>} 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
+            <b>답하지 않은 부탁 {feedbackTotal}건</b> 정리 뒤 가족에게 받은 부탁 · 질문입니다. 답했으면 그 정리에서 [답변함].{" "}
             <a href={screenLink("history", { feedback: "open" })}>정리이력에서 모두 보기 →</a>
           </p>
           <ul className="home-stale home-feedback" data-testid="home-feedback">
@@ -1194,14 +1204,27 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
         : <p className="muted home-week-empty" data-testid="family-empty">최근 7일 동안 다른 가족이 올리거나 고친 것이 없습니다.</p>}
     </div>
   );
-  // 가정용 TODO 81 — 내 차례가 오면 겹치는 줄을 빼므로, 내 차례를 받은 뒤에 세운다(줄이 보였다 사라지지 않게). 못 받았으면 그대로 세운다
-  const checkCard = () => reportSide && (mine !== null || mineError !== null || !showMine) && (
-    <div className="card home-week home-check" data-testid="check-card">
+  // 가정용 TODO 108 — **한 카드**: 위에 내 차례(내가 담당이거나 내가 쓴 것), 아래에 가족이 함께 볼 것. 전에는 두 카드라
+  // 내 할 일(남은 할 일 · 저장 안 한 글)이 살펴볼 것에 있고, 같은 종류가 양쪽에 나뉘어 "(내 차례에 올린 N건은 빼고)" 라고 적어야 했다.
+  // 가족 쪽은 내 차례를 받은 뒤에 세운다(겹치는 줄을 빼므로 — 줄이 보였다 사라지지 않게: 가정용 TODO 81)
+  const myTasks = (week.open_tasks?.items ?? []).filter((item) => item.mine);
+  const careCard = () => (
+    <div className="card home-week home-care" data-testid="care-card">
       <IconTitle icon={CalendarClock}>
         살펴볼 것
-        <span className="hint"> · 때가 된 일과 마무리할 정리</span>
+        <span className="hint"> · 내 차례부터, 그다음 가족이 함께 볼 것</span>
       </IconTitle>
-      <div className="home-week-cols">{checkCol(false, false)}</div>
+      <div className="home-care-cols">
+        <MyWorkCard meta={meta} work={mine} error={mineError} embedded
+          extraCount={myTasks.filter((item) => !taskDone[taskKey(item)]).length + drafts.length}
+          extra={(myTasks.length > 0 || drafts.length > 0) && <div className="home-week-col my-extra">{tasksBox("mine")}{draftsBox()}</div>} />
+        {reportSide && (mine !== null || mineError !== null) && (
+          <section className="home-care-family" data-testid="check-card">
+            <h3 className="care-title">가족이 함께 볼 것</h3>
+            <div className="home-week-cols">{checkCol(false, false)}</div>
+          </section>
+        )}
+      </div>
     </div>
   );
 
@@ -1836,14 +1859,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
           <>
             {now}
             {showMine ? (
-              <div className="home-todo-cols" data-testid="home-todo-cols">
-                {/* 가정용 TODO 66 — 사용자 제안: 왼쪽 "사람" 쪽(내 차례 → 우리 가족 소식), 오른쪽 "일과 날짜" 쪽(살펴볼 것).
-                    실제 자료에서 내 차례 · 가족 소식은 짧고 살펴볼 것은 길어, 짧은 둘을 한 단에 모아야 두 단 높이가 맞는다 */}
-                <div className="home-todo-side">
-                  <MyWorkCard meta={meta} work={mine} error={mineError} />
-                  {familyCard()}
-                </div>
-                {checkCard()}
+              <div className="home-todo-cols merged" data-testid="home-todo-cols">
+                {/* 가정용 TODO 108 — 살펴볼 것(내 차례 + 가족이 함께 볼 것) 한 카드가 먼저, 우리 가족 소식이 그다음.
+                    전에는(TODO 66) 왼쪽 내 차례 → 가족 소식, 오른쪽 살펴볼 것 */}
+                {careCard()}
+                {familyCard()}
               </div>
             ) : todo()}
           </>

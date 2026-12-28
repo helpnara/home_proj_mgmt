@@ -1339,6 +1339,8 @@ export interface OpenTask {
   text: string;
   /** 가정용 TODO 107 — 홈에서 이 줄을 체크해도 되나(담당 또는 쓴 사람 · 대표는 모두). 서버가 판정한다 */
   can_check?: boolean;
+  /** 가정용 TODO 108 — 내 것(내가 담당이거나 내가 쓴 일지)인가 — 홈의 "내 차례" 쪽에 세운다. 대표는 남의 것도 체크할 수 있어 can_check 와 다르다 */
+  mine?: boolean;
   /** 가정용 TODO 107 — 글 속에 적어 둔 기한("(1/1)" · "(27.5월)" · "1/15 이후"). due_month: 달까지만 적음, due_days: 오늘부터 며칠(지났으면 음수) */
   due?: string;
   due_kind?: "by" | "after";
