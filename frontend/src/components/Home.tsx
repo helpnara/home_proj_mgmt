@@ -438,10 +438,11 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
   const checkTask = async (item: OpenTask, checked: boolean) => {
     const key = taskKey(item);
     setTaskBusy(key);
+    setTaskDone((now) => ({ ...now, [key]: checked }));   // 누르자마자 표시한다(서버 답을 기다리면 누른 것이 안 먹은 듯 보인다) — 실패하면 되돌린다
     try {
       await api.checkHomeTask(item, checked);
-      setTaskDone((now) => ({ ...now, [key]: checked }));
     } catch (err) {
+      setTaskDone((now) => ({ ...now, [key]: !checked }));
       notifyError((err as Error).message);   // 그 사이 바뀌었으면 서버가 체크하지 않고 알린다
     } finally {
       setTaskBusy("");
@@ -958,14 +959,16 @@ export default function Home({ meta, onMetaChange, query = "" }: { meta: Meta; o
                   <a href={projectLink(item.project_id!, item.entry_id && !item.from_project ? { entry: String(item.entry_id) } : {})}>{item.project_title}</a>
                   {/* 가정용 TODO 107 — 담당이거나 내가 쓴 일지의 할 일은 여기서 바로 체크한다. 체크한 줄은 줄을 그은 채 남는다(잘못 누르면 [되돌리기]) */}
                   {item.can_check && !isReadonly() ? (
-                    <label className="home-task-check" data-testid="home-task-check">
-                      <input type="checkbox" checked={done} disabled={taskBusy === key} onChange={(event) => void checkTask(item, event.target.checked)} />
-                      <span>{item.text}</span>
-                    </label>
+                    <span className="home-task-line">
+                      <label className="home-task-check" data-testid="home-task-check">
+                        <input type="checkbox" checked={done} disabled={taskBusy === key} onChange={(event) => void checkTask(item, event.target.checked)} />
+                        <span>{item.text}</span>
+                      </label>
+                      {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
+                    </span>
                   ) : (
                     <span className="muted">☐ {item.text}{item.from_project ? ` · ↳ ${item.from_project} ${item.from_title ?? ""} 에서 넘어옴` : ""}</span>
                   )}
-                  {done && <button type="button" className="link-button home-task-undo" data-testid="home-task-undo" disabled={taskBusy === key} onClick={() => void checkTask(item, false)}>되돌리기</button>}
                 </li>
               );
             })}

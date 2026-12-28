@@ -7738,6 +7738,49 @@ async function main() {
     }
   });
 
+  await check("가정용 107 — 홈 '일지 속 남은 할 일': 그 자리에서 체크 → 줄을 그은 채 남고 [되돌리기] · 체크할 수 없는 줄은 보기만", async () => {
+    const made = await api.post("/api/projects", { title: "홈 체크 시험 일", status: "in_progress" });
+    try {
+      const entry = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-05", title: "체크 시험 일지", body: "- [ ] 홈에서 체크할 일\n- [ ] 남의 할 일\n" });
+      // 홈은 오래된 것부터 몇 건만 보인다 — 이 시험의 두 줄을 맨 앞에 세운다(둘째 줄은 체크할 수 없는 줄로)
+      await page.route("**/api/home**", async (route) => {
+        const response = await route.fetch(); const data = await response.json();
+        const mine = (data.this_week?.open_tasks?.items ?? []).filter((item) => item.project_id === made.id);
+        const base = { project_id: made.id, project_title: "홈 체크 시험 일", entry_id: entry.id, date: "2026-03-05" };
+        data.this_week.open_tasks = { total: 2, projects: 1, items: [{ ...base, line: 0, text: "홈에서 체크할 일", can_check: true }, { ...base, line: 1, text: "남의 할 일", can_check: false }] };
+        data.checked_by_test = mine.length;
+        return route.fulfill({ response, json: data });
+      });
+      await go("#/");
+      await page.reload();
+      const list = page.locator("[data-testid=home-open-tasks]");
+      await list.waitFor({ timeout: 8000 });
+      const box = page.locator(".wk-box:has([data-testid=home-open-tasks])");
+      const rows = list.locator("> li");
+      equal(await rows.nth(0).locator("[data-testid=home-task-check] input").count(), 1, "체크할 수 있는 줄에는 체크박스");
+      equal(await rows.nth(1).locator("input").count(), 0, "체크할 수 없는 줄은 보기만");
+      expect((await rows.nth(1).innerText()).includes("☐ 남의 할 일"), `보기만 줄: ${await rows.nth(1).innerText()}`);
+      expect((await box.locator("p.hint b").innerText()).includes("2건"), "처음 2건");
+      await rows.nth(0).locator("[data-testid=home-task-check] input").check();
+      await page.waitForFunction(async (id) => (await (await fetch(`/api/entries/${id}`)).json()).body?.startsWith("- [x] 홈에서 체크할 일"), entry.id, { timeout: 5000 }).catch(() => {});
+      const after = (await api.get(`/api/projects/${made.id}/entries`)).find((item) => item.id === entry.id).body;
+      expect(after.startsWith("- [x] 홈에서 체크할 일\n- [ ] 남의 할 일"), `그 줄의 체크만 바뀐다: ${after}`);
+      expect((await box.locator("p.hint b").innerText()).includes("1건"), "건수가 바로 줄어든다");
+      equal(await list.locator("> li").count(), 2, "체크한 줄은 사라지지 않고 남는다");
+      const done = await rows.nth(0).evaluate((li) => ({ cls: li.className, line: getComputedStyle(li.querySelector(".home-task-check span")).textDecorationLine }));
+      expect(done.cls.includes("task-done") && done.line.includes("line-through"), `체크한 줄은 줄을 긋는다: ${JSON.stringify(done)}`);
+      await rows.nth(0).locator("[data-testid=home-task-undo]").click();
+      await page.waitForFunction(() => document.querySelectorAll("[data-testid=home-task-undo]").length === 0, null, { timeout: 5000 });
+      await page.waitForTimeout(400);
+      const back = (await api.get(`/api/projects/${made.id}/entries`)).find((item) => item.id === entry.id).body;
+      expect(back.startsWith("- [ ] 홈에서 체크할 일"), `[되돌리기] 는 다시 비운다: ${back}`);
+      expect((await box.locator("p.hint b").innerText()).includes("2건"), "되돌리면 건수도 돌아온다");
+    } finally {
+      await page.unroute("**/api/home**");
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 101 · 103~106 — 내 차례 아래 줄 세로 맞춤 · 가족 현황 칸 · 막대 위 정수 · 표 첫 칸 붙박기 · 조작 줄의 칸은 가운데(양식은 왼쪽)", async () => {
     await go("#/projects");
     await page.locator(".filters select").first().waitFor({ timeout: 8000 });
