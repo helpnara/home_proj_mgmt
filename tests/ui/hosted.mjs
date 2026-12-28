@@ -536,7 +536,7 @@ try {
     const style = getComputedStyle(date);
     return { date: Math.round(date.getBoundingClientRect().height), text: Math.round(text.getBoundingClientRect().height), line: parseFloat(style.lineHeight), align: style.textAlign };
   });
-  ok(Math.abs(dateBox.date - dateBox.text) <= 2 && Math.abs(dateBox.line - (dateBox.date - 2)) <= 2 && dateBox.align === "left", "날짜 칸 — 다른 칸과 같은 높이 · 글자는 세로 가운데 · 왼쪽", JSON.stringify(dateBox));
+  ok(Math.abs(dateBox.date - dateBox.text) <= 2 && Math.abs(dateBox.line - (dateBox.date - 2)) <= 2 && dateBox.align === "center", "날짜 칸 — 다른 칸과 같은 높이 · 글자는 세로 가운데 · 거르기 줄(조작 줄)이라 가로도 가운데(가정용 TODO 106)", JSON.stringify(dateBox));
   await shot(pp, "15-휴대폰-정리이력-날짜");
   await phone.close();
 
