@@ -15,6 +15,7 @@ import anyio
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import deps
+from .api import push as push_api
 from .api import (auth, presence, mode, update, attachments, dashboard, drafts, edits, entries, errors, export, folders, home,
                   linkfix, meta, people, projects, reports, restore, roadmap, search,
                   settings, trash, versions)
@@ -79,6 +80,11 @@ async def lifespan(app: FastAPI):
     # 줄을 선다 (TODO 190 실측). 넉넉히 둔다 — SQLite 읽기는 서로 막지 않는다.
     anyio.to_thread.current_default_thread_limiter().total_tokens = THREAD_POOL_SIZE
     backup_task = asyncio.create_task(_backup_loop())
+    # 가정용 TODO 109 — 하루 한 번 묶음 알림(저녁). 인터넷 서버에서만 — 휴대폰 알림은 https 에서만 켜진다
+    if share.hosted():
+        from .services import push_digest
+
+        push_digest.start()
     # 414 — 경험 파일을 미리 한 번 읽어 둔다(뒤에서). 켜진 뒤 처음 [가족역량]을 연 사람이 수백 건을 읽는 값을 치르지 않게.
     try:
         yield
@@ -431,6 +437,9 @@ async def readonly_share(request: Request, call_next):
     elif path.startswith("/api/auth/"):
         # 보기만 자격도 로그아웃 · 자기 비밀번호 바꾸기는 한다(예전에는 "읽기 전용" 403 이라 로그아웃이 안 됐다 — 가정용 TODO 41 에서 찾음)
         response = await call_next(request)
+    elif user.role == who.VIEWER and path.startswith("/api/push/"):
+        # 가정용 TODO 109 — 보기만 계정도 자기 기기의 알림은 켜고 끈다(글 · 일은 그대로 못 고친다)
+        response = await call_next(request)
     elif user.role == who.VIEWER and request.method == "POST" and permissions.LIKE_PATH.match(path):
         # 가정용 TODO 70 — 보기만 계정도 👍 는 누른다(글 · 일은 그대로 못 고친다). 쓰기 기록(가족 소식의 "고침")에는 남기지 않는다
         response = await call_next(request)
@@ -688,6 +697,7 @@ app.include_router(auth.router)   # 로그인 (가정용 TODO 5)
 app.include_router(auth.logins_router)   # 로그인 기록 — 대표만 (가정용 TODO 48)
 app.include_router(setup_api.router)   # 처음 설정 · 설치 열쇠 (가정용 TODO 41 — 인터넷 서버 모드)
 app.include_router(presence.router)   # 지금 고치는 중 (TODO 317)
+app.include_router(push_api.router)   # 휴대폰 알림 (가정용 TODO 109)
 app.include_router(dashboard.router)
 app.include_router(home.router)
 app.include_router(projects.router)

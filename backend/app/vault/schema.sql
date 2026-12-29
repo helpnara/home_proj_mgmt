@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS entry (
   file_mtime REAL,
   spent      REAL,          -- 가정용 TODO 13 — 이 일지에 쓴 돈(만원). 들어온 돈(환급 · 판매)은 음수
   likes      TEXT,          -- 가정용 TODO 70 — 👍 (파일 머리 정보 likes · memo_likes 를 JSON 으로: {"entry": [...], "memos": {열쇠: [...]}})
+  asks       TEXT,          -- 가정용 TODO 109 — 확인 부탁(파일 머리 정보 asks 를 JSON 으로)
   UNIQUE(project_id, rel_path)
 );
 

@@ -290,6 +290,14 @@ def _as_partners(value: object) -> list[dict]:
     return out
 
 
+def _asks_json(meta: dict) -> str | None:
+    """가정용 TODO 109 — 확인 부탁."""
+    from ..services import entry_asks
+
+    asks = entry_asks.read(meta)
+    return json.dumps(asks, ensure_ascii=False) if asks else None
+
+
 def _likes_json(meta: dict) -> str | None:
     """가정용 TODO 70 — 일지 · 메모의 👍 를 색인 한 칸(JSON)으로. 없으면 NULL."""
     import json
@@ -326,12 +334,12 @@ def _index_entries(
         conn.execute(
             """
             INSERT INTO entry(project_id, rel_path, date, title, author, body,
-                              created_at, updated_at, file_mtime, spent, likes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              created_at, updated_at, file_mtime, spent, likes, asks)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(project_id, rel_path) DO UPDATE SET
               date=excluded.date, title=excluded.title, author=excluded.author, body=excluded.body,
               created_at=excluded.created_at, updated_at=excluded.updated_at,
-              file_mtime=excluded.file_mtime, spent=excluded.spent, likes=excluded.likes
+              file_mtime=excluded.file_mtime, spent=excluded.spent, likes=excluded.likes, asks=excluded.asks
             """,
             (
                 project_id,
@@ -345,6 +353,7 @@ def _index_entries(
                 path.stat().st_mtime,
                 _checked_spent(doc.meta, path.relative_to(project_dir.parent.parent).as_posix(), problems),
                 _likes_json(doc.meta),   # 가정용 TODO 70
+                _asks_json(doc.meta),    # 가정용 TODO 109
             ),
         )
         row = conn.execute(

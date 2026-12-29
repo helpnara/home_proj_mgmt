@@ -44,6 +44,60 @@ def _likes_of(row: sqlite3.Row) -> dict:
     return {"likes": likes["entry"], "memo_likes": likes["memos"]}
 
 
+def _asks_of(row: sqlite3.Row) -> list:
+    from ..services.entry_asks import from_index
+
+    return from_index(row["asks"] if "asks" in row.keys() else None)
+
+
+def _actor(request: Request) -> str:
+    """지금 이 일을 하는 사람의 이름 — 이름으로 로그인한 가족, 서버 PC 는 설정의 작성자(그도 없으면 "관리자")."""
+    from ..services import settings as settings_service
+
+    user = who.of(request)
+    if user.role in who.NAMED and user.name:
+        return user.name
+    return (settings_service.current_author() or "관리자") if user.role == who.OWNER else (user.author or "")
+
+
+def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str, what: str) -> None:
+    """가정용 TODO 109 — 휴대폰 알림 한 줄: "○○ 님이 …했어요 · 일 이름". 본문은 넣지 않는다. 자기 자신에게는 보내지 않는다."""
+    from urllib.parse import quote
+
+    from ..services import push
+
+    targets = [name for name in dict.fromkeys(names) if name and name != actor]
+    if not targets:
+        return
+    row = conn.execute("SELECT e.project_id, p.title FROM entry e JOIN project p ON p.id = e.project_id WHERE e.id = ?", (entry_id,)).fetchone()
+    if row is None:
+        return
+    push.notify(targets, "느린 가족", f"{actor} 님이 {what} · {row['title']}", f"/#/projects/{quote(row['project_id'])}?entry={entry_id}", f"entry-{entry_id}")
+
+
+def _answered(conn: sqlite3.Connection, entry_id: int, actor: str) -> list[str]:
+    """이 사람이 받은 확인 부탁이 있으면 "확인함" 으로 — 부탁한 사람들을 돌려준다(알려 줄 사람). 실패해도 하던 일은 끝낸다."""
+    from ..services import entry_asks
+
+    try:
+        return entry_asks.done(conn, entry_id, actor)
+    except Exception:   # noqa: BLE001 — 👍 · 메모는 이미 적혔다
+        return []
+
+
+def _thread_people(conn: sqlite3.Connection, entry_id: int, owners: bool) -> list[str]:
+    """메모 · 답을 알릴 사람 — 그 일지를 쓴 사람 · 메모를 남긴 사람들(· 그 일의 담당)."""
+    from ..services import entry_memos
+
+    row = conn.execute("SELECT author, project_id, body FROM entry WHERE id = ?", (entry_id,)).fetchone()
+    if row is None:
+        return []
+    names = [row["author"] or ""] + [mark.get("by", "") for mark in entry_memos.marks(row["body"] or "")]
+    if owners:
+        names += [item["name"] for item in conn.execute("SELECT name FROM project_owner WHERE project_id = ?", (row["project_id"],))]
+    return names
+
+
 def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = True,
                batch: tuple[dict[int, list[str]], dict[int, str]] | None = None) -> dict:
     tags_of, reported_of = batch if batch is not None else (None, None)
@@ -60,6 +114,8 @@ def _serialize(conn: sqlite3.Connection, row: sqlite3.Row, with_body: bool = Tru
         "spent": row["spent"],   # 가정용 TODO 13 — 쓴 돈(만원), 없으면 null
         # 가정용 TODO 70 — 👍: 일지에 누른 사람 · 메모(열쇠 = 날짜|쓴 사람|글)마다 누른 사람
         **_likes_of(row),
+        # 가정용 TODO 109 — 확인 부탁: 누구에게 · 누가 · 언제 · 확인한 때
+        "asks": _asks_of(row),
         # 이 기록이 어느 정리에 담겼는지. 타임라인에 "여기까지 정리함" 선을 긋는 데 쓴다.
         # 확정된 정리만 센다 — 작성 중인 초안은 아직 정리한 것이 아니다.
         "reported_on": reported_of.get(row["id"]) if reported_of is not None else _reported_on(conn, row["id"]),
@@ -170,7 +226,7 @@ class MemoText(BaseModel):
 
 
 @router.post("/api/entries/{entry_id}/memo")
-def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+def add_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
     """370 (D8) — 일지에 메모(댓글)를 남긴다. 본문 끝 인용 줄 — 그 일지를 쓴 사람 · 담당의 내 할 일에 "답할 메모". 가족 누구나(보기만 빼고)."""
     from ..services import entry_memos
     from ..services import settings as settings_service
@@ -183,6 +239,8 @@ def add_memo(entry_id: RowId, payload: MemoText, conn: sqlite3.Connection = Depe
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    actor = _actor(request)
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=True) + _answered(conn, entry_id, actor), actor, "메모를 남겼어요")
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
@@ -202,6 +260,8 @@ def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqli
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    actor = _actor(request)
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요")
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
@@ -229,6 +289,8 @@ def answer_one_memo(entry_id: RowId, index: int, payload: MemoAnswer, request: R
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    actor = _actor(request)
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요")
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
@@ -284,7 +346,67 @@ def toggle_like(entry_id: RowId, payload: LikeToggle, request: Request, conn: sq
         raise HTTPException(status_code=423, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if payload.on and payload.memo is None:
+        _tell(conn, entry_id, _answered(conn, entry_id, name), name, "확인했어요")   # 가정용 TODO 109 — 받은 부탁에 👍 로 답함
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+class AskIn(BaseModel):
+    to: list[str] = []
+    note: str = ""
+
+
+def _ask_errors(call):
+    try:
+        return call()
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.") from exc
+    except ExternalChangeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FileInUseError as exc:
+        raise HTTPException(status_code=423, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/entries/{entry_id}/ask")
+def ask_to_look(entry_id: RowId, payload: AskIn, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """가정용 TODO 109 — 확인 부탁: 이 일지를 `to` 에게 봐 달라고 한다. 받은 사람의 "내 차례" 에 서고 휴대폰 알림이 간다.
+    받을 수 있는 사람은 로그인 계정이 있는 가족."""
+    from ..services import auth as auth_service
+    from ..services import entry_asks
+
+    actor = _actor(request)
+    accounts = auth_service.names_with_password()
+    unknown = [name for name in payload.to if name not in accounts]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"로그인 계정이 없는 사람에게는 부탁할 수 없습니다 — {', '.join(unknown[:3])}")
+    asked = _ask_errors(lambda: entry_asks.ask(conn, entry_id, actor, payload.to, payload.note))
+    _tell(conn, entry_id, asked, actor, "확인을 부탁했어요")
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+@router.delete("/api/entries/{entry_id}/ask")
+def withdraw_ask(entry_id: RowId, to: str, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """확인 부탁을 거둔다."""
+    from ..services import entry_asks
+
+    _ask_errors(lambda: entry_asks.withdraw(conn, entry_id, to))
+    return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
+
+
+@router.post("/api/entries/{entry_id}/ask/done")
+def ask_done(entry_id: RowId, request: Request, conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """받은 확인 부탁을 "확인함" 으로(👍 · 메모 없이). 받은 부탁이 없으면 아무것도 바꾸지 않는다."""
+    from ..services import entry_asks
+
+    actor = _actor(request)
+    senders = _ask_errors(lambda: entry_asks.done(conn, entry_id, actor))
+    _tell(conn, entry_id, senders, actor, "확인했어요")
+    row = conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="진행일지를 찾을 수 없습니다.")
+    return _serialize(conn, row)
 
 
 class MemoChange(BaseModel):

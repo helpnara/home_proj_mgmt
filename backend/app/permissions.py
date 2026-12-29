@@ -256,6 +256,7 @@ _F_OWNER = "owner"    # 내가 담당인 일
 _F_REPORT = "report"  # 내가 담당인 일의 정리
 _F_FILE = "file"      # 첨부 — 일지에 붙었으면 그 일지를 쓴 사람, 아니면 그 일의 담당
 _F_TASK = "task"      # 할 일 체크 — 그 일의 담당이거나 그 일지를 쓴 사람 (가정용 TODO 107)
+FAMILY_ASK = "확인 부탁은 그 일의 담당이나 그 일지를 쓴 사람이 합니다."
 FAMILY_TASK = "할 일 체크는 그 일의 담당이나 그 일지를 쓴 사람이 합니다 — 담당이나 대표에게 말해 주세요."
 _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("POST", re.compile(r"^/api/projects$"), _F_ANY),                                  # 새 일(만든 사람이 담당에 든다 — 끝점)
@@ -273,6 +274,10 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
     # 가정용 TODO 107 — 할 일 체크는 **담당 또는 쓴 사람**(2026-12-28 사용자 결정 — "본인이 작성한 것을 확인해야 하는 것". 전에는 누구나: TODO 38)
     ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/task$"), _F_TASK),
     ("POST", re.compile(r"^/api/entries/\d+/like$"), _F_ANY),                          # 가정용 TODO 70 — 👍 는 어느 일지 · 메모에나
+    # 가정용 TODO 109 — 확인 부탁: 부탁하기 · 거두기는 담당 또는 쓴 사람, "확인했어요" 는 받은 사람(끝점이 본다)
+    ("POST", re.compile(r"^/api/entries/(?P<entry>\d+)/ask$"), _F_TASK),
+    ("DELETE", re.compile(r"^/api/entries/(?P<entry>\d+)/ask$"), _F_TASK),
+    ("POST", re.compile(r"^/api/entries/\d+/ask/done$"), _F_ANY),
     ("POST", re.compile(r"^/api/versions/restore$"), _F_ANY),                            # 어느 문서인지는 끝점이 본다(family_owns_path)
     ("DELETE", re.compile(r"^/api/attachments/(?P<attachment>\d+)$"), _F_FILE),
     ("POST", re.compile(r"^/api/projects/(?P<project>[^/]+)/attachments(/cleanup)?$"), _F_OWNER),
@@ -287,7 +292,7 @@ _FAMILY_RULES: list[tuple[str, re.Pattern[str], str]] = [
 # 가정용 TODO 58 — 2단계 인증(`auth/login/…` · `auth/second/…`)도 본인의 로그인 설정이다. 누가 무엇을 할 수 있는지는 끝점이 본다
 # 가정용 TODO 70 — 👍(봤어요). 보기만 계정에 열어 주는 단 하나의 쓰기다(글 · 일은 그대로 못 고친다)
 LIKE_PATH = re.compile(r"^/api/entries/\d+/like$")
-_FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave)|edits/seen)$")   # edits/seen — 가정용 TODO 102: 자기 소식을 확인했다고 적는 것
+_FAMILY_OPEN = re.compile(r"^/api/(auth/(login(/(code|setup))?|logout|logout-all|password|second/[a-z-]+)|drafts(/[^/]+)?|presence/(beat|leave)|edits/seen|push/[a-z]+)$")   # edits/seen — 가정용 TODO 102: 자기 소식을 확인했다고 적는 것
 
 
 def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -> Decision:
@@ -307,7 +312,8 @@ def family_check(conn: sqlite3.Connection, user: User, method: str, path: str) -
             return Decision(True) if row is None or (row["author"] or "") == user.name else Decision(False, FAMILY_NOT_YOURS)
         if need == _F_TASK:
             row = conn.execute("SELECT author, project_id FROM entry WHERE id = ?", (int(groups["entry"]),)).fetchone()
-            return Decision(True) if row is None or may_check_task(conn, user, row["project_id"], row["author"]) else Decision(False, FAMILY_TASK)
+            return Decision(True) if row is None or may_check_task(conn, user, row["project_id"], row["author"]) else Decision(
+                False, FAMILY_ASK if path.endswith("/ask") else FAMILY_TASK)
         if need == _F_OWNER:
             return Decision(True) if owns(conn, unquote(groups["project"]), user.name) else Decision(False, FAMILY_NOT_OWNER)
         if need == _F_REPORT:
