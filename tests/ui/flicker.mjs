@@ -123,6 +123,9 @@ try {
     await page.addInitScript(WATCH);
     const note = async (how) => { visits += 1; for (const item of await page.evaluate(READ, SHORT)) found.push({ ...item, where: `${name} · ${how}`, who: `${role} ${w}` }); };
     await page.goto(`${base}/${act || name !== "도움말" ? hash : "#/help"}`); await page.waitForTimeout(act ? 1600 : 2000);
+    // 동작을 재기 전에 화면이 다 그려지기를 기다린다 — 느린 기계에서는 1.6초 안에 홈이 다 오지 않아, 뒤늦게 나타난 내용이
+    // 동작(탭 누르기)으로 곧 사라지며 "보였다 사라짐" 으로 잡혔다(화면의 깜빡임이 아니라 시험이 일찍 누른 것 — 가정용 TODO 110 때 찾음)
+    if (act) { await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300); }
     if (act) { await page.evaluate(RESET); await act(page, w); await page.waitForTimeout(1500); await note("동작"); }
     else {
       await note("바로 열기");
