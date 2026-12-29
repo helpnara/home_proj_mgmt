@@ -68,6 +68,7 @@ def unsubscribe(payload: EndpointIn, request: Request) -> dict:
 
 class PrefsIn(BaseModel):
     now: bool | None = None
+    mine: bool | None = None
     digest: bool | None = None
 
 

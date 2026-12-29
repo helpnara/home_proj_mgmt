@@ -161,3 +161,22 @@ def test_digest_goes_once_in_the_evening_only_with_unseen_news(client, outbox):
     push.set_prefs("아빠", {"digest": True})
     news_seen.mark("아빠", [item["key"] for item in edits.recent(conn, days=7, role=("family",))])
     assert push_digest.tick(conn, datetime(2026, 11, 10, 21, 0)) == [] and len(outbox.sent) == 1
+
+
+def test_new_entry_notifies_owners_and_people_taking_part(client, outbox):
+    """가정용 TODO 109 — 내가 담당하거나 참여하는 일에 새 일지가 올라오면 바로 알린다. 그 종류를 끄면 가지 않는다."""
+    from app.services import push
+
+    for name in ("엄마", "할머니", "아이"):
+        _, _, keys = _device()
+        push.subscribe(name, f"https://web.push.apple.com/{name}", keys["p256dh"], keys["auth"])
+    # 담당: 엄마 · 함께하는 사람: 할머니(와 가족이 아닌 이름)
+    p = client.post("/api/projects", json={"title": "여행 준비", "status": "in_progress", "owners": ["엄마"],
+                                           "partners": [{"team": "부산", "people": "할머니, 옆집 아저씨"}]}).json()
+    client.post(f"/api/projects/{p['id']}/entries", json={"date": "2026-03-05", "title": "후보지 목록", "body": "제주"})
+    assert sorted(to.rsplit("/", 1)[-1] for to, _, _ in outbox.sent) == ["엄마", "할머니"]      # 담당 · 참여 — 아이(상관없는 사람)는 받지 않는다
+    outbox.sent.clear()
+    push.set_prefs("엄마", {"mine": False})
+    client.post(f"/api/projects/{p['id']}/entries", json={"date": "2026-03-06", "title": "숙소", "body": "예약"})
+    assert [to.rsplit("/", 1)[-1] for to, _, _ in outbox.sent] == ["할머니"]                     # 끈 사람에게는 가지 않는다
+    assert push.prefs("엄마") == {"now": True, "mine": False, "digest": True}

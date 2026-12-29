@@ -286,7 +286,7 @@ export const api = {
   pushSubscribe: (payload: { endpoint: string; keys: { p256dh: string; auth: string }; ua: string }) =>
     request<{ devices: number }>("/api/push/subscribe", { method: "POST", body: JSON.stringify(payload) }),
   pushUnsubscribe: (endpoint: string) => request<{ devices: number }>("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
-  pushPrefs: (prefs: { now?: boolean; digest?: boolean }) => request<{ prefs: { now: boolean; digest: boolean } }>("/api/push/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
+  pushPrefs: (prefs: { now?: boolean; mine?: boolean; digest?: boolean }) => request<{ prefs: { now: boolean; mine: boolean; digest: boolean } }>("/api/push/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
   pushTest: () => request<{ sent: number; failed: number; gone: number }>("/api/push/test", { method: "POST" }),
   likeEntry: (id: number, on: boolean, memo?: string) =>
     request<Entry>(`/api/entries/${id}/like`, { method: "POST", body: JSON.stringify({ on, ...(memo ? { memo } : {}) }) }),

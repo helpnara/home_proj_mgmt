@@ -4,6 +4,7 @@ python-frontmatter>=1.1
 python-multipart>=0.0.9
 markdown-it-py>=3.0
 Pillow>=10.4
+cryptography>=43  # 휴대폰 알림(웹 푸시)의 암호화 · 서명 (가정용 TODO 109) — 없으면 알림만 꺼진다
 openpyxl>=3.1
 pytest>=8.0
 httpx>=0.27

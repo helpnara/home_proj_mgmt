@@ -27,7 +27,8 @@ FILE_NAME = ".push.json"
 DEVICES_MAX = 8            # 한 사람에 기기 이만큼까지(오래된 것부터 버린다)
 TTL = 24 * 60 * 60         # 기기가 꺼져 있으면 하루 동안 기다렸다 준다
 DIGEST_HOUR = 20           # 하루 한 번 묶음 — 저녁 8시(서버 시각: 인터넷 서버는 한국 시각)
-PREFS = {"now": True, "digest": True}
+# now — 확인 부탁 · 내 글의 메모와 답 · 내 부탁을 확인함 / mine — 내가 담당 · 참여하는 일의 새 일지 / digest — 그 밖의 소식을 저녁에 한 번
+PREFS = {"now": True, "mine": True, "digest": True}
 # 알려진 알림 서버만 — 애플 · 구글(크롬 · 안드로이드) · 모질라 · 마이크로소프트(엣지)
 _HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com")
 _HOST_TAILS = (".push.apple.com", ".notify.windows.com", ".push.services.mozilla.com")

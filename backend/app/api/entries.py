@@ -60,7 +60,7 @@ def _actor(request: Request) -> str:
     return (settings_service.current_author() or "관리자") if user.role == who.OWNER else (user.author or "")
 
 
-def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str, what: str) -> None:
+def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str, what: str, kind: str = "now") -> None:
     """가정용 TODO 109 — 휴대폰 알림 한 줄: "○○ 님이 …했어요 · 일 이름". 본문은 넣지 않는다. 자기 자신에게는 보내지 않는다."""
     from urllib.parse import quote
 
@@ -72,7 +72,16 @@ def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str,
     row = conn.execute("SELECT e.project_id, p.title FROM entry e JOIN project p ON p.id = e.project_id WHERE e.id = ?", (entry_id,)).fetchone()
     if row is None:
         return
-    push.notify(targets, "느린 가족", f"{actor} 님이 {what} · {row['title']}", f"/#/projects/{quote(row['project_id'])}?entry={entry_id}", f"entry-{entry_id}")
+    push.notify(targets, "느린 가족", f"{actor} 님이 {what} · {row['title']}", f"/#/projects/{quote(row['project_id'])}?entry={entry_id}", f"entry-{entry_id}", kind)
+
+
+def _project_people(conn: sqlite3.Connection, project_id: str) -> list[str]:
+    """그 일을 담당하거나 참여하는 사람들 — 담당 · [담당과 역할]에 지금 이름이 있는 사람(예전 담당으로만 남은 사람은 뺀다) ·
+    "함께하는 사람" 에 적힌 사람. 알림은 이 가운데 알림을 켠 가족에게만 간다(가족이 아닌 이름은 받을 기기가 없다)."""
+    names = [row["name"] for row in conn.execute("SELECT name FROM project_owner WHERE project_id = ?", (project_id,))]
+    names += [row["name"] for row in conn.execute("SELECT name FROM project_contribution WHERE project_id = ? AND current = 1", (project_id,))]
+    names += [row["person"] for row in conn.execute("SELECT person FROM project_partner WHERE project_id = ? AND person <> ''", (project_id,))]
+    return list(dict.fromkeys(name for name in names if name))
 
 
 def _answered(conn: sqlite3.Connection, entry_id: int, actor: str) -> list[str]:
@@ -163,6 +172,8 @@ def create_entry(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     request.state.new_entry_id = int(entry_id)   # 가정용 TODO 37 — 쓰기 기록에 남길 새 일지 번호
     row = conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone()
+    # 가정용 TODO 109 — 내가 담당하거나 참여하는 일에 새 일지가 올라오면 바로 알린다(사용자 — "담당하는 과제 또는 참여하는 과제에 올라온 새글도 포함")
+    _tell(conn, int(entry_id), _project_people(conn, project_id), row["author"] or _actor(request), "새 일지를 올렸어요", kind="mine")
     data = _serialize(conn, row)
     # 이 일의 기간 밖이면 막지 않고 알린다 (TODO 214 D5)
     data["warnings"] = svc.period_warnings(conn, project_id, row["date"])

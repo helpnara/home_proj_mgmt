@@ -58,10 +58,18 @@ export default function NotifyDialog({ onClose }: { onClose: () => void }) {
       : { tone: "warn", text: "보낼 기기가 없거나 보내지 못했습니다 — 알림을 껐다 다시 켜 주세요." });
     await load();
   });
-  const setPref = (key: "now" | "digest", value: boolean) => run(async () => {
-    const result = await api.pushPrefs({ [key]: value });
-    setState((now) => (now ? { ...now, prefs: result.prefs } : now));
-  });
+  const setPref = async (key: "now" | "mine" | "digest", value: boolean) => {
+    // 누르자마자 표시한다(서버 답을 기다리면 누른 것이 안 먹은 듯 보인다) — 실패하면 되돌리고 알린다
+    setState((now) => (now ? { ...now, prefs: { ...now.prefs, [key]: value } } : now));
+    setNote(null);
+    try {
+      const result = await api.pushPrefs({ [key]: value });
+      setState((now) => (now ? { ...now, prefs: result.prefs } : now));
+    } catch (err) {
+      setState((now) => (now ? { ...now, prefs: { ...now.prefs, [key]: !value } } : now));
+      setNote({ tone: "warn", text: (err as Error).message });
+    }
+  };
   const hour = state?.digest_hour ?? 20;
 
   return (
@@ -70,7 +78,7 @@ export default function NotifyDialog({ onClose }: { onClose: () => void }) {
         <h2>알림</h2>
         <button type="button" className="ghost small" onClick={onClose} aria-label="닫기">✕</button>
       </div>
-      <p className="hint">앱을 열지 않아도 휴대폰으로 알려 줍니다 — 누가 확인을 부탁했을 때, 내 글에 메모나 답이 달렸을 때.</p>
+      <p className="hint">앱을 열지 않아도 휴대폰으로 알려 줍니다 — 누가 확인을 부탁했을 때, 내 글에 메모나 답이 달렸을 때, 내가 담당하거나 참여하는 일에 새 글이 올라왔을 때.</p>
 
       {!me.name ? (
         <p className="notify-state warn" data-testid="notify-state">이름으로 로그인한 뒤에 알림을 켤 수 있습니다.</p>
@@ -124,8 +132,12 @@ export default function NotifyDialog({ onClose }: { onClose: () => void }) {
               바로 알림 — 확인 부탁을 받았을 때 · 내 글에 메모나 답이 달렸을 때 · 내 부탁을 확인했을 때
             </label>
             <label className="inline-label">
+              <input type="checkbox" data-testid="notify-pref-mine" checked={state.prefs.mine} disabled={busy} onChange={(event) => void setPref("mine", event.target.checked)} />
+              내 일의 새 글 — 내가 담당하거나 참여하는(함께하는 사람에 이름이 있는) 일에 새 일지가 올라왔을 때
+            </label>
+            <label className="inline-label">
               <input type="checkbox" data-testid="notify-pref-digest" checked={state.prefs.digest} disabled={busy} onChange={(event) => void setPref("digest", event.target.checked)} />
-              하루 한 번 — 아직 확인하지 않은 가족 소식이 있으면 저녁 {hour > 12 ? hour - 12 : hour}시에 한 줄
+              하루 한 번 — 그 밖에 아직 확인하지 않은 가족 소식이 있으면 저녁 {hour > 12 ? hour - 12 : hour}시에 한 줄
             </label>
           </fieldset>
         </>

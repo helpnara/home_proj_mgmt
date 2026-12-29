@@ -610,6 +610,7 @@ try {
   });
   ok(askMade.status === 200 && askMade.nobody === 400, "대표가 일지를 엄마에게 확인 부탁한다(계정 없는 사람에게는 400)", JSON.stringify(askMade));
   await mq.goto(two.base + "/#/");
+  await mq.reload();   // 이미 홈에 있다 — 새로 읽어야 방금 받은 부탁이 보인다
   const look = mq.locator("[data-testid=my-turns] > li[data-kind=look]");
   await look.first().waitFor({ timeout: 10000 });
   const lookText = (await look.first().innerText()).replace(/\s+/g, " ");

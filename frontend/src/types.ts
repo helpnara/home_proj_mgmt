@@ -1333,7 +1333,7 @@ export interface Project {
 /** 345 — 일지 속 남은 할 일 한 줄 */
 export interface EntryAsk { to: string; by?: string; at?: string; note?: string; done_at?: string }
 /** 가정용 TODO 109 — 휴대폰 알림의 서버 쪽 상태 */
-export interface PushState { available: boolean; reason: string; key: string; devices: number; here: boolean; prefs: { now: boolean; digest: boolean }; digest_hour?: number }
+export interface PushState { available: boolean; reason: string; key: string; devices: number; here: boolean; prefs: { now: boolean; mine: boolean; digest: boolean }; digest_hour?: number }
 export interface OpenTask {
   /** 389 — 앞 단계에서 넘어온 것이면 그 일 */
   from_project?: string;
