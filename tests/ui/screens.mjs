@@ -7738,6 +7738,36 @@ async function main() {
     }
   });
 
+  await check("가정용 111 — 접힌 일지에서 [메모] 를 누르면 펼쳐지고 바로 입력 칸이 열린다(다시 접히지 않는다)", async () => {
+    const made = await api.post("/api/projects", { title: "접힌 일지 메모 시험", status: "in_progress" });
+    try {
+      for (let n = 1; n <= 7; n += 1) await api.post(`/api/projects/${made.id}/entries`, { date: `2026-03-0${n}`, title: `일지 ${n}`, body: `본문 ${n}` });
+      await go(`#/projects/${made.id}`);
+      const item = page.locator(".timeline .entry", { hasText: "일지 1" }).last();   // 가장 오래된 것 — 처음 다섯 밖이라 접혀 있다
+      await item.waitFor({ timeout: 8000 });
+      expect(await item.evaluate((el) => el.classList.contains("collapsed")), "여섯째부터는 접혀 있다");
+      await item.locator("[data-testid=entry-memo]").click();
+      const input = item.locator(".memo-form input[type=text]");
+      await input.waitFor({ timeout: 5000 });
+      await page.waitForTimeout(300);
+      expect(!(await item.evaluate((el) => el.classList.contains("collapsed"))), "한 번 눌러 펼쳐진 채로 있다");
+      expect(await input.evaluate((el) => document.activeElement === el), "입력 칸에 바로 커서가 선다");
+      expect((await item.locator(".markdown").first().innerText()).includes("본문 1"), "본문도 보인다");
+      await input.fill("접힌 일지에 남긴 메모");
+      await input.press("Enter");
+      await page.waitForFunction((id) => true, null, { timeout: 1000 }).catch(() => {});
+      await item.locator(".memo-group", { hasText: "접힌 일지에 남긴 메모" }).first().waitFor({ timeout: 8000 });
+      // [수정] 같은 다른 단추도 머리 줄을 접었다 펴지 않는다
+      const second = page.locator(".timeline .entry", { hasText: "일지 2" }).last();
+      expect(await second.evaluate((el) => el.classList.contains("collapsed")), "둘째로 오래된 것도 접혀 있다");
+      await second.locator(".entry-more").click();
+      await page.keyboard.press("Escape");
+      expect(await second.evaluate((el) => el.classList.contains("collapsed")), "[⋯] 를 눌러도 접힌 채 그대로다");
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 110 — 형광펜: ==글== 은 노란 강조로 · 빈칸으로 띄운 == 는 그대로 · 서식 띠의 [형광펜] 으로 걸고 푼다", async () => {
     const made = await api.post("/api/projects", { title: "형광펜 시험 일", status: "in_progress" });
     try {

@@ -160,7 +160,9 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                     <span className="like-peek" data-testid="entry-like-peek" title={`👍 ${entry.likes!.map((person) => person.name).join(" · ")}`}>👍 {entry.likes!.length}</span>
                   )}
                 </div>
-                <div className="entry-actions">
+                {/* 가정용 TODO 111 — 단추 줄의 누름은 머리 줄(접고 펴기)로 넘어가지 않는다. 전에는 접힌 일지에서 [메모] · [답할 메모] 를
+                    누르면 펼쳤다가 같은 누름으로 다시 접혀, 한 번 더 펼쳐야 입력 칸이 보였다(사용자 확인 2026-12-29) */}
+                <div className="entry-actions" onClick={(event) => event.stopPropagation()}>
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
                   <DraftWaiting draftKey={`entry:${entry.id}`} onOpen={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))} />
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
@@ -181,6 +183,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       onClick={() => {
                         if (!isOpen(entry, index)) toggleEntry(entry.id);
                         setMemoFor(entry.id);
+                        // 긴 일지는 입력 칸이 본문 아래 멀리 있다 — 펼친 뒤 그 칸이 보이게
+                        window.setTimeout(() => document.querySelector(`#entry-${entry.id} .memo-form`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
                       }}>
                       메모
                     </button>
