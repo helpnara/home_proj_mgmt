@@ -599,6 +599,48 @@ try {
   await mq.getByRole("button", { name: "로그인" }).click();
   await mq.locator("[data-role-chip]").first().waitFor();
   ok((await mq.locator("[data-role-chip]").first().innerText()).includes("구성원 · 엄마"), "구성원은 2단계 없이 들어온다(스스로 고른다)");
+  // 가정용 TODO 109 — 확인 부탁: 아빠가 일지를 엄마에게 봐 달라고 한다 → 엄마의 내 차례 · 일지의 띠 → 👍 로 답하면 내려간다
+  const askMade = await lp.evaluate(async () => {
+    const H = { "content-type": "application/json" };
+    const project = await (await fetch("/api/projects", { method: "POST", headers: H, body: JSON.stringify({ title: "확인 부탁 시험 일", owners: ["아빠"], status: "in_progress" }) })).json();
+    const entry = await (await fetch(`/api/projects/${encodeURIComponent(project.id)}/entries`, { method: "POST", headers: H, body: JSON.stringify({ title: "여행 후보지 목록", body: "- 제주\n- 강릉\n" }) })).json();
+    const nobody = await fetch(`/api/entries/${entry.id}/ask`, { method: "POST", headers: H, body: JSON.stringify({ to: ["옆집 사람"] }) });
+    const asked = await fetch(`/api/entries/${entry.id}/ask`, { method: "POST", headers: H, body: JSON.stringify({ to: ["엄마"], note: "주말까지 골라 줘" }) });
+    return { pid: project.id, eid: entry.id, status: asked.status, nobody: nobody.status };
+  });
+  ok(askMade.status === 200 && askMade.nobody === 400, "대표가 일지를 엄마에게 확인 부탁한다(계정 없는 사람에게는 400)", JSON.stringify(askMade));
+  await mq.goto(two.base + "/#/");
+  const look = mq.locator("[data-testid=my-turns] > li[data-kind=look]");
+  await look.first().waitFor({ timeout: 10000 });
+  const lookText = (await look.first().innerText()).replace(/\s+/g, " ");
+  ok(lookText.includes("확인 부탁") && lookText.includes("여행 후보지 목록") && lookText.includes("아빠 님이 부탁") && lookText.includes("주말까지 골라 줘"), "엄마의 내 차례 맨 위에 받은 확인 부탁", lookText);
+  await look.first().locator("a.my-project-write").click();
+  const askBox = mq.locator(`#entry-body-${askMade.eid} [data-testid=entry-ask]`);
+  await askBox.getByTestId("ask-banner").waitFor({ timeout: 10000 });
+  ok(await askBox.getByTestId("ask-open").count() === 0, "담당도 아니고 쓰지도 않은 일지에서는 [확인 부탁] 단추가 없다");
+  const denied = await mq.evaluate(async (id) => (await fetch(`/api/entries/${id}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: ["아빠"] }) })).status, askMade.eid);
+  ok(denied === 403, "서버도 막는다 — 부탁은 담당이나 쓴 사람이", String(denied));
+  await shot(mq, "17b-확인-부탁-받은-일지");
+  await mq.locator(`#entry-body-${askMade.eid} [data-testid=entry-like] button.like-button`).click();
+  await mq.waitForFunction((id) => !document.querySelector(`#entry-body-${id} [data-testid=ask-banner]`) && document.querySelector(`#entry-body-${id} [data-testid=ask-chip].done`), askMade.eid, { timeout: 8000 });
+  ok((await askBox.getByTestId("ask-chip").first().innerText()).includes("✓ 확인"), "👍 로 답하면 부탁이 확인됨으로 바뀐다", await askBox.getByTestId("ask-chip").first().innerText());
+  await mq.goto(two.base + "/#/");
+  await mq.locator("[data-my-work]").waitFor();
+  await mq.waitForTimeout(600);
+  ok(await mq.locator("[data-testid=my-turns] > li[data-kind=look]").count() === 0, "확인한 부탁은 내 차례에서 내려간다");
+  // 가정용 TODO 109 — 알림 창: 이 기기에서 되는지 · 받을 종류 · 켜는 방법 안내
+  await mq.getByTestId("notify-open").click();
+  await mq.getByTestId("notify-dialog").waitFor();
+  await mq.getByTestId("notify-pref-digest").waitFor({ timeout: 8000 });
+  ok((await mq.getByTestId("notify-state").first().innerText()).includes("이 기기: 알림 꺼짐"), "알림 창 — 이 기기의 상태를 말해 준다", await mq.getByTestId("notify-state").first().innerText());
+  ok(await mq.getByTestId("notify-on").count() === 1 && (await mq.getByTestId("notify-guide").innerText()).includes("알림 켜는 방법"), "켜기 단추 · 켜는 방법 안내가 있다");
+  await mq.getByTestId("notify-pref-digest").uncheck();
+  await mq.waitForTimeout(500);
+  const prefs = await mq.evaluate(async () => (await (await fetch("/api/push")).json()).prefs);
+  ok(prefs.digest === false && prefs.now === true, "받을 종류를 끄면 계정에 적힌다", JSON.stringify(prefs));
+  await mq.getByTestId("notify-guide").locator("summary").click();
+  await shot(mq, "17c-알림-창");
+  await mq.getByTestId("notify-dialog").getByRole("button", { name: "닫기", exact: true }).last().click();
   await mq.getByTestId("my-password-open").click();
   await mq.getByTestId("second-section").waitFor();
   ok((await mq.getByTestId("second-state").innerText()) === "꺼짐" && (await mq.getByTestId("second-section").innerText()).includes("스스로 정합니다"), "구성원의 [비밀번호] 창 — 2단계 인증 꺼짐 · 스스로 켠다");
