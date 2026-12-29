@@ -258,6 +258,7 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
   const bold = btn("B", "굵게 (Ctrl+B)", active.wraps.includes("**"), () => wrap("**"), "md-bold");
   const italic = btn("I", "기울임 (Ctrl+I)", active.wraps.includes("*"), () => wrap("*"), "md-italic");
   const strike = btn("S", "줄 긋기 (~~)", active.wraps.includes("~~"), () => wrap("~~"), "md-strike");
+  const mark = btn("가", "형광펜 — 강조 (==)", active.wraps.includes("=="), () => wrap("=="), "md-mark");   // 가정용 TODO 110
   const code = btn("</>", "코드", active.wraps.includes("`"), () => wrap("`"));
   const bullet = btn("•", "글머리 목록 (-)", active.line === "bullet", () => line("bullet"));
   const number = btn("1.", "번호 목록 (1.)", active.line === "number", () => line("number"));
@@ -288,11 +289,11 @@ export default function MdToolbar({ target }: { target: RefObject<HTMLTextAreaEl
               {more ? "접기" : "⋯"}
             </button>
           </div>
-          {more && <div className="md-row md-row-more">{italic}{strike}{code}{quote}{outdent}{table}{link}{repair}</div>}
+          {more && <div className="md-row md-row-more">{italic}{strike}{mark}{code}{quote}{outdent}{table}{link}{repair}</div>}
         </>
       ) : (
         <>
-          {bold}{italic}{strike}{code}
+          {bold}{italic}{strike}{mark}{code}
           <span className="md-sep" aria-hidden />
           {btn("제목1", "제목 1 (#)", active.line === "h1", () => line("h1"))}
           {btn("제목2", "제목 2 (##)", active.line === "h2", () => line("h2"))}

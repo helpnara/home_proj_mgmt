@@ -38,6 +38,15 @@ eq("굵게 풀기(고른 글 안 표시)", show(t, md.toggleWrap(t, s, e, "**"))
 eq("앞뒤 빈칸은 표시 밖", show(t, md.toggleWrap(t, s, e, "**")), "가**[나다]** 라");
 [t, s, e] = at("가|나");
 eq("고른 것 없으면 자리 글", show(t, md.toggleWrap(t, s, e, "~~")), "가~~[글]~~나");
+// 가정용 TODO 110 — 형광펜 ==
+[t, s, e] = at("가나 [다라] 마");
+eq("형광펜 걸기", show(t, md.toggleWrap(t, s, e, "==")), "가나 ==[다라]== 마");
+[t, s, e] = at("가나 ==[다라]== 마");
+eq("형광펜 풀기(바깥 표시)", show(t, md.toggleWrap(t, s, e, "==")), "가나 [다라] 마");
+[t, s, e] = at("가==나[]다==라");
+eq("형광펜 안에 있으면 단추가 눌린 모양", md.activeAt(t, s).wraps.includes("=="), true);
+[t, s, e] = at("a == b[] == c");
+eq("빈칸으로 띄운 == 는 형광펜으로 치지 않는다(걸기는 그대로)", show(t, md.toggleWrap(t, s, e, "==")), "a == b==[글]== == c");
 [t, s, e] = at("가 **[나]** 다");
 eq("굵게 안의 기울임은 굵게를 안 푼다", show(t, md.toggleWrap(t, s, e, "*")), "가 ***[나]*** 다");
 

@@ -22,6 +22,14 @@ def _link_text(found: re.Match[str]) -> str:
     return target.rstrip("/").rsplit("/", 1)[-1]
 
 
+# 가정용 TODO 110 — 형광펜 `==글==`: 한 줄 발췌 · 평문에서는 표시를 떼고 글만 남긴다(화면의 규칙과 같다 — 안쪽 끝이 빈칸이면 형광펜이 아니다)
+MARK = re.compile(r"==(?!\s)([^=\n]+?)(?<!\s)==")
+
+
+def strip_marks(text: str) -> str:
+    return MARK.sub(r"\1", text or "")
+
+
 def inline(text: str) -> tuple[str, int]:
     """한 줄에서 사진을 빼고(그 수를 돌려준다) 링크는 글만 남긴다."""
     count = len(IMAGE.findall(text or ""))
@@ -73,7 +81,7 @@ def todo_lines(lines: list[str]) -> list[str]:
         if not words:
             continue
         shown = short_urls(inline(text)[0])
-        shown = re.sub(r"\*\*|__|`", "", shown)
+        shown = strip_marks(re.sub(r"\*\*|__|`", "", shown))
         shown = re.sub(r"(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])", r"\1", shown)
         kept.append((" ".join(shown.split()), all(word.lower() in _LABELS for word in words)))
     return [text for text, label in kept if not (label and linked)]

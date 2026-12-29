@@ -485,6 +485,28 @@ HTML_TEMPLATE = """<!doctype html>
 """
 
 
+def _mark_rule(state, silent: bool) -> bool:
+    """가정용 TODO 110 — 형광펜 `==글==` → <mark>. 화면(frontend/src/markdown.ts)과 같은 규칙: 한 줄 안, 안쪽 끝이 빈칸이면 아니다."""
+    src, pos = state.src, state.pos
+    if src[pos:pos + 2] != "==" or src[pos + 2:pos + 3] == "=":
+        return False
+    end = src.find("==", pos + 2)
+    if end < 0 or end >= state.posMax:
+        return False
+    inner = src[pos + 2:end]
+    if not inner or inner[0].isspace() or inner[-1].isspace() or "\n" in inner:
+        return False
+    if not silent:
+        state.push("mark_open", "mark", 1).markup = "=="
+        limit = state.posMax
+        state.pos, state.posMax = pos + 2, end
+        state.md.inline.tokenize(state)
+        state.posMax = limit
+        state.push("mark_close", "mark", -1).markup = "=="
+    state.pos = end + 2
+    return True
+
+
 def export_html(conn: sqlite3.Connection, project_id: str, include_reports_full: bool = False) -> tuple[str, str]:
     """이미지까지 담긴 단일 HTML. 메일로 보내거나 인쇄하기 좋다."""
     from markdown_it import MarkdownIt
@@ -492,6 +514,7 @@ def export_html(conn: sqlite3.Connection, project_id: str, include_reports_full:
     filename, text, _ = merged_markdown(conn, project_id, "inline", include_reports_full)
     # 앱 화면과 같은 규칙: 본문에 섞인 raw HTML은 실행하지 않고 글자로 보여 준다.
     renderer = MarkdownIt("commonmark", {"breaks": True, "linkify": True, "html": False}).enable("table")
+    renderer.inline.ruler.before("emphasis", "mark", _mark_rule)   # 가정용 TODO 110 — 형광펜 `==글==`
     project = _project_row(conn, project_id)
     return f"{filename[:-3]}.html", HTML_TEMPLATE.format(
         title=project["title"], body=restore_line_breaks(renderer.render(text))

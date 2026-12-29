@@ -7738,6 +7738,36 @@ async function main() {
     }
   });
 
+  await check("가정용 110 — 형광펜: ==글== 은 노란 강조로 · 빈칸으로 띄운 == 는 그대로 · 서식 띠의 [형광펜] 으로 걸고 푼다", async () => {
+    const made = await api.post("/api/projects", { title: "형광펜 시험 일", status: "in_progress" });
+    try {
+      await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-05", title: "후보지", body: "제주는 ==항공권 **먼저**== 봐야 함\n\na == b 그리고 c == d\n" });
+      await go(`#/projects/${made.id}`);
+      const body = page.locator(".timeline .entry .markdown").first();
+      await body.locator("mark").first().waitFor({ timeout: 8000 });
+      equal(await body.locator("mark").count(), 1, "형광펜은 하나 — 빈칸으로 띄운 == 는 글자 그대로");
+      const look = await body.locator("mark").first().evaluate((el) => ({ text: el.textContent, bg: getComputedStyle(el).backgroundColor, bold: el.querySelector("strong")?.textContent ?? "" }));
+      expect(look.text === "항공권 먼저" && look.bold === "먼저" && look.bg !== "rgba(0, 0, 0, 0)", `형광펜 모양: ${JSON.stringify(look)}`);
+      expect((await body.innerText()).includes("a == b 그리고 c == d"), "띄운 == 는 그대로 보인다");
+      // 서식 띠 — 고른 글에 걸고, 다시 누르면 푼다. 미리보기에도 바로 보인다
+      await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
+      const notice = page.locator("[data-testid=lock-notice]");
+      if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+      const area = page.locator(".entry-editor textarea").first();
+      await area.waitFor({ timeout: 8000 });
+      await area.fill("강조할 글 여기");
+      await area.evaluate((el) => { el.focus(); el.setSelectionRange(0, 3); });
+      const button = page.locator(".entry-editor .md-mark");
+      await button.click();
+      equal(await area.inputValue(), "==강조할== 글 여기", "[형광펜] 으로 건다");
+      equal(await button.getAttribute("aria-pressed"), "true", "형광펜 안에서는 단추가 눌린 모양");
+      await button.click();
+      equal(await area.inputValue(), "강조할 글 여기", "다시 누르면 푼다");
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 107 — 홈 '일지 속 남은 할 일': 그 자리에서 체크 → [완료한 할 일 N건 ▾] 로 접힘 · 거기서 [되돌리기] · 체크할 수 없는 줄은 보기만", async () => {
     const made = await api.post("/api/projects", { title: "홈 체크 시험 일", status: "in_progress" });
     try {

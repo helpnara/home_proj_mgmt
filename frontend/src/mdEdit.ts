@@ -24,7 +24,7 @@ export interface Edit {
   selEnd: number;
 }
 
-export type Wrap = "**" | "*" | "~~" | "`";
+export type Wrap = "**" | "*" | "~~" | "`" | "==";   // "==" — 형광펜 (가정용 TODO 110)
 export type LineKind = "h1" | "h2" | "h3" | "quote" | "bullet" | "number" | "task";
 
 const LIST = /^(\s*)([-*+]\s\[[ xX]\]\s|[-*+]\s|\d+[.)]\s)/;
@@ -256,6 +256,7 @@ export function activeAt(text: string, caret: number): Active {
   if (inside(/(?<!\*)\*[^*\n]+\*(?!\*)/g)) wraps.push("*");
   if (inside(/~~[^~\n]+~~/g)) wraps.push("~~");
   if (inside(/`[^`\n]+`/g)) wraps.push("`");
+  if (inside(/==[^=\n]+==/g)) wraps.push("==");
   return { wraps, line: kind };
 }
 

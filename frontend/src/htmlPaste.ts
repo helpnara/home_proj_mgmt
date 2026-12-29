@@ -160,6 +160,7 @@ export function htmlToMarkdown(html: string, { canAttach = true }: { canAttach?:
     if (name === "STRONG" || name === "B") return wrap(inline(el), "**");
     if (name === "EM" || name === "I") return wrap(inline(el), "*");
     if (name === "DEL" || name === "S") return wrap(inline(el), "~~");
+    if (name === "MARK") return wrap(inline(el), "==");   // 가정용 TODO 110 — 붙여 넣은 글의 형광펜
     if (name === "CODE") return code(el.textContent ?? "");
     if (name === "A") {
       // 그림을 감싼 링크는 그림만 — 링크 글자 안에 그림 자리가 들어가면 깨진다 (225)

@@ -47,6 +47,7 @@
   /* 주황 — 글자에는 600 이상(500 은 흰 바탕 3.3:1) */
   --warning-50: #FFFAF0;
   --warning-100: #FEF2DE;
+  --highlight: #FFEC8A;   /* 형광펜 (가정용 TODO 110) */
   --warning-150: #FDE9C4;
   --warning-200: #F2D9AE;
   --warning-300: #F7C77A;
@@ -440,6 +441,10 @@ button.small { padding: var(--sp-2) var(--sp-5); font-size: var(--fs-xs); }
 .result-list .project-id { display: inline; }
 .snippet { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--fs-xs); }
 mark { padding: 0 1px; border-radius: 2px; }
+/* 가정용 TODO 110 — 본문의 형광펜(`==글==`): 따뜻한 노랑. 종이에도 그대로 찍힌다 */
+.markdown mark { background: var(--highlight); color: inherit; padding: 0 var(--sp-1); border-radius: 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.md-btn.md-mark { background-image: linear-gradient(transparent 22%, var(--highlight) 22%, var(--highlight) 78%, transparent 78%); background-size: 1.5em 100%; background-position: center; background-repeat: no-repeat; }   /* "가" 에 형광펜을 칠한 모양 */
 
 /* ── 보드 뷰 ──────────────────────────────────────── */
 .view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }

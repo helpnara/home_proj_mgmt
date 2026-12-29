@@ -13,6 +13,28 @@ function resolveHref(href: string, base?: string): string {
   return `${base}/${href}`;
 }
 
+// 가정용 TODO 110 — 형광펜: `==글==` → <mark>글</mark> (느린 여백과 같은 적는 법). 여는 표시 바로 뒤 · 닫는 표시 바로 앞이 빈칸이면
+// 형광펜이 아니다("a == b" 같은 글을 건드리지 않는다). 한 줄 안에서만, 안쪽의 굵게 · 링크는 그대로 먹는다
+renderer.inline.ruler.before("emphasis", "mark", (state, silent) => {
+  const { src, pos } = state;
+  if (src.charCodeAt(pos) !== 0x3d || src.charCodeAt(pos + 1) !== 0x3d || src.charCodeAt(pos + 2) === 0x3d) return false;
+  const end = src.indexOf("==", pos + 2);
+  if (end < 0 || end >= state.posMax) return false;
+  const inner = src.slice(pos + 2, end);
+  if (!inner || /^\s|\s$/.test(inner) || inner.includes("\n")) return false;
+  if (!silent) {
+    state.push("mark_open", "mark", 1).markup = "==";
+    const max = state.posMax;
+    state.pos = pos + 2;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.posMax = max;
+    state.push("mark_close", "mark", -1).markup = "==";
+  }
+  state.pos = end + 2;
+  return true;
+});
+
 const renderImage = renderer.renderer.rules.image!;
 renderer.renderer.rules.image = (tokens, idx, options, env, self) => {
   const src = tokens[idx].attrGet("src");
