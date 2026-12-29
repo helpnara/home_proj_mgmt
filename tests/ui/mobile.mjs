@@ -338,7 +338,8 @@ try {
   ok(mb.n === 7 && mb.rows === 1 && !mb.out && !mb.slide && mb.thin >= 36, "서식 단추 일곱이 한 줄에 다 보인다", JSON.stringify(mb));
   await mdBar.getByRole("button", { name: "서식 더 보기" }).tap();
   mb = await barNow();
-  ok(mb.n === 15 && !mb.out && !mb.slide && await blankArea.evaluate((el) => document.activeElement === el), "[⋯] 로 나머지가 펼쳐지고 글 칸을 떠나지 않는다", JSON.stringify(mb));
+  // 가정용 TODO 110 — 형광펜 단추가 하나 늘어 열여섯
+  ok(mb.n === 16 && !mb.out && !mb.slide && await blankArea.evaluate((el) => document.activeElement === el), "[⋯] 로 나머지가 펼쳐지고 글 칸을 떠나지 않는다", JSON.stringify(mb));
   await blankArea.fill("");
   await mdBar.getByRole("button", { name: "인용 (>)" }).tap();
   ok(await blankArea.inputValue() === "> ", "펼친 단추도 듣는다", await blankArea.inputValue());
