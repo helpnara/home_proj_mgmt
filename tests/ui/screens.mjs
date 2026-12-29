@@ -2908,6 +2908,7 @@ async function main() {
     try {
       await go(`#/projects/${seeded.projectA}?report=${made.id}`);
       const row = page.locator(".report-editor .attachments li").first();
+      await row.waitFor({ timeout: 8000 }).catch(() => {});   // 그려지기를 기다린 뒤 센다(느린 기계에서 바로 세면 0 이었다)
       equal(await row.count(), 1, "첨부 줄");
       const remove = row.getByRole("button", { name: "삭제" });
       equal(await remove.count(), 1, "삭제 단추");
