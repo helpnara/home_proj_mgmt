@@ -151,6 +151,17 @@ def subscribe(name: str, endpoint: str, p256dh: str, auth: str, ua: str = "", co
         return len(data["subs"][name])
 
 
+def remember_contact(origin: str) -> None:
+    """알림 서버에 밝히는 "보낸 곳"(이 서버의 https 주소)을 아직 모르면 적어 둔다 — 비어 있으면 알림 서버가 받지 않을 수 있다."""
+    if not (origin or "").startswith("https://"):
+        return
+    with _lock:
+        data = _load()
+        if not data.get("contact"):
+            data["contact"] = origin[:200]
+            _save(data)
+
+
 def unsubscribe(name: str, endpoint: str) -> int:
     with _lock:
         data = _load()
@@ -209,21 +220,31 @@ def _vapid(private, public: bytes, endpoint: str, contact: str) -> str:
 
 
 def _http_post(endpoint: str, body: bytes, headers: dict[str, str]) -> int:
-    import httpx
+    """알림 서버로 보낸다 — 파이썬 기본 기능만 쓴다. 인터넷 서버 이미지에는 `httpx` 가 없다(시험 도구라 깔지 않는다 — v180 에서
+    그것으로 보내려다 모두 실패했다: 사용자 확인 "보낼 기기가 없거나 보내지 못했습니다")."""
+    import urllib.error
+    import urllib.request
 
-    return httpx.post(endpoint, content=body, headers=headers, timeout=10.0).status_code
+    request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:   # noqa: S310 — 주소는 allowed_endpoint 가 https · 알려진 알림 서버로 거른다
+            return int(response.status)
+    except urllib.error.HTTPError as error:   # 4xx · 5xx 도 응답이다(404 · 410 은 사라진 기기)
+        return int(error.code)
 
 
-def send(name: str, title: str, body: str, url: str = "/", tag: str = "") -> dict[str, int]:
-    """`name` 의 모든 기기에 알림 한 줄. `{"sent": 보낸 수, "failed": 실패, "gone": 사라진 기기}` — 사라진 기기(404 · 410)는 목록에서 뺀다."""
-    result = {"sent": 0, "failed": 0, "gone": 0}
+def send(name: str, title: str, body: str, url: str = "/", tag: str = "") -> dict[str, Any]:
+    """`name` 의 모든 기기에 알림 한 줄. `{"sent": 보낸 수, "failed": 실패, "gone": 사라진 기기, "why": 실패한 까닭}` —
+    사라진 기기(404 · 410)는 목록에서 뺀다. `why` 는 알림 서버의 응답 번호나 오류 이름(시험 알림 창이 보여 준다)."""
+    result: dict[str, Any] = {"sent": 0, "failed": 0, "gone": 0, "why": ""}
     targets = devices(name)
     if not targets or not available():
         return result
     with _lock:
         data = _load()
         private, public = _keys(data)
-        contact = data.get("contact") or "https://localhost"
+        # 보낸 곳 — 구독할 때 적어 둔 이 서버의 주소, 없으면 Render 가 알려 주는 주소
+        contact = data.get("contact") or os.environ.get("RENDER_EXTERNAL_URL") or "https://localhost"
     message = json.dumps({"title": title, "body": body, "url": url, "tag": tag}, ensure_ascii=False).encode("utf-8")
     gone: list[str] = []
     for item in targets:
@@ -235,8 +256,9 @@ def send(name: str, title: str, body: str, url: str = "/", tag: str = "") -> dic
             headers = {"Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": str(TTL), "Urgency": "normal",
                        "Authorization": _vapid(private, public, endpoint, contact)}
             status = (_post or _http_post)(endpoint, encrypt(message, item["p256dh"], item["auth"]), headers)
-        except Exception:   # noqa: BLE001 — 알림이 안 가도 쓰던 일은 끝나야 한다
+        except Exception as error:   # noqa: BLE001 — 알림이 안 가도 쓰던 일은 끝나야 한다
             result["failed"] += 1
+            result["why"] = type(error).__name__
             continue
         if status in (404, 410):
             gone.append(endpoint)
@@ -245,6 +267,7 @@ def send(name: str, title: str, body: str, url: str = "/", tag: str = "") -> dic
             result["sent"] += 1
         else:
             result["failed"] += 1
+            result["why"] = f"알림 서버 응답 {status}"
     _drop(gone)
     return result
 

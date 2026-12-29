@@ -86,4 +86,5 @@ def test(request: Request) -> dict:
     name = _name(request)
     if not name:
         raise HTTPException(status_code=400, detail=NEED_NAME)
+    svc.remember_contact(request.headers.get("origin") or "")
     return svc.send(name, "느린 가족", f"{name} 님, 알림이 잘 옵니다.", "/#/", "test")

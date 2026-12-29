@@ -55,7 +55,9 @@ export default function NotifyDialog({ onClose }: { onClose: () => void }) {
     const result = await api.pushTest();
     setNote(result.sent > 0
       ? { tone: "ok", text: `시험 알림을 ${result.sent}대에 보냈습니다. 몇 초 안에 오지 않으면 아래 “알림이 오지 않을 때” 를 봐 주세요.` }
-      : { tone: "warn", text: "보낼 기기가 없거나 보내지 못했습니다 — 알림을 껐다 다시 켜 주세요." });
+      : result.gone > 0 ? { tone: "warn", text: "이 기기의 알림 등록이 사라져 있었습니다 — [이 기기에서 알림 켜기] 를 다시 눌러 주세요." }
+      : result.failed > 0 ? { tone: "warn", text: `알림을 보내지 못했습니다${result.why ? ` (${result.why})` : ""} — 잠시 뒤 다시 해 보고, 계속 안 되면 이 문구를 알려 주세요.` }
+      : { tone: "warn", text: "보낼 기기가 없습니다 — [이 기기에서 알림 켜기] 를 눌러 주세요." });
     await load();
   });
   const setPref = async (key: "now" | "mine" | "digest", value: boolean) => {

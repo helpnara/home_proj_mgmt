@@ -287,7 +287,7 @@ export const api = {
     request<{ devices: number }>("/api/push/subscribe", { method: "POST", body: JSON.stringify(payload) }),
   pushUnsubscribe: (endpoint: string) => request<{ devices: number }>("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
   pushPrefs: (prefs: { now?: boolean; mine?: boolean; digest?: boolean }) => request<{ prefs: { now: boolean; mine: boolean; digest: boolean } }>("/api/push/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
-  pushTest: () => request<{ sent: number; failed: number; gone: number }>("/api/push/test", { method: "POST" }),
+  pushTest: () => request<{ sent: number; failed: number; gone: number; why?: string }>("/api/push/test", { method: "POST" }),
   likeEntry: (id: number, on: boolean, memo?: string) =>
     request<Entry>(`/api/entries/${id}/like`, { method: "POST", body: JSON.stringify({ on, ...(memo ? { memo } : {}) }) }),
   // 가정용 TODO 100 — 첨부 목록을 받는 대로 사진 크기를 적어 둔다(본문을 그리기 전에 — 사진이 오기 전에 자리가 잡힌다)

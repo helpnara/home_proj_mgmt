@@ -67,7 +67,7 @@ def test_push_is_encrypted_signed_and_only_goes_to_known_servers(client, outbox)
     private, auth, keys = _device()
     endpoint = "https://web.push.apple.com/시험기기"
     assert push.subscribe("엄마", endpoint, keys["p256dh"], keys["auth"], "아이폰", "https://family.example") == 1
-    assert push.send("엄마", "느린 가족", "아빠 님이 확인을 부탁했어요 · 여행 준비", "/#/projects/2026-001?entry=3", "entry-3") == {"sent": 1, "failed": 0, "gone": 0}
+    assert push.send("엄마", "느린 가족", "아빠 님이 확인을 부탁했어요 · 여행 준비", "/#/projects/2026-001?entry=3", "entry-3") == {"sent": 1, "failed": 0, "gone": 0, "why": ""}
     to, body, headers = outbox.sent[0]
     assert to == endpoint and headers["Content-Encoding"] == "aes128gcm" and headers["TTL"] == "86400"
     assert _open(private, auth, body) == {"title": "느린 가족", "body": "아빠 님이 확인을 부탁했어요 · 여행 준비", "url": "/#/projects/2026-001?entry=3", "tag": "entry-3"}
@@ -180,3 +180,57 @@ def test_new_entry_notifies_owners_and_people_taking_part(client, outbox):
     client.post(f"/api/projects/{p['id']}/entries", json={"date": "2026-03-06", "title": "숙소", "body": "예약"})
     assert [to.rsplit("/", 1)[-1] for to, _, _ in outbox.sent] == ["할머니"]                     # 끈 사람에게는 가지 않는다
     assert push.prefs("엄마") == {"now": True, "mine": False, "digest": True}
+
+
+def test_sending_uses_only_what_the_hosted_image_has(client, monkeypatch):
+    """v180 에서 놓친 것 — 인터넷 서버 이미지에는 `httpx` 가 없다(Dockerfile 이 시험 도구로 뺀다). 알림은 파이썬 기본 기능으로 보낸다.
+    서버 코드 어디에서도 서버에 깔리지 않는 부품을 불러오지 않는다."""
+    import io
+    import re
+    import urllib.error
+    import urllib.request
+    from pathlib import Path
+
+    from app.services import push
+
+    root = Path(push.__file__).resolve().parents[1]
+    dockerfile = (root.parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    left_out = re.search(r"grep -v -E '\^\(([^)]*)\)'", dockerfile).group(1).split("|")
+    assert "httpx" in left_out
+    for path in root.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        for name in left_out:
+            assert not re.search(rf"^\s*(import {name}\b|from {name}\b)", text, re.M), f"{path.name} 이 서버에 없는 {name} 을 불러온다"
+
+    # 실제로 나가는 길 — 응답 번호를 그대로 돌려주고, 4xx 도 오류가 아니라 응답으로 받는다
+    seen = {}
+
+    class Reply:
+        status = 201
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake(request, timeout=0):
+        seen.update(url=request.full_url, method=request.get_method(), body=request.data, headers=dict(request.header_items()))
+        if "gone" in request.full_url:
+            raise urllib.error.HTTPError(request.full_url, 410, "Gone", {}, io.BytesIO(b""))
+        return Reply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    assert push._http_post("https://web.push.apple.com/x", b"body", {"TTL": "60", "Content-Encoding": "aes128gcm"}) == 201
+    assert seen["method"] == "POST" and seen["body"] == b"body" and seen["headers"]["Ttl"] == "60"
+    assert push._http_post("https://web.push.apple.com/gone", b"body", {}) == 410
+    # 끝까지 — 기기 하나에 보내 보면 실패한 까닭이 결과에 담긴다
+    _, _, keys = _device()
+    push.subscribe("엄마", "https://web.push.apple.com/x", keys["p256dh"], keys["auth"])
+    assert push.send("엄마", "t", "b") == {"sent": 1, "failed": 0, "gone": 0, "why": ""}
+
+    def refuse(request, timeout=0):
+        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, io.BytesIO(b""))
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    assert push.send("엄마", "t", "b") == {"sent": 0, "failed": 1, "gone": 0, "why": "알림 서버 응답 403"}
