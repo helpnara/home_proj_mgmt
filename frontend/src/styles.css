@@ -3837,6 +3837,38 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .home-panel-todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 .home-todo-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 /* 가정용 TODO 63 · 66 — 왼쪽 단: 내 차례 아래에 우리 가족 소식(오른쪽 단은 살펴볼 것). 좁으면 한 단으로 차례대로 */
+/* 가정용 TODO 109 — 확인 부탁(일지 아래) · 휴대폰 알림 창 */
+.entry-ask { margin: var(--sp-3) 0 0; display: grid; gap: var(--sp-3); }
+.ask-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); margin: 0;
+  padding: var(--sp-4) var(--sp-5); border: 1px solid var(--warning-100); border-radius: var(--radius-sm); background: var(--warning-50); font-size: var(--fs-sm); }
+.ask-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); margin: 0; font-size: var(--fs-xs); }
+.ask-chip { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.ask-chip.done { color: var(--muted-strong); }
+.ask-withdraw { border: 0; background: none; padding: 0 var(--sp-1); min-height: 0; line-height: 1; color: var(--muted-strong); cursor: pointer; }
+.ask-withdraw:hover { color: var(--danger); background: none; }
+.ask-open { font-size: var(--fs-xs); }
+.ask-form { display: grid; gap: var(--sp-4); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--neutral-0); }
+.ask-form > .hint { margin: 0; }
+.ask-people { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-8); }
+.ask-person { font-size: var(--fs-sm); color: var(--text); }
+.ask-actions { display: flex; gap: var(--sp-3); }
+.notify-open { display: inline-flex; align-items: center; justify-content: center; }
+.notify-dialog .notify-state { margin: var(--sp-5) 0 0; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--neutral-0); font-size: var(--fs-sm); }
+.notify-dialog .notify-state.on { border-color: var(--success-100); background: var(--success-50); }
+.notify-dialog .notify-state.warn { border-color: var(--warning-100); background: var(--warning-50); }
+.notify-dialog .notify-state > p { margin: 0; }
+.notify-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-5) 0 0; }
+.notify-note { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); }
+.notify-note.ok { color: var(--success-700); }
+.notify-note.warn { color: var(--warning-700); }
+.notify-prefs { margin: var(--sp-6) 0 0; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); display: grid; gap: var(--sp-3); min-width: 0; }
+.notify-prefs > legend { padding: 0 var(--sp-2); font-size: var(--fs-xs); font-weight: 600; }
+.notify-prefs label.inline-label { align-items: flex-start; white-space: normal; flex: initial; font-size: var(--fs-sm); color: var(--text); }
+.notify-prefs label.inline-label > input { flex: none; margin-top: var(--sp-1); }
+.notify-guide { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); }
+.notify-guide > summary { cursor: pointer; font-weight: 600; color: var(--accent-strong); }
+.notify-guide h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-sm); }
+.notify-steps { margin: var(--sp-2) 0 0; padding-left: var(--sp-10); display: grid; gap: var(--sp-2); }
 /* 가정용 TODO 108 — 살펴볼 것 한 카드: 위에 내 차례, 아래에 가족이 함께 볼 것(가는 선으로 가른다) */
 .care-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin: var(--sp-5) 0 var(--sp-4); font-size: var(--fs-md); font-weight: 700; }
 .care-title > .hint { font-weight: 400; }

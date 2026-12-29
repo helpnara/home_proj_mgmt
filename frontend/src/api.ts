@@ -1,5 +1,6 @@
 import type { PresenceHolder, PresencePerson, EditDiff, ModeStatus, UpdateStatus, UpdateCheck, UpdateJob, RestoreJob, RunningTask, Roadmap, AppSettings, BackupStatus, BackupCheck, AutostartStatus, Dashboard, Home, MonthGrid, DocumentVersion, Entry, ErrorEntry, LinkFixReport, Meta, OpenDraft, Project, RenumberPlan, Report, ReportCandidate, ReportDiff, ReportHistoryItem, SearchResults, SpreadsheetPreview, Person, ProjectTypeRow, TrashItem, YearFix, FolderListing, BackupJob, BackupEstimate, OpenTask, MemberRequestItem, RestoreProjectItem, LoginAnswer, SecondStatus } from "./types";
 import type { Attachment } from "./upload";
+import type { PushState } from "./types";
 import type { RepeatTidyItem, Contribution, EditItem, Health, LoginEvent, Me, MyWork, RestoreResult, RetroDue, SetupPerson, SetupState, Visitor } from "./types";
 import { notifyError, notifyInfo } from "./notify";
 import { seedPhotoSizes } from "./photos";
@@ -275,6 +276,18 @@ export const api = {
   entryPlace: (id: number) => request<{ id: number | null; project_id: string | null }>(`/api/entries/${id}/place`),
   deleteEntry: (id: number) => request<void>(`/api/entries/${id}`, { method: "DELETE" }),
   /** 가정용 TODO 70 — 👍 누르기(on) · 거두기. memo 가 있으면 그 메모(답)에 */
+  /** 가정용 TODO 109 — 확인 부탁: 부탁하기 · 거두기 · 받은 부탁을 확인함으로 */
+  askEntry: (id: number, to: string[], note: string) =>
+    request<Entry>(`/api/entries/${id}/ask`, { method: "POST", body: JSON.stringify({ to, note }) }),
+  withdrawAsk: (id: number, to: string) => request<Entry>(`/api/entries/${id}/ask?to=${encodeURIComponent(to)}`, { method: "DELETE" }),
+  askDone: (id: number) => request<Entry>(`/api/entries/${id}/ask/done`, { method: "POST" }),
+  /** 가정용 TODO 109 — 휴대폰 알림 */
+  pushState: (endpoint: string) => request<PushState>(`/api/push${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ""}`),
+  pushSubscribe: (payload: { endpoint: string; keys: { p256dh: string; auth: string }; ua: string }) =>
+    request<{ devices: number }>("/api/push/subscribe", { method: "POST", body: JSON.stringify(payload) }),
+  pushUnsubscribe: (endpoint: string) => request<{ devices: number }>("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
+  pushPrefs: (prefs: { now?: boolean; digest?: boolean }) => request<{ prefs: { now: boolean; digest: boolean } }>("/api/push/prefs", { method: "PUT", body: JSON.stringify(prefs) }),
+  pushTest: () => request<{ sent: number; failed: number; gone: number }>("/api/push/test", { method: "POST" }),
   likeEntry: (id: number, on: boolean, memo?: string) =>
     request<Entry>(`/api/entries/${id}/like`, { method: "POST", body: JSON.stringify({ on, ...(memo ? { memo } : {}) }) }),
   // 가정용 TODO 100 — 첨부 목록을 받는 대로 사진 크기를 적어 둔다(본문을 그리기 전에 — 사진이 오기 전에 자리가 잡힌다)

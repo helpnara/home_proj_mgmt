@@ -20,7 +20,7 @@ const LINES = { phone: 3, wide: 5 } as const;
 export interface Turn {
   key: string;
   /** memo 답할 메모 · ask 답하지 않은 부탁 · due 마감이 7일 안이거나 지난 내 일 · write 일지 쓸 때가 된 내 일 · retro 돌아보기를 적을 일 */
-  kind: "memo" | "ask" | "due" | "write" | "retro";
+  kind: "look" | "memo" | "ask" | "due" | "write" | "retro";
   chip: string;
   tone: "" | "warn" | "danger";
   title: string;
@@ -41,6 +41,14 @@ const DUE_DAYS = 7;
  */
 export function turnsOf(work: MyWork): Turn[] {
   const out: Turn[] = [];
+  // 가정용 TODO 109 — 받은 확인 부탁이 맨 먼저(누가 나를 짚어 기다린다)
+  for (const item of work.asks_open ?? []) {
+    out.push({
+      key: `look-${item.entry_id}`, kind: "look", chip: "확인 부탁", tone: "warn",
+      title: `${item.project_title} · ${item.entry_title}`, href: projectLink(item.project_id, { entry: item.entry_id }),
+      detail: `${item.by} 님이 부탁${item.note ? ` “${item.note}”` : ""} · ${formatDate(item.at)}`, act: "보러 가기", actHref: projectLink(item.project_id, { entry: item.entry_id }), ref: String(item.entry_id),
+    });
+  }
   for (const item of work.memos_open ?? []) {
     out.push({
       key: `memo-${item.entry_id}-${item.index ?? 0}`, kind: "memo", chip: "답할 메모", tone: "",

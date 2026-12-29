@@ -37,6 +37,8 @@ export interface Meta {
   partner_teams: string[];
   partner_people: string[];
   audiences: string[];
+  /** 가정용 TODO 109 — 로그인 계정이 있는 가족(확인 부탁을 받을 수 있는 사람) */
+  accounts?: string[];
   /** 가족 구성원 — 자동완성이 먼저 쓰는 표준 이름 목록 */
   people: string[];
   /** 일 번호의 번호 앞 코드 (비면 2026-001) */
@@ -181,6 +183,8 @@ export interface Entry {
   likes?: { name: string; at?: string }[];
   /** 가정용 TODO 70 — 메모(답)마다 👍 를 누른 사람. 열쇠 = 날짜|쓴 사람|글 */
   memo_likes?: Record<string, { name: string; at?: string }[]>;
+  /** 가정용 TODO 109 — 확인 부탁: 누구에게 · 누가 · 언제 · 한 줄 · 확인한 때(없으면 아직) */
+  asks?: EntryAsk[];
 }
 
 export interface SearchResults {
@@ -1174,6 +1178,8 @@ export interface MyWork {
   feedback_open?: OpenFeedback;
   /** 370 — 내 일의 일지에 대표가 남긴, 아직 답하지 않은 메모 */
   memos_open?: EntryMemoItem[];
+  /** 가정용 TODO 109 — 내가 받은, 아직 확인하지 않은 확인 부탁 */
+  asks_open?: { entry_id: number; entry_title: string; date: string; project_id: string; project_title: string; by: string; at: string; note: string }[];
 }
 
 /** 370 — 답을 기다리는 대표 메모 */
@@ -1325,6 +1331,9 @@ export interface Project {
   review_on?: string | null;
 }
 /** 345 — 일지 속 남은 할 일 한 줄 */
+export interface EntryAsk { to: string; by?: string; at?: string; note?: string; done_at?: string }
+/** 가정용 TODO 109 — 휴대폰 알림의 서버 쪽 상태 */
+export interface PushState { available: boolean; reason: string; key: string; devices: number; here: boolean; prefs: { now: boolean; digest: boolean }; digest_hour?: number }
 export interface OpenTask {
   /** 389 — 앞 단계에서 넘어온 것이면 그 일 */
   from_project?: string;

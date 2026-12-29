@@ -31,6 +31,9 @@ import { installSaveShortcut } from "./saveShortcut";
 import FontSizeToggle from "./components/FontSizeToggle";
 import MobileTabs from "./components/MobileTabs";
 import MyPassword from "./components/MyPassword";
+import { Bell } from "lucide-react";
+import NotifyDialog from "./components/NotifyDialog";
+import { listenPushOpen } from "./push";
 import Modal from "./components/Modal";
 import { RecoveryCodes } from "./components/SecondParts";
 import { dropCodes, keptCodes } from "./secondKeep";
@@ -113,6 +116,8 @@ export default function App() {
   // 가정용 TODO 5 — 다른 PC · 휴대폰에서 로그인하기 전(또는 로그인이 풀림)
   const [needLogin, setNeedLogin] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);   // 가정용 TODO 41 — 내 비밀번호 창
+  const [notifyOpen, setNotifyOpen] = useState(false);       // 가정용 TODO 109 — 휴대폰 알림 창
+  useEffect(() => { listenPushOpen(); }, []);                 // 알림을 누르면 그 글로
   // 가정용 TODO 58 — 대표인데 2단계 인증이 아직 꺼져 있나. 켜는 것은 로그인할 때 시키지만, 이미 들어와 있는 기기(로그인은 30일 간다)에는
   // 그 화면이 뜨지 않는다 — 위에 한 줄로 알리고 [비밀번호] 창으로 데려간다. 창을 닫을 때 다시 본다(켰으면 사라진다)
   // 가정용 TODO 60 — 방금 받은 복구 코드를 "적어 두었습니다" 하기 전에 화면이 새로 열렸다(아이폰이 다른 앱에 다녀오면 그런다): 다시 보여 준다
@@ -468,6 +473,11 @@ export default function App() {
               {ROLE_NAMES[meInfo.role] ?? meInfo.role} · {meInfo.name}
             </span>
             {/* 가정용 TODO 41 — 본인이 비밀번호를 바꾼다 · 내 모든 기기에서 로그아웃 */}
+            {/* 가정용 TODO 109 — 휴대폰 알림 켜고 끄기 */}
+            <button type="button" className="ghost small notify-open" data-testid="notify-open" title="휴대폰 알림 — 이 기기에서 켜고 끄기" aria-label="알림 설정"
+              onClick={() => setNotifyOpen(true)}>
+              <Bell size={16} aria-hidden="true" />
+            </button>
             <button type="button" className="ghost small" data-testid="my-password-open" title="내 비밀번호 바꾸기 · 내 모든 기기에서 로그아웃"
               onClick={() => setPasswordOpen(true)}>
               비밀번호
@@ -593,12 +603,14 @@ export default function App() {
             <a className="pop-item" href="#/help">도움말</a>
             <div className="pop-sep" />
             <FontSizeToggle item />
+            {meInfo.login && <button type="button" className="pop-item" data-testid="more-notify" onClick={() => setNotifyOpen(true)}>알림 설정</button>}
             {meInfo.login && <button type="button" className="pop-item" data-testid="more-password" onClick={() => setPasswordOpen(true)}>내 비밀번호</button>}
             {meInfo.login && <button type="button" className="pop-item" data-testid="more-logout" onClick={logout}>로그아웃</button>}
           </>}
         />
       )}
       {passwordOpen && <MyPassword onClose={() => setPasswordOpen(false)} />}
+      {notifyOpen && <NotifyDialog onClose={() => setNotifyOpen(false)} />}
       {codesLeft && !passwordOpen && meInfo.login && (
         <Modal label="복구 코드" backdropCloses={false} testId="recovery-again" className="own-account">
           <h2>2단계 인증의 복구 코드</h2>

@@ -5,6 +5,7 @@ import PopMenu from "./PopMenu";
 import { api } from "../api";
 import { attempt, notifyError, notifyInfo } from "../notify";
 import { isReadonly } from "../readonly";
+import EntryAsk from "./EntryAsk";
 import { canEditEntry, canEditProject, canWrite, getMe } from "../me";
 import DraftWaiting from "./DraftWaiting";
 import { PencilBadge } from "../presence";
@@ -242,6 +243,11 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
                     {/* 가정용 TODO 74 — 👍 는 본문을 다 읽은 뒤: 본문 바로 아래 왼쪽(페이스북 · 밴드 · 슬랙 · 팀즈 · 깃허브처럼). 메모 줄의 👍 와 같은 자리 · 모양 */}
                     <div className="entry-like-row">{likeButton(entry)}</div>
+                    {/* 가정용 TODO 109 — 확인 부탁: 이 일지를 누가 봐 달라고 짚는다(받은 사람의 내 차례 · 휴대폰 알림) */}
+                    {!isReadonly() && (
+                      <EntryAsk entry={entry} me={myName} accounts={meta.accounts ?? []} onChanged={() => void load(["entries"])}
+                        canAsk={canWrite() && (canEditEntry(projectId, entry.author) || canEditProject(projectId))} />
+                    )}
                     <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id} likes={entry.memo_likes} me={myName}
                       onAddingDone={() => setMemoFor(null)} onChanged={() => void load(["entries"])} />
                   </div>
