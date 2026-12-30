@@ -7761,13 +7761,13 @@ async function main() {
       const folded = page.locator(`#entry-${old}`), open = page.locator(`#entry-${fresh}`);
       await folded.waitFor({ timeout: 8000 });
       expect(await folded.evaluate((el) => el.classList.contains("collapsed")), "옛 일지는 접혀 있다");
-      // 접힌 일지 — 👍 N · 💬 N 이 한 묶음, 제목과 같은 줄의 왼쪽에(넓은 화면), [수정] · [⋯] 는 오른쪽에
+      // 접힌 일지 — 👍 N · 💬 N 이 한 묶음, 제목 아래 한 줄의 왼쪽에(넓은 화면), [수정] · [⋯] 는 오른쪽에
       const spot = await folded.evaluate((el) => { const box = (q) => el.querySelector(q)?.getBoundingClientRect();
         const peeks = box("[data-testid=entry-peeks]"), like = box("[data-testid=entry-like-peek]"), memo = box("[data-testid=entry-memo]"), acts = box(".entry-actions"), title = box(".entry-fold"), card = el.getBoundingClientRect();
         return { 묶음: !!peeks, 글: el.querySelector("[data-testid=entry-peeks]")?.innerText.replace(/\s+/g, " ").trim(), 나란히: !!like && !!memo && memo.left >= like.right && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 6,
-          제목줄: !!peeks && !!title && Math.abs(peeks.top + peeks.height / 2 - title.top - title.height / 2) < 10, 왼쪽: !!peeks && peeks.right < card.left + card.width / 2, 단추오른쪽: !!acts && !!peeks && acts.left > peeks.right, 단추안: el.querySelectorAll(".entry-actions [data-testid=entry-memo]").length,
+          제목아래: !!peeks && !!title && peeks.top >= title.bottom - 3 && Math.abs(memo.left - title.left) < 80 && like.left - title.left < 12 && like.left - title.left > -12, 왼쪽: !!peeks && peeks.right < card.left + card.width / 2, 단추오른쪽: !!acts && !!peeks && acts.left > peeks.right, 단추안: el.querySelectorAll(".entry-actions [data-testid=entry-memo]").length,
           테두리: getComputedStyle(el.querySelector("[data-testid=entry-memo]")).borderTopWidth }; });
-      expect(spot.묶음 && spot.글 === "👍 1 💬 1" && spot.나란히 && spot.제목줄 && spot.왼쪽 && spot.단추오른쪽 && spot.단추안 === 0 && spot.테두리 === "0px", `접힌 일지: ${JSON.stringify(spot)}`);
+      expect(spot.묶음 && spot.글 === "👍 1 💬 1" && spot.나란히 && spot.제목아래 && spot.왼쪽 && spot.단추오른쪽 && spot.단추안 === 0 && spot.테두리 === "0px", `접힌 일지: ${JSON.stringify(spot)}`);
       // 펼친 일지 — 머리 줄에는 없고, 본문 아래 한 줄에 👍 · 💬 · 🙏 가 테두리 없이
       equal(await open.locator(".entry-head [data-testid=entry-peeks]").count(), 0, "펼친 일지의 머리 줄에는 묶음이 없다");
       const row = await open.locator(".entry-like-row").evaluate((el) => ({ 글: el.innerText.replace(/\s+/g, " ").trim(), 메모: getComputedStyle(el.querySelector("[data-testid=entry-memo-row]")).borderTopWidth,

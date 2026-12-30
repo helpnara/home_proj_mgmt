@@ -82,7 +82,8 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
     const memoCount = splitMemos(entry.body).marks.length;
     const likeCount = entry.likes?.length ?? 0;
     // 가정용 TODO 114 — **접힌 일지**의 "👍 N · 💬 N" 은 한 묶음으로 왼쪽 아래에(사용자 — "좋아요와 메모 버튼 위치를 좌측 하단으로 통일"),
-    // [수정] · [⋯] 는 오른쪽에. 휴대폰은 단추 줄의 왼쪽 끝, 넓은 화면은 제목 줄 끝(왼쪽 덩어리의 마지막 줄).
+    // [수정] · [⋯] 는 오른쪽에. 휴대폰은 단추 줄의 왼쪽 끝, 넓은 화면은 **제목 아래 한 줄**(처음에는 제목 옆에 붙였더니
+    // 사용자 — "제목 옆에 두지 말고 모바일처럼 아래에 두면 더 보기 좋을 것 같아").
     // 펼치면 머리 줄에서는 사라진다 — 본문 아래 한 줄(👍 · 💬 메모 · 확인 부탁)에 같은 것이 있다.
     // 👍 는 읽기만(본문을 보지 않고 누르지 않게 — 가정용 TODO 74), 💬 는 누르면 펼쳐서 메모 입력 칸으로(보기만 계정에는 수만).
     const peeks = !isOpen(entry, index) && (likeCount > 0 || memoCount > 0 || canWrite()) ? (
@@ -183,7 +184,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   )}
                   {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
                   {entry.tags.map((tag) => <TagLink key={tag} tag={tag} />)}
-                  {/* 가정용 TODO 74 · 114 — 접힌 일지의 "👍 N · 💬 N"(넓은 화면: 제목 줄 끝) */}
+                  {/* 가정용 TODO 74 · 114 — 접힌 일지의 "👍 N · 💬 N"(넓은 화면: 제목 아래 한 줄, 왼쪽) */}
                   {!phone && peeks}
                 </div>
                 {/* 가정용 TODO 111 — 단추 줄의 누름은 머리 줄(접고 펴기)로 넘어가지 않는다. 전에는 접힌 일지에서 [메모] · [답할 메모] 를
