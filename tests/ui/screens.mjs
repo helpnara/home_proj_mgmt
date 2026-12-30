@@ -6005,7 +6005,9 @@ async function main() {
       const thread = item.locator("[data-testid=memo-thread]");
       await thread.waitFor({ timeout: 8000 });
       // 가정용 38 — 고치기는 창(prompt) 대신 그 줄에서 바로
-      await thread.locator("[data-testid=memo-edit]").first().click();
+      // 가정용 TODO 113 — [수정] · [삭제] 는 [⋯] 안에
+      await thread.locator("[data-testid=memo-more]").first().click();
+      await page.locator("[data-testid=memo-more-panel] [data-testid=memo-edit]").click();
       const editBox = thread.locator("[data-testid=memo-edit-form] input");
       equal(await editBox.inputValue(), "오타 메모", "입력 칸에 지금 글이 들어 있다");
       await editBox.fill("고친 메모");
@@ -6014,7 +6016,8 @@ async function main() {
       equal(await thread.getByText("오타 메모").count(), 0, "옛 글이 사라짐");
       page.removeAllListeners("dialog");
       page.once("dialog", (dialog) => dialog.accept());
-      await thread.locator("[data-testid=memo-delete]").first().click();
+      await thread.locator("[data-testid=memo-more]").first().click();
+      await page.locator("[data-testid=memo-more-panel] [data-testid=memo-delete]").click();
       await page.waitForTimeout(1200);
       equal(await item.locator("[data-testid=memo-thread]").count(), 0, "지우면 메모 칸이 사라짐");
       expect((await api.get(`/api/entries/${entry.id}`)).body.trim() === "본문 줄", "본문만 남음");
@@ -6039,7 +6042,9 @@ async function main() {
       equal(await item.locator("[data-testid=entry-memo-answer]").count(), 0, "내가 쓴 메모는 '답할 메모' 로 세지 않는다");
       // 첫 메모에 답글 — 둘째 메모 위(첫 메모 바로 아래)에 달린다
       await thread.locator(".memo-group").first().locator("[data-testid=memo-reply]").click();
-      const replyBox = thread.locator("[data-testid=memo-reply-form] input");
+      // 가정용 TODO 113 — 답글은 묶음 맨 아래의 같은 입력 칸이 "○○ 님에게 답글" 로 바뀐다
+      expect((await thread.locator("[data-testid=memo-replying]").innerText()).includes("님에게 답글"), "누구에게 다는 답글인지 보인다");
+      const replyBox = thread.locator("[data-testid=memo-reply-form] textarea");
       await replyBox.fill("첫 질문의 답");
       await replyBox.press("Enter");
       await thread.locator(".memo-group").first().getByText("첫 질문의 답").waitFor({ timeout: 8000 });
@@ -6056,16 +6061,17 @@ async function main() {
       expect(!overlap, "댓글 글과 단추가 겹치지 않는다");
       // 머리줄의 [메모](가정용 TODO 40 — [⋯] 안에서 밖으로) — 창 없이 댓글 칸 끝에서 바로 쓴다
       await item.locator("[data-testid=entry-memo]").click();
-      const addBox = thread.locator("[data-testid=memo-add-form] input");
+      const addBox = thread.locator("[data-testid=memo-add-form] textarea");
       await addBox.fill("셋째 메모");
       await addBox.press("Enter");
-      await thread.getByText("셋째 메모").waitFor({ timeout: 8000 });
+      await thread.locator(".memo-group", { hasText: "셋째 메모" }).waitFor({ timeout: 8000 });   // 입력 칸 안의 글자가 아니라 올라간 메모 줄을 기다린다
       equal(await thread.locator(".memo-group").count(), 3, "메모 묶음 셋");
       // 답이 달린 메모를 지우면 답도 함께 — 확인 창이 알린다
       page.removeAllListeners("dialog");
       let asked = "";
       page.once("dialog", (dialog) => { asked = dialog.message(); void dialog.accept(); });
-      await thread.locator(".memo-group").first().locator(".memo-memo [data-testid=memo-delete]").click();
+      await thread.locator(".memo-group").first().locator(".memo-memo [data-testid=memo-more]").click();
+      await page.locator("[data-testid=memo-more-panel] [data-testid=memo-delete]").click();
       await page.waitForTimeout(1200);
       expect(asked.includes("달린 답 1건"), `지우기 확인 글: ${asked}`);
       const left = (await api.get(`/api/entries/${entry38.id}`)).body;
@@ -7739,6 +7745,51 @@ async function main() {
     }
   });
 
+  await check("가정용 113 — 메모 쓰기: 글 아래 👍 옆의 [💬 메모 N] · 늘 보이는 입력 칸 · [답글] 은 같은 칸에서 · 수정/삭제는 [⋯] · 머리 줄의 💬 N", async () => {
+    const made = await api.post("/api/projects", { title: "메모 쓰기 시험", status: "in_progress" });
+    try {
+      const withMemo = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-06", title: "메모가 있는 일지", body: "본문" });
+      await api.post(`/api/entries/${withMemo.id}/memo`, { text: "먼저 남긴 메모" });
+      const plain = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-05", title: "메모가 없는 일지", body: "본문" });
+      await go(`#/projects/${made.id}`);
+      const one = page.locator(`#entry-${withMemo.id}`), two = page.locator(`#entry-${plain.id}`);
+      await one.locator("[data-testid=memo-thread]").waitFor({ timeout: 8000 });
+      // 글 아래 한 줄 — 👍 옆에 💬 메모 N, 머리 줄에도 💬 N
+      const row = one.locator(".entry-like-row");
+      expect((await row.locator("[data-testid=entry-memo-row]").innerText()).replace(/\s+/g, " ").includes("메모 1"), `글 아래의 메모 단추: ${await row.innerText()}`);
+      const order = await row.evaluate((el) => { const like = el.querySelector("[data-testid=entry-like]").getBoundingClientRect(), memo = el.querySelector("[data-testid=entry-memo-row]").getBoundingClientRect(); return memo.left > like.left && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 12; });
+      expect(order, "💬 는 👍 오른쪽, 같은 줄에 있다");
+      expect((await one.locator("[data-testid=entry-memo]").innerText()).replace(/\s+/g, " ").trim() === "💬 1", `머리 줄: ${await one.locator("[data-testid=entry-memo]").innerText()}`);
+      // 메모가 있으면 입력 칸이 늘 보이고, 없으면 💬 를 눌렀을 때 열린다
+      equal(await one.locator("[data-testid=memo-add-form] textarea").count(), 1, "메모가 있는 일지 — 입력 칸이 늘 보인다");
+      equal(await two.locator("[data-testid=memo-thread]").count(), 0, "메모가 없는 일지 — 입력 칸이 서 있지 않다");
+      await two.locator("[data-testid=entry-memo-row]").click();
+      const fresh = two.locator("[data-testid=memo-add-form] textarea");
+      await fresh.waitFor({ timeout: 5000 });
+      await page.waitForTimeout(200);
+      expect(await fresh.evaluate((el) => document.activeElement === el), "💬 를 누르면 입력 칸에 커서가 선다");
+      // 길게 쓰면 칸이 늘어난다 · Enter 로 보낸다 · 보낸 뒤 칸은 비고 남아 있다
+      const before = await fresh.evaluate((el) => el.getBoundingClientRect().height);
+      await fresh.fill("길게 쓰는 메모 ".repeat(40));
+      const grown = await fresh.evaluate((el) => el.getBoundingClientRect().height);
+      expect(grown > before + 15, `칸이 늘어난다: ${before} → ${grown}`);
+      await fresh.fill("새로 남긴 메모");
+      await fresh.press("Enter");
+      await two.locator(".memo-group", { hasText: "새로 남긴 메모" }).waitFor({ timeout: 8000 });
+      equal(await two.locator("[data-testid=memo-add-form] textarea").inputValue(), "", "보낸 뒤 칸은 비어 있다");
+      // 메모 줄의 단추 — 👍 · [답글] · [⋯] 뿐. [답글] 을 누르면 같은 칸이 답글로 바뀌고 [그만두기] 로 돌아온다
+      const line = one.locator(".memo-line").first();
+      equal(await line.locator("[data-testid=memo-edit], [data-testid=memo-delete]").count(), 0, "수정 · 삭제는 줄에 늘어서지 않는다");
+      await line.locator("[data-testid=memo-reply]").click();
+      expect((await one.locator("[data-testid=memo-replying]").innerText()).includes("님에게 답글") && await one.locator("[data-testid=memo-reply-form] textarea").evaluate((el) => document.activeElement === el), "같은 입력 칸이 답글로 바뀌고 커서가 선다");
+      equal(await one.locator("[data-testid=memo-add-form]").count(), 0, "답글을 다는 동안 입력 칸은 하나");
+      await one.locator("[data-testid=memo-reply-cancel]").click();
+      equal(await one.locator("[data-testid=memo-add-form] textarea").count(), 1, "[그만두기] 로 메모 쓰기로 돌아온다");
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 112 — 메모 소식으로 들어오면 그 메모 줄에 화면을 맞춘다(긴 일지의 가운데가 아니라) · 메모가 아니면 긴 일지는 머리부터", async () => {
     const made = await api.post("/api/projects", { title: "메모 자리 시험", status: "in_progress" });
     try {
@@ -7779,7 +7830,7 @@ async function main() {
       await item.waitFor({ timeout: 8000 });
       expect(await item.evaluate((el) => el.classList.contains("collapsed")), "여섯째부터는 접혀 있다");
       await item.locator("[data-testid=entry-memo]").click();
-      const input = item.locator(".memo-form input[type=text]");
+      const input = item.locator(".memo-compose textarea");
       await input.waitFor({ timeout: 5000 });
       await page.waitForTimeout(300);
       expect(!(await item.evaluate((el) => el.classList.contains("collapsed"))), "한 번 눌러 펼쳐진 채로 있다");

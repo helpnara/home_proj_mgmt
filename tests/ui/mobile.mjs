@@ -296,7 +296,7 @@ try {
   // 요약 한 줄(개요의 첫 글줄)을 누르면 [개요] 탭, 정리를 열면 [정리] 탭
   await page.locator(".detail-tabs [data-tab=entries]").click();
   // 처음 문제가 된 곳 — 일지의 [⋯] 메뉴가 화면 밖에 떴다
-  ok(await item.locator("[data-testid=entry-memo]").isVisible(), "일지 머리줄에 [메모] 단추가 보인다");
+  ok(await item.locator("[data-testid=entry-memo]").isVisible(), "일지 머리줄에 메모 단추(💬)가 보인다");
   await item.locator("[data-testid=entry-more]").click();
   await sheetOk("entry-more-sheet", "[data-testid=entry-more-panel]");
   await page.locator("[data-testid=entry-more-panel] .pop-item", { hasText: "옮기기" }).click();
@@ -307,7 +307,7 @@ try {
   await check("move-modal", { full: false });
   await page.keyboard.press("Escape");
   await item.locator("[data-testid=entry-memo]").click();
-  await item.locator("[data-testid=memo-add-form] input").waitFor({ timeout: 5000 });
+  await item.locator("[data-testid=memo-add-form] textarea").waitFor({ timeout: 5000 });
   await check("memo-add");
   await page.getByRole("button", { name: "내보내기" }).click();
   await sheetOk("export-sheet", ".export-panel.sheet");

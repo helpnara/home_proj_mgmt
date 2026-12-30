@@ -69,7 +69,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
       onToggle={(on) => api.likeEntry(entry.id, on).then(() => load(["entries"]))} />
   );
 
+  // 가정용 TODO 113 — 메모 입력 칸 열기: 접혀 있으면 펼치고, 입력 칸에 커서를 두고, 그 칸이 보이는 데까지 화면을 옮긴다
+  function openMemo(entry: Entry, index: number) {
+    if (!isOpen(entry, index)) toggleEntry(entry.id);
+    setMemoFor(null);   // 같은 일지에서 두 번째로 눌러도 다시 커서가 가게 — 한 번 비웠다 준다
+    window.setTimeout(() => setMemoFor(entry.id), 0);
+    window.setTimeout(() => document.querySelector(`#entry-${entry.id} .memo-compose`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 90);
+  }
+
   function renderEntry(entry: Entry, index: number) {
+    const memoCount = splitMemos(entry.body).marks.length;
     // 답할 메모 — 답이 없는 메모 가운데 내가 쓰지 않은 것 (가정용 TODO 38)
     const toAnswer = canWrite() && !isReadonly() ? openMemoCount(splitMemos(entry.body).marks, myName, entry.memo_likes) : 0;
     return (
@@ -176,19 +185,14 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       답할 메모 {toAnswer}
                     </button>
                   )}
-                  {/* 가정용 TODO 38 · 40 — 메모(댓글)는 가족 누구나(보기만 빼고). [⋯] 안에 있으면 찾기 어려워 머리줄에 세운다.
-                      누르면 그 일지를 펼치고 댓글 칸 끝에 입력 칸을 연다 */}
-                  {canWrite() && (
-                    <button type="button" className="ghost" data-testid="entry-memo" title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 할 일' 에 답할 메모로 뜹니다"
-                      onClick={() => {
-                        if (!isOpen(entry, index)) toggleEntry(entry.id);
-                        setMemoFor(entry.id);
-                        // 긴 일지는 입력 칸이 본문 아래 멀리 있다 — 펼친 뒤 그 칸이 보이게
-                        window.setTimeout(() => document.querySelector(`#entry-${entry.id} .memo-form`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
-                      }}>
-                      메모
+                  {/* 가정용 TODO 113 — 머리 줄에는 "💬 N"(메모 수). 누르면 펼치고 메모 입력 칸으로 간다. 글 아래 👍 옆에도 같은 단추가 있다.
+                      메모(댓글)는 가족 누구나(보기만 빼고). 보기만 계정에는 수만 보인다 */}
+                  {canWrite() ? (
+                    <button type="button" className="ghost memo-count" data-testid="entry-memo" aria-label={memoCount ? `메모 ${memoCount}개 — 메모 남기기` : "메모 남기기"}
+                      title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 차례' 에 답할 메모로 뜹니다" onClick={() => openMemo(entry, index)}>
+                      💬{memoCount ? ` ${memoCount}` : ""}
                     </button>
-                  )}
+                  ) : memoCount > 0 ? <span className="like-peek" title={`메모 ${memoCount}개`}>💬 {memoCount}</span> : null}
                   {/* 구성원은 본인이 쓴 기록만 고치고 지운다 (TODO 233 ③) */}
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
@@ -246,12 +250,20 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                         api.toggleEntryTask(entry.id, line, /^\s*(?:[-*+]|\d+[.)])\s+\[[xX]\]/.test(next.split("\n")[line] ?? ""), memo.main.split("\n")[line] ?? "")
                           .then(() => load(["entries"])).catch((err: Error) => { notifyError(err.message); return load(["entries"]); })} />
                     {/* 가정용 TODO 74 — 👍 는 본문을 다 읽은 뒤: 본문 바로 아래 왼쪽(페이스북 · 밴드 · 슬랙 · 팀즈 · 깃허브처럼). 메모 줄의 👍 와 같은 자리 · 모양 */}
-                    <div className="entry-like-row">{likeButton(entry)}</div>
-                    {/* 가정용 TODO 109 — 확인 부탁: 이 일지를 누가 봐 달라고 짚는다(받은 사람의 내 차례 · 휴대폰 알림) */}
-                    {!isReadonly() && (
-                      <EntryAsk entry={entry} me={myName} accounts={meta.accounts ?? []} onChanged={() => void load(["entries"])}
-                        canAsk={canWrite() && (canEditEntry(projectId, entry.author) || canEditProject(projectId))} />
-                    )}
+                    {/* 가정용 TODO 113 — 글 아래 한 줄(네이버처럼): 👍 · 💬 메모 · 확인 부탁. 글을 다 읽고 내려온 자리에서 바로 메모를 남긴다 */}
+                    <div className="entry-like-row">
+                      {likeButton(entry)}
+                      {canWrite() && !isReadonly() && (
+                        <button type="button" className="ghost small memo-open" data-testid="entry-memo-row" onClick={() => openMemo(entry, index)}>
+                          💬 메모{memo.marks.length ? ` ${memo.marks.length}` : ""}
+                        </button>
+                      )}
+                      {/* 가정용 TODO 109 — 확인 부탁: 이 일지를 누가 봐 달라고 짚는다(받은 사람의 내 차례 · 휴대폰 알림) */}
+                      {!isReadonly() && (
+                        <EntryAsk entry={entry} me={myName} accounts={meta.accounts ?? []} onChanged={() => void load(["entries"])}
+                          canAsk={canWrite() && (canEditEntry(projectId, entry.author) || canEditProject(projectId))} />
+                      )}
+                    </div>
                     <MemoThread entryId={entry.id} marks={memo.marks} adding={memoFor === entry.id} likes={entry.memo_likes} me={myName}
                       onAddingDone={() => setMemoFor(null)} onChanged={() => void load(["entries"])} />
                   </div>
