@@ -32,6 +32,8 @@ export interface Props {
   openReportId?: number;
   /** 검색 결과에서 넘어온 경우 그 진행일지로 이동해 잠깐 강조한다. */
   openEntryId?: number;
+  /** 가정용 TODO 112 — 그 일지의 어느 메모에 화면을 맞출지: 사람 이름 · "open"(답이 없는 메모) · "mine"(내 메모) */
+  openMemo?: string | null;
   /** 어느 화면에서 들어왔는지 (nav.ts). 뒤로 가기가 그리로 돌아간다. */
   back?: string | null;
   /** 일 복제 직후처럼 정보 수정 칸을 열어 둔 채 들어온다 (TODO 109). */
@@ -46,7 +48,7 @@ export interface Props {
  * 381 — 일 화면의 상태 · 불러오기 · 저장 동작(예전 ProjectDetail 본체의 앞부분). 화면 조각들은 `DetailView` 하나를 받아 쓴다.
  * 동작은 그대로 — 코드만 옮겼다.
  */
-export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed }: Props) {
+export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, openEntryId, openMemo, back, edit, openDraft, changed }: Props) {
   const [project, setProject] = useState<Project | null>(null);
   const printing = usePrinting();   // 가정용 TODO 36 — 인쇄하는 동안 접어 둔 기록을 펼친다
   // 305 — 구성원이 고친 곳. [표시 끄기] 까지 남긴다(바뀐 줄을 읽을 시간). 도착하면 그 자리로 내려가 잠깐 반짝
@@ -346,15 +348,40 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     if (!openEntryId || !entries.some((entry) => entry.id === openEntryId)) return;
     setExpandedIds((prev) => new Set(prev).add(openEntryId));
     setHighlightEntryId(openEntryId);
-    const timer = window.setTimeout(() => {
-      document.getElementById(`entry-${openEntryId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
-    const clear = window.setTimeout(() => setHighlightEntryId(null), 2600);
+    // 가정용 TODO 112 — 어디에 맞출까. 메모 소식 · 답할 메모 · 메모 알림으로 왔으면 **그 메모 줄**에. 전에는 늘 일지의 가운데를 화면 가운데에
+    // 두어, 본문이 긴 일지는 글 중간이 보이고 맨 아래의 메모는 화면 밖에 남았다(사용자 확인 2026-12-30).
+    // 메모가 아니면: 화면보다 긴 일지는 **머리**부터, 짧은 일지는 가운데에
+    const aim = (): { el: HTMLElement; memo: boolean } | null => {
+      const row = document.getElementById(`entry-${openEntryId}`);
+      if (!row) return null;
+      if (openMemo) {
+        const lines = [...row.querySelectorAll<HTMLElement>(".memo-line[data-memo-by]")];
+        const pick = openMemo === "open" ? row.querySelector<HTMLElement>(".memo-group.open .memo-line")
+          : lines.filter((line) => line.dataset.memoBy === (openMemo === "mine" ? getMe().name : openMemo)).pop();
+        const found = pick ?? lines[lines.length - 1];
+        if (found) return { el: found, memo: true };
+      }
+      return { el: row, memo: false };
+    };
+    let marked: HTMLElement | null = null;
+    const show = (again: boolean) => {
+      const target = aim();
+      if (!target) return;
+      const box = target.el.getBoundingClientRect();
+      if (again && box.top >= 80 && box.bottom <= window.innerHeight - 80) return;   // 이미 잘 보인다 — 두 번 움직이지 않는다
+      target.el.scrollIntoView({ behavior: "smooth", block: target.memo || box.height < window.innerHeight * 0.7 ? "center" : "start" });
+      if (target.memo && !again) { marked = target.el; marked.classList.add("memo-focus"); }
+    };
+    const timer = window.setTimeout(() => show(false), 100);
+    const settle = window.setTimeout(() => show(true), 900);   // 사진이 늦게 자리를 잡아 밀렸으면 한 번 더
+    const clear = window.setTimeout(() => { setHighlightEntryId(null); marked?.classList.remove("memo-focus"); }, 2600);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(settle);
       window.clearTimeout(clear);
+      marked?.classList.remove("memo-focus");
     };
-  }, [openEntryId, entries.length]);
+  }, [openEntryId, openMemo, entries.length]);
 
   // 개요에 파일을 붙이고, 링크를 개요 본문 끝에 이어 붙인다.
   const attachToOverview = useCallback(

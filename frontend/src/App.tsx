@@ -46,7 +46,7 @@ type Route =
   | { name: "home"; query: string }
   // 목록 화면은 거른 조건을 주소에 두고 그대로 돌려받는다 (nav.ts).
   | { name: "list"; query: string }
-  | { name: "project"; id: string; reportId?: number; entryId?: number; back: string | null; edit?: boolean; draft?: string | null; changed?: ChangeMark }
+  | { name: "project"; id: string; reportId?: number; entryId?: number; memo?: string | null; back: string | null; edit?: boolean; draft?: string | null; changed?: ChangeMark }
   | { name: "search"; query: string; back: string | null }
   | { name: "reports"; query: string }
   | { name: "history"; query: string }
@@ -80,6 +80,8 @@ function readRoute(): Route {
       id: safeDecode(path.slice("projects/".length)),
       reportId: reportId ? Number(reportId) : undefined,
       entryId: entryId ? Number(entryId) : undefined,
+      // 가정용 TODO 112 — 그 일지의 어느 메모로 갈지: 사람 이름(그 사람이 남긴 마지막 메모 · 답) · "open"(답이 없는 메모) · "mine"(내 메모)
+      memo: params.get("memo"),
       back: params.get(BACK_PARAM),
       edit: params.get("edit") === "1",
       // 홈의 "작성 중이던 글" 에서 — 그 편집기를 연다 (TODO 170)
@@ -560,6 +562,7 @@ export default function App() {
             onMetaChange={loadMeta}
             openReportId={route.reportId}
             openEntryId={route.entryId}
+            openMemo={route.memo}
             back={route.back}
             edit={route.edit}
             openDraft={route.draft}

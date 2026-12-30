@@ -60,7 +60,7 @@ def _actor(request: Request) -> str:
     return (settings_service.current_author() or "관리자") if user.role == who.OWNER else (user.author or "")
 
 
-def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str, what: str, kind: str = "now") -> None:
+def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str, what: str, kind: str = "now", memo: bool = False) -> None:
     """가정용 TODO 109 — 휴대폰 알림 한 줄: "○○ 님이 …했어요 · 일 이름". 본문은 넣지 않는다. 자기 자신에게는 보내지 않는다."""
     from urllib.parse import quote
 
@@ -72,7 +72,9 @@ def _tell(conn: sqlite3.Connection, entry_id: int, names: list[str], actor: str,
     row = conn.execute("SELECT e.project_id, p.title FROM entry e JOIN project p ON p.id = e.project_id WHERE e.id = ?", (entry_id,)).fetchone()
     if row is None:
         return
-    push.notify(targets, "느린 가족", f"{actor} 님이 {what} · {row['title']}", f"/#/projects/{quote(row['project_id'])}?entry={entry_id}", f"entry-{entry_id}", kind)
+    # 가정용 TODO 112 — 메모 · 답 알림은 그 사람이 남긴 메모 줄로 간다(memo=이름)
+    url = f"/#/projects/{quote(row['project_id'])}?entry={entry_id}" + (f"&memo={quote(actor)}" if memo else "")
+    push.notify(targets, "느린 가족", f"{actor} 님이 {what} · {row['title']}", url, f"entry-{entry_id}", kind)
 
 
 def _project_people(conn: sqlite3.Connection, project_id: str) -> list[str]:
@@ -251,7 +253,7 @@ def add_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqlite3
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     actor = _actor(request)
-    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=True) + _answered(conn, entry_id, actor), actor, "메모를 남겼어요")
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=True) + _answered(conn, entry_id, actor), actor, "메모를 남겼어요", memo=True)
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
@@ -272,7 +274,7 @@ def answer_memo(entry_id: RowId, payload: MemoText, request: Request, conn: sqli
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     actor = _actor(request)
-    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요")
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요", memo=True)
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 
@@ -301,7 +303,7 @@ def answer_one_memo(entry_id: RowId, index: int, payload: MemoAnswer, request: R
     except ExternalChangeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     actor = _actor(request)
-    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요")
+    _tell(conn, entry_id, _thread_people(conn, entry_id, owners=False) + _answered(conn, entry_id, actor), actor, "답했어요", memo=True)
     return _serialize(conn, conn.execute("SELECT * FROM entry WHERE id = ?", (entry_id,)).fetchone())
 
 

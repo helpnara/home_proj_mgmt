@@ -13,7 +13,8 @@ export function changeLinkParams(item: EditItem): Record<string, string | number
   // 가정용 TODO 76 — 지운 일지 — "바뀐 곳" 을 짚을 일지가 없다: 그 일만 연다
   if (item.gone && !item.entry_id) return {};
   // 가정용 TODO 70 — 👍 는 고침이 아니다: "바뀐 곳" 없이 그 일지만 펼쳐 연다
-  if (item.action === "좋아요" || item.action === "메모에 좋아요") return { entry: item.entry_id ?? undefined };
+  // 가정용 TODO 112 — 내 메모에 눌린 👍 는 그 메모(내가 쓴 것)에 화면을 맞춘다
+  if (item.action === "좋아요" || item.action === "메모에 좋아요") return { entry: item.entry_id ?? undefined, memo: item.action === "메모에 좋아요" ? "mine" : undefined };
   return {
     chg: item.name,
     what: item.action,
@@ -23,6 +24,8 @@ export function changeLinkParams(item: EditItem): Record<string, string | number
     to: item.at,
     n: item.count > 1 ? item.count : undefined,
     entry: item.entry_id && item.action !== "진행일지 삭제" ? item.entry_id : undefined,
+    // 가정용 TODO 112 — 메모 · 답 소식은 그 사람이 남긴 메모 줄에 화면을 맞춘다(일지의 가운데가 아니라)
+    memo: item.entry_id && (item.action === "메모 남기기" || item.action === "메모에 답") ? item.name : undefined,
   };
 }
 

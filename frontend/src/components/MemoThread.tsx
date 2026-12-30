@@ -79,7 +79,7 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
     const editing = open === `edit:${mark.index}`;
     const mine = canEditMemo(mark.by) && !isReadonly();
     return (
-      <div className={`memo-line memo-${mark.kind}`}>
+      <div className={`memo-line memo-${mark.kind}`} data-memo-by={mark.by}>
         <span className="memo-kind">{mark.kind === "memo" ? "💬 메모" : "↳ 답"}</span>
         {/* 가정용 TODO 54 — 날짜는 일지와 같은 꼴("12월 19일")로, 날짜 · 이름은 각각 한 덩어리 */}
         <span className="muted"><span className="nowrap" title={mark.date}>{formatDate(mark.date)}</span> · <span className="nowrap">{mark.by}</span></span>

@@ -2823,6 +2823,8 @@ input.task-box:disabled { cursor: default; }
   border-left: 3px solid var(--warning-300); background: var(--warning-50); border-radius: 0 var(--radius) var(--radius) 0; }
 .memo-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
 .memo-line.memo-answer { padding-left: var(--sp-8); }
+/* 가정용 TODO 112 — 소식 · 알림으로 찾아온 메모 줄을 잠깐 짚어 준다 */
+.memo-line.memo-focus { background: var(--accent-soft); box-shadow: 0 0 0 var(--sp-2) var(--accent-soft); border-radius: var(--radius-sm); transition: background 0.3s, box-shadow 0.3s; }
 .memo-kind { font-weight: 700; white-space: nowrap; }
 .memo-line .muted { font-size: var(--fs-xs); white-space: nowrap; }
 .memo-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }

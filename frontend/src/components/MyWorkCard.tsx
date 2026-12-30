@@ -52,8 +52,9 @@ export function turnsOf(work: MyWork): Turn[] {
   for (const item of work.memos_open ?? []) {
     out.push({
       key: `memo-${item.entry_id}-${item.index ?? 0}`, kind: "memo", chip: "답할 메모", tone: "",
-      title: `${item.project_title} · ${item.entry_title}`, href: projectLink(item.project_id, { entry: item.entry_id }),
-      detail: `${item.memo_by} “${item.memo}” · ${formatDate(item.memo_date)}`, act: "답글", actHref: projectLink(item.project_id, { entry: item.entry_id }), ref: String(item.entry_id),
+      // 가정용 TODO 112 — 답이 없는 그 메모에 화면을 맞춘다
+      title: `${item.project_title} · ${item.entry_title}`, href: projectLink(item.project_id, { entry: item.entry_id, memo: "open" }),
+      detail: `${item.memo_by} “${item.memo}” · ${formatDate(item.memo_date)}`, act: "답글", actHref: projectLink(item.project_id, { entry: item.entry_id, memo: "open" }), ref: String(item.entry_id),
     });
   }
   for (const item of work.feedback_open?.items ?? []) {

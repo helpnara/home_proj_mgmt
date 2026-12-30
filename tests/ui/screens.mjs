@@ -7739,6 +7739,37 @@ async function main() {
     }
   });
 
+  await check("가정용 112 — 메모 소식으로 들어오면 그 메모 줄에 화면을 맞춘다(긴 일지의 가운데가 아니라) · 메모가 아니면 긴 일지는 머리부터", async () => {
+    const made = await api.post("/api/projects", { title: "메모 자리 시험", status: "in_progress" });
+    try {
+      const body = Array.from({ length: 70 }, (_, n) => `- 긴 본문 ${n + 1}째 줄`).join("\n");
+      const entry = await api.post(`/api/projects/${made.id}/entries`, { date: "2026-03-05", title: "긴 일지", body });
+      await api.post(`/api/entries/${entry.id}/memo`, { text: "맨 아래에 남긴 메모" });
+      const saved = (await api.get(`/api/projects/${made.id}/entries`)).find((item) => item.id === entry.id).body;
+      const by = /메모\*\* \(\d{4}-\d{2}-\d{2} · ([^)]*)\)/.exec(saved)?.[1] ?? "";
+      expect(by.length > 0, `메모를 쓴 사람: ${saved.slice(-80)}`);
+      await go(`#/projects/${made.id}?entry=${entry.id}&memo=${encodeURIComponent(by)}`);
+      const line = page.locator(`#entry-${entry.id} .memo-line[data-memo-by]`).first();
+      await line.waitFor({ timeout: 8000 });
+      await page.waitForFunction(() => document.querySelector(".memo-line.memo-focus"), null, { timeout: 4000 }).catch(() => {});
+      const focused = await line.evaluate((el) => el.classList.contains("memo-focus"));
+      await page.waitForTimeout(1300);
+      const where = await line.evaluate((el) => { const r = el.getBoundingClientRect(); const row = el.closest(".entry").getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), view: window.innerHeight, tall: Math.round(row.height) }; });
+      expect(where.tall > where.view, `시험할 일지는 화면보다 길다: ${JSON.stringify(where)}`);
+      expect(where.top >= 60 && where.bottom <= where.view - 40, `메모 줄이 화면 안에 있다: ${JSON.stringify(where)}`);
+      expect(focused, "찾아온 메모 줄을 잠깐 짚어 준다");
+      // 메모가 아니면(찾기 · 일지 소식) 긴 일지는 머리부터 보인다 — 전에는 가운데라 제목이 화면 밖이었다
+      await go(`#/projects/${made.id}`);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await go(`#/projects/${made.id}?entry=${entry.id}`);
+      await page.waitForTimeout(1500);
+      const head = await page.locator(`#entry-${entry.id} .entry-head`).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      expect(head >= 0 && head <= 260, `긴 일지는 머리가 화면 위쪽에: ${head}`);
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 111 — 접힌 일지에서 [메모] 를 누르면 펼쳐지고 바로 입력 칸이 열린다(다시 접히지 않는다)", async () => {
     const made = await api.post("/api/projects", { title: "접힌 일지 메모 시험", status: "in_progress" });
     try {
