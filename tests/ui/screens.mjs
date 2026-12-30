@@ -6783,7 +6783,7 @@ async function main() {
       const row = page.locator("li.entry", { hasText: "메뉴 볼 일지" });
       await row.waitFor({ timeout: 8000 });
       const outside = (await row.locator(".entry-actions > button").allInnerTexts()).map((t) => t.trim());
-      equal(JSON.stringify(outside), JSON.stringify(["메모", "수정"]), "밖에 보이는 단추");
+      equal(JSON.stringify(outside), JSON.stringify(["💬", "수정"]), "밖에 보이는 단추");   // 가정용 TODO 113 — [메모] 는 "💬 N" 으로(메모가 없으면 💬 만)
       equal(await row.getByRole("button", { name: "삭제", exact: true }).count(), 0, "닫힌 메뉴의 단추는 그리지 않는다");
       await row.locator("[data-testid=entry-more]").click();
       const items = (await row.locator("[data-testid=entry-more-panel] button").allInnerTexts()).map((t) => t.trim());
