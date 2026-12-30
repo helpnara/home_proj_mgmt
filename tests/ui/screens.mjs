@@ -6060,7 +6060,7 @@ async function main() {
       }));
       expect(!overlap, "댓글 글과 단추가 겹치지 않는다");
       // 머리줄의 [메모](가정용 TODO 40 — [⋯] 안에서 밖으로) — 창 없이 댓글 칸 끝에서 바로 쓴다
-      await item.locator("[data-testid=entry-memo]").click();
+      await item.locator("[data-testid=entry-memo-row]").click();   // 가정용 TODO 114 — 펼친 일지의 💬 는 본문 아래 한 줄에
       const addBox = thread.locator("[data-testid=memo-add-form] textarea");
       await addBox.fill("셋째 메모");
       await addBox.press("Enter");
@@ -6783,7 +6783,7 @@ async function main() {
       const row = page.locator("li.entry", { hasText: "메뉴 볼 일지" });
       await row.waitFor({ timeout: 8000 });
       const outside = (await row.locator(".entry-actions > button").allInnerTexts()).map((t) => t.trim());
-      equal(JSON.stringify(outside), JSON.stringify(["💬", "수정"]), "밖에 보이는 단추");   // 가정용 TODO 113 — [메모] 는 "💬 N" 으로(메모가 없으면 💬 만)
+      equal(JSON.stringify(outside), JSON.stringify(["수정"]), "밖에 보이는 단추");   // 가정용 TODO 114 — 💬 는 본문 아래 한 줄(접힌 일지는 왼쪽 아래 묶음)로 갔다
       equal(await row.getByRole("button", { name: "삭제", exact: true }).count(), 0, "닫힌 메뉴의 단추는 그리지 않는다");
       await row.locator("[data-testid=entry-more]").click();
       const items = (await row.locator("[data-testid=entry-more-panel] button").allInnerTexts()).map((t) => t.trim());
@@ -7745,6 +7745,58 @@ async function main() {
     }
   });
 
+  await check("가정용 114 · 115 — 접힌 일지의 👍 N · 💬 N 은 한 묶음으로 왼쪽에 · 💬 🙏 는 테두리 없는 아이콘 · 첨부가 많으면 이름표를 접는다", async () => {
+    const made = await api.post("/api/projects", { title: "아이콘 줄 시험", status: "in_progress" });
+    try {
+      const ids = [];
+      for (let k = 1; k <= 6; k++) ids.push((await api.post(`/api/projects/${made.id}/entries`, { date: `2026-03-0${k}`, title: `줄 시험 일지 ${k}`, body: "본문" })).id);
+      const old = ids[0], fresh = ids[5];   // 가장 옛 일지는 접혀 있고, 가장 새 일지는 펼쳐져 있다
+      await api.post(`/api/entries/${old}/memo`, { text: "접힌 일지의 메모" });
+      await api.post(`/api/entries/${old}/like`, { on: true });
+      const upload = async (entryId, name) => { const form = new FormData(); form.append("file", new Blob(["글"], { type: "text/plain" }), name);
+        const reply = await fetch(`${BASE}/api/entries/${entryId}/attachments`, { method: "POST", body: form }); expect(reply.status === 201, `올리기 ${reply.status}`); };
+      for (let k = 1; k <= 5; k++) await upload(fresh, `사진 ${k}.txt`);
+      for (let k = 1; k <= 3; k++) await upload(ids[4], `영수증 ${k}.txt`);
+      await go("#/"); await go(`#/projects/${made.id}`);
+      const folded = page.locator(`#entry-${old}`), open = page.locator(`#entry-${fresh}`);
+      await folded.waitFor({ timeout: 8000 });
+      expect(await folded.evaluate((el) => el.classList.contains("collapsed")), "옛 일지는 접혀 있다");
+      // 접힌 일지 — 👍 N · 💬 N 이 한 묶음, 제목과 같은 줄의 왼쪽에(넓은 화면), [수정] · [⋯] 는 오른쪽에
+      const spot = await folded.evaluate((el) => { const box = (q) => el.querySelector(q)?.getBoundingClientRect();
+        const peeks = box("[data-testid=entry-peeks]"), like = box("[data-testid=entry-like-peek]"), memo = box("[data-testid=entry-memo]"), acts = box(".entry-actions"), title = box(".entry-fold"), card = el.getBoundingClientRect();
+        return { 묶음: !!peeks, 글: el.querySelector("[data-testid=entry-peeks]")?.innerText.replace(/\s+/g, " ").trim(), 나란히: !!like && !!memo && memo.left >= like.right && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 6,
+          제목줄: !!peeks && !!title && Math.abs(peeks.top + peeks.height / 2 - title.top - title.height / 2) < 10, 왼쪽: !!peeks && peeks.right < card.left + card.width / 2, 단추오른쪽: !!acts && !!peeks && acts.left > peeks.right, 단추안: el.querySelectorAll(".entry-actions [data-testid=entry-memo]").length,
+          테두리: getComputedStyle(el.querySelector("[data-testid=entry-memo]")).borderTopWidth }; });
+      expect(spot.묶음 && spot.글 === "👍 1 💬 1" && spot.나란히 && spot.제목줄 && spot.왼쪽 && spot.단추오른쪽 && spot.단추안 === 0 && spot.테두리 === "0px", `접힌 일지: ${JSON.stringify(spot)}`);
+      // 펼친 일지 — 머리 줄에는 없고, 본문 아래 한 줄에 👍 · 💬 · 🙏 가 테두리 없이
+      equal(await open.locator(".entry-head [data-testid=entry-peeks]").count(), 0, "펼친 일지의 머리 줄에는 묶음이 없다");
+      const row = await open.locator(".entry-like-row").evaluate((el) => ({ 글: el.innerText.replace(/\s+/g, " ").trim(), 메모: getComputedStyle(el.querySelector("[data-testid=entry-memo-row]")).borderTopWidth,
+        이름: el.querySelector("[data-testid=entry-memo-row]").getAttribute("aria-label") }));
+      expect(row.메모 === "0px" && row.글.startsWith("👍") && row.글.includes("💬") && !row.글.includes("메모") && !row.글.includes("확인 부탁") && row.이름 === "메모 남기기", `본문 아래 한 줄: ${JSON.stringify(row)}`);
+      // 접힌 일지의 💬 — 펼쳐서 입력 칸으로
+      await folded.locator("[data-testid=entry-memo]").click();
+      await folded.locator("[data-testid=memo-add-form] textarea").waitFor({ timeout: 5000 });
+      expect(!(await folded.evaluate((el) => el.classList.contains("collapsed"))), "💬 를 누르면 펼쳐진다");
+      // 첨부 — 넷부터는 접어서 한 줄(📎 첨부 N개 · 크기 ▾ + [한번에 내려받기]), 누르면 이름표가 펴진다. 셋까지는 그대로
+      const files = open.locator("[data-testid=entry-files]");
+      await files.waitFor({ timeout: 8000 });
+      const toggle = files.locator("[data-testid=entry-files-toggle]");
+      expect((await toggle.innerText()).replace(/\s+/g, " ").includes("첨부 5개") && await toggle.getAttribute("aria-expanded") === "false", `접힌 첨부 줄: ${await toggle.innerText()}`);
+      equal(await files.locator(".file-chip:visible").count(), 0, "접혀 있으면 이름표가 보이지 않는다");
+      expect(await files.locator("[data-testid=entry-files-all]").isVisible(), "접힌 채로도 [한번에 내려받기] 가 보인다");
+      const oneLine = await files.evaluate((el) => { const a = el.querySelector("[data-testid=entry-files-toggle]").getBoundingClientRect(), b = el.querySelector("[data-testid=entry-files-all]").getBoundingClientRect(); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 8 && b.left > a.right; });
+      expect(oneLine, "접힌 첨부 줄은 한 줄 — 왼쪽에 요약, 오른쪽에 [한번에 내려받기]");
+      await toggle.click();
+      equal(await files.locator(".file-chip:visible").count(), 5, "누르면 이름표 다섯이 펴진다");
+      await toggle.click();
+      equal(await files.locator(".file-chip:visible").count(), 0, "다시 누르면 접힌다");
+      const few = page.locator(`#entry-${ids[4]} [data-testid=entry-files]`);
+      expect(await few.locator("[data-testid=entry-files-toggle]").count() === 0 && await few.locator(".file-chip:visible").count() === 3, "셋까지는 접지 않고 그대로 보인다");
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 113 — 메모 쓰기: 글 아래 👍 옆의 [💬 메모 N] · 늘 보이는 입력 칸 · [답글] 은 같은 칸에서 · 수정/삭제는 [⋯] · 머리 줄의 💬 N", async () => {
     const made = await api.post("/api/projects", { title: "메모 쓰기 시험", status: "in_progress" });
     try {
@@ -7756,10 +7808,10 @@ async function main() {
       await one.locator("[data-testid=memo-thread]").waitFor({ timeout: 8000 });
       // 글 아래 한 줄 — 👍 옆에 💬 메모 N, 머리 줄에도 💬 N
       const row = one.locator(".entry-like-row");
-      expect((await row.locator("[data-testid=entry-memo-row]").innerText()).replace(/\s+/g, " ").includes("메모 1"), `글 아래의 메모 단추: ${await row.innerText()}`);
+      expect((await row.locator("[data-testid=entry-memo-row]").innerText()).replace(/\s+/g, " ").trim() === "💬 1", `글 아래의 메모 단추: ${await row.innerText()}`);
       const order = await row.evaluate((el) => { const like = el.querySelector("[data-testid=entry-like]").getBoundingClientRect(), memo = el.querySelector("[data-testid=entry-memo-row]").getBoundingClientRect(); return memo.left > like.left && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 12; });
       expect(order, "💬 는 👍 오른쪽, 같은 줄에 있다");
-      expect((await one.locator("[data-testid=entry-memo]").innerText()).replace(/\s+/g, " ").trim() === "💬 1", `머리 줄: ${await one.locator("[data-testid=entry-memo]").innerText()}`);
+      equal(await one.locator(".entry-head [data-testid=entry-memo]").count(), 0, "펼친 일지의 머리 줄에는 💬 가 없다(본문 아래 한 줄에 있다 — 가정용 TODO 114)");
       // 메모가 있으면 입력 칸이 늘 보이고, 없으면 💬 를 눌렀을 때 열린다
       equal(await one.locator("[data-testid=memo-add-form] textarea").count(), 1, "메모가 있는 일지 — 입력 칸이 늘 보인다");
       equal(await two.locator("[data-testid=memo-thread]").count(), 0, "메모가 없는 일지 — 입력 칸이 서 있지 않다");

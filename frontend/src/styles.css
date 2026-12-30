@@ -2851,7 +2851,27 @@ button.like-count:hover, button.like-count.on { color: var(--accent-strong); tex
 .entry-like-row > .entry-ask { display: contents; }
 .entry-like-row .ask-banner { order: -1; flex: 1 1 100%; }
 .entry-like-row .ask-form { flex: 1 1 100%; }
-.memo-open, .memo-count { white-space: nowrap; }
+/* 가정용 TODO 114 — 💬 는 👍 와 같은 모양(테두리 없이). 테두리 있는 단추가 👍 옆에 서니 따로 놀았다(사용자) */
+button.memo-open, button.memo-peek, button.ask-open { box-sizing: border-box; height: auto; min-height: 28px; border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--muted-strong); font: inherit; font-size: var(--fs-sm); line-height: 1; padding: 0 var(--sp-3); box-shadow: none; cursor: pointer; white-space: nowrap; }
+button.memo-open:hover:not(:disabled), button.memo-peek:hover:not(:disabled), button.ask-open:hover:not(:disabled) { background: transparent; color: var(--accent-strong); }
+button.memo-open, button.memo-peek { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ask-label { font-size: var(--fs-sm); padding: 0 var(--sp-3); }
+/* 접힌 일지의 "👍 N · 💬 N" 한 묶음 — 넓은 화면은 제목 줄 끝, 휴대폰은 단추 줄의 왼쪽 끝 */
+.entry-peeks { display: inline-flex; align-items: center; gap: var(--sp-4); vertical-align: middle; white-space: nowrap; }
+.entry-peeks .like-peek { margin-left: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 가정용 TODO 115 — 첨부가 많으면 이름표를 접는다: "📎 첨부 8개 · 33.4 MB ▾" 한 줄 + [한번에 내려받기] */
+button.files-toggle { box-sizing: border-box; height: auto; min-height: 28px; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.2; padding: 0 var(--sp-2); cursor: pointer; white-space: nowrap; }
+button.files-toggle:hover:not(:disabled) { background: transparent; color: var(--accent-strong); }
+.files-toggle .muted { font-size: var(--fs-xs); margin-left: var(--sp-2); }
+.files-caret { margin-left: var(--sp-2); color: var(--muted-strong); }
+.entry-files.folded > .file-chip { display: none; }
+@media print { .entry-files.folded > .file-chip { display: inline-flex; } .files-caret { display: none; } }
+.entry-actions > .entry-peeks { margin-right: auto; }
+/* 메모 줄의 [답글] · [⋯] 도 조용하게(일지 머리 줄의 [수정] · [⋯] 와 같은 모양) */
+.memo-actions button.ghost { border-color: transparent; background: transparent; color: var(--muted-strong); }
+.memo-actions button.ghost:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); color: var(--text); }
 /* 메모 묶음 맨 아래의 늘 보이는 입력 칸 — 길게 쓰면 늘어난다(여덟 줄쯤까지) */
 .memo-compose-row { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-4); }
 .memo-group + .memo-compose-row { border-top: 1px solid var(--warning-200); }
@@ -3869,7 +3889,6 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .ask-chip.done { color: var(--muted-strong); }
 .ask-withdraw { border: 0; background: none; padding: 0 var(--sp-1); min-height: 0; line-height: 1; color: var(--muted-strong); cursor: pointer; }
 .ask-withdraw:hover { color: var(--danger); background: none; }
-.ask-open { font-size: var(--fs-xs); }
 .ask-form { display: grid; gap: var(--sp-4); padding: var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--neutral-0); }
 .ask-form > .hint { margin: 0; }
 .ask-people { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-8); }

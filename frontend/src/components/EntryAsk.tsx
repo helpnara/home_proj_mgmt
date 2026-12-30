@@ -45,7 +45,13 @@ export default function EntryAsk({ entry, me, accounts, canAsk, onChanged }: {
       )}
       {(asks.length > 0 || (canAsk && others.length > 0)) && (
         <p className="ask-line">
-          {asks.length > 0 && <span className="muted ask-label">확인 부탁</span>}
+          {/* 가정용 TODO 114 — "확인 부탁" 글자 대신 🙏 아이콘(👍 · 💬 와 한 줄, 같은 모양). 부탁할 수 있으면 단추(누르면 받을 사람 고르기),
+              아니면 이름표 앞의 표시만. 부탁이 있어도 같은 단추로 더 부탁한다("더 부탁하기" 글자는 뺐다) */}
+          {canAsk && others.length > 0 ? (
+            <button type="button" className="ask-open" data-testid="ask-open" aria-expanded={open}
+              aria-label={asks.length > 0 ? "확인 더 부탁하기" : "확인 부탁하기"} title={asks.length > 0 ? "확인 부탁 — 다른 사람에게 더 부탁하기" : "확인 부탁 — 이 일지를 봐 달라고 부탁하기"}
+              onClick={() => { if (open) { setOpen(false); return; } setPicked([]); setNote(""); setOpen(true); }}>🙏</button>
+          ) : asks.length > 0 ? <span className="ask-label" role="img" aria-label="확인 부탁" title="확인 부탁">🙏</span> : null}
           {asks.map((item) => (
             <span key={item.to} className={item.done_at ? "tag ask-chip done" : "tag ask-chip"} data-testid="ask-chip"
               title={item.done_at ? `${formatDate(item.done_at)} 확인` : `${item.by ?? ""} 님이 ${item.at ? formatDate(item.at) : ""} 부탁 — 아직 확인 전`}>
@@ -56,11 +62,6 @@ export default function EntryAsk({ entry, me, accounts, canAsk, onChanged }: {
               )}
             </span>
           ))}
-          {canAsk && others.length > 0 && !open && (
-            <button type="button" className="link-button ask-open" data-testid="ask-open" onClick={() => { setPicked([]); setNote(""); setOpen(true); }}>
-              {asks.length > 0 ? "더 부탁하기" : "확인 부탁"}
-            </button>
-          )}
         </p>
       )}
       {open && (

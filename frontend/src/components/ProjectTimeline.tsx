@@ -10,16 +10,16 @@ import { canEditEntry, canEditProject, canWrite, getMe } from "../me";
 import DraftWaiting from "./DraftWaiting";
 import { PencilBadge } from "../presence";
 import type { Entry } from "../types";
-import { formatBytes } from "../upload";
 import { formatDate, formatMoney, keepInView, stampParts, formatDateTime } from "../util";
 import EntryEditor from "./EntryEditor";
 import MoveEntryDialog from "./MoveEntryDialog";
 import { projectLink } from "../nav";
 import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
-import { saveFile } from "../saveFile";
 import MemoThread, { openMemoCount } from "./MemoThread";
+import EntryFiles from "./EntryFiles";
 import LikeButton from "./LikeButton";
+import { usePhone } from "../phone";
 import TagLink from "./TagLink";
 
 import type { DetailView } from "./ProjectDetailState";
@@ -63,6 +63,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
   // 서버 PC 는 로그인 이름이 없다 — 거기서 쓴 메모의 작성자는 "서버 PC 를 쓰는 사람"(meta.leader), 그도 없으면 "관리자"(entry_memos.add_memo)
   const myName = getMe().name || getMe().author || meta.leader || (getMe().role === "owner" ? "관리자" : "");
 
+  const phone = usePhone();
   // 가정용 TODO 70 · 72 — 👍(봤어요): 👍 그림은 누르기 · 거두기, 숫자는 누른 사람 명단 말풍선. 보기만 계정도 누른다
   const likeButton = (entry: Entry) => (
     <LikeButton people={entry.likes} me={myName} testid="entry-like" what="이 일지"
@@ -79,6 +80,24 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
 
   function renderEntry(entry: Entry, index: number) {
     const memoCount = splitMemos(entry.body).marks.length;
+    const likeCount = entry.likes?.length ?? 0;
+    // 가정용 TODO 114 — **접힌 일지**의 "👍 N · 💬 N" 은 한 묶음으로 왼쪽 아래에(사용자 — "좋아요와 메모 버튼 위치를 좌측 하단으로 통일"),
+    // [수정] · [⋯] 는 오른쪽에. 휴대폰은 단추 줄의 왼쪽 끝, 넓은 화면은 제목 줄 끝(왼쪽 덩어리의 마지막 줄).
+    // 펼치면 머리 줄에서는 사라진다 — 본문 아래 한 줄(👍 · 💬 메모 · 확인 부탁)에 같은 것이 있다.
+    // 👍 는 읽기만(본문을 보지 않고 누르지 않게 — 가정용 TODO 74), 💬 는 누르면 펼쳐서 메모 입력 칸으로(보기만 계정에는 수만).
+    const peeks = !isOpen(entry, index) && (likeCount > 0 || memoCount > 0 || canWrite()) ? (
+      <span className="entry-peeks" data-testid="entry-peeks" onClick={(event) => event.stopPropagation()}>
+        {likeCount > 0 && (
+          <span className="like-peek" data-testid="entry-like-peek" title={`👍 ${entry.likes!.map((person) => person.name).join(" · ")}`}>👍 {likeCount}</span>
+        )}
+        {canWrite() ? (
+          <button type="button" className="memo-peek" data-testid="entry-memo" aria-label={memoCount ? `메모 ${memoCount}개 — 메모 남기기` : "메모 남기기"}
+            title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 차례' 에 답할 메모로 뜹니다" onClick={() => openMemo(entry, index)}>
+            💬{memoCount ? ` ${memoCount}` : ""}
+          </button>
+        ) : memoCount > 0 ? <span className="like-peek" title={`메모 ${memoCount}개`}>💬 {memoCount}</span> : null}
+      </span>
+    ) : null;
     // 답할 메모 — 답이 없는 메모 가운데 내가 쓰지 않은 것 (가정용 TODO 38)
     const toAnswer = canWrite() && !isReadonly() ? openMemoCount(splitMemos(entry.body).marks, myName, entry.memo_likes) : 0;
     return (
@@ -164,14 +183,14 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   )}
                   {/* 가정용 TODO 53 — 태그를 누르면 같은 태그의 일 · 일지를 찾는다 */}
                   {entry.tags.map((tag) => <TagLink key={tag} tag={tag} />)}
-                  {/* 가정용 TODO 74 — 접힌 일지는 본문이 안 보여 👍 도 못 누른다: 제목 줄에 "👍 N" 만 읽기로(펼치면 본문 아래에서 누른다) */}
-                  {!isOpen(entry, index) && (entry.likes?.length ?? 0) > 0 && (
-                    <span className="like-peek" data-testid="entry-like-peek" title={`👍 ${entry.likes!.map((person) => person.name).join(" · ")}`}>👍 {entry.likes!.length}</span>
-                  )}
+                  {/* 가정용 TODO 74 · 114 — 접힌 일지의 "👍 N · 💬 N"(넓은 화면: 제목 줄 끝) */}
+                  {!phone && peeks}
                 </div>
                 {/* 가정용 TODO 111 — 단추 줄의 누름은 머리 줄(접고 펴기)로 넘어가지 않는다. 전에는 접힌 일지에서 [메모] · [답할 메모] 를
                     누르면 펼쳤다가 같은 누름으로 다시 접혀, 한 번 더 펼쳐야 입력 칸이 보였다(사용자 확인 2026-12-29) */}
                 <div className="entry-actions" onClick={(event) => event.stopPropagation()}>
+                  {/* 가정용 TODO 114 — 휴대폰: 단추 줄의 왼쪽 끝에 "👍 N · 💬 N", 오른쪽에 [수정] · [⋯] */}
+                  {phone && peeks}
                   {/* 고치다 만 글이 남아 있다 — [수정] 을 누르면 되살아난다 (TODO 170) */}
                   <DraftWaiting draftKey={`entry:${entry.id}`} onOpen={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))} />
                   <PencilBadge people={editingNow.get(`entry:${entry.id}`)} />
@@ -185,14 +204,6 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                       답할 메모 {toAnswer}
                     </button>
                   )}
-                  {/* 가정용 TODO 113 — 머리 줄에는 "💬 N"(메모 수). 누르면 펼치고 메모 입력 칸으로 간다. 글 아래 👍 옆에도 같은 단추가 있다.
-                      메모(댓글)는 가족 누구나(보기만 빼고). 보기만 계정에는 수만 보인다 */}
-                  {canWrite() ? (
-                    <button type="button" className="ghost memo-count" data-testid="entry-memo" aria-label={memoCount ? `메모 ${memoCount}개 — 메모 남기기` : "메모 남기기"}
-                      title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 차례' 에 답할 메모로 뜹니다" onClick={() => openMemo(entry, index)}>
-                      💬{memoCount ? ` ${memoCount}` : ""}
-                    </button>
-                  ) : memoCount > 0 ? <span className="like-peek" title={`메모 ${memoCount}개`}>💬 {memoCount}</span> : null}
                   {/* 구성원은 본인이 쓴 기록만 고치고 지운다 (TODO 233 ③) */}
                   <button data-write data-owner-only={canEditEntry(projectId, entry.author) ? undefined : true} data-not-mine={canEditEntry(projectId, entry.author) ? undefined : true} className="ghost" onClick={() => void editGate.tryEdit(`entry:${entry.id}`, () => setEditingEntryId(entry.id))}>
                     수정
@@ -254,8 +265,9 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                     <div className="entry-like-row">
                       {likeButton(entry)}
                       {canWrite() && !isReadonly() && (
-                        <button type="button" className="ghost small memo-open" data-testid="entry-memo-row" onClick={() => openMemo(entry, index)}>
-                          💬 메모{memo.marks.length ? ` ${memo.marks.length}` : ""}
+                        <button type="button" className="memo-open" data-testid="entry-memo-row" onClick={() => openMemo(entry, index)}
+                          aria-label={memo.marks.length ? `메모 ${memo.marks.length}개 — 메모 남기기` : "메모 남기기"} title="메모(댓글) 남기기">
+                          💬{memo.marks.length ? ` ${memo.marks.length}` : ""}
                         </button>
                       )}
                       {/* 가정용 TODO 109 — 확인 부탁: 이 일지를 누가 봐 달라고 짚는다(받은 사람의 내 차례 · 휴대폰 알림) */}
@@ -269,28 +281,7 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
                   </div>
                 );
               })()}
-              {isOpen(entry, index) && (filesByEntry.get(entry.id) ?? []).length > 0 && (
-                <div className="entry-files">
-                  <span className="muted">첨부</span>
-                  {(filesByEntry.get(entry.id) ?? []).map((file) => (
-                    <a key={file.id} href={file.url} target="_blank" rel="noreferrer" className="file-chip">
-                      {file.is_image ? "🖼" : "📄"} {file.orig_name}
-                      <span className="muted">{formatBytes(file.size_bytes)}</span>
-                    </a>
-                  ))}
-                  {/* 가정용 TODO 96 — 첨부가 여럿이면 zip 하나로. 홈 화면 앱(아이폰)은 화면을 옮기지 않고 받아 둔다 */}
-                  {(filesByEntry.get(entry.id) ?? []).length > 1 && (
-                    <a className="button-like ghost small files-all" data-testid="entry-files-all" href={`/api/entries/${entry.id}/attachments.zip`}
-                      title={`첨부 ${(filesByEntry.get(entry.id) ?? []).length}개를 zip 파일 하나로 받습니다`}
-                      onClick={(event) => {
-                        const size = (filesByEntry.get(entry.id) ?? []).reduce((sum, file) => sum + (file.size_bytes ?? 0), 0);
-                        if (saveFile(event.currentTarget.getAttribute("href") ?? "", { size })) event.preventDefault();
-                      }}>
-                      한번에 내려받기
-                    </a>
-                  )}
-                </div>
-              )}
+              {isOpen(entry, index) && <EntryFiles entryId={entry.id} files={filesByEntry.get(entry.id) ?? []} />}
             </li>
           )
     );
