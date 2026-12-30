@@ -7749,8 +7749,8 @@ async function main() {
     const made = await api.post("/api/projects", { title: "아이콘 줄 시험", status: "in_progress" });
     try {
       const ids = [];
-      for (let k = 1; k <= 6; k++) ids.push((await api.post(`/api/projects/${made.id}/entries`, { date: `2026-03-0${k}`, title: `줄 시험 일지 ${k}`, body: "본문" })).id);
-      const old = ids[0], fresh = ids[5];   // 가장 옛 일지는 접혀 있고, 가장 새 일지는 펼쳐져 있다
+      for (let k = 1; k <= 7; k++) ids.push((await api.post(`/api/projects/${made.id}/entries`, { date: `2026-03-0${k}`, title: `줄 시험 일지 ${k}`, body: "본문" })).id);
+      const old = ids[0], fresh = ids[6];   // 옛 일지 둘(ids[0] · ids[1])은 접혀 있고, 새 일지 다섯은 펼쳐져 있다
       await api.post(`/api/entries/${old}/memo`, { text: "접힌 일지의 메모" });
       await api.post(`/api/entries/${old}/like`, { on: true });
       const upload = async (entryId, name) => { const form = new FormData(); form.append("file", new Blob(["글"], { type: "text/plain" }), name);
@@ -7763,16 +7763,31 @@ async function main() {
       expect(await folded.evaluate((el) => el.classList.contains("collapsed")), "옛 일지는 접혀 있다");
       // 접힌 일지 — 👍 N · 💬 N 이 한 묶음, 제목 아래 한 줄의 왼쪽에(넓은 화면), [수정] · [⋯] 는 오른쪽에
       const spot = await folded.evaluate((el) => { const box = (q) => el.querySelector(q)?.getBoundingClientRect();
-        const peeks = box("[data-testid=entry-peeks]"), like = box("[data-testid=entry-like-peek]"), memo = box("[data-testid=entry-memo]"), acts = box(".entry-actions"), title = box(".entry-fold"), card = el.getBoundingClientRect();
-        return { 묶음: !!peeks, 글: el.querySelector("[data-testid=entry-peeks]")?.innerText.replace(/\s+/g, " ").trim(), 나란히: !!like && !!memo && memo.left >= like.right && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 6,
+        const peeks = box("[data-testid=entry-peeks]"), like = box("[data-testid=entry-like]"), memo = box("[data-testid=entry-memo]"), acts = box(".entry-actions"), title = box(".entry-fold"), card = el.getBoundingClientRect();
+        return { 묶음: !!peeks, 글: el.querySelector("[data-testid=entry-peeks]")?.innerText.replace(/\s+/g, ""), 나란히: !!like && !!memo && memo.left >= like.right && Math.abs(memo.top + memo.height / 2 - like.top - like.height / 2) < 6,
           제목아래: !!peeks && !!title && peeks.top >= title.bottom - 3 && Math.abs(memo.left - title.left) < 80 && like.left - title.left < 12 && like.left - title.left > -12, 왼쪽: !!peeks && peeks.right < card.left + card.width / 2, 단추오른쪽: !!acts && !!peeks && acts.left > peeks.right, 단추안: el.querySelectorAll(".entry-actions [data-testid=entry-memo]").length,
           테두리: getComputedStyle(el.querySelector("[data-testid=entry-memo]")).borderTopWidth }; });
-      expect(spot.묶음 && spot.글 === "👍 1 💬 1" && spot.나란히 && spot.제목아래 && spot.왼쪽 && spot.단추오른쪽 && spot.단추안 === 0 && spot.테두리 === "0px", `접힌 일지: ${JSON.stringify(spot)}`);
+      expect(spot.묶음 && spot.글 === "👍1💬1" && spot.나란히 && spot.제목아래 && spot.왼쪽 && spot.단추오른쪽 && spot.단추안 === 0 && spot.테두리 === "0px", `접힌 일지: ${JSON.stringify(spot)}`);
       // 펼친 일지 — 머리 줄에는 없고, 본문 아래 한 줄에 👍 · 💬 · 🙏 가 테두리 없이
       equal(await open.locator(".entry-head [data-testid=entry-peeks]").count(), 0, "펼친 일지의 머리 줄에는 묶음이 없다");
       const row = await open.locator(".entry-like-row").evaluate((el) => ({ 글: el.innerText.replace(/\s+/g, " ").trim(), 메모: getComputedStyle(el.querySelector("[data-testid=entry-memo-row]")).borderTopWidth,
         이름: el.querySelector("[data-testid=entry-memo-row]").getAttribute("aria-label") }));
       expect(row.메모 === "0px" && row.글.startsWith("👍") && row.글.includes("💬") && !row.글.includes("메모") && !row.글.includes("확인 부탁") && row.이름 === "메모 남기기", `본문 아래 한 줄: ${JSON.stringify(row)}`);
+      // 가정용 TODO 116 — 👍 가 없는 접힌 일지에도 👍 가 같은 자리에 서고, 접힌 채로 누른다(펼쳐지지 않는다). 다시 누르면 거둔다
+      const bare = page.locator(`#entry-${ids[1]}`);   // 좋아요도 메모도 없는 접힌 일지
+      expect(await bare.evaluate((el) => el.classList.contains("collapsed")) && await bare.locator("[data-testid=entry-peeks] [data-testid=entry-like]").count() === 1, "👍 가 없는 접힌 일지에도 👍 단추가 있다");
+      const same = await page.evaluate(([a, b]) => { const x = (id) => document.querySelector(`#entry-${id} [data-testid=entry-memo]`).getBoundingClientRect().left - document.querySelector(`#entry-${id} [data-testid=entry-like]`).getBoundingClientRect().left;
+        const l = (id) => document.querySelector(`#entry-${id} [data-testid=entry-like] .like-button`).getBoundingClientRect().left - document.querySelector(`#entry-${id} .entry-fold`).getBoundingClientRect().left; return { 왼쪽끝: [Math.round(l(a)), Math.round(l(b))], 간격: [Math.round(x(a)), Math.round(x(b))] }; }, [old, ids[1]]);
+      expect(Math.abs(same.왼쪽끝[1]) <= 12, `👍 의 왼쪽 끝이 제목과 맞는다: ${JSON.stringify(same)}`);
+      await bare.locator("[data-testid=entry-like] .like-button").click();
+      await bare.locator("[data-testid=entry-like].mine").waitFor({ timeout: 5000 });
+      expect(await bare.evaluate((el) => el.classList.contains("collapsed")) && (await bare.locator("[data-testid=entry-peeks]").innerText()).replace(/\s+/g, "") === "👍1💬", `접힌 채로 👍 가 눌린다: ${await bare.locator("[data-testid=entry-peeks]").innerText()}`);
+      await bare.locator("[data-testid=entry-like-count]").click();
+      expect(await bare.locator("[data-testid=entry-like-names]").isVisible(), "숫자를 누르면 누른 사람 명단이 접힌 카드에서도 보인다");
+      await page.keyboard.press("Escape"); await bare.locator("[data-testid=entry-like-count]").click().catch(() => {});
+      await bare.locator("[data-testid=entry-like] .like-button").click();
+      await bare.locator("[data-testid=entry-like]:not(.mine)").waitFor({ timeout: 5000 });
+      expect(await bare.evaluate((el) => el.classList.contains("collapsed")), "거둘 때도 펼쳐지지 않는다");
       // 접힌 일지의 💬 — 펼쳐서 입력 칸으로
       await folded.locator("[data-testid=entry-memo]").click();
       await folded.locator("[data-testid=memo-add-form] textarea").waitFor({ timeout: 5000 });

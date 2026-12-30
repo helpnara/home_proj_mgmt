@@ -80,17 +80,16 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
 
   function renderEntry(entry: Entry, index: number) {
     const memoCount = splitMemos(entry.body).marks.length;
-    const likeCount = entry.likes?.length ?? 0;
     // 가정용 TODO 114 — **접힌 일지**의 "👍 N · 💬 N" 은 한 묶음으로 왼쪽 아래에(사용자 — "좋아요와 메모 버튼 위치를 좌측 하단으로 통일"),
     // [수정] · [⋯] 는 오른쪽에. 휴대폰은 단추 줄의 왼쪽 끝, 넓은 화면은 **제목 아래 한 줄**(처음에는 제목 옆에 붙였더니
     // 사용자 — "제목 옆에 두지 말고 모바일처럼 아래에 두면 더 보기 좋을 것 같아").
     // 펼치면 머리 줄에서는 사라진다 — 본문 아래 한 줄(👍 · 💬 메모 · 확인 부탁)에 같은 것이 있다.
-    // 👍 는 읽기만(본문을 보지 않고 누르지 않게 — 가정용 TODO 74), 💬 는 누르면 펼쳐서 메모 입력 칸으로(보기만 계정에는 수만).
-    const peeks = !isOpen(entry, index) && (likeCount > 0 || memoCount > 0 || canWrite()) ? (
+    // 💬 는 누르면 펼쳐서 메모 입력 칸으로(보기만 계정에는 수만).
+    // 가정용 TODO 116 — 👍 도 **늘 보이고 접힌 채로 누른다**(펼친 일지의 본문 아래와 같은 단추). 전에는 읽기만이라 0개면 숨겼더니
+    // 일지마다 아이콘 수와 자리가 달랐다(사용자 — "좋아요 버튼이 없는 접힌 진행일지는 왜 그런거지?").
+    const peeks = !isOpen(entry, index) ? (
       <span className="entry-peeks" data-testid="entry-peeks" onClick={(event) => event.stopPropagation()}>
-        {likeCount > 0 && (
-          <span className="like-peek" data-testid="entry-like-peek" title={`👍 ${entry.likes!.map((person) => person.name).join(" · ")}`}>👍 {likeCount}</span>
-        )}
+        {likeButton(entry)}
         {canWrite() ? (
           <button type="button" className="memo-peek" data-testid="entry-memo" aria-label={memoCount ? `메모 ${memoCount}개 — 메모 남기기` : "메모 남기기"}
             title="이 일지에 메모(댓글)를 남깁니다 — 쓴 사람 · 담당의 '내 차례' 에 답할 메모로 뜹니다" onClick={() => openMemo(entry, index)}>

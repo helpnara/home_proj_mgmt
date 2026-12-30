@@ -2860,7 +2860,8 @@ button.memo-open, button.memo-peek { font-weight: 600; font-variant-numeric: tab
 /* 접힌 일지의 "👍 N · 💬 N" 한 묶음 — 넓은 화면은 제목 아래 한 줄(왼쪽), 휴대폰은 단추 줄의 왼쪽 끝 */
 .entry-peeks { display: flex; align-items: center; gap: var(--sp-4); white-space: nowrap; }
 .entry-head > div:first-child > .entry-peeks { margin-top: var(--sp-2); width: max-content; }
-.entry-peeks > button.memo-peek:first-child { padding-left: 0; }   /* 묶음의 첫 글자가 제목 · 날짜의 왼쪽 끝에 맞게 */
+.entry-peeks > button.memo-peek:first-child { padding-left: 0; }   /* 묶음의 첫 글자가 제목 · 날짜의 왼쪽 끝에 맞게(보기만 계정 등 👍 가 앞에 없을 때) */
+.entry-peeks > .like:not(.has) button.like-button { padding: 0 var(--sp-2) 0 var(--sp-4); }   /* 가정용 TODO 116 — 눌린 👍(알약)와 안 눌린 👍 의 그림 자리가 일지마다 같게 */
 .entry-peeks .like-peek { margin-left: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* 가정용 TODO 115 — 첨부가 많으면 이름표를 접는다: "📎 첨부 8개 · 33.4 MB ▾" 한 줄 + [한번에 내려받기] */
 button.files-toggle { box-sizing: border-box; height: auto; min-height: 28px; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none;
