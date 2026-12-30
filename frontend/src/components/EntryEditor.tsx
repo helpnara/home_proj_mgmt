@@ -616,13 +616,13 @@ export default function EntryEditor({ projectId, knownTags = [], dirName, initia
                 합계 <b>{formatMoney(sumTotal)}만원</b> <span className="muted">({sumCount}건)</span>
               </span>
             )}
+            <button type="button" className="ghost" onClick={() => setSumOpen(false)}>닫기</button>
             {amounts.length > 0 && (
               <button type="button" data-testid="spent-sum-apply" disabled={sumCount === 0}
                 onClick={() => { setSpent(moneyText(sumTotal)); markDirty(); setSumOpen(false); }}>
                 쓴 돈에 넣기
               </button>
             )}
-            <button type="button" className="ghost" onClick={() => setSumOpen(false)}>닫기</button>
           </div>
         </div>
       )}

@@ -192,7 +192,7 @@ export default function Setup({ state, onBack }: { state: SetupState; onBack?: (
           {mismatch && <p className="field-error">두 칸이 서로 다릅니다.</p>}
           {problem && <p className="field-error" role="alert">{problem}</p>}
           <button type="submit" disabled={busy || !ready}>{busy ? "정하는 중…" : "대표로 정하고 들어가기"}</button>
-          <button type="button" className="ghost" onClick={quit}>그만두기</button>
+          <button type="button" className="ghost" onClick={quit}>취소</button>
         </form>
       </div>
     </div>

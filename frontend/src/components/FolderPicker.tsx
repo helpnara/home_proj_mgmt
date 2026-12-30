@@ -151,11 +151,11 @@ export default function FolderPicker({
                 if (event.key === "Escape") setMaking(false);
               }}
             />
-            <button className="ghost small" disabled={!name || Boolean(nameProblem)} onClick={() => void makeFolder()}>
-              만들기
-            </button>
             <button className="ghost small" onClick={() => setMaking(false)}>
               취소
+            </button>
+            <button className="ghost small" disabled={!name || Boolean(nameProblem)} onClick={() => void makeFolder()}>
+              만들기
             </button>
             {nameProblem && <span className="field-error">{nameProblem}</span>}
           </span>

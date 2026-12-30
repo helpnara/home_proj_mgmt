@@ -403,7 +403,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
               AI 요약 프롬프트
             </button>
           )}
-          <PopMenu label="⋯" title="더 보기 — 지난 정리 대비 · 이전 버전 · 인쇄 · 복사 · 진행 내용 지우기" buttonClass={showDiff || showVersions ? "ghost report-more on" : "ghost report-more"} testid="report-more">
+          <PopMenu label="⋯" title="더 보기 — 지난 정리 대비 · 이전 버전 · 인쇄 · 복사 · 진행 내용 비우기" buttonClass={showDiff || showVersions ? "ghost report-more on" : "ghost report-more"} testid="report-more">
             <p className="pop-head">보기</p>
             <button type="button" className="pop-item" title="직전에 확정한 정리와 비교합니다." onClick={() => setShowDiff((prev) => !prev)}>
               {showDiff ? "지난 정리 대비 닫기" : "지난 정리 대비"}
@@ -429,7 +429,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             {frozen && !readonly && (
               <>
                 <div className="pop-sep" role="separator" />
-                <p className="pop-head">고치기</p>
+                <p className="pop-head">수정</p>
                 <button type="button" data-write className="pop-item" onClick={() => setAudienceOpen(true)}>받는 사람 바꾸기</button>
                 <button type="button" data-write className="pop-item" title="확정을 풀면 본문 · 정리일 · 정리 자료를 다시 고칠 수 있습니다."
                   onClick={async () => {
@@ -443,8 +443,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             {editable && body.includes("## 진행 내용") && (
               <>
                 <div className="pop-sep" role="separator" />
-                <p className="pop-head">고치기</p>
-                <button type="button" data-write className="pop-item danger" onClick={clearProgressSection}>진행 내용 지우기</button>
+                <p className="pop-head">수정</p>
+                <button type="button" data-write className="pop-item danger" onClick={clearProgressSection}>진행 내용 비우기</button>
               </>
             )}
           </PopMenu>
@@ -635,7 +635,7 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             ) : null}
             <div className="form-actions feedback-actions">
               {!feedbackOpen && (
-                <button className="ghost small" data-write onClick={() => setFeedbackOpen(true)}>{report.feedback?.trim() ? "고치기" : "부탁 적기"}</button>
+                <button className="ghost small" data-write onClick={() => setFeedbackOpen(true)}>{report.feedback?.trim() ? "수정" : "부탁 적기"}</button>
               )}
               {feedbackOpen && (
               <>

@@ -3896,7 +3896,8 @@ html[data-screen="list"] { page: list; } html[data-screen="roadmap"] { page: roa
 .ask-form > .hint { margin: 0; }
 .ask-people { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-8); }
 .ask-person { font-size: var(--fs-sm); color: var(--text); }
-.ask-actions { display: flex; gap: var(--sp-3); }
+.ask-actions { display: flex; justify-content: flex-end; gap: var(--sp-3); }   /* 가정용 TODO 118 — 양식의 단추는 오른쪽 끝 */
+button.row-more { min-width: var(--control-h-sm); padding-inline: var(--sp-3); line-height: 1; }
 .notify-open { display: inline-flex; align-items: center; justify-content: center; }
 .notify-dialog .notify-state { margin: var(--sp-5) 0 0; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--neutral-0); font-size: var(--fs-sm); }
 .notify-dialog .notify-state.on { border-color: var(--success-100); background: var(--success-50); }

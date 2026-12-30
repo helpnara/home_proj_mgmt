@@ -244,7 +244,7 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               // 구성원 목록에서 대표를 골랐다 (TODO 235) — 이름이 한 곳에만 있게 칸을 세우지 않는다
               <p className="leader-author">
                 서버 PC 를 쓰는 사람 <b>{leader}</b>
-                <span className="hint"> — 아래 구성원 목록의 [서버 PC 를 쓰는 사람] 을 따라갑니다. 바꾸려면 그 사람의 [고치기] 창에서 고르세요.</span>
+                <span className="hint"> — 아래 구성원 목록의 [서버 PC 를 쓰는 사람] 을 따라갑니다. 바꾸려면 그 사람의 [수정] 창에서 고르세요.</span>
               </p>
             ) : (
             <>

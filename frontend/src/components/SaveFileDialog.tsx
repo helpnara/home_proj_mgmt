@@ -75,10 +75,10 @@ export default function SaveFileDialog() {
       )}
       {note && <p className="field-error" role="alert">{note}</p>}
       <div className="form-actions">
+        <button type="button" className="ghost" data-testid="save-file-close" onClick={closePendingFile}>닫기</button>
         {pending.state === "ready" && canShare && (
           <button type="button" data-testid="save-file-share" onClick={() => void share()}>저장하기</button>
         )}
-        <button type="button" className="ghost" data-testid="save-file-close" onClick={closePendingFile}>닫기</button>
       </div>
     </Modal>
   );

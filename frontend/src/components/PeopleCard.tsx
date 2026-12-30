@@ -88,8 +88,8 @@ function PasswordCell({ name, has, savedName, onDone }: { name: string; has: boo
         {has && (
           <button type="button" className="ghost small danger" disabled={busy}
             onClick={() => { if (window.confirm(`${name} 의 비밀번호를 지울까요? 지우면 다른 PC · 휴대폰에서 로그인할 수 없습니다.`)) void submit(null); }}>
-            지우기
-          </button>
+            삭제
+            </button>
         )}
         <button type="button" className="ghost small" disabled={busy} onClick={() => { setOpen(false); setValue(""); setProblem(null); }}>
           그만
@@ -158,7 +158,7 @@ function PersonDialog({
     (draft.leader && draft.left_on && isDeparted(draft) ? "서버 PC 를 쓰는 사람은 떠난 사람이 될 수 없습니다 — 먼저 다른 사람으로 옮기세요." : null);
   const ok = Boolean(name) && !nameProblem && !leftProblem;
   const close = () => { if (confirmDiscard(dirty)) onClose(); };
-  const title = isNew ? "사람 추가" : `${initial.name} 고치기`;
+  const title = isNew ? "사람 추가" : `${initial.name} 수정`;
   return (
     <Modal label={title} onClose={close} busy={busy} className="name-dialog person-dialog" testId="person-dialog"
       onKeyDown={enterToSave(() => onSave(draft), ok && !busy)}>
@@ -425,7 +425,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
         </button>
       </div>
       <CardIntro id="people">
-        집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 사람마다 <b>[고치기]</b>를 누르면 이름 · 역할 · 로그인 비밀번호 · 떠난 날을 고치는 창이 열립니다.
+        집안일 · 계획의 <b>담당</b> 자동완성이 이 목록을 씁니다. 사람마다 <b>[수정]</b>을 누르면 이름 · 역할 · 로그인 비밀번호 · 떠난 날을 고치는 창이 열립니다.
         <br />
         <b>역할</b> — {isHosted() ? <><b>로그인</b>했을 때 할 수 있는 것입니다.</> : <>다른 PC · 휴대폰에서 <b>로그인</b>했을 때 할 수 있는 것입니다(서버 PC 는 로그인 없이 관리자).</>}{" "}
         <b>대표</b>: 설정 · 가족 구성원{isHosted() ? " · 백업과 되살리기까지 모두" : "까지 모두(서버 관리만 서버 PC 에서)"} · <b>구성원</b>: 어느 일에나 일지 · 메모를 쓰고, <b>본인이 쓴 것과 담당인 일만</b> 고침 ·{" "}
@@ -444,7 +444,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       {/* 가정용 TODO 14 (기업용 419) — 대표를 고른 뒤에는 작성자 카드 대신 여기 한 줄 */}
       {note}
       {people.length > 0 && !leaderRow && !isHosted() && (
-        <p className="hint warn-text leader-missing">아직 서버 PC 를 쓰는 사람을 고르지 않았습니다 — 한 사람의 [고치기] 창에서 <b>서버 PC 를 쓰는 사람</b>을 고르면 작성자가 따라갑니다.</p>
+        <p className="hint warn-text leader-missing">아직 서버 PC 를 쓰는 사람을 고르지 않았습니다 — 한 사람의 [수정] 창에서 <b>서버 PC 를 쓰는 사람</b>을 고르면 작성자가 따라갑니다.</p>
       )}
       {/* 278 · 355 — 첫 줄 두 단: 왼쪽 구성원 목록(칸 폭이 글자에 맞음 — 277), 오른쪽 구성원 목록에 없는 이름. 둘째 줄은 가로 전체로 오늘 접속한 주소. 좁은 화면은 위아래 */}
       {/* 가정용 TODO 5 — PC 주소 칸은 뺐다(로그인). 옛 값은 파일에 그대로 둔다 */}
@@ -452,7 +452,7 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
       <div className="people-main people-panel">
         <div className="people-panel-head">
           <b>구성원 목록{arrived && ` ${people.length}명`}</b>
-          <span className="muted">[고치기]로 이름 · 역할 · 로그인 · 떠난 날을 바꿉니다</span>
+          <span className="muted">[수정]으로 이름 · 역할 · 로그인 · 떠난 날을 바꿉니다</span>
           {people.length > 8 && (
         <label className="people-find">
           찾기
@@ -510,9 +510,9 @@ export default function PeopleCard({ onChanged, note }: { onChanged: () => void;
                       </button>
                     )}
                     <button className="ghost small" data-write data-testid="person-edit" disabled={busy}
-                      aria-label={`${person.name} 고치기`} onClick={() => setEditing({ former: person.former ?? person.name })}>
-                      고치기
-                    </button>
+                      aria-label={`${person.name} 수정`} onClick={() => setEditing({ former: person.former ?? person.name })}>
+                      수정
+                      </button>
                   </div>
                 </li>
               );

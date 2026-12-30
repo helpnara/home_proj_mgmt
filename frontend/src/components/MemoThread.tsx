@@ -51,8 +51,9 @@ function MemoInput({ label, initial = "", submit, onDone, testid }: {
       <input type="text" value={text} maxLength={1000} autoFocus aria-label={label} placeholder={label}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onDone(); } }} />
-      <button type="submit" className="ghost small" disabled={!clean || busy}>{busy ? "올리는 중…" : "올리기"}</button>
+      {/* 가정용 TODO 118 — [취소] → [저장] 차례, 이름은 다른 고치기와 같은 "저장" */}
       <button type="button" className="ghost small" onClick={onDone}>취소</button>
+      <button type="submit" className="small" disabled={!clean || busy}>{busy ? "저장 중…" : "저장"}</button>
     </form>
   );
 }
@@ -182,7 +183,7 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
           {target && (
             <p className="memo-replying" data-testid="memo-replying">
               <span>↳ <b>{target.by}</b> 님에게 답글 <span className="muted">“{target.text.length > 24 ? `${target.text.slice(0, 24)}…` : target.text}”</span></span>
-              <button type="button" className="link-button" data-testid="memo-reply-cancel" onClick={() => setReplyTo(null)}>그만두기</button>
+              <button type="button" className="link-button" data-testid="memo-reply-cancel" onClick={() => setReplyTo(null)}>취소</button>
             </p>
           )}
           <MemoCompose focus={focus} testid={target ? "memo-reply-form" : "memo-add-form"}

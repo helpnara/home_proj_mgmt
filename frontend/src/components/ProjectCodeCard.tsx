@@ -129,11 +129,11 @@ export default function ProjectCodeCard({ onSaved }: { onSaved: () => void }) {
       </div>
       {notice && <p className="hint notice">{notice}</p>}
       <div className="form-actions">
-        <button disabled={!canSave} onClick={() => void save()}>
-          {busy ? "저장 중…" : "저장"}
-        </button>
         <button className="ghost" disabled={busy || Boolean(problem)} onClick={() => void loadPlan()}>
           기존 번호도 맞추기…
+        </button>
+        <button disabled={!canSave} onClick={() => void save()}>
+          {busy ? "저장 중…" : "저장"}
         </button>
       </div>
 

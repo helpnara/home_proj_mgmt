@@ -79,9 +79,10 @@ export default function EntryAsk({ entry, me, accounts, canAsk, onChanged }: {
           <input type="text" value={note} maxLength={200} placeholder="한 줄 덧붙이기(선택) — 예: 주말까지 골라 줘" aria-label="부탁에 덧붙이는 한 줄"
             onChange={(event) => setNote(event.target.value)} />
           <div className="ask-actions">
+            {/* 가정용 TODO 118 — 양식의 단추는 오른쪽 끝에 [취소] → [주 단추](docs/DESIGN.md 8) */}
+            <button type="button" className="ghost small" disabled={busy} onClick={() => setOpen(false)}>취소</button>
             <button type="button" className="primary small" data-testid="ask-send" disabled={busy || picked.length === 0}
               onClick={() => void run(() => api.askEntry(entry.id, picked, note)).then(() => setOpen(false))}>부탁하기</button>
-            <button type="button" className="ghost small" disabled={busy} onClick={() => setOpen(false)}>취소</button>
           </div>
         </div>
       )}

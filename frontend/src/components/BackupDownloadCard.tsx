@@ -116,10 +116,10 @@ export default function BackupDownloadCard() {
           <button className="ghost danger" onClick={() => void cancel()}>그만두기</button>
         ) : (
           <>
-            <button onClick={() => void start(true)}>전체 백업 내려받기</button>
             <button className="ghost" onClick={() => void start(false)} title="진행일지 · 정리 · 개요 같은 문서만 — 첨부 파일은 빠집니다">
               첨부 빼고 내려받기{estimate ? ` (${formatBytes(estimate.docs.bytes)})` : ""}
             </button>
+            <button onClick={() => void start(true)}>전체 백업 내려받기</button>
           </>
         )}
       </div>

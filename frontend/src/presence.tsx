@@ -137,7 +137,7 @@ export function PencilBadge({ people, label = "고치는 중" }: { people?: Pres
 
 /**
  * 318 — 부드러운 잠금. [수정]을 누르면 먼저 서버에 묻고, 다른 사람이 먼저 고치는 중이면 편집기를 열지 않고
- * "○○ 님이 고치는 중이므로 읽기 모드로만 볼 수 있습니다" 를 그 자리에 띄운다. [그래도 고치기](확인)로 열 수 있고,
+ * "○○ 님이 고치는 중이므로 읽기 모드로만 볼 수 있습니다" 를 그 자리에 띄운다. [그래도 수정](확인)로 열 수 있고,
  * 그 사람이 끝나면(저장 · 닫기 · 10분 입력 없음) 안내가 "이제 고칠 수 있습니다 [수정]" 으로 바뀐다.
  */
 export function useEditGate() {
@@ -180,7 +180,7 @@ export function useEditGate() {
               끝나면 이 자리에 알려 드립니다.</span>
             <button type="button" className="ghost small" onClick={() => {
               if (window.confirm(`${gate.holder.name} 님이 지금 고치는 중입니다.\n\n함께 고치면 나중에 저장하는 쪽이 내용을 다시 합쳐야 합니다. 그래도 열까요?`)) go();
-            }}>그래도 고치기</button>
+            }}>그래도 수정</button>
           </>
         )}
         <button type="button" className="ghost small" onClick={() => setGate(null)} aria-label="안내 닫기">닫기</button>

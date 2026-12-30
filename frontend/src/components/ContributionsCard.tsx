@@ -1,3 +1,4 @@
+import PopMenu from "./PopMenu";
 import { NO_CHANGE } from "../unsaved";
 import TitleIcon from "./TitleIcon";
 import { formatDate, keepInView } from "../util";
@@ -139,7 +140,7 @@ export default function ContributionsCard({
       >
         담당 기간은 담당자를 바꾸면 저절로 적힙니다(든 사람은 그날부터, 빠진 사람은 그날까지). 기록이 없던 담당자는 시작일부터로 읽습니다.
         구성원은 자기 줄의 역할 · 맡은 부분 · 돌아보기를 고치고, 담당 기간은 관리자가 고칩니다. 일 [내보내기]에도 이 내용이 함께 나갑니다.
-        잘못 넣은 사람 · 역할이 없던 사람은 대표가 줄의 <b>[지우기]</b>로 뺍니다 — 지금 담당이면 담당자에서도 빠지고 "예전 담당" 으로도 남지 않습니다.
+        잘못 넣은 사람 · 역할이 없던 사람은 대표가 줄의 <b>[⋯] › 삭제</b>로 뺍니다 — 지금 담당이면 담당자에서도 빠지고 "예전 담당" 으로도 남지 않습니다.
       </Explain>
       {removeError && <p className="error" role="alert">{removeError}</p>}
       {rows.length === 0 ? (
@@ -168,14 +169,17 @@ export default function ContributionsCard({
                   <span className="contrib-actions">
                     {canEdit(row.name) && editing !== row.name && (
                       <button data-write className="ghost" onClick={() => setEditing(row.name)}>
-                        {hasRetro(row) || row.role || row.part || row.skills.length > 0 || (row.milestones?.length ?? 0) > 0 ? "고치기" : "적기"}
+                        {hasRetro(row) || row.role || row.part || row.skills.length > 0 || (row.milestones?.length ?? 0) > 0 ? "수정" : "적기"}
                       </button>
                     )}
+                    {/* 가정용 TODO 118 — 줄의 지우기는 [⋯] 안에(드물고 되돌리기 어려운 것 — docs/DESIGN.md 8), 이름은 "삭제" */}
                     {isManager(me) && (
-                      <button data-write type="button" className="ghost danger" data-testid="contrib-remove"
-                              aria-label={`${row.name} 줄 지우기`} disabled={removing !== null} onClick={() => void remove(row)}>
-                        {removing === row.name ? "지우는 중…" : "지우기"}
-                      </button>
+                      <PopMenu label="⋯" title={`더 보기 — ${row.name} 줄 삭제`} buttonClass="ghost row-more" testid="contrib-more">
+                        <button data-write type="button" className="pop-item danger" data-testid="contrib-remove"
+                                aria-label={`${row.name} 줄 삭제`} disabled={removing !== null} onClick={() => void remove(row)}>
+                          {removing === row.name ? "삭제하는 중…" : "삭제"}
+                        </button>
+                      </PopMenu>
                     )}
                   </span>
                 ) : null}
@@ -436,11 +440,11 @@ export function ContributionForm({
       )}
       {error && <p className="error">{error}</p>}
       <div className="form-actions">
-        <button type="submit" disabled={busy || !edited} title={edited ? undefined : NO_CHANGE}>
-          {busy ? "저장 중…" : "저장"}
-        </button>
         <button type="button" className="ghost" onClick={onCancel} disabled={busy}>
           {justDone ? "나중에" : "취소"}
+        </button>
+        <button type="submit" disabled={busy || !edited} title={edited ? undefined : NO_CHANGE}>
+          {busy ? "저장 중…" : "저장"}
         </button>
       </div>
     </form>

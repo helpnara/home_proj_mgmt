@@ -243,14 +243,14 @@ export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
             </p>
           )}
           <div className="form-actions">
+            <button className="ghost" disabled={busy} onClick={reset}>
+              취소
+            </button>
             {report.ok && (
               <button className="ghost danger" disabled={busy} onClick={() => void restore()}>
                 되살리기
               </button>
             )}
-            <button className="ghost" disabled={busy} onClick={reset}>
-              취소
-            </button>
           </div>
         </div>
       )}
@@ -263,7 +263,7 @@ export default function RestoreCard({ onDone }: { onDone?: () => void } = {}) {
           {result.kept_login && (
             <p className="hint" data-restore-kept>
               <b>{result.kept_login}</b> 님은 <b>지금 비밀번호 그대로</b> 대표로 들어옵니다. 다른 가족의 비밀번호는 백업 시점의 것입니다 —
-              비밀번호가 없는 가족은 설정 › 가족 구성원의 [고치기] 창에서 정해 주세요.
+              비밀번호가 없는 가족은 설정 › 가족 구성원의 [수정] 창에서 정해 주세요.
             </p>
           )}
           {result.safety_backup && (

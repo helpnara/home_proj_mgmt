@@ -1,3 +1,4 @@
+import PopMenu from "./PopMenu";
 import type { Attachment } from "../upload";
 import { formatBytes } from "../upload";
 
@@ -65,9 +66,10 @@ export default function AttachmentList({ attachments, onInsert, onDelete, onPrev
               </button>
             ) : (
               onDelete && (
-                <button className="ghost small danger" onClick={() => onDelete(attachment)}>
-                  삭제
-                </button>
+                /* 가정용 TODO 118 — 줄의 삭제는 [⋯] 안에(docs/DESIGN.md 8) */
+                <PopMenu label="⋯" title="더 보기 — 삭제" buttonClass="ghost small row-more" testid="attachment-more">
+                  <button type="button" className="pop-item danger" data-testid="attachment-delete" onClick={() => onDelete(attachment)}>삭제</button>
+                </PopMenu>
               )
             )}
           </div>

@@ -216,7 +216,7 @@ export default function Dashboard({ refreshKey, filters, onFilter }: Props) {
           }}
           title={open ? "대시보드 접기" : "대시보드 펼치기"}
         >
-          {open ? "▾" : "▸"} 일 {data.total}건
+          {open ? "▴" : "▾"} 일 {data.total}건
         </button>
 
         {open && (

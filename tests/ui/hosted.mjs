@@ -382,7 +382,7 @@ try {
   ok(seen.overflow <= 1 && seen.small === 0, "휴대폰 대표 정하기 화면", JSON.stringify(seen));
   ok(await pp.getByTestId("setup-restore").count() === 0, "대표가 이미 있으면 자료 옮기기 단계는 서지 않는다");
   await shot(pp, "10-휴대폰-대표다시정하기");
-  await pp.getByRole("button", { name: "그만두기" }).click();
+  await pp.getByRole("button", { name: "취소" }).click();
   await pp.getByTestId("login-name").waitFor();
   ok(true, "그만두면 로그인으로 돌아온다");
   // 로그인한 휴대폰 — 더보기에 내 비밀번호
@@ -666,7 +666,7 @@ try {
   await lp.goto(two.base + "/#/settings");
   await lp.getByTestId("person-second-on").first().waitFor();
   ok(await lp.getByTestId("person-second-on").count() === 3, "구성원 카드 — 2단계 인증을 켠 사람(아빠 · 엄마 · 할머니)이 보인다", String(await lp.getByTestId("person-second-on").count()));
-  await lp.locator(".person-card", { hasText: "엄마" }).getByRole("button", { name: "고치기" }).click();
+  await lp.locator(".person-card", { hasText: "엄마" }).getByRole("button", { name: "수정", exact: true }).click();
   await lp.getByTestId("person-second").waitFor();
   ok((await lp.getByTestId("person-second-state").innerText()) === "켜짐", "엄마의 창 — 2단계 인증 켜짐");
   await shot(lp, "19-구성원창-2단계");
@@ -675,7 +675,7 @@ try {
   ok(await lp.getByTestId("person-second-reset").count() === 0, "대표가 꺼 주면 꺼짐으로 바뀐다");
   await lp.keyboard.press("Escape");
   // 대표 자신의 창에는 [꺼 주기]가 없다
-  await lp.locator(".person-card", { hasText: "아빠" }).getByRole("button", { name: "고치기" }).click();
+  await lp.locator(".person-card", { hasText: "아빠" }).getByRole("button", { name: "수정", exact: true }).click();
   await lp.getByTestId("person-second").waitFor();
   ok(await lp.getByTestId("person-second-reset").count() === 0 && (await lp.getByTestId("person-second").innerText()).includes("다시 등록"), "대표 자신의 2단계는 구성원 창에서 끄지 못한다");
   await lp.keyboard.press("Escape");

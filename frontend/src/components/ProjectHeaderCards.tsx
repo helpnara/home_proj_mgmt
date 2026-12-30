@@ -188,36 +188,17 @@ export default function ProjectHeaderCards({ v }: { v: DetailView }) {
             {/* 끝난 일의 이어지는 일 (TODO 109). 개요·담당자·태그가 넘어오고 이력은 남지 않는다.
                 누르면 **미리 채운 새 일 칸**만 연다 — [만들기] 를 눌러야 생긴다 (TODO 173).
                 가정용 TODO 47 — 휴대폰은 덜 쓰는 둘(이 일로 새 일 · 삭제)을 [⋯] 에 넣어 단추 줄을 한 줄로 */}
-            {phone ? (
-              <PopMenu label="⋯" title="더 보기 — 이 일로 새 일 · 삭제" buttonClass="ghost detail-more" testid="detail-more">
-                <button type="button" data-write data-owner-only className="pop-item" onClick={() => void cloneStart()}>
-                  {cloneDraft ? "새 일 칸 닫기" : "이 일로 새 일"}
-                </button>
-                <button type="button" className="pop-item danger" data-owner-only data-lead-only onClick={() => void removeProject()}>
-                  삭제
-                </button>
-              </PopMenu>
-            ) : (
-              <>
-                <button data-write data-owner-only
-                  className={cloneDraft ? "ghost on" : "ghost"}
-                  title="이 일의 개요·담당자·태그를 가져와 새 일 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다."
-                  onClick={() => void cloneStart()}
-                >
-                  이 일로 새 일
-                </button>
-                <button
-                  className="ghost danger"
-                  data-owner-only
-                  data-lead-only
-                  title="일을 삭제 보관함으로 옮깁니다 — 대표 · 관리자만"
-                  onClick={() => void removeProject()}
-                >
-                  {/* 이름은 **삭제** — 기록·접수·첨부의 삭제와 같은 말. 모두 보관함으로 옮길 뿐이다 (TODO 147) */}
-                  삭제
-                </button>
-              </>
-            )}
+            {/* 가정용 TODO 118 — 휴대폰만 [⋯] 안이던 것을 모든 화면에서 같게(화면이 달라도 같은 자리 — docs/DESIGN.md 8) */}
+            <PopMenu label="⋯" title="더 보기 — 이 일로 새 일 · 삭제" buttonClass={cloneDraft ? "ghost detail-more on" : "ghost detail-more"} testid="detail-more">
+              <button type="button" data-write data-owner-only className="pop-item"
+                title="이 일의 개요·담당자·태그를 가져와 새 일 칸을 엽니다. 진행일지·정리는 넘어오지 않습니다." onClick={() => void cloneStart()}>
+                {cloneDraft ? "새 일 칸 닫기" : "이 일로 새 일"}
+              </button>
+              {/* 이름은 **삭제** — 기록·접수·첨부의 삭제와 같은 말. 모두 보관함으로 옮길 뿐이다 (TODO 147) */}
+              <button type="button" className="pop-item danger" data-owner-only data-lead-only title="일을 삭제 보관함으로 옮깁니다 — 대표 · 관리자만" onClick={() => void removeProject()}>
+                삭제
+              </button>
+            </PopMenu>
           </div>
         </div>
 

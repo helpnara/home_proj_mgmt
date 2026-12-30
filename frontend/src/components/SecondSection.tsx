@@ -135,8 +135,8 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
           </label>
           {problem && <p className="field-error" role="alert">{problem}</p>}
           <div className="form-actions">
+            <button type="button" className="ghost" onClick={reset} disabled={busy}>취소</button>
             <button type="submit" disabled={busy || !password}>{busy ? "확인하는 중…" : "다음"}</button>
-            <button type="button" className="ghost" onClick={reset} disabled={busy}>그만두기</button>
           </div>
         </form>
       )}
@@ -147,8 +147,8 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
           <CodeField value={code} onChange={setCode} />
           {problem && <p className="field-error" role="alert">{problem}</p>}
           <div className="form-actions">
+            <button type="button" className="ghost" onClick={reset} disabled={busy}>취소</button>
             <button type="submit" disabled={busy || !codeReady(code)}>{busy ? "확인하는 중…" : "켜기"}</button>
-            <button type="button" className="ghost" onClick={reset} disabled={busy}>그만두기</button>
           </div>
           {status.enabled && <p className="hint">새 휴대폰이 등록되면 <b>옛 휴대폰의 코드와 옛 복구 코드는 못 씁니다.</b></p>}
         </form>
@@ -164,8 +164,8 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
           <CodeField value={code} onChange={setCode} />
           {problem && <p className="field-error" role="alert">{problem}</p>}
           <div className="form-actions">
+            <button type="button" className="ghost" onClick={reset} disabled={busy}>취소</button>
             <button type="submit" disabled={busy || !codeReady(code)}>{busy ? "만드는 중…" : "새로 만들기"}</button>
-            <button type="button" className="ghost" onClick={reset} disabled={busy}>그만두기</button>
           </div>
         </form>
       )}
@@ -181,8 +181,8 @@ export default function SecondSection({ onBusy }: { onBusy?: (busy: boolean) => 
           <CodeField value={code} onChange={setCode} allowRecovery autoFocus={false} label="인증 앱의 6자리(또는 복구 코드)" />
           {problem && <p className="field-error" role="alert">{problem}</p>}
           <div className="form-actions">
+            <button type="button" className="ghost" onClick={reset} disabled={busy}>취소</button>
             <button type="submit" className="danger" disabled={busy || !password || !codeReady(code, true)}>{busy ? "끄는 중…" : "2단계 인증 끄기"}</button>
-            <button type="button" className="ghost" onClick={reset} disabled={busy}>그만두기</button>
           </div>
         </form>
       )}

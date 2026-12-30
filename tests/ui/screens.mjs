@@ -2287,6 +2287,7 @@ async function main() {
   await check("[이 일로 새 일]는 미리 채운 칸만 열고, [만들기]를 눌러야 생긴다 (TODO 109 · 173)", async () => {
     await go(`#/projects/${seeded.projectA}`);
     const before = (await api.get("/api/projects")).length;
+    await page.locator("[data-testid=detail-more]").click();   // 가정용 TODO 118 — 모든 화면에서 [⋯] 안
     await page.getByRole("button", { name: "이 일로 새 일" }).click();
     await page.waitForTimeout(700);
     const panel = page.locator(".clone-panel");
@@ -2300,6 +2301,7 @@ async function main() {
     equal(await page.locator(".clone-panel").count(), 0, "칸이 닫힌다");
     equal((await api.get("/api/projects")).length, before, "취소하면 일의 수 그대로");
     // 다시 열어 [만들기]
+    await page.locator("[data-testid=detail-more]").click();   // 가정용 TODO 118 — 모든 화면에서 [⋯] 안
     await page.getByRole("button", { name: "이 일로 새 일" }).click();
     await page.waitForTimeout(700);
     await page.locator(".clone-panel").getByRole("button", { name: "만들기" }).click();
@@ -2765,7 +2767,7 @@ async function main() {
       await row.locator(".password-set").waitFor({ timeout: 8000 });
       expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === true, "서버에 비밀번호가 있다");
       await row.getByTestId("password-open").click();
-      await row.getByRole("button", { name: "지우기" }).click();
+      await row.getByRole("button", { name: "삭제" }).click();
       await row.getByRole("button", { name: "비밀번호 정하기" }).waitFor({ timeout: 8000 });
       expect((await api.get("/api/people")).people.find((p) => p.name === "비번시험").has_password === false, "지웠다");
       // 역할을 바꾸고 [저장] — 창이 닫히고 카드의 칩이 따라온다
@@ -3713,6 +3715,7 @@ async function main() {
       // 편집기 안의 [삭제] 는 지울 예정으로만
       const row = editor.locator(".attachments li", { hasText: fileName });
       equal(await row.count(), 1, "첨부 줄");
+      await row.locator("[data-testid=attachment-more]").click();   // 가정용 TODO 118 — 줄의 삭제는 [⋯] 안
       await row.getByRole("button", { name: "삭제", exact: true }).click();
       await page.waitForTimeout(300);
       equal(await editor.locator(".attachments li.pending-delete").count(), 1, "지울 예정 줄");
@@ -3766,6 +3769,7 @@ async function main() {
       expect(uploaded.status === 201, `첨부 업로드 ${uploaded.status}`);
       let editor = await openKept();
       let row = editor.locator(".attachments li", { hasText: fileName });
+      await row.locator("[data-testid=attachment-more]").click();   // 가정용 TODO 118 — 줄의 삭제는 [⋯] 안
       await row.getByRole("button", { name: "삭제", exact: true }).click();
       await page.waitForTimeout(300);
       expect((await row.innerText()).includes("지울 예정"), "지울 예정");
@@ -3774,6 +3778,7 @@ async function main() {
       await row.getByRole("button", { name: "되살리기", exact: true }).click();
       await page.waitForTimeout(200);
       equal(await editor.locator(".attachments li.pending-delete").count(), 0, "되살린 뒤에도 지울 예정");
+      await row.locator("[data-testid=attachment-more]").click();
       await row.getByRole("button", { name: "삭제", exact: true }).click();
       await page.waitForTimeout(200);
       const asked = askNext(true);
@@ -3784,6 +3789,7 @@ async function main() {
       // 이번에는 [저장] — 그때 지운다
       editor = await openKept();
       row = editor.locator(".attachments li", { hasText: fileName });
+      await row.locator("[data-testid=attachment-more]").click();
       await row.getByRole("button", { name: "삭제", exact: true }).click();
       await page.waitForTimeout(200);
       await editor.locator(".editor-footer").getByRole("button", { name: "저장", exact: true }).click();
@@ -4458,15 +4464,17 @@ async function main() {
           await page.reload(); await page.waitForTimeout(900);
           const card = page.locator("[data-contributions]");
           equal(await card.locator(".contrib-row").count(), 3, "지우기 전 줄 수");
-          equal(await card.locator('[data-testid=contrib-remove]').count(), 3, "관리자에게는 줄마다 [지우기]");
+          equal(await card.locator('[data-testid=contrib-more]').count(), 3, "관리자에게는 줄마다 [⋯](삭제는 그 안 — 가정용 TODO 118)");
           let asked = "";
           page.once("dialog", (dialog) => { asked = dialog.message(); });   // 위쪽 page.on("dialog") 가 받아 준다
-          await card.locator('[data-person="김현우"] [data-testid=contrib-remove]').click();
+          await card.locator('[data-person="김현우"] [data-testid=contrib-more]').click();
+          await page.locator('[data-testid=contrib-remove]').click();
           await page.waitForTimeout(900);
           expect(asked.includes("예전 담당") && asked.includes("김현우"), `예전 담당을 지울 때 묻는 말: ${asked}`);
           equal(await card.locator('[data-person="김현우"]').count(), 0, "예전 담당 줄이 사라진다");
           page.once("dialog", (dialog) => { asked = dialog.message(); });
-          await card.locator('[data-person="이수진"] [data-testid=contrib-remove]').click();
+          await card.locator('[data-person="이수진"] [data-testid=contrib-more]').click();
+          await page.locator('[data-testid=contrib-remove]').click();
           await page.waitForTimeout(900);
           expect(asked.includes("담당자에서 빼고"), `지금 담당을 지울 때 묻는 말: ${asked}`);
           equal(await card.locator(".contrib-row").count(), 1, "남은 줄 수");
@@ -4536,7 +4544,7 @@ async function main() {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
       const row = page.locator('[data-contributions] [data-person="권경락"]');
-      await row.getByRole("button", { name: "고치기" }).click();
+      await row.getByRole("button", { name: "수정", exact: true }).click();
       await row.getByLabel("쓴 도구").fill("Python, SQL");
       await row.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
@@ -4563,7 +4571,7 @@ async function main() {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
       const row = page.locator('[data-contributions] [data-person="권경락"]');
-      await row.getByRole("button", { name: "고치기" }).click();
+      await row.getByRole("button", { name: "수정", exact: true }).click();
       const did = row.getByLabel("내가 한 일"), result = row.getByLabel("결과");
       const [a, b] = [await did.boundingBox(), await result.boundingBox()];
       expect(b.y > a.y + a.height - 2 && Math.abs(a.x - b.x) < 2, `위아래: ${JSON.stringify([a, b])}`);
@@ -5365,7 +5373,7 @@ async function main() {
       await notice.waitFor({ timeout: 10000 });
       expect((await notice.innerText()).includes("읽기 모드로만 볼 수 있습니다"), "읽기 모드 안내");
       equal(await page.locator(".entry-editor").count(), 0, "편집기는 열리지 않는다");
-      await notice.getByRole("button", { name: "그래도 고치기" }).click();
+      await notice.getByRole("button", { name: "그래도 수정" }).click();
       // 열리면 편집기 위에 경고 띠(317)
       await page.locator(".entry-editor [data-testid=editing-now]").waitFor({ timeout: 10000 });
       expect((await page.locator(".entry-editor [data-testid=editing-now]").innerText()).includes("지금 이 글을 고치고"), "경고 글");
@@ -5401,7 +5409,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
     const notice = page.locator("[data-testid=lock-notice]");
-    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
     const area = page.locator(".entry-editor textarea").first();
     await area.waitFor({ timeout: 8000 });
     equal(await page.locator(".entry-editor [data-testid=md-toolbar]").count(), 1, "편집 칸 위 서식 띠");
@@ -5453,7 +5461,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
     const notice = page.locator("[data-testid=lock-notice]");
-    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
     await press(page.locator(".entry-editor textarea").first(), page.locator(".entry-editor [data-testid=md-toolbar]"), "진행일지");
     await page.locator(".entry-editor").getByRole("button", { name: "닫기", exact: true }).click();
     await page.locator("#detail-overview").getByRole("button", { name: "수정", exact: true }).click();
@@ -5501,7 +5509,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
     const notice = page.locator("[data-testid=lock-notice]");
-    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
     const zone = page.locator(".entry-editor .md-zone");
     await zone.waitFor({ timeout: 8000 });
     await grows(zone, "진행일지");
@@ -5546,7 +5554,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
     const notice = page.locator("[data-testid=lock-notice]");
-    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
     const area = page.locator(".entry-editor textarea").first();
     await area.waitFor({ timeout: 8000 });
     const before = await area.inputValue();
@@ -5570,7 +5578,7 @@ async function main() {
     await go(`#/projects/${seeded.projectA}`);
     await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
     const notice = page.locator("[data-testid=lock-notice]");
-    if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+    if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
     const area = page.locator(".entry-editor textarea").first();
     await area.waitFor({ timeout: 8000 });
     const before = await area.inputValue();
@@ -5682,7 +5690,7 @@ async function main() {
       await page.route("**/api/entries/*/attachments", (route) => route.request().method() === "GET" ? route.fulfill({ status: 500, body: "{}" }) : route.continue());
       await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
       const notice = page.locator("[data-testid=lock-notice]");
-      if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+      if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
       await retry.waitFor({ timeout: 8000 });
       expect((await retry.innerText()).includes("첨부 목록을 불러오지 못했습니다"), "첨부 못 불러옴 알림");
       await page.unroute("**/api/entries/*/attachments");
@@ -7745,6 +7753,46 @@ async function main() {
     }
   });
 
+  await check("가정용 118 — 단추 정책: 양식은 오른쪽 끝에 [취소] → [주 단추] · 일 화면의 [삭제] 는 어느 폭에서나 [⋯] 안 · 줄의 삭제도 [⋯] 안 · 이름은 수정/삭제", async () => {
+    const made = await api.post("/api/projects", { title: "단추 정책 시험", status: "in_progress", owners: ["권경락"] });
+    try {
+      const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "정책 시험 일지", body: "글" });
+      await api.post(`/api/entries/${entry.id}/memo`, { text: "고칠 메모" });
+      await go("#/"); await go(`#/projects/${made.id}`);
+      // 일 화면 머리 — 밖에는 [삭제] · [이 일로 새 일] 이 없고 [⋯] 안에 있다(넓은 화면에서도)
+      const head = page.locator(".detail-actions").first();
+      await head.waitFor({ timeout: 8000 });
+      const outside = (await head.locator(":scope > button").allInnerTexts()).map((t) => t.trim());
+      expect(!outside.includes("삭제") && !outside.includes("이 일로 새 일"), `머리 줄 밖의 단추: ${JSON.stringify(outside)}`);
+      await head.locator("[data-testid=detail-more]").click();
+      const menu = (await page.locator("[data-testid=detail-more-panel] .pop-item").allInnerTexts()).map((t) => t.trim());
+      expect(menu.includes("이 일로 새 일") && menu.includes("삭제"), `[⋯] 안: ${JSON.stringify(menu)}`);
+      await page.keyboard.press("Escape");
+      // 메모 고치기 줄 — [취소] → [저장]
+      const item = page.locator(`#entry-${entry.id}`);
+      await item.locator("[data-testid=memo-more]").first().click();
+      await page.locator("[data-testid=memo-more-panel] [data-testid=memo-edit]").click();
+      const order = (await item.locator("[data-testid=memo-edit-form] button").allInnerTexts()).map((t) => t.trim());
+      equal(JSON.stringify(order), JSON.stringify(["취소", "저장"]), "메모 고치기 줄의 단추 차례");
+      await item.locator("[data-testid=memo-edit-form] button", { hasText: "취소" }).click();
+      // 확인 부탁 양식 — 오른쪽 끝에 [취소] → [부탁하기]
+      if (await item.locator("[data-testid=ask-open]").count()) {
+        await item.locator("[data-testid=ask-open]").click();
+        const ask = await item.locator(".ask-actions").evaluate((el) => { const b = [...el.querySelectorAll("button")]; const box = el.getBoundingClientRect(), last = b[b.length - 1].getBoundingClientRect();
+          return { 차례: b.map((x) => x.innerText.trim()), 오른쪽끝: Math.round(box.right - last.right) }; });
+        expect(JSON.stringify(ask.차례) === JSON.stringify(["취소", "부탁하기"]) && ask.오른쪽끝 <= 2, `확인 부탁 양식: ${JSON.stringify(ask)}`);
+      }
+      // 담당과 역할 — 줄에는 [수정]/[적기] 와 [⋯], 삭제는 [⋯] 안
+      const contrib = page.locator("[data-contributions]");
+      if (await contrib.count()) {
+        const texts = (await contrib.locator(".contrib-actions > button").allInnerTexts()).map((t) => t.trim());
+        expect(!texts.includes("지우기") && !texts.includes("고치기") && !texts.includes("삭제"), `담당 줄의 단추: ${JSON.stringify(texts)}`);
+      }
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 114 · 115 — 접힌 일지의 👍 N · 💬 N 은 한 묶음으로 왼쪽에 · 💬 🙏 는 테두리 없는 아이콘 · 첨부가 많으면 이름표를 접는다", async () => {
     const made = await api.post("/api/projects", { title: "아이콘 줄 시험", status: "in_progress" });
     try {
@@ -7932,7 +7980,7 @@ async function main() {
       // 서식 띠 — 고른 글에 걸고, 다시 누르면 푼다. 미리보기에도 바로 보인다
       await page.locator(".timeline .entry").first().getByRole("button", { name: "수정" }).click();
       const notice = page.locator("[data-testid=lock-notice]");
-      if (await notice.count()) await notice.getByRole("button", { name: "그래도 고치기" }).click();
+      if (await notice.count()) await notice.getByRole("button", { name: "그래도 수정" }).click();
       const area = page.locator(".entry-editor textarea").first();
       await area.waitFor({ timeout: 8000 });
       await area.fill("강조할 글 여기");
