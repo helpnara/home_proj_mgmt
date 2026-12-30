@@ -3,6 +3,7 @@ import { api } from "../api";
 import { attempt } from "../notify";
 import { canEditMemo, canWrite } from "../me";
 import { isReadonly } from "../readonly";
+import { NO_CHANGE } from "../unsaved";
 import { formatDate } from "../util";
 import type { MemoMark } from "./ProjectDetailParts";
 import LikeButton, { memoKey, type LikePerson } from "./LikeButton";
@@ -38,9 +39,10 @@ function MemoInput({ label, initial = "", submit, onDone, testid }: {
   const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   const clean = text.trim();
+  const changed = clean !== initial.trim();   // 가정용 TODO 82 · 118 — [저장] 은 고친 것이 있을 때만 켜진다(다른 저장 단추와 같게)
   async function send() {
     if (!clean || busy) return;
-    if (clean === initial.trim()) { onDone(); return; }
+    if (!changed) { onDone(); return; }
     setBusy(true);
     const ok = await attempt(() => submit(clean));
     setBusy(false);
@@ -53,7 +55,7 @@ function MemoInput({ label, initial = "", submit, onDone, testid }: {
         onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onDone(); } }} />
       {/* 가정용 TODO 118 — [취소] → [저장] 차례, 이름은 다른 고치기와 같은 "저장" */}
       <button type="button" className="ghost small" onClick={onDone}>취소</button>
-      <button type="submit" className="small" disabled={!clean || busy}>{busy ? "저장 중…" : "저장"}</button>
+      <button type="submit" className="small" disabled={!clean || busy || !changed} title={changed ? undefined : NO_CHANGE}>{busy ? "저장 중…" : "저장"}</button>
     </form>
   );
 }

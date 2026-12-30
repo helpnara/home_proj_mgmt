@@ -2246,7 +2246,7 @@ async function main() {
     equal(await done.locator(".report-meta input").count(), 1, "부르면 받는 사람 칸이 나온다");
     await done.locator(".report-meta").getByRole("button", { name: "취소" }).click();
     equal(await done.locator(".report-meta").count(), 0, "취소하면 다시 글로");
-    await done.getByRole("button", { name: /부탁 적기|고치기/ }).click();
+    await done.getByRole("button", { name: /부탁 적기|수정/ }).click();
     await page.locator(".feedback-text").fill("원가 근거 자료를 다음 주까지 보완할 것");
     await page.getByRole("button", { name: "부탁 저장" }).click();
     await page.waitForTimeout(600);
@@ -2912,6 +2912,7 @@ async function main() {
       const row = page.locator(".report-editor .attachments li").first();
       await row.waitFor({ timeout: 8000 }).catch(() => {});   // 그려지기를 기다린 뒤 센다(느린 기계에서 바로 세면 0 이었다)
       equal(await row.count(), 1, "첨부 줄");
+      await row.locator("[data-testid=attachment-more]").click();   // 가정용 TODO 118 — 줄의 삭제는 [⋯] 안
       const remove = row.getByRole("button", { name: "삭제" });
       equal(await remove.count(), 1, "삭제 단추");
       await remove.click();
@@ -4612,7 +4613,7 @@ async function main() {
       await go(`#/projects/${made.id}`);
       await page.reload(); await page.waitForTimeout(900);
       const other = page.locator('[data-contributions] [data-person="이수진"]');
-      await other.getByRole("button", { name: /적기|고치기/ }).click();
+      await other.getByRole("button", { name: /적기|수정/ }).click();
       await other.getByLabel("대표의 칭찬 한 줄").fill("현장 일정을 끝까지 챙김");
       await other.getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(800);
@@ -4636,7 +4637,7 @@ async function main() {
       await page.locator(".entry-editor").getByRole("button", { name: "저장", exact: true }).click();
       await page.waitForTimeout(1000);
       const row = page.locator('[data-contributions] [data-person="권경락"]');
-      await row.getByRole("button", { name: /적기|고치기/ }).click();
+      await row.getByRole("button", { name: /적기|수정/ }).click();
       expect((await row.locator(".star-entries").innerText()).includes("시범 운영 결과"), "★ 성과 후보 일지");
     });
     await check("중간 결과 — 날짜 + 한 줄 여럿, 저장하면 줄에 날짜 순으로 (243 B2)", async () => {
@@ -7216,7 +7217,7 @@ async function main() {
       await overview.getByRole("button", { name: "수정", exact: true }).click();
       await sweep("개요", overview, exact(overview));
       await exact(overview, "취소").click();
-      const openRole = page.locator(".contrib-actions").getByRole("button", { name: /^(적기|고치기)$/ }).first();
+      const openRole = page.locator(".contrib-actions").getByRole("button", { name: /^(적기|수정)$/ }).first();
       await openRole.click();
       const form = page.locator(".contrib-form");
       await form.waitFor({ timeout: 5000 });
@@ -7653,7 +7654,7 @@ async function main() {
         await exact(page.locator("form"), "취소").first().click();
         await page.waitForTimeout(500);
         if (await page.evaluate(() => scrollY) > 0) bad.push(`${width} 정보 수정 취소 — 머리로 안 감`);
-        await page.locator(".contrib-actions").getByRole("button", { name: /^(적기|고치기)$/ }).first().click();
+        await page.locator(".contrib-actions").getByRole("button", { name: /^(적기|수정)$/ }).first().click();
         await exact(page.locator(".contrib-form"), "취소").click();
         await at(`${width} 역할 취소`, "[data-person]");
       }
