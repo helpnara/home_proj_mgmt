@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { attempt } from "../notify";
 import { canEditMemo, canWrite } from "../me";
+import { linkParts } from "../markdown";
 import { isReadonly } from "../readonly";
 import { NO_CHANGE } from "../unsaved";
 import { formatDate } from "../util";
@@ -143,7 +144,12 @@ export default function MemoThread({ entryId, marks, adding, onAddingDone, onCha
             submit={(text) => api.editEntryMemo(entryId, mark.index, text, mark.text)} onDone={() => { setEditing(null); onChanged(); }} />
         ) : (
           <>
-            <span className="memo-text">{mark.text}</span>
+            {/* 가정용 TODO 119 — 메모 속의 웹 주소는 누르면 새 창으로 열린다(본문의 링크와 같게) */}
+            <span className="memo-text">
+              {linkParts(mark.text).map((part, i) => (part.href
+                ? <a key={i} href={part.href} target="_blank" rel="noreferrer noopener" data-testid="memo-link">{part.text}</a>
+                : part.text))}
+            </span>
             {/* 아래 한 줄: [👍] 는 왼쪽, [답글] · [⋯] 는 오른쪽. 보기만 계정도 👍 는 누른다 */}
             <span className="memo-foot">
               <LikeButton people={likes?.[memoKey(mark)]} me={me} testid="memo-like" what={mark.kind === "memo" ? "이 메모" : "이 답"}

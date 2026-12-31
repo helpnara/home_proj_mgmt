@@ -156,3 +156,22 @@ export function filesBase(dirName: string | undefined, docDir = ""): string | un
   const base = `/files/${encodeURIComponent(dirName)}`;
   return docDir ? `${base}/${docDir.split("/").map(encodeURIComponent).join("/")}` : base;
 }
+
+/**
+ * 가정용 TODO 119 — 한 줄 글(메모 · 답) 속의 웹 주소를 찾는다. 본문과 **같은 찾개**(markdown-it 의 linkify)를 써서
+ * 본문에서 링크가 되는 주소는 메모에서도 링크가 된다(주소 끝의 마침표 · 닫는 괄호를 빼는 것도 같다).
+ * `http(s)://` 로 열리는 것만 돌려준다 — 다른 스킴(javascript: 등)은 링크로 만들지 않는다.
+ */
+export function linkParts(text: string): { text: string; href?: string }[] {
+  const found = (renderer.linkify.match(text) ?? []).filter((item) => /^https?:\/\//i.test(item.url));
+  if (found.length === 0) return [{ text }];
+  const out: { text: string; href?: string }[] = [];
+  let at = 0;
+  for (const item of found) {
+    if (item.index > at) out.push({ text: text.slice(at, item.index) });
+    out.push({ text: item.text, href: item.url });
+    at = item.lastIndex;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}

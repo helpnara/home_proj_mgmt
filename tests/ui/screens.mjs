@@ -7754,6 +7754,37 @@ async function main() {
     }
   });
 
+  await check("가정용 119 — 메모 · 답 속의 웹 주소는 누르면 새 창으로 열리는 링크(주소 끝의 마침표 · 괄호는 빼고, http(s) 만)", async () => {
+    const made = await api.post("/api/projects", { title: "메모 링크 시험", status: "in_progress" });
+    try {
+      const entry = await api.post(`/api/projects/${made.id}/entries`, { date: dayFromToday(-1), title: "링크가 든 메모", body: "본문" });
+      await api.post(`/api/entries/${entry.id}/memo`, { text: "[지도] 점심은 여기 추천! https://example.com/place/xZK?x=1. 그리고 (https://example.org/p) javascript:alert(1)" });
+      await api.post(`/api/entries/${entry.id}/memo`, { text: "주소 없는 메모" });
+      await go("#/"); await go(`#/projects/${made.id}`);
+      const item = page.locator(`#entry-${entry.id}`);
+      await item.locator("[data-testid=memo-thread]").waitFor({ timeout: 8000 });
+      const first = item.locator(".memo-line").first();
+      const links = await first.locator("[data-testid=memo-link]").evaluateAll((list) => list.map((a) => ({ href: a.getAttribute("href"), text: a.textContent, target: a.target, rel: a.rel })));
+      equal(JSON.stringify(links.map((l) => l.href)), JSON.stringify(["https://example.com/place/xZK?x=1", "https://example.org/p"]), "링크 둘 — 끝의 마침표 · 닫는 괄호는 주소가 아니다");
+      expect(links.every((l) => l.target === "_blank" && l.rel.includes("noreferrer") && l.text === l.href), `새 창 · 주소 그대로 보인다: ${JSON.stringify(links)}`);
+      const whole = (await first.locator(".memo-text").innerText()).replace(/\s+/g, " ");
+      expect(whole.includes("[지도] 점심은 여기 추천!") && whole.includes("javascript:alert(1)") && whole.includes("그리고 ("), `나머지 글은 그대로: ${whole}`);
+      equal(await item.locator(".memo-line").nth(1).locator("a").count(), 0, "주소 없는 메모에는 링크가 없다");
+      // 누르면 새 창(탭)으로 — 일지가 접히거나 화면이 옮겨 가지 않는다
+      // 바깥 사이트에 실제로 나가지 않는다 — 새 창이 뜨는 것만 본다
+      await page.context().route(/^https:\/\/example\.(com|org)\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>시험</title>" }));
+      const [popup] = await Promise.all([page.waitForEvent("popup", { timeout: 8000 }), first.locator("[data-testid=memo-link]").first().click()]);
+      await popup.close().catch(() => {});
+      await page.context().unroute(/^https:\/\/example\.(com|org)\//);
+      expect(page.url().includes(`#/projects/${made.id}`) && !(await item.evaluate((el) => el.classList.contains("collapsed"))), "원래 화면은 그대로");
+      // 긴 주소가 칸을 넘치지 않는다
+      const fits = await first.evaluate((el) => { const row = el.getBoundingClientRect(); return [...el.querySelectorAll("a")].every((a) => a.getBoundingClientRect().right <= row.right + 1); });
+      expect(fits, "긴 주소가 메모 칸 밖으로 넘치지 않는다");
+    } finally {
+      await api.delete(`/api/projects/${made.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 118 — 단추 정책: 양식은 오른쪽 끝에 [취소] → [주 단추] · 일 화면의 [삭제] 는 어느 폭에서나 [⋯] 안 · 줄의 삭제도 [⋯] 안 · 이름은 수정/삭제", async () => {
     const made = await api.post("/api/projects", { title: "단추 정책 시험", status: "in_progress", owners: ["권경락"] });
     try {
