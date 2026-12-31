@@ -7754,7 +7754,7 @@ async function main() {
     }
   });
 
-  await check("가정용 120 — 일지 목록: 진행일지 맨 위에 날짜 · 제목 한 줄씩, 누르면 그 일지로(펼치고 짚어 줌) · 열 건 넘으면 [더 보기] · 접은 상태를 기억", async () => {
+  await check("가정용 120 — 일지 목록: 진행일지 맨 위에 날짜 · 제목 한 줄씩, 누르면 그 일지로(펼치고 짚어 줌) · 다섯 건 넘으면 [더 보기] · 접은 상태를 기억", async () => {
     const big = await api.post("/api/projects", { title: "일지 목록 시험", status: "in_progress" });
     const small = await api.post("/api/projects", { title: "일지 적은 일", status: "in_progress" });
     try {
@@ -7769,11 +7769,11 @@ async function main() {
       // 자리 — "진행일지 (N건)" 머리 아래, 첫 일지 위
       const place = await page.evaluate(() => { const top = (q) => document.querySelector(q).getBoundingClientRect(); return top("#detail-entries").bottom <= top("[data-testid=entry-index]").top + 1 && top("[data-testid=entry-index]").bottom <= top(".timeline .entry").top + 1; });
       expect(place, "목록은 진행일지 머리와 첫 일지 사이에 있다");
-      // 처음에는 펼친 채 · 최근 열 건 · [더 보기]
+      // 처음에는 펼친 채 · 최근 다섯 건 · [더 보기]
       const rows = index.locator("[data-testid=entry-index-row]");
-      equal(await rows.count(), 10, "처음에는 최근 열 건");
+      equal(await rows.count(), 5, "처음에는 최근 다섯 건");
       expect((await rows.first().innerText()).replace(/\s+/g, " ").includes("목록 시험 일지 12") && (await rows.first().innerText()).includes("💬 1"), `첫 줄(가장 새 일지 · 메모 수): ${await rows.first().innerText()}`);
-      expect((await index.locator("[data-testid=entry-index-more]").innerText()).includes("2건 더"), "나머지는 [더 보기]");
+      expect((await index.locator("[data-testid=entry-index-more]").innerText()).includes("7건 더"), "나머지는 [더 보기]");
       await index.locator("[data-testid=entry-index-more]").click();
       equal(await rows.count(), 12, "[더 보기] 로 모두");
       // 접혀 있던 옛 일지의 줄을 누르면 — 펼쳐지고, 화면에 오고, 짚어 주고, 주소는 그대로
@@ -7798,7 +7798,7 @@ async function main() {
       await index.waitFor({ timeout: 8000 });
       expect(await index.locator("[data-testid=entry-index-toggle]").getAttribute("aria-expanded") === "false" && await rows.count() === 0, "다시 들어와도 접힌 채");
       await index.locator("[data-testid=entry-index-toggle]").click();
-      equal(await rows.count(), 10, "펴면 다시 열 건");
+      equal(await rows.count(), 5, "펴면 다시 다섯 건");
       // 이 일에서 찾기 — 목록도 찾은 일지만
       await page.locator(".entry-find").fill("목록 시험 일지 1");
       await page.waitForTimeout(500);

@@ -6,8 +6,8 @@ import { splitMemos } from "./ProjectDetailParts";
 
 /** 이보다 적으면 목록을 세우지 않는다 — 두세 건은 화면에 다 보인다 */
 export const INDEX_FROM = 4;
-/** 처음에 보이는 줄 수 — 넘으면 [더 보기] */
-export const INDEX_SHOWN = 10;
+/** 처음에 보이는 줄 수 — 넘으면 [더 보기]. 처음에는 열 건이었으나 사용자 — "많을때라도 최근 5건만 보이게 하자"(2026-12-31) */
+export const INDEX_SHOWN = 5;
 const OPEN_KEY = "entry-index-open";
 
 /**
@@ -18,7 +18,7 @@ const OPEN_KEY = "entry-index-open";
  *
  * - 자리: 휴대폰 · 아이패드 · PC 모두 "진행일지 (N건)" 바로 아래(사용자가 고름)
  * - 처음에는 펼친 채로, 접고 편 상태는 기기에 기억(사용자가 고름). 접고 펴는 단추는 요약 줄의 왼쪽 · ▾ / ▴ (docs/DESIGN.md 8)
- * - 많으면 최근 열 건 + [더 보기]
+ * - 많으면 최근 다섯 건 + [더 보기]
  * - 👍 · 💬 는 있는 것만 수로(누르는 단추가 아니라 표시 — 차례는 늘 👍 → 💬)
  */
 export default function EntryIndex({ entries, onPick, active }: { entries: Entry[]; onPick: (id: number) => void; active: number | null }) {
