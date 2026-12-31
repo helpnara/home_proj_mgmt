@@ -18,6 +18,7 @@ import { DiffLines } from "./EditChanges";
 import { MarkdownBody, splitMemos } from "./ProjectDetailParts";
 import MemoThread, { openMemoCount } from "./MemoThread";
 import EntryFiles from "./EntryFiles";
+import EntryIndex from "./EntryIndex";
 import LikeButton from "./LikeButton";
 import { usePhone } from "../phone";
 import TagLink from "./TagLink";
@@ -343,6 +344,10 @@ export default function ProjectTimeline({ v }: { v: DetailView }) {
       )}
       {moving && (
         <MoveEntryDialog entry={moving} projectId={projectId} onClose={() => setMoving(null)} onDone={() => load()} />
+      )}
+      {/* 가정용 TODO 120 — 일지 목록: 누르면 그 일지로. 쓰거나 고치는 동안에는 치운다(편집기가 머리 줄 바로 아래에 오게) */}
+      {!creatingEntry && editingEntryId === null && (
+        <EntryIndex entries={visibleEntries} active={highlightEntryId} onPick={v.jumpToEntry} />
       )}
 
       {creatingEntry && (

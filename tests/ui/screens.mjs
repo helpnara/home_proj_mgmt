@@ -7754,6 +7754,72 @@ async function main() {
     }
   });
 
+  await check("가정용 120 — 일지 목록: 진행일지 맨 위에 날짜 · 제목 한 줄씩, 누르면 그 일지로(펼치고 짚어 줌) · 열 건 넘으면 [더 보기] · 접은 상태를 기억", async () => {
+    const big = await api.post("/api/projects", { title: "일지 목록 시험", status: "in_progress" });
+    const small = await api.post("/api/projects", { title: "일지 적은 일", status: "in_progress" });
+    try {
+      const ids = [];
+      for (let k = 1; k <= 12; k++) ids.push((await api.post(`/api/projects/${big.id}/entries`, { date: `2026-04-${String(k).padStart(2, "0")}`, title: `목록 시험 일지 ${k}`, body: Array.from({ length: 12 }, (_, n) => `- ${k}번째 일지의 ${n + 1}째 줄`).join("\n") })).id);
+      await api.post(`/api/entries/${ids[11]}/memo`, { text: "메모 하나" });
+      for (let k = 1; k <= 3; k++) await api.post(`/api/projects/${small.id}/entries`, { date: `2026-04-0${k}`, title: `적은 일지 ${k}`, body: "글" });
+      await go("#/"); await page.evaluate(() => localStorage.removeItem("entry-index-open"));
+      await go(`#/projects/${big.id}`);
+      const index = page.locator("[data-testid=entry-index]");
+      await index.waitFor({ timeout: 8000 });
+      // 자리 — "진행일지 (N건)" 머리 아래, 첫 일지 위
+      const place = await page.evaluate(() => { const top = (q) => document.querySelector(q).getBoundingClientRect(); return top("#detail-entries").bottom <= top("[data-testid=entry-index]").top + 1 && top("[data-testid=entry-index]").bottom <= top(".timeline .entry").top + 1; });
+      expect(place, "목록은 진행일지 머리와 첫 일지 사이에 있다");
+      // 처음에는 펼친 채 · 최근 열 건 · [더 보기]
+      const rows = index.locator("[data-testid=entry-index-row]");
+      equal(await rows.count(), 10, "처음에는 최근 열 건");
+      expect((await rows.first().innerText()).replace(/\s+/g, " ").includes("목록 시험 일지 12") && (await rows.first().innerText()).includes("💬 1"), `첫 줄(가장 새 일지 · 메모 수): ${await rows.first().innerText()}`);
+      expect((await index.locator("[data-testid=entry-index-more]").innerText()).includes("2건 더"), "나머지는 [더 보기]");
+      await index.locator("[data-testid=entry-index-more]").click();
+      equal(await rows.count(), 12, "[더 보기] 로 모두");
+      // 접혀 있던 옛 일지의 줄을 누르면 — 펼쳐지고, 화면에 오고, 짚어 주고, 주소는 그대로
+      const target = page.locator(`#entry-${ids[0]}`);
+      expect(await target.evaluate((el) => el.classList.contains("collapsed")), "가장 옛 일지는 접혀 있다");
+      const before = page.url();
+      await rows.last().click();
+      await page.waitForTimeout(1300);
+      const seen = await target.evaluate((el) => { const box = el.getBoundingClientRect(); return { 펼침: !el.classList.contains("collapsed"), 짚음: el.classList.contains("highlight"), 화면: box.top >= 0 && box.top < window.innerHeight - 60 }; });
+      expect(seen.펼침 && seen.짚음 && seen.화면 && page.url() === before, `누른 뒤: ${JSON.stringify(seen)} · 주소 ${page.url() === before ? "그대로" : "바뀜"}`);
+      // 가운데 일지 — 머리가 화면 위쪽에 온다(고정된 머리 줄에 가리지 않고)
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
+      await rows.nth(3).click();   // 목록 시험 일지 9
+      await page.waitForTimeout(1300);
+      const mid = await page.locator(`#entry-${ids[8]}`).evaluate((el) => { const top = el.getBoundingClientRect().top, bar = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0; return { top: Math.round(top), bar: Math.round(bar), h: window.innerHeight }; });
+      expect(mid.top >= mid.bar - 2 && mid.top < mid.h * 0.45, `가운데 일지의 머리 자리: ${JSON.stringify(mid)}`);
+      // 접으면 한 줄, 다시 들어와도 접힌 채(기기에 기억) → 다시 편다
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await index.locator("[data-testid=entry-index-toggle]").click();
+      equal(await rows.count(), 0, "접으면 줄이 없다");
+      await go("#/"); await go(`#/projects/${big.id}`);
+      await index.waitFor({ timeout: 8000 });
+      expect(await index.locator("[data-testid=entry-index-toggle]").getAttribute("aria-expanded") === "false" && await rows.count() === 0, "다시 들어와도 접힌 채");
+      await index.locator("[data-testid=entry-index-toggle]").click();
+      equal(await rows.count(), 10, "펴면 다시 열 건");
+      // 이 일에서 찾기 — 목록도 찾은 일지만
+      await page.locator(".entry-find").fill("목록 시험 일지 1");
+      await page.waitForTimeout(500);
+      const found = (await rows.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      expect(found.length === 4 && found.every((t) => t.includes("목록 시험 일지 1")), `찾는 중의 목록: ${JSON.stringify(found)}`);
+      await page.locator(".entry-find").fill("");
+      // 쓰는 동안에는 치운다
+      await page.getByRole("button", { name: "기록 추가" }).click();
+      await page.locator(".entry-editor, .editor").first().waitFor({ timeout: 8000 });
+      equal(await index.count(), 0, "일지를 쓰는 동안에는 목록을 치운다");
+      // 일지가 셋뿐인 일에는 목록이 없다
+      await go("#/"); await go(`#/projects/${small.id}`);
+      await page.locator(".timeline .entry").first().waitFor({ timeout: 8000 });
+      equal(await page.locator("[data-testid=entry-index]").count(), 0, "일지가 셋뿐이면 목록을 세우지 않는다");
+    } finally {
+      await page.evaluate(() => localStorage.removeItem("entry-index-open")).catch(() => {});
+      await api.delete(`/api/projects/${big.id}`).catch(() => {});
+      await api.delete(`/api/projects/${small.id}`).catch(() => {});
+    }
+  });
+
   await check("가정용 119 — 메모 · 답 속의 웹 주소는 누르면 새 창으로 열리는 링크(주소 끝의 마침표 · 괄호는 빼고, http(s) 만)", async () => {
     const made = await api.post("/api/projects", { title: "메모 링크 시험", status: "in_progress" });
     try {

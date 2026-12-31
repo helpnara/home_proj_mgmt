@@ -440,7 +440,23 @@ export function useProjectDetail({ projectId, meta, onMetaChange, openReportId, 
     keepInView(document.getElementById(`entry-${entryId}`));
   }, [editingEntryId]);
 
+  // 가정용 TODO 120 — 일지 목록에서 고른 일지로: 접혀 있으면 펼치고, 머리가 화면 위쪽에 오게 옮기고, 잠깐 짚어 준다.
+  // 주소는 바꾸지 않는다(목록을 여러 번 눌러도 [뒤로] 가 한 번에 이 일을 벗어난다).
+  const jumpTimers = useRef<number[]>([]);
+  function jumpToEntry(id: number) {
+    jumpTimers.current.forEach((timer) => window.clearTimeout(timer));
+    setExpandedIds((prev) => new Set(prev).add(id));
+    setHighlightEntryId(id);
+    const show = () => document.getElementById(`entry-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    jumpTimers.current = [
+      window.setTimeout(show, 60),
+      window.setTimeout(() => { const top = document.getElementById(`entry-${id}`)?.getBoundingClientRect().top ?? 0; if (top < 0 || top > window.innerHeight * 0.5) show(); }, 900),   // 사진이 늦게 자리를 잡아 밀렸으면 한 번 더
+      window.setTimeout(() => setHighlightEntryId((now) => (now === id ? null : now)), 2600),
+    ];
+  }
+
   return {
+    jumpToEntry,
     overviewEdited, openingOverview, missingEntry, setMissingEntry, printing, projectId, meta, onMetaChange, openReportId, openEntryId, back, edit, openDraft, changed, project, setProject, change, setChange, changeOn, setChangeOn, showBefore, setShowBefore, memberEdit, entries, setEntries, editingProject, setEditingProject, retroFor, setRetroFor, justCompleted, setJustCompleted, editingOverview, setEditingOverview, showOverviewVersions, setShowOverviewVersions, preview, togglePreview, overviewRef, overviewFileRef, uploading, setUploading, overviewMeter, setUploadError, overviewDraft, setOverviewDraft, savingOverview, setSavingOverview, overviewRestored, setOverviewRestored, overviewLedger, overviewAreaRef, pasteOffer, setPasteOffer, closeOffer, creatingEntry, setCreatingEntry, entrySeed, setEntrySeed, draftEntryId, setDraftEntryId, editingEntryId, setEditingEntryId, lastEditedEntry, cloneDraft, setCloneDraft, error, setError, files, setFiles, showFiles, setShowFiles, cleaning, setCleaning, cleanNote, setCleanNote, reports, setReports, openReport, setOpenReport, draftDate, setDraftDate, setReportError, creatingDraft, setCreatingDraft, reportGuard, registerReportGuard, switchReport, expandedIds, setExpandedIds, expandAll, setExpandAll, openTasks, setOpenTasks, showTasks, setShowTasks, entryFind, setEntryFind, onlyUnreported, setOnlyUnreported, highlightEntryId, setHighlightEntryId, load, retroOpened, overviewKey, overviewOriginal, overviewDirty, editingNow, editGate, overviewBase, overviewRev, startOverviewEdit, draftOpened, saveOverview, attachToOverview,
   };
 }

@@ -2863,6 +2863,22 @@ button.memo-open, button.memo-peek { font-weight: 600; font-variant-numeric: tab
 .entry-peeks > button.memo-peek:first-child { padding-left: 0; }   /* 묶음의 첫 글자가 제목 · 날짜의 왼쪽 끝에 맞게(보기만 계정 등 👍 가 앞에 없을 때) */
 .entry-peeks > .like:not(.has) button.like-button { padding: 0 var(--sp-2) 0 var(--sp-4); }   /* 가정용 TODO 116 — 눌린 👍(알약)와 안 눌린 👍 의 그림 자리가 일지마다 같게 */
 .entry-peeks .like-peek { margin-left: 0; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 가정용 TODO 120 — 일지 목록: 진행일지 맨 위의 "날짜 · 제목" 한 줄씩(누르면 그 일지로) */
+.entry-index { margin: 0 0 var(--sp-6); padding: var(--sp-4) var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.entry-index.folded { padding-block: var(--sp-2); }
+button.entry-index-toggle { box-sizing: border-box; height: auto; min-height: 28px; border: 0; background: transparent; box-shadow: none; padding: 0;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
+button.entry-index-toggle:hover:not(:disabled) { background: transparent; color: var(--accent-strong); }
+.entry-index-list { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
+.entry-index-list > li + li { border-top: 1px solid var(--neutral-100); }
+button.entry-index-row { display: flex; align-items: baseline; gap: var(--sp-5); width: 100%; box-sizing: border-box; height: auto; min-height: 32px; padding: var(--sp-2) var(--sp-2);
+  border: 0; border-radius: var(--radius-sm); background: transparent; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 400; text-align: left; cursor: pointer; white-space: normal; }
+button.entry-index-row:hover:not(:disabled), button.entry-index-row.on { background: var(--accent-soft); color: var(--text); }
+.entry-index-date { flex: none; min-width: 5.2em; color: var(--muted-strong); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry-index-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-index-marks { flex: none; display: inline-flex; gap: var(--sp-4); color: var(--muted-strong); font-size: var(--fs-xs); white-space: nowrap; }
+.entry-index-more { margin-top: var(--sp-2); font-size: var(--fs-xs); }
+@media print { .entry-index { display: none; } }
 /* 가정용 TODO 115 — 첨부가 많으면 이름표를 접는다: "📎 첨부 8개 · 33.4 MB ▾" 한 줄 + [한번에 내려받기] */
 button.files-toggle { box-sizing: border-box; height: auto; min-height: 28px; border: 0; border-radius: var(--radius-pill); background: transparent; box-shadow: none;
   color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.2; padding: 0 var(--sp-2); cursor: pointer; white-space: nowrap; }
