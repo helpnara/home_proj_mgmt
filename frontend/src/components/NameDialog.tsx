@@ -1,3 +1,4 @@
+import PickChips, { listFor } from "./PickChips";
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
 import type { ReactNode } from "react";
@@ -107,12 +108,13 @@ export default function NameDialog({
             {label} *
             <input
               ref={inputRef}
-              list="name-dialog-roster"
+              list={listFor("name-dialog-roster")}
               value={name}
               maxLength={LIMITS.name + 20}
               onChange={(event) => setName(event.target.value)}
               aria-invalid={problem && name ? true : undefined}
             />
+            <PickChips options={roster} value={name} onPick={setName} label="가족" />
             <datalist id="name-dialog-roster">
               {roster.map((item) => (
                 <option key={item} value={item} />

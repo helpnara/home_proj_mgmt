@@ -8,6 +8,7 @@
  * 실행:  node tests/ui/overlap.mjs [결과 폴더]     → 결과 폴더/audit.json, 화면에 갈래별 건수 ({} 이면 깨끗)
  * 화면 시험(screens.mjs)과 따로 둔다 — 한 번에 144 화면을 훑어 느리고, 디자인을 크게 바꾼 뒤에 돌리는 것이다.
  */
+import { pinClock } from "./clock.mjs";
 import { BROKEN_WORDS } from "./wrapcheck.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -29,6 +30,8 @@ for (let i = 0; i < 80; i++) { try { await fetch(`${BASE}/api/meta`); break; } c
 const call = (m, p, b) => fetch(BASE + p, { method: m, headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined }).then(async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return t; } });
 const names = ["김민준", "이서연", "박도윤", "최지우", "정하준", "강서윤", "남궁예린아", "조은우"];
 await call("PUT", "/api/people", { people: names.map((name) => ({ name })) });
+// 가정용 TODO 121 — 번호 앞 코드를 쓰는 집("2026-느린가족-001")에서는 번호가 길어 상태 딱지가 칸 밖으로 밀렸다. 시험도 긴 번호로 돈다
+await call("PUT", "/api/settings", { project_code: "느린가족" });
 const st = ["in_progress", "in_progress", "planned", "reviewing", "done", "on_hold", "dropped"];
 const types = ["rnd", "smart", "improve", "rnd"];
 const ids = [];
@@ -46,6 +49,9 @@ const draft2 = await call("POST", `/api/projects/${ids[0]}/reports/draft`, { rep
 // 홈 [할 일] 의 [나머지 n건 ▾] 를 열려면 한 목록이 3줄을 넘어야 한다 — 가정용 TODO 2 로 접수가 빠진 뒤로는 안 끝낸 정리 초안으로 채운다
 for (let i = 1; i <= 3; i++) await call("POST", `/api/projects/${ids[i]}/reports/draft`, { report_date: "2026-11-10", audience: "가족 주간회의" });
 await call("PUT", `/api/projects/${ids[0]}/contributions/${encodeURIComponent(names[0])}`, { role: "주관", part: "판정 기준 정리 — 고온 고압 설비의 장시간 운전 조건 비교", did: "- 불량 유형 재분류\n- 두 단계 판정 설계", result: "재검 월 30건 → 12건", skills: ["이미지 판정", "Python"] });
+// 가정용 TODO 121 — 다년도 일(앞선 일로 이어진 단계 띠): 첫 일을 잇는 다음 단계 둘
+const stage2 = await call("POST", "/api/projects", { title: "일 1 — 다음 단계", status: "in_progress", owners: [names[0]], start_date: "2027-01-05", due_date: "2027-06-30", predecessors: [ids[0]] });
+if (stage2 && stage2.id) await call("POST", "/api/projects", { title: "일 1 — 셋째 단계", status: "planned", owners: [names[1]], start_date: "2028-01-05", predecessors: [stage2.id] });
 const routes = [
   ["home", "#/"], ["home-status", "#/?tab=status"],
   ["projects", "#/projects"], ["board", "#/projects?view=board"], ["detail", `#/projects/${ids[0]}`], ["detail-long", `#/projects/${ids[5]}`],
@@ -139,6 +145,20 @@ const AUDIT = () => {
       break;
     }
   }
+  // 가정용 TODO 121 — 딱지 · 단추 · 칸이 **테두리 있는 상자 밖으로** 나감(글자는 안 넘쳐도 상자째 밀려 나간 것 — 긴 일 번호 옆의 상태 딱지)
+  for (const el of document.querySelectorAll("main .status, main .tag, main button, main .button-like, main .file-chip, main .like, main input, main select, main .project-id")) {
+    if (!vis(el)) continue; const r = el.getBoundingClientRect();
+    for (let e = el.parentElement; e && e.tagName !== "MAIN"; e = e.parentElement) {
+      const st = getComputedStyle(e);
+      if (/(auto|scroll|hidden|clip)/.test(st.overflowX)) break;   // 그 안에서 스크롤 · 잘림 — 위의 글자잘림 검사가 본다
+      const edged = (parseFloat(st.borderLeftWidth) > 0 && st.borderLeftStyle !== "none" && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.borderLeftColor)) || (parseFloat(st.borderRightWidth) > 0 && st.borderRightStyle !== "none" && !/rgba\(0, 0, 0, 0\)|transparent/.test(st.borderRightColor));
+      if (!edged || st.display === "inline") continue;
+      const c = e.getBoundingClientRect();
+      const over = Math.max(r.right - c.right, c.left - r.left);
+      if (over > 1.5) out.push({ kind: "상자밖", where: path(el) + "  ⊄  " + path(e), text: (el.innerText || el.value || "").trim().slice(0, 24), d: Math.round(over * 10) / 10 });
+      break;
+    }
+  }
   // 카드 밖으로 나감
   for (const card of document.querySelectorAll("main .card")) {
     if (!vis(card)) continue; const cr = card.getBoundingClientRect();
@@ -146,7 +166,46 @@ const AUDIT = () => {
   }
   return out;
 };
-const audit = async (page) => [...await page.evaluate(AUDIT), ...await page.evaluate(BROKEN_WORDS)];   // 가정용 TODO 82 (기업용 519) — 단어 중간에서 꺾인 짧은 글도
+// 가정용 TODO 121 — 포커스 테두리(box-shadow 3px)가 위에 뜬 띠에 가려지거나 잘리는 상자 끝에서 깎임(휴대폰 맨 위 찾기 칸 — 사용자 화면)
+const RINGS = () => {
+  const out = [];
+  const vis = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && r.bottom > 0 && r.top < innerHeight; };
+  const path = (el) => { const bits = []; for (let e = el; e && bits.length < 3; e = e.parentElement) bits.unshift(e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "")); return bits.join(" > "); };
+  const fields = [...document.querySelectorAll('header input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), main select, main textarea')].filter(vis).slice(0, 14);
+  const was = document.activeElement;
+  for (const el of fields) {
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) continue;
+    const ring = parseFloat((getComputedStyle(el).boxShadow.match(/0px 0px 0px (\d+(?:\.\d+)?)px/) ?? [])[1] ?? "0");
+    if (!ring) continue;
+    const r = el.getBoundingClientRect();
+    // ① 잘리는 조상의 끝에 붙음
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      const st = getComputedStyle(e);
+      if (!/(auto|scroll|hidden|clip)/.test(st.overflowX + st.overflowY)) continue;
+      const c = e.getBoundingClientRect();
+      const sides = [];
+      if (/(auto|scroll|hidden|clip)/.test(st.overflowX) && e.scrollWidth <= e.clientWidth + 1) sides.push(r.left - c.left - e.clientLeft, c.right - r.right);
+      if (/(auto|scroll|hidden|clip)/.test(st.overflowY) && e.scrollHeight <= e.clientHeight + 1) sides.push(r.top - c.top - e.clientTop, c.bottom - r.bottom);
+      const gap = Math.min(...sides, 99);
+      if (gap < ring - 0.5) out.push({ kind: "포커스잘림", where: path(el) + "  ⊂  " + path(e), text: el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.name || "", d: Math.round(gap * 10) / 10 });
+      break;
+    }
+    // ② 위에 뜬 것(고정 띠 등)이 테두리를 덮음 — 테두리 자리의 맨 위 요소가 이 칸의 조상도 형제도 아닌 고정 · 붙박이 요소
+    const spots = [[(r.left + r.right) / 2, r.top - ring / 2], [(r.left + r.right) / 2, r.bottom + ring / 2], [r.left - ring / 2, (r.top + r.bottom) / 2], [r.right + ring / 2, (r.top + r.bottom) / 2]];
+    for (const [x, y] of spots) {
+      if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) { out.push({ kind: "포커스잘림", where: path(el) + "  ⊂  화면 끝", text: el.getAttribute("aria-label") || el.getAttribute("placeholder") || "", d: 0 }); break; }
+      const top = document.elementFromPoint(x, y);
+      if (!top || top === el || top.contains(el)) continue;
+      let cover = null;
+      for (let e = top; e && e !== document.body; e = e.parentElement) { const ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") { cover = e; break; } }
+      if (cover && !cover.contains(el)) { out.push({ kind: "포커스가림", where: path(el) + "  ◁  " + path(cover), text: el.getAttribute("aria-label") || el.getAttribute("placeholder") || "", d: 0 }); break; }
+    }
+  }
+  if (was && was.focus) was.focus({ preventScroll: true }); else document.activeElement?.blur?.();
+  return out;
+};
+const audit = async (page) => [...await page.evaluate(AUDIT), ...await page.evaluate(BROKEN_WORDS), ...await page.evaluate(RINGS)];   // 가정용 TODO 82 (기업용 519) — 단어 중간에서 꺾인 짧은 글도
 // 열고 닫는 것까지 — 폼 · 창 · 메뉴를 연 상태 (route, 누를 단추 이름)
 const actions = [
   ["projects+새 일 추가", "#/projects", "새 일 추가"], ["detail+기록 추가", `#/projects/${ids[0]}`, "기록 추가"], ["detail+개요 수정", `#/projects/${ids[0]}`, "수정"],
@@ -154,6 +213,7 @@ const actions = [
   ["settings+사람 추가", "#/settings", "사람 추가"], ["home+나머지", "#/", "나머지"],
 ];
 const browser = await chromium.launch();
+pinClock(browser, "2026-11-09");   // 가정용 TODO 121 — 브라우저의 오늘도 시험 서버와 같은 날로(해가 바뀌면 화면이 다른 해를 골랐다)
 const all = [];
 // 가정용 TODO 56 — **데스크톱 · 아이패드 · 아이폰 모두**(2026-12-20 사용자 지시 — 빌드 전에 늘):
 //   아이폰 390(휴대폰 배치) · 아이패드 미니 세로 744 · 세로 820 · 옛 가로 1024 · 가로 1180 · 데스크톱 900 · 1100 · 1440 · 1920.

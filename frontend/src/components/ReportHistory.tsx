@@ -1,3 +1,4 @@
+import PickChips, { listFor } from "./PickChips";
 import ReportPeek from "./ReportPeek";
 import EmptyState from "./EmptyState";
 import TitleIcon from "./TitleIcon";
@@ -161,11 +162,12 @@ export default function ReportHistory({ meta, query }: Props) {
           <label className="hf-wide">
             받는 사람 · 모임
             <input
-              list="history-audiences"
+              list={listFor("history-audiences")}
               value={audience}
               onChange={(event) => setAudience(event.target.value)}
               placeholder="일부만 쳐도 됩니다"
             />
+            <PickChips options={meta.audiences} value={audience} onPick={setAudience} label="쓰던 받는 사람" />
             <datalist id="history-audiences">
               {meta.audiences.map((name) => (
                 <option key={name} value={name} />

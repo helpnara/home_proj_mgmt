@@ -1,3 +1,4 @@
+import { listFor } from "./PickChips";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SearchX, Sprout } from "lucide-react";
 import EmptyState from "./EmptyState";
@@ -931,7 +932,7 @@ function BulkBar({ meta, ids, onDone, onClear }: { meta: Meta; ids: string[]; on
       )}
       {needsText && (
         <input value={value} aria-label="값" onChange={(event) => setValue(event.target.value)}
-          placeholder={action === "group" ? "그룹 이름(비우면 그룹을 뺌)" : "태그(쉼표로 여럿)"} list={action === "group" ? "bulk-groups" : "bulk-tags"} />
+          placeholder={action === "group" ? "그룹 이름(비우면 그룹을 뺌)" : "태그(쉼표로 여럿)"} list={listFor(action === "group" ? "bulk-groups" : "bulk-tags")} />
       )}
       {action === "no_report" && (
         <select value={value || "on"} aria-label="정리 불필요" onChange={(event) => setValue(event.target.value)}>

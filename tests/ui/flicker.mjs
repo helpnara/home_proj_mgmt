@@ -12,6 +12,7 @@
  * 정상으로 보는 것: "…중…" 으로 끝나는 불러오기 말 · 글 뒤에 이어 붙는 것("내 일만" → "내 일만 3") · 글 칸에 들어가면 숨는 휴대폰 아래 메뉴 ·
  * 다른 창이 고치는 중 표시(✏️ — 이 시험이 여러 창을 동시에 연다).
  */
+import { pinClock } from "./clock.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -71,6 +72,7 @@ let visits = 0;
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/healthz`)).ok) break; } catch { /* 아직 */ } await new Promise((r) => setTimeout(r, 300)); }
   const browser = await chromium.launch();
+  pinClock(browser, "2026-11-09");   // 가정용 TODO 121 — 브라우저의 오늘도 시험 서버와 같은 날로(해가 바뀌면 화면이 다른 해를 골랐다)
   const context = (w, h, storageState) => browser.newContext({ viewport: { width: w, height: h }, locale: "ko-KR", hasTouch: w < 1300, ...(storageState ? { storageState } : {}) });
   const lead = await context(1440, 900); const lp = await lead.newPage();
   await lp.goto(base + "/");

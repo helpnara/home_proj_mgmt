@@ -6,6 +6,7 @@
  * 실행:  node tests/ui/mobile.mjs [사진 폴더]      (약 1분 · 사진 폴더를 주면 화면마다 사진을 남긴다)
  * 화면 시험(screens.mjs)은 넓은 화면으로만 돌므로, 휴대폰 배치를 건드린 뒤에는 이것을 따로 돌린다.
  */
+import { pinClock } from "./clock.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
@@ -79,6 +80,7 @@ const AUDIT = () => {
 };
 
 const browser = await chromium.launch();
+pinClock(browser, "2026-11-09");   // 가정용 TODO 121 — 브라우저의 오늘도 시험 서버와 같은 날로(해가 바뀌면 화면이 다른 해를 골랐다)
 const pageErrors = [];
 try {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
@@ -189,6 +191,19 @@ try {
   await page.locator(".view-switch button", { hasText: "표" }).click();
   await page.getByRole("button", { name: "새 일 추가" }).click();
   await check("project-new");
+  // 가정용 TODO 121 — 손가락 기기에서는 브라우저의 자동완성 목록을 떼고(아이폰은 칸 위에 띄워 칸 이름을 덮는다) 칸 아래의 칩으로 고른다
+  const picks121 = await page.evaluate(() => { const owners = document.querySelector('input[placeholder="예: 김민호, 이수진"]'); const group = document.querySelector('input[placeholder="예: 가족회의"]');
+    return { 담당목록: owners?.getAttribute("list"), 그룹목록: group?.getAttribute("list"), 칩: [...document.querySelectorAll(".pick-chips")].map((el) => el.innerText.replace(/\s+/g, " ").trim().slice(0, 40)) }; });
+  ok(picks121.담당목록 === null && picks121.그룹목록 === null && picks121.칩.some((text) => text.startsWith("가족")), "새 일 양식 — 자동완성 목록 대신 칸 아래 칩", JSON.stringify(picks121));
+  const owners121 = page.locator('input[placeholder="예: 김민호, 이수진"]').first();
+  const orig121 = await owners121.inputValue();
+  await owners121.fill("");
+  await page.locator(".pick-chips", { hasText: "가족" }).first().locator("button").first().click();
+  const first121 = await owners121.inputValue();
+  await page.locator(".pick-chips", { hasText: "가족" }).first().locator("button").first().click();
+  const both121 = await owners121.inputValue();
+  ok(first121.length > 0 && both121.split(",").length === 2 && both121.startsWith(first121), "담당자 칩 — 누르면 이름이 들어가고, 한 번 더 누르면 쉼표로 이어진다", `${first121} → ${both121}`);
+  await owners121.fill(orig121);   // 원래대로 — 고친 것이 남으면 다음 화면으로 갈 때 "저장 안 한 글" 확인에 막힌다
 
   await go(`#/projects/${ids[0]}`);
   const item = page.locator("li.entry", { hasText: "숙소 후보 비교" });
@@ -230,6 +245,7 @@ try {
   const editor78 = page.locator("#detail-report-editor");
   await editor78.waitFor({ timeout: 8000 });
   ok(await editor78.isVisible(), "정리 초안을 만들면 [정리] 탭에 편집기가 보인다");
+  ok(await editor78.locator('input[placeholder="예: 가족회의, 할머니"]').getAttribute("list") === null, "정리의 받는 사람 칸 — 손가락 기기에서는 브라우저 목록을 쓰지 않는다(가정용 TODO 121)");
   const row78 = page.locator("#detail-reports button.report-open[aria-expanded=true]").first();
   await row78.click();                                         // 다시 누르면 닫힌다
   await page.waitForTimeout(400);
@@ -547,7 +563,14 @@ try {
       color: cs.backgroundColor, headerColor: hs.backgroundColor, headerPad: parseFloat(hs.paddingTop), tabsTop: tabs ? getComputedStyle(tabs).top : "" };
   });
   ok(strip.position === "fixed" && strip.top === 0 && strip.width === strip.vw, "맨 위 붙박이 띠 — 화면 맨 위에 가로 전체로 고정", JSON.stringify(strip));
-  ok(strip.height > 0 && Math.abs(strip.height - strip.headerPad) < 1 && strip.color === strip.headerColor, "맨 위 붙박이 띠 — 머리 줄의 위 여백과 같은 높이 · 같은 색(찾기 칸의 자리는 그대로)", JSON.stringify(strip));
+  // 가정용 TODO 121 — 머리 줄의 위 여백은 띠보다 4px 크다: 찾기 칸의 포커스 테두리(3px)가 띠 밑에 가리지 않게
+  ok(strip.height > 0 && strip.headerPad - strip.height >= 3 && strip.headerPad - strip.height <= 5 && strip.color === strip.headerColor, "맨 위 붙박이 띠 — 머리 줄의 위 여백보다 4px 낮고 같은 색(찾기 칸의 포커스 테두리가 가리지 않는다)", JSON.stringify(strip));
+  await phonePage.evaluate(() => window.scrollTo(0, 0));
+  await phonePage.locator(".search-box input").focus();
+  const ring121 = await phonePage.evaluate(() => { const el = document.querySelector(".search-box input"), r = el.getBoundingClientRect(); const over = document.elementFromPoint((r.left + r.right) / 2, r.top - 1.5);
+    return { 위: over?.className ?? "", 띠아래: Math.round(r.top - document.querySelector("[data-testid=top-strip]").getBoundingClientRect().bottom) }; });
+  ok(!String(ring121.위).includes("top-strip") && ring121.띠아래 >= 3, "찾기 칸의 포커스 테두리가 맨 위 띠에 가리지 않는다", JSON.stringify(ring121));
+  await phonePage.locator(".search-box input").blur();
   ok(parseFloat(strip.tabsTop) === strip.height, "일 화면의 탭 줄 — 띠 바로 아래에 붙는다", JSON.stringify(strip));
   await phoneCtx.close();
 

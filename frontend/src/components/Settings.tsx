@@ -1,3 +1,4 @@
+import PickChips, { listFor } from "./PickChips";
 import { useCallback, useEffect, useRef, useState } from "react";
 import RestoreProjectCard from "./RestoreProjectCard";
 import ReportCycleCard from "./ReportCycleCard";
@@ -253,12 +254,13 @@ export default function Settings({ meta, onSaved, back, query = "" }: { meta: Me
               <label className="grow">
                 이름
                 <input
-                  list="owner-options"
+                  list={listFor("owner-options")}
                   value={author}
                   onChange={(event) => setAuthor(event.target.value)}
                   placeholder="예: 김민호"
                   aria-invalid={authorProblem ? true : undefined}
                 />
+                <PickChips options={meta.owners.filter((name) => !isGone(name))} value={author} onPick={setAuthor} label="가족" />
                 {authorProblem ? (
                   <span className="field-error">{authorProblem}</span>
                 ) : (

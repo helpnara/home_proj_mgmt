@@ -1,3 +1,4 @@
+import PickChips, { listFor } from "./PickChips";
 import { useEffect, useState } from "react";
 import { api, hasProjectOptions, projectTitleCheck } from "../api";
 import type { ClassificationInfo, ClassificationKey, Meta, Partner, Project } from "../types";
@@ -439,7 +440,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
               );
             })}
             <input
-              list="predecessor-options"
+              list={listFor("predecessor-options")}
               value={predecessorInput}
               onChange={(event) => {
                 const value = event.target.value;
@@ -459,6 +460,8 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
               placeholder={predecessors.length ? "더 이을 일 — 번호나 이름으로 찾기" : "번호나 이름으로 찾기 — 1단계면 비워 둡니다"}
               aria-label="앞선 일 번호"
             />
+            <PickChips typedOnly max={5} label="이을 일" value={predecessorInput} onPick={(value) => addPredecessor(value)}
+              options={projectOptions.filter((option) => !predecessors.includes(option.id)).map((option) => ({ value: option.id, label: `${option.id} ${option.title}` }))} />
             <datalist id="predecessor-options">
               {projectOptions
                 .filter((option) => !predecessors.includes(option.id))
@@ -483,12 +486,13 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         <label>
           그룹 (예: 엄마 부탁 · 학교 안내문 · 가족회의)
           <input
-            list="group-options"
+            list={listFor("group-options")}
             value={form.group ?? ""}
             onChange={(event) => update("group", event.target.value)}
             placeholder="예: 가족회의"
             aria-invalid={groupError ? true : undefined}
           />
+          <PickChips options={meta.groups} value={form.group ?? ""} onPick={(value) => update("group", value)} label="쓰던 그룹" />
           {groupError && <span className="form-warn">{groupError}</span>}
           <datalist id="group-options">
             {meta.groups.map((group) => (
@@ -499,12 +503,13 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
         <label>
           담당자 (여러 명은 쉼표로)
           <input
-            list="owner-options"
+            list={listFor("owner-options")}
             data-combo="multi"
             value={form.owners}
             onChange={(event) => update("owners", event.target.value)}
             placeholder="예: 김민호, 이수진"
           />
+          <PickChips multi options={ownerOptions} value={form.owners} onPick={(value) => update("owners", value)} label="가족" />
           <datalist id="owner-options">
             {ownerOptions.map((name) => (
               <option key={name} value={name} />
@@ -566,7 +571,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
               return (
               <li key={index}>
                 <input
-                  list="partner-team-options"
+                  list={listFor("partner-team-options")}
                   value={row.team}
                   onChange={(event) => setPartner(index, "team", event.target.value)}
                   placeholder="어디 (예: 부산 · 동네 철물점)"
@@ -574,7 +579,7 @@ export default function ProjectForm({ meta, initial, submitLabel, onSubmit, onCa
                   aria-invalid={noTeam ? true : undefined}
                 />
                 <input
-                  list="partner-person-options"
+                  list={listFor("partner-person-options")}
                   data-combo="multi"
                   value={row.people}
                   onChange={(event) => setPartner(index, "people", event.target.value)}

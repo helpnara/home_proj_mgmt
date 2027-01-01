@@ -27,6 +27,7 @@ import VersionPanel from "./VersionPanel";
 import { REPORT_DRAFT_DAYS, REPORT_FREEZE_AHEAD_DAYS, addDays, reportDateProblem, today } from "../inputRules";
 import InlineRetry from "./InlineRetry";
 import { TOUCH } from "../touch";
+import PickChips, { listFor } from "./PickChips";
 
 interface UploadState {
   key: string;
@@ -480,8 +481,9 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
           </label>
           <label>
             받는 사람 · 모임
+            {/* 가정용 TODO 121 — 손가락 기기에서는 브라우저 목록을 떼고(칸 이름과 위 칸을 덮었다) 아래의 "쓰던 받는 사람" 칩으로 고른다 */}
             <input
-              list="audience-options"
+              list={listFor("audience-options")}
               value={audience}
               onChange={(event) => {
                 setAudience(event.target.value);
@@ -530,7 +532,8 @@ export default function ReportEditor({ report, dirName, audiences, onChanged, on
             <div className="report-meta">
               <label>
                 받는 사람 · 모임
-                <input list="audience-options" value={audience} autoFocus onChange={(event) => setAudience(event.target.value)} placeholder="예: 가족회의, 할머니" />
+                <input list={listFor("audience-options")} value={audience} autoFocus onChange={(event) => setAudience(event.target.value)} placeholder="예: 가족회의, 할머니" />
+                <PickChips options={audiences} value={audience} onPick={setAudience} label="쓰던 받는 사람" />
                 <datalist id="audience-options">
                   {audiences.map((name) => (
                     <option key={name} value={name} />

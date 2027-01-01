@@ -6,6 +6,7 @@
  * 실행:  node tests/ui/hosted.mjs [사진 폴더]      (약 1분)
  * 다른 화면 시험은 집 PC 판으로만 돈다 — 인터넷 서버 모드(로그인 · 처음 설정 · share.hosted 갈림)를 건드렸으면 이것을 따로 돌린다.
  */
+import { pinClock } from "./clock.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
@@ -61,6 +62,7 @@ const ok = (cond, name, detail = "") => { if (cond) pass += 1; else { fail += 1;
 const shot = async (page, name) => { if (OUT) await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true }); };
 
 const browser = await chromium.launch();
+pinClock(browser, "2026-11-09");   // 가정용 TODO 121 — 브라우저의 오늘도 시험 서버와 같은 날로(해가 바뀌면 화면이 다른 해를 골랐다)
 try {
   // ── ① 빈 서버에서 처음 설정 ─────────────────────────────────────────────
   const one = await startServer(PORT);

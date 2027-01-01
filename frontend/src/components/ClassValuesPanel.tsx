@@ -1,3 +1,4 @@
+import { listFor } from "./PickChips";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Meta } from "../types";
@@ -74,7 +75,7 @@ export default function ClassValuesPanel({ meta, onChanged }: { meta: Meta; onCh
               <span className="dict-aliases muted">일 {row.projects}</span>
               {editing === row.value ? (
                 <span className="class-rename">
-                  <input aria-label={`${row.value} 새 이름`} list={`class-items-${field}`} value={to} autoFocus maxLength={30}
+                  <input aria-label={`${row.value} 새 이름`} list={listFor(`class-items-${field}`)} value={to} autoFocus maxLength={30}
                     placeholder="새 이름 · 합칠 값" onChange={(e) => setTo(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") void rename(row.value); if (e.key === "Escape") setEditing(null); }} />
                   <button type="button" className="small" disabled={busy || !to.trim() || to.trim() === row.value} onClick={() => void rename(row.value)}>
