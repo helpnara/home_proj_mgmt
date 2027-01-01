@@ -15,7 +15,7 @@ services:
     disk:
       name: slowfamily-data
       mountPath: /data
-      sizeGB: 1
+      sizeGB: 2   # 2027-01-01 사용자가 Render 대시보드에서 1 → 2GB 로 늘림(사진 업로드가 막혔다). 늘릴 수만 있다 — 대시보드의 값과 같게 둔다
     envVars:
       - key: MD_MGMT_HOSTED
         value: "1"
